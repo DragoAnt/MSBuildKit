@@ -48,7 +48,7 @@ fi
 # Optional parts: adding one installs the parts it requires; removing it keeps them; a default part stays.
 up_parts() { sed -n 's/.*"parts"[[:space:]]*:[[:space:]]*\[\(.*\)\].*/\1/p' "$1/.toolkit/kit.json" | tr -d '" ' | tr ',' '\n' | sort | tr '\n' ' ' | sed 's/ $//'; }
 up_check() {
-  name="$1"; dir="$2"; status="$3"; want="$4"; have="$5"; lack="$6"
+  name="$1"; dir="$2"; status="$3"; want="$4"; have="$5"; lack="${6:-}"
   ok=1; [ "$status" -eq 0 ] && [ "$(up_parts "$dir")" = "$want" ] || ok=0
   for p in $have; do [ -d "$dir/.toolkit/msbuild/DragoAnt.MSBuildKit.$p" ] || ok=0; done
   for p in $lack; do [ ! -d "$dir/.toolkit/msbuild/DragoAnt.MSBuildKit.$p" ] || ok=0; done
