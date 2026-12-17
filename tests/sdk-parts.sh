@@ -11,17 +11,22 @@ sdk_tfm=$(sdk_prop "$sdk_lib" IsNET10 -p:TargetFramework=net10.0)
 sdk_tfm=$(sdk_prop "$sdk_lib" IsNET10 -p:TargetFramework=net10.0 -p:MSKit_Part_TfmConstants=false)
 [ -z "$sdk_tfm" ] && pass "sdk: MSKit_Part_TfmConstants=false switches the default part off" || bad "sdk: MSKit_Part_TfmConstants=false: IsNET10='$sdk_tfm'"
 
-# Each part that requires others, alone on: every part it needs, directly or not, is on too.
+# Each part that requires others on, its requirements set off: every part it needs, directly or not,
+# ends up on. The off values come from the environment, which a project may override; a -p cannot be.
 sdk_reqs() {
   awk -v p="$1" '$1==p {for (i=3;i<=NF;i++) print $i}' "$out/parts.list" | while read -r sr_r; do echo "$sr_r"; sdk_reqs "$sr_r"; done
 }
-awk 'NF>2 {print $1}' "$out/parts.list" | while read -r sdk_part; do
+sdk_env_saved="$sdk_env"
+awk 'NF>2 {print $1}' "$out/parts.list" > "$sdk_out/parts.requiring"
+while read -r sdk_part; do
   sdk_need=$(sdk_reqs "$sdk_part" | sort -u | tr . _ | sed 's/^/MSKit_Part_/' | tr '\n' ' ')
+  sdk_env="$sdk_env_saved $(printf '%s\n' $sdk_need | sed 's/$/=false/' | tr '\n' ' ')"
   # shellcheck disable=SC2086
   sdk_off=$(sdk_props "$sdk_lib" $sdk_need "-p:MSKit_Part_$(printf '%s' "$sdk_part" | tr . _)=true" | grep '^MSKit_Part_' | grep -v '=true$' | tr '\n' ' ')
   [ -z "$sdk_off" ] && pass "sdk: MSKit_Part_$(printf '%s' "$sdk_part" | tr . _)=true turns on $sdk_need" \
     || bad "sdk: $sdk_part on, required parts still off: $sdk_off"
-done
+done < "$sdk_out/parts.requiring"
+sdk_env="$sdk_env_saved"
 
 sdk_company_src="$sdk_out/company-sdk"
 rm -rf "$sdk_company_src"; cp -R "$sdk_fixture/CompanySdk" "$sdk_company_src"
