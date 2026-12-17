@@ -17,11 +17,13 @@ rb_run() {
     --help-url https://build.northwind.example/codes.md --without Vcs.GitHub --icon "$rb_icon" "$@"
 }
 # rb_scan <dir> [strict]: every path, and every file holding, any case of the kit's names; the licence
-# notice aside, unless strict.
+# notice aside, unless strict. A missing directory is reported, so it never reads as a clean scan.
 rb_scan() {
   rs_keep='^\./gen/THIRD-PARTY-NOTICES\.txt$'; [ "${2:-}" != strict ] || rs_keep='^$'
-  (cd "$1" && { find . | LC_ALL=C grep -Ei 'dragoant|msbuildkit|mskit'
-    LC_ALL=C grep -raEil 'dragoant|msbuildkit|mskit' . | grep -v "$rs_keep"; }) | LC_ALL=C sort -u
+  [ -d "$1" ] || { echo "rb_scan: no such directory: $1"; return 0; }
+  # Under set -e a subshell stops at the first failing command, so a file-name search with no match must not end it.
+  (cd "$1" && { find . | LC_ALL=C grep -Ei 'dragoant|msbuildkit|mskit' || :
+    LC_ALL=C grep -raEil 'dragoant|msbuildkit|mskit' . | grep -v "$rs_keep" || :; }) | LC_ALL=C sort -u
 }
 
 rb_a="$rb_out/a"; rb_b="$rb_out/b"
@@ -42,7 +44,11 @@ cmp -s "$rb_a/gen/THIRD-PARTY-NOTICES.txt" "$here/LICENSE" && pass "rebrand: the
 cmp -s "$rb_a/gen/Sdk/res/package.icon.png" "$rb_icon" && pass "rebrand: --icon replaces the default package icon" || bad "rebrand: the icon is not the --icon file"
 # The scan must be able to fail: a name in a file name and a case variant in a file's content.
 rb_bad="$rb_out/scan-proof"
-cp -R "$rb_a" "$rb_bad"; printf 'see MsBuildKit\n' >> "$rb_bad/gen/README.md"; : > "$rb_bad/local/notes.DRAGOANT.txt"
+cp -R "$rb_a" "$rb_bad"; printf 'see MsBuildKit\n' >> "$rb_bad/gen/README.md"
+rb_left=$(rb_scan "$rb_bad")
+[ "$rb_left" = "./gen/README.md" ] && pass "rebrand: the scan reports a name in a file's content when no file name matches" \
+  || bad "rebrand: the scan missed a name in content only: '$(echo $rb_left)'"
+: > "$rb_bad/local/notes.DRAGOANT.txt"
 [ "$(rb_scan "$rb_bad" | tr '\n' ' ')" = "./gen/README.md ./local/notes.DRAGOANT.txt " ] \
   && pass "rebrand: the scan reports a planted MsBuildKit and DRAGOANT" || bad "rebrand: the scan missed a planted name: $(rb_scan "$rb_bad" | tr '\n' ' ')"
 rm -rf "$rb_bad"
@@ -65,6 +71,12 @@ rb_run "$rb_src/tools/rebrand-sdk.sh" "$rb_out/refused-name" > "$rb_out/refused-
 [ "$rb_rc" -eq 2 ] && grep -q 'core.common.props:2:MSBuildKit' "$rb_out/refused-name.log" && [ ! -d "$rb_out/refused-name/gen" ] \
   && pass "rebrand: a name it cannot rename fails the run (exit 2), naming the file and line" \
   || bad "rebrand: a planted MSBuildKit: exit $rb_rc (see $rb_out/refused-name.log)"
+cp "$rb_out/core.common.props" "$rb_core"
+printf 'x\n' > "$(dirname "$rb_core")/notes.dragoant.txt"
+rb_run "$rb_src/tools/rebrand-sdk.sh" "$rb_out/refused-file" > "$rb_out/refused-file.log" 2>&1 && rb_rc=0 || rb_rc=$?
+[ "$rb_rc" -eq 2 ] && grep -q 'Northwind.Build.Core/notes.dragoant.txt' "$rb_out/refused-file.log" && [ ! -d "$rb_out/refused-file/gen" ] \
+  && pass "rebrand: a file name it cannot rename fails the run (exit 2), naming the file" \
+  || bad "rebrand: a planted notes.dragoant.txt: exit $rb_rc (see $rb_out/refused-file.log)"
 rm -rf "$rb_src"
 
 # Re-run rule: local/ is the organisation's and stays as it is; gen/ is the tool's, and an edit there is
