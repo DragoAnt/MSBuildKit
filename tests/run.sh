@@ -1,6 +1,7 @@
 #!/bin/sh
 # Kit self-test: installs the working-tree kit into the sample and the fixtures with update.sh,
-# then checks the version scheme, the sample's build/test/pack output and every package check.
+# then checks the version scheme, the sample's build/test/pack output and every package check, in Files
+# delivery and, through tests/sdk.sh, in Sdk delivery from a locally packed DragoAnt.MSBuildKit.Sdk.
 # Restores into folders of its own and shares third-party packages between runs (tests/nuget-isolation.sh).
 # Usage: sh tests/run.sh [--skip-tests] [--no-nuget-fallback]
 set -eu
