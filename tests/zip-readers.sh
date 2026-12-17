@@ -10,6 +10,7 @@ elif ! command -v unzip > /dev/null 2>&1 || [ -z "$zr_bsd" ]; then
   echo "SKIP  zip readers: unzip and a tar that reads zip are not both installed; the reader here is $(zip_reader)"
 else
   zr_out="$out/zip-readers"; rm -rf "$zr_out"; mkdir -p "$zr_out"
+  zr_saved=${zip_tool:-}
   for zr_r in unzip "$zr_bsd"; do
     zr_d="$zr_out/$(basename "$zr_r")"; mkdir -p "$zr_d"
     zip_tool=$zr_r
@@ -18,7 +19,7 @@ else
     zip_cat "$zr_pkg" icon.png > "$zr_d/icon.png"
     zip_extract "$zr_pkg" "$zr_d/tree"
   done
-  zip_tool=
+  zip_tool=$zr_saved
   zr_u="$zr_out/unzip" zr_t="$zr_out/$(basename "$zr_bsd")"
   grep -qx 'icon.png' "$zr_u/list" && cmp -s "$zr_u/list" "$zr_t/list" && cmp -s "$zr_u/nuspec" "$zr_t/nuspec" \
     && cmp -s "$zr_u/icon.png" "$zr_t/icon.png" && cmp -s "$zr_u/icon.png" "$zr_u/tree/icon.png" && diff -r "$zr_u/tree" "$zr_t/tree" > /dev/null \
