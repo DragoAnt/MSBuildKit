@@ -34,7 +34,7 @@ Import the kit from two files next to it:
 </Project>
 ```
 
-and turn on [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management) in `Directory.Packages.props`, which the kit needs even before you add a version to it:
+and, if you keep package versions in one place, turn on [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management) in `Directory.Packages.props`; the kit works with it or without it:
 
 ```xml
 <Project>
@@ -44,7 +44,7 @@ and turn on [central package management](https://learn.microsoft.com/nuget/consu
 </Project>
 ```
 
-Commit the four files. The first build downloads the SDK package into the NuGet global-packages folder; later builds use that copy ([How MSBuild finds the SDK](./sdk.md#how-msbuild-finds-the-sdk)).
+Commit the files. The first build downloads the SDK package into the NuGet global-packages folder; later builds use that copy ([How MSBuild finds the SDK](./sdk.md#how-msbuild-finds-the-sdk)).
 
 ## 2 Declare the next version
 
@@ -100,7 +100,7 @@ On your machine the version is `9999.0.0` and the package checks are warnings; o
 
 ## A complete example
 
-[`samples/MinimalLibrary`](../samples/MinimalLibrary) is a repository with one library and one test project that passes every check; the kit's self-test installs the kit into it and builds, tests and packs it on Linux and Windows. TODO(SA-KIT): say which delivery the sample uses, and how the self-test runs it in the other.
+[`samples/MinimalLibrary`](../samples/MinimalLibrary) is a repository with one library and one test project that passes every check; it uses plain-files delivery. The kit's self-test installs the kit into it with `update.sh` and builds, tests and packs it on Linux and Windows, then converts a copy to SDK delivery (the `global.json` entry and the two `Sdk` imports from step 1) and runs the same build, tests and pack against a locally packed SDK.
 
 ## Next
 

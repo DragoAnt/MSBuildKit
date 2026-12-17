@@ -45,9 +45,26 @@ Set them in `Directory.Build.props` **above** the `Sdk.props` import: the kit de
 </Project>
 ```
 
-Switching a part on switches on the parts it requires (the **Requires** column above): `MSKit_Part_Project_CodeFixer=true` loads `Project.RoslynComponent` and `Project.CodeAnalyzer` too. Switching a default part off (`MSKit_Part_Testing=false`) leaves its features out of every project of the repository.
+Switching a part on switches on the parts it requires (the **Requires** column above): `MSKit_Part_Project_CodeFixer=true` loads `Project.RoslynComponent` and `Project.CodeAnalyzer` too, even where you set those two to `false`.
 
-TODO(SA-KIT): state what happens to a part that requires a part switched off (`Testing.XUnit.v3` when `MSKit_Part_Testing=false`), whether `Core` and `Trunk` can be switched off, and whether the switch is read per project (a value in one csproj's own `Directory.Build.props` below the root).
+That rule also decides what switching a default part off does:
+
+- **A part another enabled part requires stays on.** `MSKit_Part_Testing=false` alone changes nothing, because `Testing.XUnit.v3` is on and requires `Testing`. Switch both off to drop the test wiring: `MSKit_Part_Testing=false` and `MSKit_Part_Testing_XUnit_v3=false`.
+- **A `-p:` value is final.** `-p:MSKit_Part_EF=true` on the command line beats any value in a file, and a requirement cannot turn a part back on that `-p:` switched off.
+- **`Core` and `Trunk` can be switched off, but leave them on.** The other parts rely on them: with `Core` off the kit no longer tells a developer machine from CI, so a local build gets a CI version such as `0.1.0-ci.0`; with `Trunk` off there is no version engine, product defaults or reference checks.
+- **The switches are read per project.** A folder whose own `Directory.Build.props` sets a switch and then imports the root one gets its own selection:
+
+```xml
+<!-- tests/Directory.Build.props -->
+<Project>
+  <PropertyGroup>
+    <MSKit_Part_EF>true</MSKit_Part_EF>
+  </PropertyGroup>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+</Project>
+```
+
+A switch set in a csproj body comes too late: the part does not load.
 
 **Plain-files delivery.** The installed folders decide: `update.sh --add <Part>` / `--remove <Part>` installs or removes an optional part and records it in `kit.json` ([Install and update](./install-and-update.md#plain-files)); default parts are always installed. The `MSKit_Part_*` properties are not read there.
 
@@ -62,4 +79,4 @@ TODO(SA-KIT): state what happens to a part that requires a part switched off (`T
 | props | `MSKit_BeforeInitProps` → owner layer (`init.company.props`) → Core → Vcs.GitHub → Locals.Compile → Locals.DirectorySecrets → Locals.Secrets → Project.RoslynComponent → Project.CodeFixer → Project.CodeAnalyzer → Project.SourceGenerator → TfmConstants → Trunk → Packaging → Testing → Testing.XUnit.v3 → EF → PackageAsProj → Trunk `init.last.props` (version engine) → `MSKit_AfterInitProps` |
 | targets | `MSKit_BeforeInitTargets` → TfmConstants → owner layer (`init.company.targets`) → Core → Locals.* → Project.CodeAnalyzer → Project.SourceGenerator → Trunk → Packaging → Testing → Testing.XUnit.v3 → the `init.last.targets` of Trunk, Project.RoslynComponent, Testing.XUnit.v3, Testing, Project.CodeAnalyzer, PrivateAssets, PackageAsProj, ProjMetadata → every part's `audit/*.targets` → `MSKit_AfterInitTargets` |
 
-In the props phase a default is written as `<X Condition="'$(X)'==''">`, so the **first** writer wins: a value you set in `Directory.Build.props` above the kit import beats the owner layer, which beats the parts. The exceptions are the owner layer's `ManufacturerName`, `FullManufacturerName` and `NoWarn`, which it sets unconditionally ([Customizing](./customizing.md#the-owner-layer)). The csproj body runs after all props, so a value set there wins too, except for the few properties the kit reads in the props phase (the test-project switches, `TargetFramework` detection); those pages say so. How to hook in your own files: [Customizing](./customizing.md).
+In the props phase a default is written as `<X Condition="'$(X)'==''">`, so the **first** writer wins: a value you set in `Directory.Build.props` above the kit import beats the owner layer, which beats the parts. The exception is the owner layer's `NoWarn`, which it extends unconditionally ([Customizing](./customizing.md#the-owner-layer)). The csproj body runs after all props, so a value set there wins too, except for the few properties the kit reads in the props phase (the test-project switches, `TargetFramework` detection); those pages say so. How to hook in your own files: [Customizing](./customizing.md).

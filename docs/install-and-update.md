@@ -6,7 +6,7 @@ The kit comes two ways, built from one source tree: as the [`DragoAnt.MSBuildKit
 
 | To | Do |
 | --- | --- |
-| install | add `"msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "<version>" }` to `global.json`, import `Sdk.props` / `Sdk.targets` from `Directory.Build.props` / `Directory.Build.targets`, and add a `Directory.Packages.props` ([Getting started](./getting-started.md#1-install)) |
+| install | add `"msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "<version>" }` to `global.json`, and import `Sdk.props` / `Sdk.targets` from `Directory.Build.props` / `Directory.Build.targets` ([Getting started](./getting-started.md#1-install)) |
 | move to another version | change the version in `global.json` and reload the solution ([Pinning and updating](./sdk.md#pinning-and-updating)) |
 | add or remove a part | set `MSKit_Part_<Name>` in `Directory.Build.props` above the `Sdk.props` import ([Choosing parts](./parts.md#choosing-parts)) |
 | try a local build of the kit | pack it with `tools/pack-sdk.sh` and use a local feed ([Testing a local build](./sdk.md#testing-a-local-build)) |

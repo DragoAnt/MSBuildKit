@@ -47,10 +47,8 @@ Your defaults go **before** the import, written with a condition so that a repos
 ```xml
 <Project>
   <PropertyGroup>
-    <Authors Condition="'$(Authors)'==''">Acme</Authors>
-    <Company Condition="'$(Company)'==''">Acme Corporation</Company>
-    <LegalTrademarks Condition="'$(LegalTrademarks)'==''">Acme</LegalTrademarks>
-    <Copyright Condition="'$(Copyright)'==''">Copyright (c) $([System.DateTime]::UtcNow.Year) Acme Corporation</Copyright>
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">Acme</ManufacturerName>
+    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">Acme Corporation</FullManufacturerName>
     <PackageIconPath Condition="'$(PackageIconPath)'==''">$(MSBuildThisFileDirectory)res/icon.png</PackageIconPath>
     <MSKit_DefaultPackageIconUrl Condition="'$(MSKit_DefaultPackageIconUrl)'==''">https://acme.example/nuget/icon.png</MSKit_DefaultPackageIconUrl>
     <MSKit_PrereleasePackagePrefix Condition="'$(MSKit_PrereleasePackagePrefix)'==''">Acme.</MSKit_PrereleasePackagePrefix>
@@ -59,16 +57,11 @@ Your defaults go **before** the import, written with a condition so that a repos
   </PropertyGroup>
 
   <Import Project="Sdk.props" Sdk="DragoAnt.MSBuildKit.Sdk" Version="0.3.0" />
-
-  <PropertyGroup>
-    <ManufacturerName>Acme</ManufacturerName>
-    <FullManufacturerName>Acme Corporation</FullManufacturerName>
-  </PropertyGroup>
 </Project>
 ```
 
-- **The version on the import** is the kit version every repository that uses your SDK builds with. Moving to a new kit release is a new version of your SDK.
-- **The owner.** The kit's owner layer sets `ManufacturerName` and `FullManufacturerName` unconditionally, and its props derive `Authors`, `Company`, `LegalTrademarks` and `Copyright` from them. Set those four before the import, as above, and the two names after it, for anything that reads them later. TODO(SA-KIT): if the SDK gains a way to replace the owner layer, show it here instead.
+- **The version on the import** is the kit version every repository that uses your SDK builds with: it wins over a `DragoAnt.MSBuildKit.Sdk` entry in the repository's `global.json`, which is then ignored without a warning. Moving to a new kit release is a new version of your SDK.
+- **The owner.** `ManufacturerName` and `FullManufacturerName` are defaults like the rest of the owner layer; the kit derives `Authors` and `LegalTrademarks` from the first, `Company` and `Copyright` from the second. With the file above, a library packs with `<authors>Acme</authors>`, `<copyright>Copyright (c) <year> Acme Corporation</copyright>`, your icon and its `iconUrl`.
 - **Parts.** `MSKit_Part_<Name>` with a condition changes a part's default for your repositories ([Choosing parts](./parts.md#choosing-parts)).
 - **Every other default** in the [owner layer table](./customizing.md#the-owner-layer) and the [property reference](./reference/properties.md) works the same way. To point the code links at your own copy of the code reference, set `MSKit_CodesHelpBaseUrl`.
 
@@ -104,7 +97,7 @@ Use the same version as in `Sdk.props`. Your own targets, if any, go before or a
 </Project>
 ```
 
-plus the `Directory.Packages.props` every SDK repository needs ([Setup](./sdk.md#setup)). Do not list `DragoAnt.MSBuildKit.Sdk` in the repository's `global.json` as well: a build uses one version of an SDK, and your SDK names it.
+Do not list `DragoAnt.MSBuildKit.Sdk` in the repository's `global.json` as well: your SDK's `Version` decides, and a second entry only misleads the reader.
 
 The repository root, the local files and everything else work as with the kit's own SDK ([SDK delivery](./sdk.md#the-repository-root)).
 
@@ -116,7 +109,7 @@ A default with a condition can be switched back by a repository. To make a part 
 <MSKit_Part_PackageAsProj>true</MSKit_Part_PackageAsProj>
 ```
 
-A value a repository sets in its `Directory.Build.props` is overwritten by yours, because your `Sdk.props` runs after it; only `-p:` on the command line still wins. Do the same for a check you want on everywhere, such as a banned package:
+A value a repository sets in its `Directory.Build.props` is overwritten by yours, because your `Sdk.props` runs after it; only `-p:` on the command line still wins, since MSBuild never overrides a global property. Add a check you want on everywhere, such as a banned package, the same way; it joins the kit's own list:
 
 ```xml
 <ItemGroup>

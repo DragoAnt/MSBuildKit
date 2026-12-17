@@ -11,7 +11,9 @@ Symptoms, their cause, and the fix. A kit warning or error code such as `MSKITVE
 | A repacked local SDK changes nothing | that version is already in the NuGet packages folder and is not downloaded again | pack under a new version ([Testing a local build](./sdk.md#testing-a-local-build)) |
 | `MSKit_Part_<Name>` has no effect | it is set below the `Sdk.props` import or in a csproj, after the kit chose its parts | set it in `Directory.Build.props` above the import ([Choosing parts](./parts.md#choosing-parts)) |
 | Local-file templates or `Directory.Version.props` are not found in one folder of the repository | a `global.json` below the root makes that folder the root for its projects | set `MSKit_SlnFileDirectory` ([The repository root](./sdk.md#the-repository-root)) |
-| The kit version is not the one in `global.json`, or MSBuild warns about two versions of `DragoAnt.MSBuildKit.Sdk` | a [company SDK](./company-sdk.md) imports the kit with a `Version` of its own, and a build uses one version of an SDK | remove the kit's entry from `global.json`; the company SDK names the version |
+| `MSB4236` with "no version specified in the project or global.json" for one folder | a nested `global.json` without the `msbuild-sdks` entry | add the entry there too |
+| Extension files next to the `.slnx` are not found after moving to the SDK | in SDK delivery the root is the `global.json` folder, not the `.slnx` folder | move `global.json` next to the `.slnx`, or set `MSKit_SlnFileDirectory` |
+| The kit version is not the one in `global.json` | a [company SDK](./company-sdk.md) imports the kit with a `Version` of its own; that `Version` wins and the `global.json` entry is ignored without a warning | remove the kit's entry from `global.json`; the company SDK names the version |
 
 ## Updating plain files
 

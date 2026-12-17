@@ -19,7 +19,7 @@ Almost every default is written as `<X Condition="'$(X)'==''">`, so the first va
 
 | Setting | DragoAnt value | Note |
 | --- | --- | --- |
-| `ManufacturerName`, `FullManufacturerName` | `DragoAnt` | **unconditional**, and read right away: the kit derives `Authors`, `LegalTrademarks`, `Company` and `Copyright` from them in the props phase. To change the owner, set those four above the kit import and the two names below it ([Company SDK](./company-sdk.md#sdksdkprops) shows all six) |
+| `ManufacturerName`, `FullManufacturerName` | `DragoAnt` | set them above the kit import; `Authors` and `LegalTrademarks` follow `ManufacturerName`, `Company` and `Copyright` follow `FullManufacturerName` |
 | `PackageLicenseExpression` | `MIT`, unless `PackageLicenseFile` is set | |
 | `PackageIconPath` | the kit's `res/package.icon.png`: `.toolkit/res/` with plain files, `Sdk/res/` in the SDK package | |
 | `MSKit_DefaultPackageIconUrl` | not set | another owner sets it here to a hosted copy of its icon, so older clients show it too ([Packaging](./packaging.md#package-metadata)) |

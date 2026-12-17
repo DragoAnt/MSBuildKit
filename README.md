@@ -30,7 +30,7 @@ Pin the SDK in `global.json`:
 }
 ```
 
-Import it from `Directory.Build.props` and `Directory.Build.targets`, and add a `Directory.Packages.props`:
+Import it from `Directory.Build.props` and `Directory.Build.targets`:
 
 ```xml
 <!-- Directory.Build.props -->
@@ -41,13 +41,6 @@ Import it from `Directory.Build.props` and `Directory.Build.targets`, and add a 
 <!-- Directory.Build.targets -->
 <Project>
   <Import Project="Sdk.targets" Sdk="DragoAnt.MSBuildKit.Sdk" />
-</Project>
-
-<!-- Directory.Packages.props -->
-<Project>
-  <PropertyGroup>
-    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-  </PropertyGroup>
 </Project>
 ```
 

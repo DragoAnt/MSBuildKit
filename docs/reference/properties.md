@@ -31,9 +31,9 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `MSKit_IsStableBranchRegex` | set | owner layer `^(main\|release/.+)$`; kit `^(main\|master\|release/.+)$` | Branches that use `MSKit_StableVersionTemplate` and the prerelease check |
 | `MSKit_IsStableBranch` | out | | `true` when `MSKit_Branch` matches |
 | `MSKit_GitRoot` | set | the nearest folder with `.git` | |
-| `MSKit_SlnFileDirectory` | set | the `.slnx` folder, else the repository root: the folder holding `.toolkit/` (plain files) or the nearest `global.json` (SDK) | Where the extension files are looked up; set it to override the root ([The repository root](../sdk.md#the-repository-root)) |
+| `MSKit_SlnFileDirectory` | set | plain files: the `.slnx` folder, else the folder holding `.toolkit/`; SDK: the nearest `global.json` folder, else the nearest `Directory.Build.props` folder | The repository root, where the extension files are looked up; set it before the kit import to override ([The repository root](../sdk.md#the-repository-root)) |
 | `MSKit_SlnFileName` | set | the `.slnx` name | |
-| `MSKit_ToolkitDir`, `MSKit_ToolkitMSBuildDir` | out | | `.toolkit/` and `.toolkit/msbuild/` with plain files; the kit's folders in the package with the SDK (TODO(SA-KIT): confirm); absolute |
+| `MSKit_ToolkitDir`, `MSKit_ToolkitMSBuildDir` | out | | `.toolkit/` and `.toolkit/msbuild/` with plain files; the package's `Sdk/` and `Sdk/msbuild/` with the SDK; absolute |
 | `MSKit_ProjectObjDir` | out | | The project's `obj` folder, absolute |
 | `MSKit_Templates` | set | `<root>/.toolkit/.local/` | Templates for local files, in both deliveries ([Local files](../local-files.md)) |
 | `MSKit_Diagnostic` | set | `false` | Reserved; nothing reads it in this version |
@@ -89,7 +89,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `MSKit_PrereleasePackagePrefix` | set | owner layer `DragoAnt.` | Ids the prerelease check covers |
 | `MSKit_PrereleasePackageCheckAsWarning` | set | `true` | `false` makes `MSKITPRE001` an error |
 | `MSKit_ProjectReferenceAsPrivateAssets`, `MSKit_PackageReferenceAsPrivateAssets` | set | empty | `True` makes every reference of that kind private ([Build](../build.md#private-references)) |
-| `ManufacturerName`, `FullManufacturerName` | set | `DragoAnt` (owner layer, unconditional) | The owner; `Authors`, `Company`, `LegalTrademarks` and `Copyright` are derived from it in the props phase ([Customizing](../customizing.md#the-owner-layer)) |
+| `ManufacturerName`, `FullManufacturerName` | set | `DragoAnt` (owner layer) | The owner; `Authors`, `Company`, `LegalTrademarks` and `Copyright` are derived from it in the props phase, so set it above the kit import ([Customizing](../customizing.md#the-owner-layer)) |
 
 ## Package versions
 

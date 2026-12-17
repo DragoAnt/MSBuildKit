@@ -1,6 +1,6 @@
 # Migrating from plain files to the SDK
 
-A repository that installed the kit into `.toolkit/` with `update.sh` moves to [SDK delivery](./sdk.md) in one pull request. The kit's behaviour does not change; only where its files come from does. Work on a branch, and build and pack once **before** you start so you have something to compare with.
+A repository that installed the kit into `.toolkit/` with `update.sh` moves to [SDK delivery](./sdk.md) in one pull request. The kit's behaviour does not change, with one exception: the repository root no longer follows the `.slnx` folder but the nearest `global.json` ([The repository root](./sdk.md#the-repository-root)). Work on a branch, and build and pack once **before** you start so you have something to compare with.
 
 ## 1 Record where you are
 
@@ -52,11 +52,7 @@ Each name in the `parts` array of `kit.json` becomes a property above the `Sdk.p
 
 Parts they require come with them, as with `update.sh --add` ([Choosing parts](./parts.md#choosing-parts)).
 
-## 5 Add `Directory.Packages.props`
-
-If the repository has none, add one with `ManagePackageVersionsCentrally` set to `true` ([Setup](./sdk.md#setup)).
-
-## 6 Delete the vendored kit
+## 5 Delete the vendored kit
 
 ```sh
 git rm -r .toolkit/msbuild .toolkit/res
@@ -65,17 +61,17 @@ git rm .toolkit/kit.json .toolkit/kit.parts .toolkit/update.sh .toolkit/update.p
 
 **Keep `.toolkit/.local/`**: it holds your local-file templates, and the SDK reads them from the same place ([Local files](./local-files.md)). If `.toolkit/res/` holds an icon of your own that `PackageIconPath` points at, move it elsewhere in the repository and point `PackageIconPath` there before you delete the folder.
 
-## 7 Fix what pointed into `.toolkit/`
+## 6 Fix what pointed into `.toolkit/`
 
 Search the repository, its scripts and its CI workflows for `.toolkit/msbuild`, `.toolkit/res`, `kit.json` and `update.sh`:
 
 | Was | Now |
 | --- | --- |
-| `pwsh .toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/<script>.ps1` | the same script in the package: `MSKit_EFScriptsDir` holds its folder ([EF](./optional-parts.md#ef)) |
+| `pwsh .toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/<script>.ps1` | the same script in the package: `MSKit_EFScriptsDir` holds its folder; pass `-initFile` with the absolute path of `ef-scripts-init.ps1` ([EF](./optional-parts.md#ef)) |
 | a CI step that runs `update.sh` or checks `kit.json` | nothing; the version is in `global.json` |
 | `$(MSKit_ToolkitMSBuildDir)` or `.toolkit/msbuild/` in your own MSBuild files | the kit's path properties ([property reference](./reference/properties.md#machine-ci-and-paths)), which point into the package |
 
-## 8 Build and compare
+## 7 Build and compare
 
 Close and reopen the solution in your IDE, then:
 

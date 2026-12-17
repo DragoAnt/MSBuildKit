@@ -19,7 +19,7 @@ You need the .NET 10 SDK and the .NET 8 runtime, plus `sh` (Git Bash on Windows)
 sh tests/run.sh
 ```
 
-It installs the working-tree kit into the sample and the fixtures with `update.sh`, packs the SDK with `tools/pack-sdk.sh` and runs the fixtures through it as well (TODO(SA-KIT): name which fixtures run in both deliveries), then checks the computed versions for local, branch, pull-request and tag builds, runs the sample's tests with coverage, inspects the packed nuspec, asserts that every `MSKITPKG` check fires on the fixtures, and runs `sh tools/docs-check.sh`. CI runs the same script on Linux and Windows.
+It installs the working-tree kit into the sample and the fixtures with `update.sh`, then checks the computed versions for local, branch, pull-request and tag builds, runs the sample's tests with coverage, inspects the packed nuspec, asserts that every `MSKITPKG` check fires on the fixtures, and runs `sh tools/docs-check.sh`. Along the way `tests/sdk.sh` packs the SDK with `tools/pack-sdk.sh` into a local feed, converts copies of the sample and of the package-check fixtures to SDK delivery, and runs the sample suite (`tests/sample.sh`) and the package checks against them; `tests/sdk-parts.sh` checks the part switches, a company SDK on top of this one (`tests/fixtures/SdkDelivery/CompanySdk`) and a nested `global.json`, and `tests/parts.sh` checks that every part in `kit.parts` has its switch. CI runs the same script on Linux and Windows.
 
 ### NuGet packages during a run
 

@@ -74,7 +74,7 @@ dotnet msbuild src/Acme.Orders.Data/Acme.Orders.Data.csproj -getProperty:MSKit_E
 pwsh <that folder>/add-migration.ps1 -migrationName AddShippingAddress -initFile "$PWD/ef-scripts-init.ps1"
 ```
 
-Pass `-initFile` there: the scripts look for `ef-scripts-init.ps1` relative to their own folder, which is in the package cache. TODO(SA-KIT): confirm `MSKit_EFScriptsDir` points into the package in SDK delivery, and how the scripts find `ef-scripts-init.ps1` there.
+`MSKit_EFScriptsDir` is the `DragoAnt.MSBuildKit.EF/scripts/` folder inside the package (it is empty unless `MSKit_Part_EF` is on). Pass `-initFile` with an absolute path there: without it the scripts look for `ef-scripts-init.ps1` four folders above their own, which with plain files is the repository root and in SDK delivery is the package's folder in the NuGet cache.
 
 | Script | Runs |
 | --- | --- |
