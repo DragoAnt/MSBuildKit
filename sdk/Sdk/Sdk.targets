@@ -1,0 +1,7 @@
+<Project>
+
+  <!-- DragoAnt.MSBuildKit.Sdk targets: Directory.Build.targets imports it with
+       <Import Project="Sdk.targets" Sdk="DragoAnt.MSBuildKit.Sdk" />. -->
+  <Import Project="$(MSBuildThisFileDirectory)msbuild/init.targets" />
+
+</Project>

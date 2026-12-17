@@ -1,0 +1,57 @@
+<Project>
+
+  <!-- Which kit parts load, as MSKit_Part_<name> = true/false (kit.parts names, dots as underscores).
+       Files delivery: the installed part folders decide. Sdk delivery: the properties decide,
+       defaulted from kit.parts; a part that is on turns on the parts it requires. -->
+  <PropertyGroup Condition="'$(MSKit_Delivery)'!='Sdk'">
+    <MSKit_Part_Core>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core'))</MSKit_Part_Core>
+    <MSKit_Part_Trunk>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit'))</MSKit_Part_Trunk>
+    <MSKit_Part_Vcs_GitHub>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Vcs.GitHub'))</MSKit_Part_Vcs_GitHub>
+    <MSKit_Part_TfmConstants>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.TfmConstants'))</MSKit_Part_TfmConstants>
+    <MSKit_Part_Packaging>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Packaging'))</MSKit_Part_Packaging>
+    <MSKit_Part_Testing>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing'))</MSKit_Part_Testing>
+    <MSKit_Part_Testing_XUnit_v3>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing.XUnit.v3'))</MSKit_Part_Testing_XUnit_v3>
+    <MSKit_Part_Locals_Compile>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.Compile'))</MSKit_Part_Locals_Compile>
+    <MSKit_Part_Locals_DirectorySecrets>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.DirectorySecrets'))</MSKit_Part_Locals_DirectorySecrets>
+    <MSKit_Part_Locals_Secrets>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.Secrets'))</MSKit_Part_Locals_Secrets>
+    <MSKit_Part_PrivateAssets>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.PrivateAssets'))</MSKit_Part_PrivateAssets>
+    <MSKit_Part_Project_RoslynComponent>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.RoslynComponent'))</MSKit_Part_Project_RoslynComponent>
+    <MSKit_Part_Project_CodeAnalyzer>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.CodeAnalyzer'))</MSKit_Part_Project_CodeAnalyzer>
+    <MSKit_Part_Project_CodeFixer>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.CodeFixer'))</MSKit_Part_Project_CodeFixer>
+    <MSKit_Part_Project_SourceGenerator>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.SourceGenerator'))</MSKit_Part_Project_SourceGenerator>
+    <MSKit_Part_PackageAsProj>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.PackageAsProj'))</MSKit_Part_PackageAsProj>
+    <MSKit_Part_ProjMetadata>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.ProjMetadata'))</MSKit_Part_ProjMetadata>
+    <MSKit_Part_EF>$([System.IO.Directory]::Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.EF'))</MSKit_Part_EF>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MSKit_Delivery)'=='Sdk'">
+    <MSKit_Part_Core Condition="'$(MSKit_Part_Core)'==''">true</MSKit_Part_Core>
+    <MSKit_Part_Trunk Condition="'$(MSKit_Part_Trunk)'==''">true</MSKit_Part_Trunk>
+    <MSKit_Part_Vcs_GitHub Condition="'$(MSKit_Part_Vcs_GitHub)'==''">true</MSKit_Part_Vcs_GitHub>
+    <MSKit_Part_TfmConstants Condition="'$(MSKit_Part_TfmConstants)'==''">true</MSKit_Part_TfmConstants>
+    <MSKit_Part_Packaging Condition="'$(MSKit_Part_Packaging)'==''">true</MSKit_Part_Packaging>
+    <MSKit_Part_Testing Condition="'$(MSKit_Part_Testing)'==''">true</MSKit_Part_Testing>
+    <MSKit_Part_Testing_XUnit_v3 Condition="'$(MSKit_Part_Testing_XUnit_v3)'==''">true</MSKit_Part_Testing_XUnit_v3>
+    <MSKit_Part_Locals_Compile Condition="'$(MSKit_Part_Locals_Compile)'==''">true</MSKit_Part_Locals_Compile>
+    <MSKit_Part_Locals_DirectorySecrets Condition="'$(MSKit_Part_Locals_DirectorySecrets)'==''">true</MSKit_Part_Locals_DirectorySecrets>
+    <MSKit_Part_Locals_Secrets Condition="'$(MSKit_Part_Locals_Secrets)'==''">true</MSKit_Part_Locals_Secrets>
+    <MSKit_Part_PrivateAssets Condition="'$(MSKit_Part_PrivateAssets)'==''">true</MSKit_Part_PrivateAssets>
+    <MSKit_Part_Project_RoslynComponent Condition="'$(MSKit_Part_Project_RoslynComponent)'==''">false</MSKit_Part_Project_RoslynComponent>
+    <MSKit_Part_Project_CodeAnalyzer Condition="'$(MSKit_Part_Project_CodeAnalyzer)'==''">false</MSKit_Part_Project_CodeAnalyzer>
+    <MSKit_Part_Project_CodeFixer Condition="'$(MSKit_Part_Project_CodeFixer)'==''">false</MSKit_Part_Project_CodeFixer>
+    <MSKit_Part_Project_SourceGenerator Condition="'$(MSKit_Part_Project_SourceGenerator)'==''">false</MSKit_Part_Project_SourceGenerator>
+    <MSKit_Part_PackageAsProj Condition="'$(MSKit_Part_PackageAsProj)'==''">false</MSKit_Part_PackageAsProj>
+    <MSKit_Part_ProjMetadata Condition="'$(MSKit_Part_ProjMetadata)'==''">false</MSKit_Part_ProjMetadata>
+    <MSKit_Part_EF Condition="'$(MSKit_Part_EF)'==''">false</MSKit_Part_EF>
+  </PropertyGroup>
+
+  <!-- One line per requirement in kit.parts; a part comes before the parts it requires. -->
+  <PropertyGroup Condition="'$(MSKit_Delivery)'=='Sdk'">
+    <MSKit_Part_Project_CodeAnalyzer Condition="'$(MSKit_Part_Project_CodeFixer)'=='true'">true</MSKit_Part_Project_CodeAnalyzer>
+    <MSKit_Part_Project_RoslynComponent Condition="'$(MSKit_Part_Project_CodeFixer)'=='true'">true</MSKit_Part_Project_RoslynComponent>
+    <MSKit_Part_Project_RoslynComponent Condition="'$(MSKit_Part_Project_CodeAnalyzer)'=='true'">true</MSKit_Part_Project_RoslynComponent>
+    <MSKit_Part_Project_RoslynComponent Condition="'$(MSKit_Part_Project_SourceGenerator)'=='true'">true</MSKit_Part_Project_RoslynComponent>
+    <MSKit_Part_Testing Condition="'$(MSKit_Part_Testing_XUnit_v3)'=='true'">true</MSKit_Part_Testing>
+  </PropertyGroup>
+
+</Project>

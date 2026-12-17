@@ -4,8 +4,8 @@
        Directory.Build.props can override. Fork the kit and change this file to use it for
        another owner; everything else is owner-neutral. -->
   <PropertyGroup>
-    <ManufacturerName>DragoAnt</ManufacturerName>
-    <FullManufacturerName>DragoAnt</FullManufacturerName>
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">DragoAnt</ManufacturerName>
+    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">DragoAnt</FullManufacturerName>
 
     <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">MIT</PackageLicenseExpression>
     <PackageIconPath Condition="'$(PackageIconPath)'==''">$(MSBuildThisFileDirectory)../res/package.icon.png</PackageIconPath>

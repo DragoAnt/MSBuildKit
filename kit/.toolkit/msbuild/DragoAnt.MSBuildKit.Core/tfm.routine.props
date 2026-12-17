@@ -5,7 +5,10 @@
        the targets phase. The DBP text is read directly, because Pack re-evaluates each inner build
        with TargetFramework as a global property, which looks exactly like a DBP declaration. -->
   <PropertyGroup>
-    <_MSKit_DbpFilePath>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props'))</_MSKit_DbpFilePath>
+    <_MSKit_DbpSearchDir>$(MSBuildThisFileDirectory)</_MSKit_DbpSearchDir>
+    <!-- From inside the package cache the search must start at the repository root instead. -->
+    <_MSKit_DbpSearchDir Condition="'$(MSKit_Delivery)'=='Sdk'">$(MSKit_SlnFileDirectory)</_MSKit_DbpSearchDir>
+    <_MSKit_DbpFilePath>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(_MSKit_DbpSearchDir)'))</_MSKit_DbpFilePath>
     <_MSKit_DbpText Condition="'$(_MSKit_DbpFilePath)' != '' AND Exists('$(_MSKit_DbpFilePath)')">$([System.IO.File]::ReadAllText('$(_MSKit_DbpFilePath)'))</_MSKit_DbpText>
 
     <_MSKit_DbpHasTargetFramework Condition="'$(_MSKit_DbpText)' != '' AND ($(_MSKit_DbpText.Contains('&lt;TargetFramework&gt;')) OR $(_MSKit_DbpText.Contains('&lt;TargetFramework ')))">True</_MSKit_DbpHasTargetFramework>
