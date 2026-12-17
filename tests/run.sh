@@ -33,13 +33,14 @@ bad() { echo "FAIL  $*"; failures=$((failures+1)); }
 ni_begin selftest "$nuget_fallback"
 
 for root in "$sample" "$fixtures" "$readme_fixture" "$tfm_fixture" "$icon_fixture"; do
-  sh "$kit/.toolkit/update.sh" --source "$kit" --root "$root" > "$out/install.log" || { cat "$out/install.log"; exit 1; }
+  set -- ; [ "$root" = "$sample" ] && set -- --add Vcs.GitLab
+  sh "$kit/.toolkit/update.sh" --source "$kit" --root "$root" "$@" > "$out/install.log" || { cat "$out/install.log"; exit 1; }
 done
 pass "update.sh installed the kit into the sample and the fixtures"
 . "$here/tests/update-self.sh"
 
 lib="$sample/src/DragoAnt.Samples.MinimalLibrary/DragoAnt.Samples.MinimalLibrary.csproj"
-clean_env="env -u GITHUB_ACTIONS -u GITHUB_RUN_ID -u GITHUB_RUN_NUMBER -u GITHUB_REF -u GITHUB_REF_NAME -u GITHUB_REF_TYPE -u GITHUB_EVENT_NAME -u GITHUB_HEAD_REF -u GITHUB_SHA -u GITHUB_REPOSITORY"
+clean_env="env -u GITHUB_ACTIONS -u GITHUB_RUN_ID -u GITHUB_RUN_NUMBER -u GITHUB_REF -u GITHUB_REF_NAME -u GITHUB_REF_TYPE -u GITHUB_EVENT_NAME -u GITHUB_HEAD_REF -u GITHUB_SHA -u GITHUB_REPOSITORY -u GITLAB_CI -u CI_PIPELINE_ID -u CI_PIPELINE_IID -u CI_COMMIT_SHA -u CI_COMMIT_REF_NAME -u CI_COMMIT_REF_SLUG -u CI_COMMIT_TAG -u CI_MERGE_REQUEST_IID -u CI_PROJECT_URL -u CI_SERVER_HOST -u CI_SERVER_URL -u MSKit_DeferredVersion -u MSKit_BuildNumber"
 ci_env="GITHUB_ACTIONS=true GITHUB_RUN_ID=24000000001 GITHUB_RUN_NUMBER=7"
 
 command -v unzip >/dev/null 2>&1 || { echo "self-test: unzip is required"; exit 1; }
@@ -65,6 +66,7 @@ grep -q "MSKITPKG" "$out/checks-skip.log" && bad "MSKit_SkipPackageChecks=All di
 
 . "$here/tests/parts.sh"
 . "$here/tests/sdk.sh"
+. "$here/tests/rebrand.sh"
 . "$here/tests/ef-init.sh"
 . "$here/tests/package-readme.sh"
 . "$here/tests/tfm-constants.sh"

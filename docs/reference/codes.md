@@ -7,7 +7,7 @@ Earlier releases put an underscore between the prefix and the family; each secti
 | Family | Part | Codes |
 | --- | --- | --- |
 | [Packaging](#packaging) | Packaging | `PKG001`-`PKG022` |
-| [Versioning](#versioning) | Trunk | `VER001`, `VER002`, `VER004`, `VER006`, `VER007` |
+| [Versioning](#versioning) | Trunk | `VER001`, `VER002`, `VER004`, `VER006`-`VER008` |
 | [References](#references) | Trunk | `DUP001`, `PRE001`, `RES001`-`RES004` |
 | [Shared properties](#shared-properties) | Trunk | `SHARED006`-`SHARED010`, `SHARED020` |
 | [Parts](#parts) | Core | `CORE002` |
@@ -113,7 +113,7 @@ Earlier releases put an underscore between the prefix and the family; each secti
 
 **Package has no `PackageReleaseNotes`**
 
-`MSKITPKG016` (formerly `MSKIT_PKG016`) (warning, error on CI) — no `PackageReleaseNotes`. The kit fills them on `github.com`, and on any host the generated readme knows with `MSKit_PackageReadmeFrom`; elsewhere set them (a link to the changelog is enough).
+`MSKITPKG016` (formerly `MSKIT_PKG016`) (warning, error on CI) — no `PackageReleaseNotes`. The kit fills them on `github.com` and GitLab hosts (`gitlab.com`, `MSKit_GitLabHost`), and on any host the generated readme knows with `MSKit_PackageReadmeFrom`; elsewhere set them (a link to the changelog is enough).
 
 ### MSKITPKG017
 
@@ -184,6 +184,12 @@ Background: [Versioning](../versioning.md).
 **Release tag differs from `VersionPrefix`**
 
 `MSKITVER007` (formerly `MSKIT_VER007`) (warning) — the tag's `MAJOR.MINOR.PATCH` differs from the `VersionPrefix` the repository declares. Bump `VersionPrefix` after the release so branch builds sort above it; `MSKit_SkipAudit_ReleaseTagPrefix=True` silences it.
+
+### MSKITVER008
+
+**Deferred version packed without a run number**
+
+`MSKITVER008` (new) (error) — `MSKit_DeferredVersion` is true and the pack has no run number, so the version is only a placeholder. Pass the number to the pack step (`MSKit_BuildNumber`, or the CI's run variables such as `CI_PIPELINE_IID` or `GITHUB_RUN_NUMBER`), or an explicit `-p:Version` ([Deferred versions](../versioning.md#deferred-versions)).
 
 ## References
 

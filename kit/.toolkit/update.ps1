@@ -10,7 +10,7 @@ checksum (and against .toolkit/kit.json when the version is unchanged), and rewr
 
 .EXAMPLE
 pwsh .toolkit/update.ps1                         # update to the version in kit.json, else the latest
-pwsh .toolkit/update.ps1 -Version 0.2.0 -DryRun  # show what 0.2.0 would change
+pwsh .toolkit/update.ps1 -Version 11.0.0 -DryRun # show what 11.0.0 would change
 pwsh .toolkit/update.ps1 -Add PackageAsProj      # install an optional part
 #>
 [CmdletBinding()]

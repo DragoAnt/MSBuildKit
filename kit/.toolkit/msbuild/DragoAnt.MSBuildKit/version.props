@@ -14,6 +14,7 @@
     <MSKit_VersionStrategy Condition="'$(MSKit_VersionStrategy)'==''">SemVer</MSKit_VersionStrategy>
     <MSKit_VersionStrategy Condition="'$(MSKit_IsDevEnv)'=='True'">DevEnv</MSKit_VersionStrategy>
 
+    <_MSKit_HasRunNumber Condition="'$(MSKit_BuildNumber)'!='' OR '$(MSKit_CIPipelineId)'!=''">true</_MSKit_HasRunNumber>
     <MSKit_BuildNumber Condition="'$(MSKit_BuildNumber)'==''">0</MSKit_BuildNumber>
     <MSKit_CIPipelineId Condition="'$(MSKit_CIPipelineId)'==''">0</MSKit_CIPipelineId>
 

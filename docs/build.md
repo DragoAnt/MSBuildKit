@@ -19,7 +19,7 @@ The owner layer adds `IsPackable=True`, `TreatWarningsAsErrors=True`, `NoWarn` `
 
 ## Developer machine or CI
 
-`MSKit_IsDevEnv` is `True` unless the Vcs.GitHub part sees `GITHUB_RUN_ID`, which GitHub Actions sets for every job. It decides:
+`MSKit_IsDevEnv` is `True` unless the Vcs.GitHub part sees `GITHUB_RUN_ID`, which GitHub Actions sets for every job, the Vcs.GitLab part sees `CI_PIPELINE_ID`, or `MSKit_DeferredVersion=true` ([deferred versions](./versioning.md#deferred-versions)). It decides:
 
 | | Developer machine | CI |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Set `MSKit_IsDevEnv` yourself to build "as CI" locally (`-p:MSKit_IsDevEnv=False
 | `MSKit_GitRoot` | the nearest folder above the project with a `.git` (worktrees included) |
 | `MSKit_ToolkitDir`, `MSKit_ToolkitMSBuildDir` | plain files: `.toolkit/` and `.toolkit/msbuild/`; SDK: the package's `Sdk/` and `Sdk/msbuild/` in the NuGet packages folder; absolute, ending with `/` |
 | `MSKit_ProjectObjDir` | the project's `obj` folder, absolute |
-| `MSKit_Branch` | on GitHub Actions `GITHUB_HEAD_REF` (pull requests) or `GITHUB_REF_NAME`; else read from `.git/HEAD`; else `unknown-branch` |
+| `MSKit_Branch` | on GitHub Actions `GITHUB_HEAD_REF` (pull requests) or `GITHUB_REF_NAME`; on GitLab CI with Vcs.GitLab on `CI_COMMIT_REF_NAME`; else read from `.git/HEAD`; else `unknown-branch` |
 | `MSKit_IsStableBranch` | `true` when `MSKit_Branch` matches `MSKit_IsStableBranchRegex` (case-insensitive): the owner layer's `^(main\|release/.+)$`, the kit's own default `^(main\|master\|release/.+)$` |
 | `MSKit_CommitSha` | `GITHUB_SHA` on CI, empty on a developer machine |
 
@@ -87,7 +87,7 @@ A project with `ExcludeFromCodeCoverage=true` gets the [`[ExcludeFromCodeCoverag
 
 ## Central package versions
 
-The parts that add package references also provide their versions: as `PackageVersion` items with [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management), else on the `PackageReference` itself when it has no version. Each version is a property you can override, `MSKit_PackageVersion_<Package>` (lists: [Testing](./testing.md#package-versions), [Roslyn](./roslyn.md#package-versions)); `MSKit_ImplicitPackageVersions=False` turns them all off. A `PackageVersion` of yours for the same id fails restore with [`MSKITDUP001`](./reference/codes.md#mskitdup001) (bypass: `MSKit_SkipAudit_ImplicitPackageDuplicates=True`).
+The parts that add package references also provide their versions: as `PackageVersion` items with [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management), else on the `PackageReference` itself when it has no version. Each version is a property you can override, `MSKit_PackageVersion_<Package>` (lists: [Testing](./testing.md#package-versions), [Roslyn](./roslyn.md#package-versions)); `MSKit_ImplicitPackageVersions=False` turns them all off. One set of versions serves every supported .NET SDK and target framework: each package listed resolves for `net8.0` to `net11.0`, so nothing switches by SDK or framework. Source Link is not among them: the .NET SDK brings it for GitHub and GitLab. A `PackageVersion` of yours for the same id fails restore with [`MSKITDUP001`](./reference/codes.md#mskitdup001) (bypass: `MSKit_SkipAudit_ImplicitPackageDuplicates=True`).
 
 `PrivateAssets=all` is set on references to `Fody`, `ConfigureAwait.Fody`, `IgnoresAccessChecksToGenerator`, `Grpc.Tools`, `Microsoft.EntityFrameworkCore.Design` and `Microsoft.EntityFrameworkCore.Tools`, so these build-time tools never become package dependencies. Add your own `Update` items in `Directory.Packages.Metadata.targets`.
 

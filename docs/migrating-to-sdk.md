@@ -18,13 +18,13 @@ Add `msbuild-sdks` to `global.json` at the repository root (create the file if t
 
 ```json
 {
-  "sdk": { "version": "10.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "0.3.0" },
+  "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
+  "msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "11.0.0" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```
 
-Use the kit version from `kit.json`, or a later one; the SDK exists from the first release that lists it on the [releases page](https://github.com/DragoAnt/MSBuildKit/releases). The folder of this `global.json` is the repository root from now on ([The repository root](./sdk.md#the-repository-root)).
+Use the kit version from `kit.json`: move to the same version first, compare (step 7), and upgrade to a later version as a separate step afterwards. A later version can change behaviour, and the comparison would no longer show only the delivery change. The SDK exists from 11.0.0 on ([Which version to pin](./sdk.md#which-version-to-pin)); if your `kit.json` names 0.2.1 or earlier, move the plain files to 11.0.0 first with `update.sh --version 11.0.0`, check that build, and only then change the delivery. The folder of this `global.json` is the repository root from now on ([The repository root](./sdk.md#the-repository-root)).
 
 ## 3 Replace the two imports
 
@@ -82,7 +82,7 @@ dotnet pack MyRepo.slnx -c Release -o artifacts/after
 dotnet msbuild src/MyLibrary/MyLibrary.csproj -getProperty:MSKit_Delivery
 ```
 
-`MSKit_Delivery` prints `Sdk`. Compare the `.nuspec` inside each package in `artifacts/before` and `artifacts/after`: apart from the commit, they should match. A CI runner now downloads the SDK on its first build, so its NuGet feed must be reachable; cache the NuGet global-packages folder between runs if your CI caches restores.
+`MSKit_Delivery` prints `Sdk`. Compare the `.nuspec` inside each package in `artifacts/before` and `artifacts/after`: apart from the `repository` element's `commit` and `branch` attributes, which follow the checkout, they should match. A CI runner now downloads the SDK on its first build, so its NuGet feed must be reachable; cache the NuGet global-packages folder between runs if your CI caches restores.
 
 ## Going back
 

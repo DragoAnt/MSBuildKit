@@ -10,8 +10,8 @@ Create `global.json` at the repository root. It pins the .NET SDK, the kit and t
 
 ```json
 {
-  "sdk": { "version": "10.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "0.3.0" },
+  "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
+  "msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "11.0.0" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```
@@ -67,7 +67,7 @@ A library needs a description and tags, nothing else; licence, icon, README, Sou
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net10.0;net11.0</TargetFrameworks>
     <Description>What the package does and what sets it apart, in one or two sentences.</Description>
     <PackageTags>json;masking;logging</PackageTags>
   </PropertyGroup>
@@ -96,7 +96,7 @@ dotnet test --solution MyRepo.slnx -c Release --coverage --coverage-output-forma
 dotnet pack MyRepo.slnx -c Release -o artifacts
 ```
 
-On your machine the version is `9999.0.0` and the package checks are warnings; on GitHub Actions the version comes from the run ([Versioning](./versioning.md)) and the checks are errors ([Packaging](./packaging.md)).
+On your machine the version is `9999.0.0` and the package checks are warnings; on GitHub Actions, and on GitLab CI with the Vcs.GitLab part on, the version comes from the run ([Versioning](./versioning.md#ci-variables)) and the checks are errors ([Packaging](./packaging.md)).
 
 ## A complete example
 

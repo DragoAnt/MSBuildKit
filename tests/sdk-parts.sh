@@ -1,6 +1,7 @@
 # Sdk delivery, continued: part switches with their requirements, a company SDK that loads the kit SDK
 # at a fixed version, and a nested global.json. Sourced by tests/sdk.sh after it converted the sample.
 
+sdk_env_saved="$sdk_env"
 sdk_ef=$(sdk_prop "$sdk_lib" MSKit_EFScriptsDir)
 [ -z "$sdk_ef" ] && pass "sdk: optional part EF is off by default" || bad "sdk: EF loaded without MSKit_Part_EF (MSKit_EFScriptsDir='$sdk_ef')"
 sdk_ef=$(sdk_prop "$sdk_lib" MSKit_EFScriptsDir -p:MSKit_Part_EF=true)
@@ -10,6 +11,16 @@ sdk_tfm=$(sdk_prop "$sdk_lib" IsNET10 -p:TargetFramework=net10.0)
 [ "$sdk_tfm" = True ] && pass "sdk: default part TfmConstants is on (IsNET10=True)" || bad "sdk: TfmConstants by default: IsNET10='$sdk_tfm'"
 sdk_tfm=$(sdk_prop "$sdk_lib" IsNET10 -p:TargetFramework=net10.0 -p:MSKit_Part_TfmConstants=false)
 [ -z "$sdk_tfm" ] && pass "sdk: MSKit_Part_TfmConstants=false switches the default part off" || bad "sdk: MSKit_Part_TfmConstants=false: IsNET10='$sdk_tfm'"
+
+# Testing requires TfmConstants: a repository that switches it off still gets it, and test projects build.
+sdk_tests_proj="$sdk_sample/tests/DragoAnt.Samples.MinimalLibrary.Tests/DragoAnt.Samples.MinimalLibrary.Tests.csproj"
+sdk_env="$sdk_env_saved MSKit_Part_TfmConstants=false"
+sdk_tfm_on=$(sdk_prop "$sdk_tests_proj" MSKit_Part_TfmConstants)
+$clean_env $sdk_env dotnet build "$sdk_tests_proj" -c Release -nologo > "$sdk_out/tfm-required.log" 2>&1 && sdk_tfm_build=ok || sdk_tfm_build=failed
+sdk_env="$sdk_env_saved"
+[ "$sdk_tfm_on" = true ] && [ "$sdk_tfm_build" = ok ] \
+  && pass "sdk: MSKit_Part_TfmConstants=false in the repository: Testing turns it back on and the tests build" \
+  || { bad "sdk: TfmConstants off: MSKit_Part_TfmConstants='$sdk_tfm_on', tests build $sdk_tfm_build (see $sdk_out/tfm-required.log)"; grep -m 2 "error" "$sdk_out/tfm-required.log"; }
 
 # Core and Trunk cannot be switched off: the build fails with MSKITCORE002 naming the property.
 # A part that is merely a default (Vcs.GitHub) still can.
@@ -31,7 +42,6 @@ $clean_env $sdk_env dotnet build "$sdk_lib" -c Release -nologo -p:MSKit_Part_Vcs
 sdk_reqs() {
   awk -v p="$1" '$1==p {for (i=3;i<=NF;i++) print $i}' "$out/parts.list" | while read -r sr_r; do echo "$sr_r"; sdk_reqs "$sr_r"; done
 }
-sdk_env_saved="$sdk_env"
 awk 'NF>2 {print $1}' "$out/parts.list" > "$sdk_out/parts.requiring"
 while read -r sdk_part; do
   sdk_need=$(sdk_reqs "$sdk_part" | sort -u | tr . _ | sed 's/^/MSKit_Part_/' | tr '\n' ' ')

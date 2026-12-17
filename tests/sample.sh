@@ -21,6 +21,8 @@ sample_suite() {
   sc_explicit=$($sc_env $ci_env GITHUB_EVENT_NAME=release GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v9.9.9 GITHUB_REF=refs/tags/v9.9.9 dotnet msbuild "$sc_lib" -nologo -p:Version=3.4.5 -getProperty:Version 2>&1 | tr -d '\r' | tail -n 1)
   [ "$sc_explicit" = "3.4.5" ] && pass "${sc_p}version -p:Version=3.4.5 on a tag build -> $sc_explicit (caller wins)" || bad "${sc_p}explicit -p:Version: expected 3.4.5, got '$sc_explicit'"
 
+  . "$here/tests/sample-gitlab.sh"
+
   if $sc_env $ci_env GITHUB_EVENT_NAME=release GITHUB_REF_TYPE=tag GITHUB_REF_NAME=release-x GITHUB_REF=refs/tags/release-x \
       dotnet restore "$sc_lib" -nologo > "$sc_out/invalid-tag.log" 2>&1; then
     bad "${sc_p}tag release-x: restore succeeded, expected MSKITVER006"
@@ -39,6 +41,9 @@ sample_suite() {
     else
       bad "${sc_p}sample tests (see $sc_out/test.log)"; tail -n 30 "$sc_out/test.log"
     fi
+    for sc_tfm in net8.0 net10.0 net11.0; do
+      grep -q "($sc_tfm|[^)]*) passed" "$sc_out/test.log" && pass "${sc_p}sample tests ran and passed on $sc_tfm" || bad "${sc_p}no passing $sc_tfm test run in $sc_out/test.log"
+    done
     ls "$sc_out/TestResults"/*.trx > /dev/null 2>&1 && pass "${sc_p}TRX written" || bad "${sc_p}no TRX in $sc_out/TestResults"
     find "$sc_out/TestResults" -iname "*junit*" | grep -q . && pass "${sc_p}JUnit written" || bad "${sc_p}no JUnit report in $sc_out/TestResults"
     find "$sc_out/TestResults" -name '*.cobertura.xml' | grep -q . && pass "${sc_p}cobertura coverage written" || bad "${sc_p}no cobertura report in $sc_out/TestResults"
@@ -58,6 +63,9 @@ sample_suite() {
       grep -qF "$needle" "$sc_out/sample.nuspec" && pass "${sc_p}nuspec has $needle" || bad "${sc_p}nuspec lacks $needle"
     done
     for f in icon.png readme.md; do grep -qx "$f" "$sc_out/sample.files" && pass "${sc_p}nupkg contains $f" || bad "${sc_p}nupkg lacks $f"; done
+    for sc_tfm in net8.0 net10.0 net11.0; do
+      grep -qx "lib/$sc_tfm/DragoAnt.Samples.MinimalLibrary.dll" "$sc_out/sample.files" && pass "${sc_p}nupkg carries lib/$sc_tfm" || bad "${sc_p}nupkg lacks lib/$sc_tfm"
+    done
     grep -q '^lib/[^/]*/DragoAnt\.Samples\.MinimalLibrary\.xml$' "$sc_out/sample.files" && pass "${sc_p}nupkg contains the XML documentation" || bad "${sc_p}nupkg lacks the XML documentation"
     [ -f "$sc_out/packages/DragoAnt.Samples.MinimalLibrary.0.1.0.snupkg" ] && pass "${sc_p}snupkg produced" || bad "${sc_p}no snupkg"
   else

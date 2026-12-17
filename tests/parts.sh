@@ -1,6 +1,6 @@
 # Parts: kit.parts is the one list of parts. Every part has its MSKit_Part_<name> switch in
 # init.parts.props (folder test for Files delivery, kit.parts default for Sdk delivery), and every
-# import of a part's file in the entry points is gated by the switch of that part.
+# import of a part's file in the entry points is gated by the internal copy of that switch.
 # Sourced by tests/run.sh: uses its pass, bad, $out and $kit.
 
 pt_msbuild="$kit/.toolkit/msbuild"
@@ -12,8 +12,10 @@ pt_missing=""
 while read -r pt_name pt_kind pt_rest; do
   pt_p=$(pt_prop "$pt_name"); pt_d=$(pt_dir "$pt_name")
   pt_default=true; [ "$pt_kind" = optional ] && pt_default=false
-  grep -qF "<MSKit_Part_$pt_p>\$([System.IO.Directory]::Exists('\$(MSBuildThisFileDirectory)$pt_d'))</MSKit_Part_$pt_p>" "$pt_msbuild/init.parts.props" \
+  grep -qF "<_MSKit_Part_$pt_p>\$([System.IO.Directory]::Exists('\$(MSBuildThisFileDirectory)$pt_d'))</_MSKit_Part_$pt_p>" "$pt_msbuild/init.parts.props" \
     || pt_missing="$pt_missing $pt_name(files)"
+  grep -qF "<_MSKit_Part_$pt_p>\$(MSKit_Part_$pt_p)</_MSKit_Part_$pt_p>" "$pt_msbuild/init.parts.props" \
+    || pt_missing="$pt_missing $pt_name(sdk-internal)"
   grep -qF "<MSKit_Part_$pt_p Condition=\"'\$(MSKit_Part_$pt_p)'==''\">$pt_default</MSKit_Part_$pt_p>" "$pt_msbuild/init.parts.props" \
     || pt_missing="$pt_missing $pt_name(sdk-default)"
   for pt_req in $pt_rest; do
@@ -36,7 +38,7 @@ pt_unknown=$(comm -13 "$out/parts.known" "$out/parts.used" | tr '\n' ' ')
 pt_ungated=$(cat "$pt_msbuild/init.props" "$pt_msbuild/init.targets" | grep -v 'required\.parts\.targets' | grep -o 'MSBuildThisFileDirectory)DragoAnt\.MSBuildKit[^/]*/.*' | awk '
   { d = $0; sub(/^MSBuildThisFileDirectory\)/, "", d); sub(/\/.*/, "", d)
     p = d; if (p == "DragoAnt.MSBuildKit") p = "Trunk"; else sub(/^DragoAnt\.MSBuildKit\./, "", p); gsub(/\./, "_", p)
-    if (index($0, "'"'"'$(MSKit_Part_" p ")'"'"'=='"'"'true'"'"'") == 0) print d }' | sort -u | tr '\n' ' ')
+    if (index($0, "'"'"'$(_MSKit_Part_" p ")'"'"'=='"'"'true'"'"'") == 0) print d }' | sort -u | tr '\n' ' ')
 [ -z "$pt_ungated" ] && pass "parts: every part import in init.props / init.targets is gated by its MSKit_Part_ switch" \
   || bad "parts: imports without their part's switch: $pt_ungated"
 

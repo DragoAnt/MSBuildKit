@@ -85,5 +85,7 @@ A source generator project with `IncludeGenerateResultToProject=true` writes the
 
 | Packages | Property | Version |
 | --- | --- | --- |
-| `Microsoft.CodeAnalysis.Common`, `.CSharp`, `.Workspaces.Common` | `MSKit_PackageVersion_MicrosoftCodeAnalysis` | `4.14.0` — loads in the .NET 9.0.300 and .NET 10 SDK compilers and Visual Studio 17.14+; a newer one fails to load in older compilers |
+| `Microsoft.CodeAnalysis.Common`, `.CSharp`, `.Workspaces.Common` | `MSKit_PackageVersion_MicrosoftCodeAnalysis` | `4.14.0` — loads in the .NET 9.0.300, .NET 10 and .NET 11 SDK compilers and Visual Studio 17.14+; a newer one fails to load in older compilers |
 | `Microsoft.CodeAnalysis.Analyzers` | `MSKit_PackageVersion_MicrosoftCodeAnalysisAnalyzers` | `3.11.0` |
+
+The Roslyn version stays at 4.14 on the .NET 11 SDK, whose compiler is Roslyn 5.12: an analyzer runs in the compiler of the repository that consumes it, which the analyzer's own build cannot know. Raise it, up to the compiler version of the oldest SDK your consumers build with, when you need a newer API.

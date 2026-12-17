@@ -8,6 +8,11 @@
   <PropertyGroup Condition="'$(MSKit_Branch)'=='' AND '$(GITHUB_ACTIONS)'=='true' AND '$(GITHUB_REF_NAME)'!=''">
     <MSKit_Branch>$(GITHUB_REF_NAME)</MSKit_Branch>
   </PropertyGroup>
+  <!-- GitLab CI checks out detached too; its ref name (the source branch of a merge request) wins
+       when the Vcs.GitLab part is on. -->
+  <PropertyGroup Condition="'$(MSKit_Branch)'=='' AND '$(_MSKit_Part_Vcs_GitLab)'=='true' AND '$(CI_PIPELINE_ID)'!='' AND '$(CI_COMMIT_REF_NAME)'!=''">
+    <MSKit_Branch>$(CI_COMMIT_REF_NAME)</MSKit_Branch>
+  </PropertyGroup>
 
   <PropertyGroup>
     <MSKit_GitRoot Condition="'$(MSKit_GitRoot)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', '.git'))</MSKit_GitRoot>

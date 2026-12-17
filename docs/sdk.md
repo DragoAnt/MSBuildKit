@@ -25,8 +25,8 @@ Three files at the repository root, next to the `.slnx`:
 
 ```json
 {
-  "sdk": { "version": "10.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "0.3.0" },
+  "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
+  "msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "11.0.0" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```
@@ -59,7 +59,12 @@ An `Import` with `Sdk="DragoAnt.MSBuildKit.Sdk"` goes to the [NuGet SDK resolver
 
 This happens while MSBuild evaluates a project, before `dotnet restore` runs, and once per build: every project of a build uses the same version. The version is exact: `global.json` takes no ranges and no floating versions.
 
-When the package cannot be resolved, evaluation stops with `MSB4236: The SDK 'DragoAnt.MSBuildKit.Sdk' specified could not be found`, preceded by the resolver's reason, such as `Unable to find package DragoAnt.MSBuildKit.Sdk with version (= …)` and the versions each feed has. Check the version in `global.json` exists on your feed, that the feed is reachable, and that `nuget.config` lists it ([Troubleshooting](./troubleshooting.md#sdk-delivery)).
+When the package cannot be resolved, every case ends with `MSB4236: The SDK 'DragoAnt.MSBuildKit.Sdk' specified could not be found`, preceded by the resolver's reason:
+
+- **The version is not on the feed:** `Unable to find package DragoAnt.MSBuildKit.Sdk with version (= …)` and the versions each feed has.
+- **The feed cannot be reached:** `Unable to find package DragoAnt.MSBuildKit.Sdk. No packages exist with this id in source(s): <source names>`, with a warning before it, `Unable to load the service index for source <feed URL>`. The error names the dead feed as if it only lacked the package; the warning is the real cause.
+
+Check the version in `global.json` exists on your feed, that the feed is reachable, and that `nuget.config` lists it ([Troubleshooting](./troubleshooting.md#sdk-delivery)).
 
 ## Pinning and updating
 
@@ -67,7 +72,11 @@ The version in `global.json` is the whole pin. To update:
 
 1. Read what changed on the [releases page](https://github.com/DragoAnt/MSBuildKit/releases).
 2. Change the version in `global.json` and commit it.
-3. Reload. MSBuild keeps resolved SDKs in its long-lived build nodes, so run `dotnet build-server shutdown` before the next command-line build. An IDE resolves SDKs when it loads the solution: close and reopen the solution (this page has not been checked against each IDE).
+3. Build. On the command line the new pin took effect on the next `dotnet build` without anything else (measured). An IDE resolves SDKs when it loads the solution, so close and reopen it there; `dotnet build-server shutdown` may help an IDE or a long-lived build server that still shows the old version (not verified).
+
+### Which version to pin
+
+**From 11.0.0 on, the kit's major and minor version follow the .NET SDK it is built and tested for: kit 11.0.x is for the .NET 11 SDK, and its patch number counts the kit's own releases on that line, not the SDK's patches or feature bands.** Pin the kit line that matches the `sdk` version in the same `global.json`. A line keeps the target frameworks its predecessors supported: kit 11.0 builds, tests and packs `net8.0` to `net11.0`. Releases before 11.0.0 (0.1.0 to 0.2.1) were numbered on their own and shipped plain files only.
 
 To see which version a project loaded and from where:
 

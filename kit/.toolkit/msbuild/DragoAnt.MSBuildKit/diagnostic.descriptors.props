@@ -109,7 +109,7 @@
                                HelpLink="$(MSKit_CodesHelpBaseUrl)#mskitver004" />
     <BuildDiagnosticDescriptor Include="MSKITVER006"
                                Title="Release tag is not SemVer 2.0"
-                               MessageFormat="Release tag '{0}' is not a valid version. After removing a leading 'v' it must be SemVer 2.0: MAJOR.MINOR.PATCH with an optional -prerelease and +metadata (for example v2.1.0 or 2.1.0-beta.1).%0AFix: delete the tag and the GitHub release, then create a release whose tag is a version."
+                               MessageFormat="Release tag '{0}' is not a valid version. After removing a leading 'v' it must be SemVer 2.0: MAJOR.MINOR.PATCH with an optional -prerelease and +metadata (for example v2.1.0 or 2.1.0-beta.1).%0AFix: delete the tag and its release (GitHub or GitLab), then create a release whose tag is a version."
                                Description="A tag build whose tag, after removing a leading v, is not SemVer 2.0 (MSKit_ReleaseTagRegex)."
                                Category="Versioning"
                                DefaultSeverity="Error"
@@ -121,6 +121,13 @@
                                Category="Versioning"
                                DefaultSeverity="Warning"
                                HelpLink="$(MSKit_CodesHelpBaseUrl)#mskitver007" />
+    <BuildDiagnosticDescriptor Include="MSKITVER008"
+                               Title="Deferred version packed without a run number"
+                               MessageFormat="MSKit_DeferredVersion=true, but no run number reached the pack of '{0}', so its version {1} is a placeholder.%0AFix: pass the number to this step (MSKit_BuildNumber, or the CI run variables such as CI_PIPELINE_IID or GITHUB_RUN_NUMBER), or an explicit -p:Version."
+                               Description="MSKit_DeferredVersion is true and the pack has no run number, so the version is only a placeholder."
+                               Category="Versioning"
+                               DefaultSeverity="Error"
+                               HelpLink="$(MSKit_CodesHelpBaseUrl)#mskitver008" />
   </ItemGroup>
 
 </Project>

@@ -15,17 +15,20 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | --- | --- | --- | --- |
 | `MSKit_Delivery` | out | `Sdk` or `Files` | Which entry point loaded the kit: the `DragoAnt.MSBuildKit.Sdk` package or `.toolkit/msbuild/init.props` ([SDK delivery](../sdk.md#sdk-or-plain-files)) |
 | `MSKit_Part_Core`, `MSKit_Part_Trunk`, `MSKit_Part_Vcs_GitHub`, `MSKit_Part_TfmConstants`, `MSKit_Part_Packaging`, `MSKit_Part_Testing`, `MSKit_Part_Testing_XUnit_v3`, `MSKit_Part_Locals_Compile`, `MSKit_Part_Locals_DirectorySecrets`, `MSKit_Part_Locals_Secrets`, `MSKit_Part_PrivateAssets` | set | `true` | SDK delivery: `false` switches a default part off; `Core` and `Trunk` cannot be switched off ([`MSKITCORE002`](./codes.md#mskitcore002)). Set above the `Sdk.props` import ([Choosing parts](../parts.md#choosing-parts)); not read with plain files |
-| `MSKit_Part_Project_RoslynComponent`, `MSKit_Part_Project_CodeAnalyzer`, `MSKit_Part_Project_CodeFixer`, `MSKit_Part_Project_SourceGenerator`, `MSKit_Part_PackageAsProj`, `MSKit_Part_ProjMetadata`, `MSKit_Part_EF` | set | `false` | SDK delivery: `true` switches an optional part on, with the parts it requires |
+| `MSKit_Part_Vcs_GitLab`, `MSKit_Part_Project_RoslynComponent`, `MSKit_Part_Project_CodeAnalyzer`, `MSKit_Part_Project_CodeFixer`, `MSKit_Part_Project_SourceGenerator`, `MSKit_Part_PackageAsProj`, `MSKit_Part_ProjMetadata`, `MSKit_Part_EF` | set | `false` | SDK delivery: `true` switches an optional part on, with the parts it requires |
 
 ## Machine, CI and paths
 
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
-| `MSKit_IsDevEnv` | set | `True`; `False` when `GITHUB_RUN_ID` is set | Developer machine or CI ([Build](../build.md#developer-machine-or-ci)) |
+| `MSKit_IsDevEnv` | set | `True`; `False` when `GITHUB_RUN_ID`, `CI_PIPELINE_ID` (Vcs.GitLab) or `MSKit_DeferredVersion=true` is set | Developer machine or CI ([Build](../build.md#developer-machine-or-ci)) |
 | `MSKit_IsGitHubCI` | out | | `True` on GitHub Actions |
-| `MSKit_VcsProvider` | out | `GitHub` | The CI provider the Vcs part maps |
-| `MSKit_CIPipelineId` | set | `GITHUB_RUN_ID`, else `0` | `{pipelineId}` |
-| `MSKit_BuildNumber` | set | `GITHUB_RUN_NUMBER`, else `0` | `{buildNumber}` |
+| `MSKit_IsGitLabCI` | out | | `True` on GitLab CI (Vcs.GitLab part) |
+| `MSKit_GitLabHost` | set | `CI_SERVER_HOST`, else the host of `CI_PROJECT_URL` | The GitLab host: release-notes links, and a `SourceLinkGitLabHost` item when it is not `gitlab.com` ([GitLab CI](../versioning.md#gitlab-ci)) |
+| `MSKit_DeferredVersion` | set | | `true`: a CI build whose run number arrives later; a pack without one fails with `MSKITVER008` ([Deferred versions](../versioning.md#deferred-versions)) |
+| `MSKit_VcsProvider` | out | `GitHub`; `GitLab` on GitLab CI | The CI provider the Vcs part maps |
+| `MSKit_CIPipelineId` | set | `GITHUB_RUN_ID` or `CI_PIPELINE_ID`, else `0` | `{pipelineId}` |
+| `MSKit_BuildNumber` | set | `GITHUB_RUN_NUMBER` or `CI_PIPELINE_IID`, else `0` | `{buildNumber}` |
 | `MSKit_CommitSha` | set | `GITHUB_SHA` on CI, else empty | `{commitShaShort}`, and the commit a generated readme pins links to when Source Link has none |
 | `MSKit_Branch` | set | from GitHub Actions or `.git/HEAD`, else `unknown-branch` | [Roots, branch and commit](../build.md#roots-branch-and-commit) |
 | `MSKit_IsStableBranchRegex` | set | owner layer `^(main\|release/.+)$`; kit `^(main\|master\|release/.+)$` | Branches that use `MSKit_StableVersionTemplate` and the prerelease check |

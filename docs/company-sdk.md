@@ -1,6 +1,6 @@
 # Company SDK
 
-A company with many repositories usually wants the same few changes everywhere: its own owner name and icon, its package-id prefix for the prerelease check, its branch names, a part every repository uses. Instead of forking the kit, publish a small MSBuild SDK of your own that sets those defaults and then imports this one. Your repositories pin only your SDK; you decide when they move to a new kit version.
+A company with many repositories usually wants the same few changes everywhere: its own owner name and icon, its package-id prefix for the prerelease check, its branch names, a part every repository uses. Instead of forking the kit, publish a small MSBuild SDK of your own that sets those defaults and then imports this one. Your repositories pin only your SDK; you decide when they move to a new kit version. If your builds must not load a third-party package at all, generate [your own copy of the SDK](./rebrand-sdk.md) instead.
 
 The examples use a company called Acme; replace the names.
 
@@ -56,7 +56,7 @@ Your defaults go **before** the import, written with a condition so that a repos
     <MSKit_Part_ProjMetadata Condition="'$(MSKit_Part_ProjMetadata)'==''">true</MSKit_Part_ProjMetadata>
   </PropertyGroup>
 
-  <Import Project="Sdk.props" Sdk="DragoAnt.MSBuildKit.Sdk" Version="0.3.0" />
+  <Import Project="Sdk.props" Sdk="DragoAnt.MSBuildKit.Sdk" Version="11.0.0" />
 </Project>
 ```
 
@@ -69,7 +69,7 @@ Your defaults go **before** the import, written with a condition so that a repos
 
 ```xml
 <Project>
-  <Import Project="Sdk.targets" Sdk="DragoAnt.MSBuildKit.Sdk" Version="0.3.0" />
+  <Import Project="Sdk.targets" Sdk="DragoAnt.MSBuildKit.Sdk" Version="11.0.0" />
 </Project>
 ```
 
@@ -79,7 +79,7 @@ Use the same version as in `Sdk.props`. Your own targets, if any, go before or a
 
 ```json
 {
-  "sdk": { "version": "10.0.100", "rollForward": "latestFeature" },
+  "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
   "msbuild-sdks": { "Acme.MSBuildKit.Sdk": "1.0.0" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }

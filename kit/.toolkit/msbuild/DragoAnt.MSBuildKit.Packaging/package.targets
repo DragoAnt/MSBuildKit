@@ -90,9 +90,12 @@
       <_MSKit_RepoUrl Condition="$(_MSKit_RepoUrl.EndsWith('.git'))">$(_MSKit_RepoUrl.Substring(0, $([MSBuild]::Subtract($(_MSKit_RepoUrl.Length), 4))))</_MSKit_RepoUrl>
       <PackageProjectUrl Condition="'$(PackageProjectUrl)'==''">$(_MSKit_RepoUrl)</PackageProjectUrl>
 
-      <_MSKit_IsGitHubUrl Condition="$(PackageProjectUrl.StartsWith('https://github.com/'))">True</_MSKit_IsGitHubUrl>
-      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND '$(MSKit_DefaultReleaseNotes)'!='False' AND '$(_MSKit_IsGitHubUrl)'=='True' AND '$(MSKit_IsReleaseTag)'=='True' AND '$(MSKit_ReleaseTagRaw)'!=''">$(PackageProjectUrl)/releases/tag/$(MSKit_ReleaseTagRaw)</PackageReleaseNotes>
-      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND '$(MSKit_DefaultReleaseNotes)'!='False' AND '$(_MSKit_IsGitHubUrl)'=='True'">$(PackageProjectUrl)/releases</PackageReleaseNotes>
+      <_MSKit_ReleasesUrl Condition="$(PackageProjectUrl.StartsWith('https://github.com/'))">$(PackageProjectUrl)/releases</_MSKit_ReleasesUrl>
+      <_MSKit_ReleaseTagUrl Condition="'$(_MSKit_ReleasesUrl)'!=''">$(_MSKit_ReleasesUrl)/tag/</_MSKit_ReleaseTagUrl>
+      <_MSKit_ReleasesUrl Condition="'$(MSKit_ReleasesUrl)'=='auto' AND ($(PackageProjectUrl.StartsWith('https://gitlab.com/')) OR ('$(MSKit_GitLabHost)'!='' AND $(PackageProjectUrl.StartsWith('https://$(MSKit_GitLabHost)/'))))">$(PackageProjectUrl)/-/releases</_MSKit_ReleasesUrl>
+      <_MSKit_ReleaseTagUrl Condition="'$(_MSKit_ReleaseTagUrl)'=='' AND '$(_MSKit_ReleasesUrl)'!=''">$(_MSKit_ReleasesUrl)/</_MSKit_ReleaseTagUrl>
+      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND '$(MSKit_DefaultReleaseNotes)'!='False' AND '$(_MSKit_ReleasesUrl)'!='' AND '$(MSKit_IsReleaseTag)'=='True' AND '$(MSKit_ReleaseTagRaw)'!=''">$(_MSKit_ReleaseTagUrl)$(MSKit_ReleaseTagRaw)</PackageReleaseNotes>
+      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND '$(MSKit_DefaultReleaseNotes)'!='False' AND '$(_MSKit_ReleasesUrl)'!=''">$(_MSKit_ReleasesUrl)</PackageReleaseNotes>
     </PropertyGroup>
   </Target>
 

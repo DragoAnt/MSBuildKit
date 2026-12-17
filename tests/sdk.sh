@@ -61,6 +61,10 @@ fi
 
 sdk_files_delivery=$(sdk_prop "$lib" MSKit_Delivery)
 [ "$sdk_files_delivery" = Files ] && pass "sdk: the sample installed by update.sh reports MSKit_Delivery=Files" || bad "sdk: Files delivery reports MSKit_Delivery='$sdk_files_delivery'"
+# Files delivery: the installed folders decide, even over a -p: value.
+sdk_files_version=$(sdk_prop "$lib" Version -p:MSKit_Part_Core=false -p:MSKit_Part_Trunk=false)
+[ "$sdk_files_version" = 9999.0.0 ] && pass "sdk: Files delivery ignores -p:MSKit_Part_Core=false and -p:MSKit_Part_Trunk=false" \
+  || bad "sdk: Files delivery with -p:MSKit_Part_Core=false -p:MSKit_Part_Trunk=false: Version='$sdk_files_version'"
 
 sdk_sample="$sdk_out/sample"
 sdk_convert "$sample" "$sdk_sample" && pass "sdk: the sample converts to Sdk delivery" || bad "sdk: the sample did not convert to Sdk delivery"
@@ -71,7 +75,7 @@ sdk_root=$(sdk_prop "$sdk_lib" MSKit_SlnFileDirectory)
 case "$sdk_root" in */sdk/sample/) pass "sdk: the repository root is the folder of global.json" ;; *) bad "sdk: MSKit_SlnFileDirectory='$sdk_root'" ;; esac
 sdk_templates=$(sdk_prop "$sdk_lib" MSKit_Templates)
 case "$sdk_templates" in */sdk/sample/.toolkit/.local/) pass "sdk: local files stay under <root>/.toolkit/.local/" ;; *) bad "sdk: MSKit_Templates='$sdk_templates'" ;; esac
-sample_suite "$sdk_sample" sdk "$sdk_env"
+sample_suite "$sdk_sample" sdk "$sdk_env MSKit_Part_Vcs_GitLab=true"
 
 sdk_checks="$sdk_out/checks"
 sdk_convert "$fixtures" "$sdk_checks" || bad "sdk: the package-check fixtures did not convert to Sdk delivery"

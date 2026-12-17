@@ -18,11 +18,12 @@ Read in this order; each page stands on its own, so jump to the one you need.
 | 12 | [Roslyn components](./roslyn.md) | build analyzers, code fixes and source generators |
 | 13 | [Customizing](./customizing.md) | change the owner, import your own files, override a default |
 | 14 | [Company SDK](./company-sdk.md) | publish your own SDK with your owner, icon and defaults on top of this one |
-| 15 | [Troubleshooting](./troubleshooting.md) | fix a failing build or update |
-| 16 | [Code reference](./reference/codes.md) | look up any warning or error the kit reports |
-| 17 | [Property reference](./reference/properties.md) | look up any property the kit sets or reads |
-| 18 | [Diagnostic catalog](./reference/diagnostic-catalog.md) | read the kit's codes from a tool, or add your own to the catalog |
-| 19 | [Migrating to the SDK](./migrating-to-sdk.md) | move a repository from plain files to the SDK |
-| 20 | [Migrating from MSBuild.Routine](./migrating-from-msbuild-routine.md) | move a repository off the older submodule |
+| 15 | [Your own copy of the SDK](./rebrand-sdk.md) | publish the kit under your own names when your builds cannot load a third-party SDK |
+| 16 | [Troubleshooting](./troubleshooting.md) | fix a failing build or update |
+| 17 | [Code reference](./reference/codes.md) | look up any warning or error the kit reports |
+| 18 | [Property reference](./reference/properties.md) | look up any property the kit sets or reads |
+| 19 | [Diagnostic catalog](./reference/diagnostic-catalog.md) | read the kit's codes from a tool, or add your own to the catalog |
+| 20 | [Migrating to the SDK](./migrating-to-sdk.md) | move a repository from plain files to the SDK |
+| 21 | [Migrating from MSBuild.Routine](./migrating-from-msbuild-routine.md) | move a repository off the older submodule |
 
 Contributing to the kit itself: [CONTRIBUTING.md](../CONTRIBUTING.md).

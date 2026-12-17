@@ -6,10 +6,11 @@ The kit is split into parts, one folder each under `msbuild/` (`DragoAnt.MSBuild
 | --- | --- | --- | --- | --- |
 | `Core` | default | | Developer machine or CI, solution and git roots, branch, `TargetFramework` / `TargetFrameworks` switching, Roslyn project-type detection | [Build](./build.md) |
 | `Trunk` | default | | Language defaults, product and copyright, the version engine, global usings, reference and consistency checks | [Build](./build.md), [Versioning](./versioning.md) |
-| `Vcs.GitHub` | default | | Reads the GitHub Actions variables: CI detection, run number, tag, pull request, repository URL | [Versioning](./versioning.md#ci-variables) |
+| `Vcs.GitHub` | default | | Reads the GitHub Actions variables: CI detection, run number, tag, pull request, repository URL | [Versioning](./versioning.md#github-actions) |
+| `Vcs.GitLab` | optional | | Reads the GitLab CI variables: CI detection, pipeline number, branch, tag, merge request, repository URL, a self-hosted Source Link host | [Versioning](./versioning.md#gitlab-ci) |
 | `TfmConstants` | default | | `IsNET8`, `IsNET8_OR_GREATER`, `IsNETSTANDARD` and the rest, for conditions | [Build](./build.md#target-framework-constants) |
 | `Packaging` | default | | nuget.org metadata defaults, the readme generator and the `MSKITPKG` checks | [Packaging](./packaging.md) |
-| `Testing` | default | | Test-project detection, Microsoft.Testing.Platform, assertions, mocking, `InternalsVisibleTo` | [Testing](./testing.md) |
+| `Testing` | default | `TfmConstants` | Test-project detection, Microsoft.Testing.Platform, assertions, mocking, `InternalsVisibleTo` | [Testing](./testing.md) |
 | `Testing.XUnit.v3` | default | `Testing` | The xUnit v3 wiring | [Testing](./testing.md) |
 | `Locals.Secrets`, `Locals.DirectorySecrets`, `Locals.Compile` | default | | Secrets and source files that stay on the developer's machine | [Local files](./local-files.md) |
 | `PrivateAssets` | default | | Keeps a project's references from flowing to its dependents | [Build](./build.md#private-references) |
@@ -31,7 +32,7 @@ The kit is split into parts, one folder each under `msbuild/` (`DragoAnt.MSBuild
 | `Testing`, `Testing.XUnit.v3` | `MSKit_Part_Testing`, `MSKit_Part_Testing_XUnit_v3` | `true` |
 | `Locals.Compile`, `Locals.DirectorySecrets`, `Locals.Secrets`, `PrivateAssets` | `MSKit_Part_Locals_Compile`, `MSKit_Part_Locals_DirectorySecrets`, `MSKit_Part_Locals_Secrets`, `MSKit_Part_PrivateAssets` | `true` |
 | `Project.RoslynComponent`, `Project.CodeAnalyzer`, `Project.CodeFixer`, `Project.SourceGenerator` | `MSKit_Part_Project_RoslynComponent`, `MSKit_Part_Project_CodeAnalyzer`, `MSKit_Part_Project_CodeFixer`, `MSKit_Part_Project_SourceGenerator` | `false` |
-| `PackageAsProj`, `ProjMetadata`, `EF` | `MSKit_Part_PackageAsProj`, `MSKit_Part_ProjMetadata`, `MSKit_Part_EF` | `false` |
+| `Vcs.GitLab`, `PackageAsProj`, `ProjMetadata`, `EF` | `MSKit_Part_Vcs_GitLab`, `MSKit_Part_PackageAsProj`, `MSKit_Part_ProjMetadata`, `MSKit_Part_EF` | `false` |
 
 Set them in `Directory.Build.props` **above** the `Sdk.props` import: the kit decides which parts to load while it imports, so a value set later, or in a csproj, comes too late.
 
@@ -49,6 +50,7 @@ Switching a part on switches on the parts it requires (the **Requires** column a
 
 That rule also decides what switching a default part off does:
 
+- **`TfmConstants` stays on while `Testing` is on.** The test wiring reads `IsNET8_OR_GREATER`, `IsNET8` and `IsNET9`; without them every xunit.v3 test project failed with a false `MSKITTEST005`.
 - **A part another enabled part requires stays on.** `MSKit_Part_Testing=false` alone changes nothing, because `Testing.XUnit.v3` is on and requires `Testing`. Switch both off to drop the test wiring: `MSKit_Part_Testing=false` and `MSKit_Part_Testing_XUnit_v3=false`.
 - **A `-p:` value is final.** `-p:MSKit_Part_EF=true` on the command line beats any value in a file, and a requirement cannot turn a part back on that `-p:` switched off.
 - **`Core` and `Trunk` cannot be switched off.** The other parts rely on them: with `Core` off the kit would no longer tell a developer machine from CI, so a local build would get a CI version such as `0.1.0-ci.0`; with `Trunk` off there would be no version engine, product defaults or reference checks. `MSKit_Part_Core` or `MSKit_Part_Trunk` set to anything but `true` fails the build with [`MSKITCORE002`](./reference/codes.md#mskitcore002).
@@ -66,7 +68,7 @@ That rule also decides what switching a default part off does:
 
 A switch set in a csproj body comes too late: the part does not load.
 
-**Plain-files delivery.** The installed folders decide: `update.sh --add <Part>` / `--remove <Part>` installs or removes an optional part and records it in `kit.json` ([Install and update](./install-and-update.md#plain-files)); default parts are always installed. The `MSKit_Part_*` properties are not read there.
+**Plain-files delivery.** The installed folders decide: `update.sh --add <Part>` / `--remove <Part>` installs or removes an optional part and records it in `kit.json` ([Install and update](./install-and-update.md#plain-files)); default parts are always installed. The `MSKit_Part_*` properties are not read there, not even from `-p:` on the command line.
 
 `MSKit_Part_<Name>` is also what a [company SDK](./company-sdk.md) sets to give its repositories other defaults.
 

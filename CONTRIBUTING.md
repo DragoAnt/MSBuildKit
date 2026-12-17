@@ -8,12 +8,12 @@ Issues and pull requests are welcome.
 - `sdk/` is the `DragoAnt.MSBuildKit.Sdk` package: `sdk/DragoAnt.MSBuildKit.Sdk.csproj` (`PackageType=MSBuildSdk`) and the entry points `sdk/Sdk/Sdk.props` / `Sdk.targets`, which set `MSKit_Delivery=Sdk`, the repository root and the local-files folder and import the kit's `init.props` / `init.targets`. The package takes `kit/.toolkit/msbuild/**` as `Sdk/msbuild/` and `kit/.toolkit/res/**` as `Sdk/res/`, so a change to the kit reaches both deliveries.
 - `samples/MinimalLibrary` is a consumer with a library and a test project; its `.toolkit/` is installed by the self-test and not committed.
 - `tests/run.sh` is the self-test; `tests/fixtures/PackageChecks` breaks every package rule on purpose.
-- `tools/pack-kit.sh` builds the release zip and its SHA-256; `tools/pack-sdk.sh <version> [out-dir]` builds the SDK package.
+- `tools/pack-kit.sh` builds the release zip and its SHA-256; `tools/pack-sdk.sh <version> [out-dir]` builds the SDK package. `tools/rebrand-sdk.sh` writes a renamed, independent copy of the SDK package project ([docs/rebrand-sdk.md](./docs/rebrand-sdk.md)); `tests/rebrand.sh` checks it.
 - `docs/` holds the user documentation, read in the order of [docs/README.md](./docs/README.md); `docs/reference/` lists every property and code. `tools/docs-check.sh` keeps them honest against the kit.
 
 ## Build and test
 
-You need the .NET 10 SDK and the .NET 8 runtime, plus `sh` (Git Bash on Windows).
+You need the .NET 11 SDK and the .NET 8 and .NET 10 runtimes, plus `sh` (Git Bash on Windows). The sample pins the .NET 11 SDK in its `global.json` and targets `net8.0`, `net10.0` and `net11.0`.
 
 ```sh
 sh tests/run.sh
@@ -53,4 +53,4 @@ The self-test restores into folders of its own and shares third-party packages b
 
 ## Releasing
 
-Publish a GitHub release with a SemVer tag such as `v0.2.0`. The release workflow runs the self-test, uploads `msbuildkit-<version>.zip`, its `.sha256` and the update scripts to the release, and publishes `DragoAnt.MSBuildKit.Sdk` of the same version to nuget.org. Both are built from the same commit, so the two deliveries of a version are the same kit.
+Publish a GitHub release with a SemVer tag such as `v11.0.0`. The major and minor version follow the .NET SDK the release is built and tested for, the patch number counts the kit's releases on that line ([Which version to pin](./docs/sdk.md#which-version-to-pin)). Before tagging, replace the changelog's `## [Unreleased]` heading with the release's version and date, such as `## [11.0.0] - <date>`. The release workflow runs the self-test, uploads `msbuildkit-<version>.zip`, its `.sha256` and the update scripts to the release, and publishes `DragoAnt.MSBuildKit.Sdk` of the same version to nuget.org. Both are built from the same commit, so the two deliveries of a version are the same kit.

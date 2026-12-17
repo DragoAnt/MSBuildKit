@@ -3,9 +3,10 @@
 Core default
 Trunk default
 Vcs.GitHub default
+Vcs.GitLab optional
 TfmConstants default
 Packaging default
-Testing default
+Testing default TfmConstants
 Testing.XUnit.v3 default Testing
 Locals.Compile default
 Locals.DirectorySecrets default

@@ -31,7 +31,7 @@ cmp -s "$out/tfm-defined.names" "$out/tfm-cleared.names" \
   && pass "tfm tfm.constants.targets clears every constant before redefining it" \
   || bad "tfm cleared and defined constants differ (diff $out/tfm-defined.names $out/tfm-cleared.names)"
 
-for v in 8 9 10; do
+for v in 8 9 10 11; do
   tfm_expect "Net$v.Tests" IsNET8_OR_GREATER True
   tfm_expect "Net$v.Tests" IsNET$v True
   tfm_expect "Net$v.Tests" TargetFrameworkVersionMajor "$v"
@@ -40,6 +40,9 @@ done
 tfm_expect Net8.Tests TestingPlatformDotnetTestSupport True
 tfm_expect Net9.Tests TestingPlatformDotnetTestSupport True
 tfm_expect Net10.Tests TestingPlatformDotnetTestSupport ""
+tfm_expect Net11.Tests TestingPlatformDotnetTestSupport ""
+tfm_expect Net11.Tests IsNET11_OR_GREATER True
+tfm_expect Net10.Tests IsNET11_OR_GREATER ""
 
 tfm_expect Net6.Tests IsNET8_OR_GREATER ""
 tfm_validate Net6.Tests fail
@@ -51,8 +54,12 @@ tfm_expect Multi.Tests IsNET8 True -p:TargetFramework=net8.0
 tfm_expect Multi.Tests FixturePropsPhaseIsNet8 True -p:TargetFramework=net8.0
 tfm_expect Multi.Tests IsNET10_OR_GREATER True -p:TargetFramework=net10.0
 tfm_expect Multi.Tests IsNET8 "" -p:TargetFramework=net10.0
+tfm_expect Multi.Tests IsNET11 True -p:TargetFramework=net11.0
+tfm_expect Multi.Tests TargetFrameworkVersionMajor 11 -p:TargetFramework=net11.0
 tfm_validate Multi.Tests ok -p:TargetFramework=net8.0
 
-$clean_env dotnet build "$tfm_fixture/Net10.Tests/Net10.Tests.csproj" -c Release -nologo > "$out/tfm-build.log" 2>&1 \
-  && pass "tfm a single-TFM net10.0 xunit.v3 test project builds" \
-  || { bad "tfm Net10.Tests build (see $out/tfm-build.log)"; grep -m 3 "error" "$out/tfm-build.log"; }
+for v in 10 11; do
+  $clean_env dotnet build "$tfm_fixture/Net$v.Tests/Net$v.Tests.csproj" -c Release -nologo > "$out/tfm-build-$v.log" 2>&1 \
+    && pass "tfm a single-TFM net$v.0 xunit.v3 test project builds" \
+    || { bad "tfm Net$v.Tests build (see $out/tfm-build-$v.log)"; grep -m 3 "error" "$out/tfm-build-$v.log"; }
+done

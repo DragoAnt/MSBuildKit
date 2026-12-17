@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- Roslyn 4.14 loads in the .NET 9.0.300 and .NET 10 SDK compilers and Visual Studio 17.14+.
+  <!-- Roslyn 4.14 loads in the .NET 9.0.300, .NET 10 and .NET 11 SDK compilers and Visual Studio 17.14+.
        A newer Roslyn reference makes the analyzer fail to load in older compilers. -->
   <PropertyGroup>
     <MSKit_PackageVersion_MicrosoftCodeAnalysis Condition="'$(MSKit_PackageVersion_MicrosoftCodeAnalysis)'==''">4.14.0</MSKit_PackageVersion_MicrosoftCodeAnalysis>

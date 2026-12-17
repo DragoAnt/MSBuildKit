@@ -33,6 +33,7 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+            11.0.x
 
       - name: Self-test the kit
         shell: bash
@@ -109,6 +110,7 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+            11.0.x
 
       - name: Pack the SDK package
         run: sh tools/pack-sdk.sh "$SDK_VERSION" dist/sdk

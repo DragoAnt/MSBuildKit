@@ -24,8 +24,8 @@ Pin the SDK in `global.json`:
 
 ```json
 {
-  "sdk": { "version": "10.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "0.3.0" },
+  "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
+  "msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "11.0.0" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```

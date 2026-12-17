@@ -53,7 +53,7 @@ Commit `.toolkit/` with the rest of the repository. A copy of each script lives 
 
 ```sh
 sh .toolkit/update.sh                         # reinstall the version pinned in .toolkit/kit.json
-sh .toolkit/update.sh --version 0.2.1         # move to another version
+sh .toolkit/update.sh --version 11.0.0        # move to another version
 sh .toolkit/update.sh --add EF --dry-run      # preview adding an optional part
 sh .toolkit/update.sh --remove EF             # uninstall it again
 ```
@@ -87,8 +87,8 @@ sh .toolkit/update.sh --remove EF             # uninstall it again
 ```json
 {
   "repository": "DragoAnt/MSBuildKit",
-  "version": "0.2.1",
-  "sha256": "<sha-256 of msbuildkit-0.2.1.zip>",
+  "version": "11.0.0",
+  "sha256": "<sha-256 of msbuildkit-11.0.0.zip>",
   "parts": ["PackageAsProj", "EF"]
 }
 ```
