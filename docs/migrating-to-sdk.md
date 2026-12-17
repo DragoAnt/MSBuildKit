@@ -67,7 +67,7 @@ Search the repository, its scripts and its CI workflows for `.toolkit/msbuild`, 
 
 | Was | Now |
 | --- | --- |
-| `pwsh .toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/<script>.ps1` | the same script in the package: `MSKit_EFScriptsDir` holds its folder; pass `-initFile` with the absolute path of `ef-scripts-init.ps1` ([EF](./optional-parts.md#ef)) |
+| `pwsh .toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/<script>.ps1` | the same script in the package: `MSKit_EFScriptsDir` holds its folder; run from inside the repository it finds `ef-scripts-init.ps1` in the root as before ([EF](./optional-parts.md#ef)) |
 | a CI step that runs `update.sh` or checks `kit.json` | nothing; the version is in `global.json` |
 | `$(MSKit_ToolkitMSBuildDir)` or `.toolkit/msbuild/` in your own MSBuild files | the kit's path properties ([property reference](./reference/properties.md#machine-ci-and-paths)), which point into the package |
 

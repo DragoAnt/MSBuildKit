@@ -112,7 +112,7 @@ Give the nested `global.json` the same `msbuild-sdks` entry as well: the resolve
 | `.toolkit/.local/` | unchanged |
 | The package icon, `PackageIconPath` | the package's `Sdk/res/package.icon.png` |
 | The root: the `.slnx` folder, else the folder holding `.toolkit/` | the nearest `global.json` folder, else the nearest `Directory.Build.props` folder |
-| The EF scripts under `.toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/` | the same folder inside the package; `MSKit_EFScriptsDir` holds its path, and the scripts need `-initFile` ([EF](./optional-parts.md#ef)) |
+| The EF scripts under `.toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/` | the same folder inside the package; `MSKit_EFScriptsDir` holds its path; run from inside the repository, the scripts find `ef-scripts-init.ps1` in its root ([EF](./optional-parts.md#ef)) |
 | A local build of the kit: `update.sh --source` | a locally packed SDK on a local feed ([Testing a local build](#testing-a-local-build)) |
 
 ## Testing a local build

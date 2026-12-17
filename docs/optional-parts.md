@@ -71,10 +71,10 @@ That is the plain-files path. In SDK delivery the scripts are in the package; as
 
 ```sh
 dotnet msbuild src/Acme.Orders.Data/Acme.Orders.Data.csproj -getProperty:MSKit_EFScriptsDir
-pwsh <that folder>/add-migration.ps1 -migrationName AddShippingAddress -initFile "$PWD/ef-scripts-init.ps1"
+pwsh <that folder>/add-migration.ps1 -migrationName AddShippingAddress
 ```
 
-`MSKit_EFScriptsDir` is the `DragoAnt.MSBuildKit.EF/scripts/` folder inside the package (it is empty unless `MSKit_Part_EF` is on). Pass `-initFile` with an absolute path there: without it the scripts look for `ef-scripts-init.ps1` four folders above their own, which with plain files is the repository root and in SDK delivery is the package's folder in the NuGet cache.
+`MSKit_EFScriptsDir` is the `DragoAnt.MSBuildKit.EF/scripts/` folder inside the package (it is empty unless `MSKit_Part_EF` is on). Without `-initFile` the scripts find `ef-scripts-init.ps1` in the repository root: with plain files four folders above their own; in SDK delivery by the [repository-root rule](./sdk.md#the-repository-root) from the folder you run them in, so run them inside the repository: the `MSKit_SlnFileDirectory` environment variable when set, else the nearest folder above with a `global.json`, else with a `Directory.Build.props`.
 
 | Script | Runs |
 | --- | --- |
