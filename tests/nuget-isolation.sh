@@ -2,7 +2,7 @@
 # packages from a shared fallback folder the tests own, and at its end moves the packages it downloaded
 # from an https feed into that folder. A package built here never reaches the machine's global-packages
 # folder, nor the shared folder.
-# Sourced by tests/run.sh, tests/manager.sh and tests/nuget-isolation.test.sh: uses their pass, bad and $here.
+# Sourced by tests/run.sh and tests/nuget-isolation.test.sh: uses their pass, bad and $here.
 #   MSBUILDKIT_TESTS_NUGET_SHARED_DIR      the shared folder (default dist/nuget-shared)
 #   MSBUILDKIT_TESTS_KIT_PACKAGE_PREFIXES  ';'-separated id prefixes never put into it (default below)
 
@@ -250,7 +250,7 @@ ni_verify() {
     *) bad "nuget isolation: the stand-in resolved the machine's folder to '$ni_fake'" ;;
   esac
 
-  ni_found=$(ni_hardcoded "$ni_machine" "$here/tests" "$here/manager/tests" "$here/samples")
+  ni_found=$(ni_hardcoded "$ni_machine" "$here/tests" "$here/samples")
   [ -z "$ni_found" ] && pass "nuget isolation: every test reads restored packages through ni_packages_dir" \
     || bad "nuget isolation: tests name a packages folder themselves: $(echo $ni_found)"
 }
