@@ -1,6 +1,6 @@
 # Optional parts
 
-Three parts that are not installed by default. Add one with `sh .toolkit/update.sh --add <Part>` ([Install and update](./install-and-update.md)); the Roslyn parts have [their own page](./roslyn.md).
+Three parts that are off by default. Switch one on with `MSKit_Part_<Name>=true` in SDK delivery, or `sh .toolkit/update.sh --add <Part>` with plain files ([Choosing parts](./parts.md#choosing-parts)); the Roslyn parts have [their own page](./roslyn.md).
 
 ## PackageAsProj
 
@@ -66,6 +66,15 @@ pwsh .toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/add-migration.ps1 -migratio
 pwsh .toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/apply-migrations.ps1
 pwsh .toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/remove-migration.ps1
 ```
+
+That is the plain-files path. In SDK delivery the scripts are in the package; ask a project for their folder and run them from there:
+
+```sh
+dotnet msbuild src/Acme.Orders.Data/Acme.Orders.Data.csproj -getProperty:MSKit_EFScriptsDir
+pwsh <that folder>/add-migration.ps1 -migrationName AddShippingAddress -initFile "$PWD/ef-scripts-init.ps1"
+```
+
+Pass `-initFile` there: the scripts look for `ef-scripts-init.ps1` relative to their own folder, which is in the package cache. TODO(SA-KIT): confirm `MSKit_EFScriptsDir` points into the package in SDK delivery, and how the scripts find `ef-scripts-init.ps1` there.
 
 | Script | Runs |
 | --- | --- |

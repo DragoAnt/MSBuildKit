@@ -35,10 +35,11 @@ Set `MSKit_IsDevEnv` yourself to build "as CI" locally (`-p:MSKit_IsDevEnv=False
 
 | Property | Value |
 | --- | --- |
-| `MSKit_SlnFileDirectory` | the folder of the `.slnx` being built (`SlnxFilePath`), else the folder that holds `.toolkit/`; ends with `/` |
+| `MSKit_SlnFileDirectory` | the folder of the `.slnx` being built (`SlnxFilePath`), else the repository root: the folder that holds `.toolkit/` with plain files, the folder of the nearest `global.json` with the [SDK](./sdk.md#the-repository-root); ends with `/` |
+| `MSKit_Delivery` | `Sdk` or `Files`: which entry point loaded the kit |
 | `MSKit_SlnFileName` | the solution name without extension, when building a `.slnx` |
 | `MSKit_GitRoot` | the nearest folder above the project with a `.git` (worktrees included) |
-| `MSKit_ToolkitDir`, `MSKit_ToolkitMSBuildDir` | `.toolkit/` and `.toolkit/msbuild/`, absolute, ending with `/` |
+| `MSKit_ToolkitDir`, `MSKit_ToolkitMSBuildDir` | plain files: `.toolkit/` and `.toolkit/msbuild/`; SDK: the kit's folders in the package (TODO(SA-KIT): confirm); absolute, ending with `/` |
 | `MSKit_ProjectObjDir` | the project's `obj` folder, absolute |
 | `MSKit_Branch` | on GitHub Actions `GITHUB_HEAD_REF` (pull requests) or `GITHUB_REF_NAME`; else read from `.git/HEAD`; else `unknown-branch` |
 | `MSKit_IsStableBranch` | `true` when `MSKit_Branch` matches `MSKit_IsStableBranchRegex` (case-insensitive): the owner layer's `^(main\|release/.+)$`, the kit's own default `^(main\|master\|release/.+)$` |

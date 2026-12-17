@@ -9,6 +9,14 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `MSKit_BeforeInitProps`, `MSKit_AfterInitProps` | set | empty | A file imported before / after the kit's props ([Customizing](../customizing.md#hooks-around-the-kit)) |
 | `MSKit_BeforeInitTargets`, `MSKit_AfterInitTargets` | set | empty | A file imported before / after the kit's targets |
 
+## Delivery and parts
+
+| Name | Kind | Default | Meaning |
+| --- | --- | --- | --- |
+| `MSKit_Delivery` | out | `Sdk` or `Files` | Which entry point loaded the kit: the `DragoAnt.MSBuildKit.Sdk` package or `.toolkit/msbuild/init.props` ([SDK delivery](../sdk.md#sdk-or-plain-files)) |
+| `MSKit_Part_Core`, `MSKit_Part_Trunk`, `MSKit_Part_Vcs_GitHub`, `MSKit_Part_TfmConstants`, `MSKit_Part_Packaging`, `MSKit_Part_Testing`, `MSKit_Part_Testing_XUnit_v3`, `MSKit_Part_Locals_Compile`, `MSKit_Part_Locals_DirectorySecrets`, `MSKit_Part_Locals_Secrets`, `MSKit_Part_PrivateAssets` | set | `true` | SDK delivery: `false` switches a default part off. Set above the `Sdk.props` import ([Choosing parts](../parts.md#choosing-parts)); not read with plain files |
+| `MSKit_Part_Project_RoslynComponent`, `MSKit_Part_Project_CodeAnalyzer`, `MSKit_Part_Project_CodeFixer`, `MSKit_Part_Project_SourceGenerator`, `MSKit_Part_PackageAsProj`, `MSKit_Part_ProjMetadata`, `MSKit_Part_EF` | set | `false` | SDK delivery: `true` switches an optional part on, with the parts it requires |
+
 ## Machine, CI and paths
 
 | Name | Kind | Default | Meaning |
@@ -23,11 +31,11 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `MSKit_IsStableBranchRegex` | set | owner layer `^(main\|release/.+)$`; kit `^(main\|master\|release/.+)$` | Branches that use `MSKit_StableVersionTemplate` and the prerelease check |
 | `MSKit_IsStableBranch` | out | | `true` when `MSKit_Branch` matches |
 | `MSKit_GitRoot` | set | the nearest folder with `.git` | |
-| `MSKit_SlnFileDirectory` | set | the `.slnx` folder, else the folder holding `.toolkit/` | Where the extension files are looked up |
+| `MSKit_SlnFileDirectory` | set | the `.slnx` folder, else the repository root: the folder holding `.toolkit/` (plain files) or the nearest `global.json` (SDK) | Where the extension files are looked up; set it to override the root ([The repository root](../sdk.md#the-repository-root)) |
 | `MSKit_SlnFileName` | set | the `.slnx` name | |
-| `MSKit_ToolkitDir`, `MSKit_ToolkitMSBuildDir` | out | | `.toolkit/` and `.toolkit/msbuild/`, absolute |
+| `MSKit_ToolkitDir`, `MSKit_ToolkitMSBuildDir` | out | | `.toolkit/` and `.toolkit/msbuild/` with plain files; the kit's folders in the package with the SDK (TODO(SA-KIT): confirm); absolute |
 | `MSKit_ProjectObjDir` | out | | The project's `obj` folder, absolute |
-| `MSKit_Templates` | set | `.toolkit/.local/` | Templates for local files ([Local files](../local-files.md)) |
+| `MSKit_Templates` | set | `<root>/.toolkit/.local/` | Templates for local files, in both deliveries ([Local files](../local-files.md)) |
 | `MSKit_Diagnostic` | set | `false` | Reserved; nothing reads it in this version |
 | `BuildDiagnosticDescriptor` | item | one per code of each installed part | A code the kit reports, with its `Title`, `MessageFormat`, `Description`, `Category`, `DefaultSeverity` and `HelpLink`, for tools that read a build's diagnostics ([diagnostic catalog](./diagnostic-catalog.md)) |
 | `MSKit_CodesHelpBaseUrl` | set | `https://github.com/DragoAnt/MSBuildKit/blob/main/docs/reference/codes.md` | The page every warning and error links to (`HelpLink`); the link adds `#` and the code in lower case ([code reference](./codes.md)). Point it at your own copy of the page |
@@ -81,7 +89,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `MSKit_PrereleasePackagePrefix` | set | owner layer `DragoAnt.` | Ids the prerelease check covers |
 | `MSKit_PrereleasePackageCheckAsWarning` | set | `true` | `false` makes `MSKITPRE001` an error |
 | `MSKit_ProjectReferenceAsPrivateAssets`, `MSKit_PackageReferenceAsPrivateAssets` | set | empty | `True` makes every reference of that kind private ([Build](../build.md#private-references)) |
-| `ManufacturerName`, `FullManufacturerName` | set | `DragoAnt` (owner layer, unconditional) | The owner ([Customizing](../customizing.md#the-owner-layer)) |
+| `ManufacturerName`, `FullManufacturerName` | set | `DragoAnt` (owner layer, unconditional) | The owner; `Authors`, `Company`, `LegalTrademarks` and `Copyright` are derived from it in the props phase ([Customizing](../customizing.md#the-owner-layer)) |
 
 ## Package versions
 
@@ -95,7 +103,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `IsPackable` | set | `True` (owner layer); `False` for test projects and code fixes | |
-| `PackageIconPath` | set | `.toolkit/res/package.icon.png` (owner layer) | The icon (PNG or JPEG), packed as `icon<extension, lowercased>` |
+| `PackageIconPath` | set | the kit's `res/package.icon.png` (owner layer): `.toolkit/res/` or the SDK package's `Sdk/res/` | The icon (PNG or JPEG), packed as `icon<extension, lowercased>` |
 | `MSKit_DefaultPackageIconUrl` | set | empty (off) | A URL of the same icon, written as `PackageIconUrl` next to the kit's embedded icon for older clients; ignored when the project sets `PackageIcon` or `PackageIconUrl` ([Packaging](../packaging.md#package-metadata)) |
 | `MSKit_PackageIconSourcePath` | out | | The icon file the checks read |
 | `MSKit_PackageReadmeSourcePath` | set | `package.readme.md`, else `README.md` next to the csproj | The README packed as `readme.md` |
@@ -181,4 +189,4 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | --- | --- | --- | --- |
 | `PackageAsProj_SkipChecks` | set | empty | `True` skips `MSKITPAP002` ([PackageAsProj](../optional-parts.md#packageasproj)) |
 | `ProjMetadataOutDir` | set | empty (off) | Where the metadata YAML goes ([ProjMetadata](../optional-parts.md#projmetadata)) |
-| `MSKit_EFScriptsDir` | out | | The EF scripts folder ([EF](../optional-parts.md#ef)) |
+| `MSKit_EFScriptsDir` | out | | The EF scripts folder, in the package with the SDK ([EF](../optional-parts.md#ef)) |

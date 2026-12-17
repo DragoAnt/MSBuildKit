@@ -4,11 +4,11 @@ Issues and pull requests are welcome.
 
 ## Layout
 
-- `kit/.toolkit/` is exactly what a release zip contains and what `update.sh` / `update.ps1` install: `msbuild/` (one folder per part plus the `init.props` / `init.targets` entry points), `res/`, `kit.parts` and the update scripts.
+- `kit/.toolkit/` is the one source tree of the kit: exactly what a release zip contains and what `update.sh` / `update.ps1` install (`msbuild/`, one folder per part plus the `init.props` / `init.targets` entry points, `res/`, `kit.parts` and the update scripts), and what the SDK package carries.
+- `sdk/` is the `DragoAnt.MSBuildKit.Sdk` package: `sdk/DragoAnt.MSBuildKit.Sdk.csproj` (`PackageType=MSBuildSdk`) and the entry points `sdk/Sdk/Sdk.props` / `Sdk.targets`, which set `MSKit_Delivery=Sdk`, the repository root and the local-files folder and import the kit's `init.props` / `init.targets`. The package takes `kit/.toolkit/msbuild/**` as `Sdk/msbuild/` and `kit/.toolkit/res/**` as `Sdk/res/`, so a change to the kit reaches both deliveries.
 - `samples/MinimalLibrary` is a consumer with a library and a test project; its `.toolkit/` is installed by the self-test and not committed.
-- `tests/run.sh` is the self-test; `tests/fixtures/PackageChecks` breaks every package rule on purpose. `tests/manager.sh` builds, tests, packs and installs the tool.
-- `tools/pack-kit.sh` builds the release zip and its SHA-256.
-- `manager/` is the `mskit-manager` .NET tool: its own solution, central package versions and `global.json`, built against `manager/.toolkit/` — the working-tree kit installed with `sh kit/.toolkit/update.sh --source kit --root manager` and committed.
+- `tests/run.sh` is the self-test; `tests/fixtures/PackageChecks` breaks every package rule on purpose.
+- `tools/pack-kit.sh` builds the release zip and its SHA-256; `tools/pack-sdk.sh <version> [out-dir]` builds the SDK package.
 - `docs/` holds the user documentation, read in the order of [docs/README.md](./docs/README.md); `docs/reference/` lists every property and code. `tools/docs-check.sh` keeps them honest against the kit.
 
 ## Build and test
@@ -19,19 +19,11 @@ You need the .NET 10 SDK and the .NET 8 runtime, plus `sh` (Git Bash on Windows)
 sh tests/run.sh
 ```
 
-It installs the working-tree kit into the sample and the fixtures with `update.sh`, then checks the computed versions for local, branch, pull-request and tag builds, runs the sample's tests with coverage, inspects the packed nuspec, asserts that every `MSKITPKG` check fires on the fixtures, and runs `sh tools/docs-check.sh`. CI runs the same script on Linux and Windows.
-
-The tool has its own script:
-
-```sh
-sh tests/manager.sh
-```
-
-It builds and tests the tool from `manager/`, so its `global.json` selects Microsoft.Testing.Platform, then packs it, installs the packed tool into a tool path and runs `mskit-manager --help` and `status --json`. CI's `manager` job runs the same script. For the tests alone, `cd manager && dotnet test --solution DragoAnt.MSBuildKit.Manager.slnx`.
+It installs the working-tree kit into the sample and the fixtures with `update.sh`, packs the SDK with `tools/pack-sdk.sh` and runs the fixtures through it as well (TODO(SA-KIT): name which fixtures run in both deliveries), then checks the computed versions for local, branch, pull-request and tag builds, runs the sample's tests with coverage, inspects the packed nuspec, asserts that every `MSKITPKG` check fires on the fixtures, and runs `sh tools/docs-check.sh`. CI runs the same script on Linux and Windows.
 
 ### NuGet packages during a run
 
-Both scripts restore into folders of their own and share third-party packages between runs, so a package built by a test never reaches the machine's global-packages folder (`dotnet nuget locals global-packages --list`), where any other build on the machine would resolve it instead of the published one.
+The self-test restores into folders of its own and shares third-party packages between runs, so a package built by a test never reaches the machine's global-packages folder (`dotnet nuget locals global-packages --list`), where any other build on the machine would resolve it instead of the published one.
 
 | Folder | What | Lifetime |
 | --- | --- | --- |
@@ -53,11 +45,12 @@ Both scripts restore into folders of their own and share third-party packages be
 - A new check gets an `MSKIT<AREA><nnn>` code with no separator (a shipped code is never renumbered or reused), a `HelpLink="$(MSKit_CodesHelpBaseUrl)#<code, lower case>"`, a message that says how to fix it, a section in [docs/reference/codes.md](./docs/reference/codes.md) headed by the code, a `BuildDiagnosticDescriptor` item in its part's `diagnostic.descriptors.props` ([diagnostic catalog](./docs/reference/diagnostic-catalog.md)), a fixture that triggers it and a line in `tests/run.sh`.
 - `sh tools/docs-check.sh` fails on a property, item or code without its reference entry, on a name the docs mention that the kit lacks, and on a broken relative link; `--list properties|items|codes` prints the kit's inventory with the file and line of each.
 - The README stays short: key features, install, links. Detail goes to the topic page in `docs/`.
-- A new part needs a line in `kit/.toolkit/kit.parts` and its `init.props` / `init.targets` imports in the entry points.
+- A new part needs a line in `kit/.toolkit/kit.parts`, its `init.props` / `init.targets` imports in the entry points, its `MSKit_Part_<Name>` switch for SDK delivery, and a row for that switch in [docs/reference/properties.md](./docs/reference/properties.md#delivery-and-parts).
+- A path the kit derives from its own location must work from the package cache too: in SDK delivery the kit's files are not inside the repository, so a `GetPathOfFileAbove` / `GetDirectoryNameOfFileAbove` lookup for a repository file starts from `$(MSBuildProjectDirectory)`, never from the kit's own folder.
 - Keep scripts POSIX `sh` and PowerShell 7 equivalent; `update.sh` and `update.ps1` must produce the same `.toolkit/`.
-- A test that restores a package built in this repository runs from `tests/run.sh` or `tests/manager.sh`, which keep it out of the machine's global-packages folder and out of the shared folder.
+- A test that restores a package built in this repository, the SDK package included, runs from `tests/run.sh`, which keeps it out of the machine's global-packages folder and out of the shared folder.
 - Add a line to `CHANGELOG.md` under `Unreleased`.
 
 ## Releasing
 
-Publish a GitHub release with a SemVer tag such as `v0.2.0`. The release workflow runs the self-test and uploads `msbuildkit-<version>.zip`, its `.sha256` and the update scripts to the release.
+Publish a GitHub release with a SemVer tag such as `v0.2.0`. The release workflow runs the self-test, uploads `msbuildkit-<version>.zip`, its `.sha256` and the update scripts to the release, and publishes `DragoAnt.MSBuildKit.Sdk` of the same version to nuget.org. Both are built from the same commit, so the two deliveries of a version are the same kit.

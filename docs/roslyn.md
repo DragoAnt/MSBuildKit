@@ -1,8 +1,18 @@
 # Roslyn components
 
-Four optional parts build [Roslyn](https://github.com/dotnet/roslyn) analyzers, code fixes and source generators and pack them the way the compiler loads them. Install the ones you need; each brings the parts it requires:
+Four optional parts build [Roslyn](https://github.com/dotnet/roslyn) analyzers, code fixes and source generators and pack them the way the compiler loads them. Switch on the ones you need; each brings the parts it requires ([Choosing parts](./parts.md#choosing-parts)):
+
+```xml
+<!-- SDK delivery: Directory.Build.props, above the Sdk.props import -->
+<PropertyGroup>
+  <MSKit_Part_Project_CodeAnalyzer>true</MSKit_Part_Project_CodeAnalyzer>
+  <MSKit_Part_Project_CodeFixer>true</MSKit_Part_Project_CodeFixer>
+  <MSKit_Part_Project_SourceGenerator>true</MSKit_Part_Project_SourceGenerator>
+</PropertyGroup>
+```
 
 ```sh
+# plain files
 sh .toolkit/update.sh --add Project.CodeAnalyzer --add Project.CodeFixer --add Project.SourceGenerator
 ```
 

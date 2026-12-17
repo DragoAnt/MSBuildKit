@@ -1,0 +1,138 @@
+# SDK delivery
+
+The kit ships as [`DragoAnt.MSBuildKit.Sdk`](https://www.nuget.org/packages/DragoAnt.MSBuildKit.Sdk), an [MSBuild project SDK](https://learn.microsoft.com/visualstudio/msbuild/how-to-use-project-sdk): a NuGet package that MSBuild downloads and imports while it loads your projects. One entry in `global.json` pins it, two import lines load it, and nothing of the kit is committed to your repository. This page covers how the SDK is found, pinned and updated, and where its files and yours live. The first build is in [Getting started](./getting-started.md).
+
+## SDK or plain files
+
+The same kit, built from one source tree, comes two ways:
+
+| | SDK (default) | Plain files (vendored) |
+| --- | --- | --- |
+| In your repository | one `global.json` entry and two imports | `.toolkit/` with every kit file, reviewed in pull requests |
+| Version pin | the exact version in `global.json` | `.toolkit/kit.json`, with the release zip's SHA-256 |
+| Update | change one version and reload | run `update.sh` / `update.ps1` ([Install and update](./install-and-update.md#plain-files)) |
+| Optional parts | `MSKit_Part_<Name>` properties ([Parts](./parts.md#choosing-parts)) | `update.sh --add` / `--remove` |
+| A build on a clean machine | downloads the SDK from your NuGet feed while projects load | reads only the repository |
+| A company layer | a company SDK that imports this one ([Company SDK](./company-sdk.md)) | a fork of the kit ([Customizing](./customizing.md#the-owner-layer)) |
+
+**The trade-off:** with the SDK, the kit's MSBuild files are not in your repository, and loading a project needs the package. On a machine or CI runner that has never restored it, the feed in your `nuget.config` (nuget.org by default) must be reachable before the first build can even evaluate a project. Pick plain files when every kit change must go through your own review, or when builds run without access to a feed.
+
+`MSKit_Delivery` tells a build which one loaded the kit: `Sdk` or `Files`.
+
+## Setup
+
+Three files at the repository root, next to the `.slnx`:
+
+```json
+{
+  "sdk": { "version": "10.0.100", "rollForward": "latestFeature" },
+  "msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "0.3.0" },
+  "test": { "runner": "Microsoft.Testing.Platform" }
+}
+```
+
+```xml
+<!-- Directory.Build.props -->
+<Project>
+  <Import Project="Sdk.props" Sdk="DragoAnt.MSBuildKit.Sdk" />
+</Project>
+```
+
+```xml
+<!-- Directory.Build.targets -->
+<Project>
+  <Import Project="Sdk.targets" Sdk="DragoAnt.MSBuildKit.Sdk" />
+</Project>
+```
+
+and a `Directory.Packages.props`, which the kit requires in SDK delivery even when it declares nothing yet:
+
+```xml
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>
+```
+
+TODO(SA-KIT): name what a build reports when `Directory.Packages.props` is missing.
+
+Your own settings go into the same two `Directory.Build.*` files: repository-wide choices **above** the `Sdk.props` import, so they win over the kit's defaults ([Customizing](./customizing.md#overriding-a-default)). There is no `.toolkit/msbuild/` folder in the repository; `.toolkit/.local/` holds your local-file templates, as before ([Local files](./local-files.md)).
+
+## How MSBuild finds the SDK
+
+An `Import` with `Sdk="DragoAnt.MSBuildKit.Sdk"` goes to the [NuGet SDK resolver](https://learn.microsoft.com/visualstudio/msbuild/how-to-use-project-sdk#how-project-sdks-are-resolved), which:
+
+1. reads the version from the `msbuild-sdks` section of `global.json`, the nearest one above the project;
+2. takes the package from the NuGet global-packages folder (`dotnet nuget locals global-packages --list`), or downloads it into that folder from the feeds of your `nuget.config`;
+3. imports `Sdk/Sdk.props` (or `Sdk/Sdk.targets`) from it.
+
+This happens while MSBuild evaluates a project, before `dotnet restore` runs, and once per build: every project of a build uses the same version. The version is exact: `global.json` takes no ranges and no floating versions.
+
+When the package cannot be resolved, evaluation stops with `MSB4236: The SDK 'DragoAnt.MSBuildKit.Sdk' specified could not be found`. Check the version in `global.json` exists on your feed, that the feed is reachable, and that `nuget.config` lists it ([Troubleshooting](./troubleshooting.md#sdk-delivery)).
+
+## Pinning and updating
+
+The version in `global.json` is the whole pin. To update:
+
+1. Read what changed on the [releases page](https://github.com/DragoAnt/MSBuildKit/releases).
+2. Change the version in `global.json` and commit it.
+3. Reload. A command-line build picks the new version up at once (run `dotnet build-server shutdown` first if MSBuild nodes from an earlier build are still running). An IDE resolves SDKs when it loads the solution: close and reopen the solution in Visual Studio, or reload the projects in Rider or VS Code, otherwise it keeps building with the old version.
+
+To see which version a project loaded and from where:
+
+```sh
+dotnet msbuild src/MyLibrary/MyLibrary.csproj -getProperty:MSKit_Delivery -getProperty:MSKit_ToolkitMSBuildDir
+```
+
+TODO(SA-KIT): confirm `MSKit_ToolkitMSBuildDir` points into the package's `Sdk/msbuild/` folder in SDK delivery, and what `MSKit_ToolkitDir` holds there.
+
+## The repository root
+
+In plain-files delivery the kit knows the root from where `.toolkit/` sits. In SDK delivery the kit's files sit in the package cache, so the root is the **folder of the nearest `global.json` above the project**. Everything root-relative follows it:
+
+| What | Where |
+| --- | --- |
+| `MSKit_SlnFileDirectory` | the root; the folder of the `.slnx` being built when there is one ([Build](./build.md#roots-branch-and-commit)) |
+| Extension files: `Directory.Version.props`, `Directory.GlobalUsings.props`, … | the root ([Customizing](./customizing.md#extension-files)) |
+| Local-file templates (`MSKit_Templates`) | `<root>/.toolkit/.local/` ([Local files](./local-files.md)) |
+
+TODO(SA-KIT): confirm the order when both apply: the `.slnx` folder or the `global.json` folder.
+
+A repository with a second `global.json` below its root (a tool folder with another .NET SDK, for example) makes that folder the root for the projects under it. Set the root yourself in that case, in `Directory.Build.props` above the `Sdk.props` import:
+
+```xml
+<PropertyGroup>
+  <MSKit_SlnFileDirectory>$(MSBuildThisFileDirectory)</MSKit_SlnFileDirectory>
+</PropertyGroup>
+```
+
+Give the nested `global.json` the same `msbuild-sdks` entry as well: the resolver reads the nearest one.
+
+## What changes against plain files
+
+| Plain files | SDK |
+| --- | --- |
+| `.toolkit/msbuild/`, `.toolkit/res/`, `.toolkit/kit.parts`, the update scripts | in the package, under `Sdk/msbuild/` and `Sdk/res/` |
+| `.toolkit/kit.json` | the `global.json` entry; optional parts are properties |
+| `.toolkit/.local/` | unchanged |
+| The package icon, `PackageIconPath` | the package's `Sdk/res/package.icon.png` |
+| The EF scripts under `.toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/` | the same folder inside the package; `MSKit_EFScriptsDir` holds its path ([EF](./optional-parts.md#ef)) |
+| A local build of the kit: `update.sh --source` | a locally packed SDK on a local feed ([Testing a local build](#testing-a-local-build)) |
+
+## Testing a local build
+
+To try a change to the kit in a consumer before it is released, pack the SDK from a kit checkout and point the consumer at the folder:
+
+```sh
+sh <kit-checkout>/tools/pack-sdk.sh 0.0.0-local.1 <kit-checkout>/dist/sdk
+dotnet nuget add source <kit-checkout>/dist/sdk --name msbuildkit-local --configfile <consumer>/nuget.config
+```
+
+Set `"DragoAnt.MSBuildKit.Sdk": "0.0.0-local.1"` in the consumer's `global.json` and build with `NUGET_PACKAGES` pointing at a folder of its own, so the local package never lands in the machine's global-packages folder, where every other build would find it. Use a new version for every pack: a version already in the packages folder is never downloaded again, so a repack under the same version is not seen. Remove the source and that folder when you are done.
+
+## Next
+
+- [Parts](./parts.md#choosing-parts): switch optional parts on, default parts off.
+- [Company SDK](./company-sdk.md): your owner, icon and defaults in a package of your own.
+- [Migrating to the SDK](./migrating-to-sdk.md): a repository that installed plain files.
