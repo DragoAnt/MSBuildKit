@@ -23,7 +23,7 @@ The kit is split into parts, one folder each under `msbuild/` (`DragoAnt.MSBuild
 
 ## Choosing parts
 
-**SDK delivery.** Every part ships in the package; a property per part switches it. The name is `MSKit_Part_` followed by the part name with each `.` replaced by `_`:
+**SDK delivery.** Every part ships in the package; a property per part switches it, `MSKit_Part_<Name>`, where `<Name>` is the part name with each `.` replaced by `_`:
 
 | Part | Property | Default |
 | --- | --- | --- |
