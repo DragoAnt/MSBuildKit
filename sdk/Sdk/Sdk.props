@@ -1,0 +1,16 @@
+<Project>
+
+  <!-- DragoAnt.MSBuildKit.Sdk props: Directory.Build.props imports it with
+       <Import Project="Sdk.props" Sdk="DragoAnt.MSBuildKit.Sdk" />. The repository root is the folder of the
+       nearest global.json above the project unless MSKit_SlnFileDirectory says otherwise. -->
+  <PropertyGroup>
+    <MSKit_Delivery>Sdk</MSKit_Delivery>
+    <MSKit_SlnFileDirectory Condition="'$(MSKit_SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</MSKit_SlnFileDirectory>
+    <MSKit_SlnFileDirectory Condition="'$(MSKit_SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'Directory.Build.props'))</MSKit_SlnFileDirectory>
+    <MSKit_SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(MSKit_SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</MSKit_SlnFileDirectory>
+    <MSKit_Templates Condition="'$(MSKit_Templates)'==''">$(MSKit_SlnFileDirectory).toolkit/.local/</MSKit_Templates>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)msbuild/init.props" />
+
+</Project>
