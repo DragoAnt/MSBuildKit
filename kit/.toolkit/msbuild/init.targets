@@ -2,6 +2,7 @@
 
   <!-- DragoAnt.MSBuildKit targets entry point; Directory.Build.targets imports it. Every
        loaded part's audit/*.targets is imported last. -->
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core/required.parts.targets" Condition="'$(MSKit_Delivery)'=='Sdk'" />
   <Import Project="$(MSKit_BeforeInitTargets)" Condition="'$(MSKit_BeforeInitTargets)' != '' and Exists('$(MSKit_BeforeInitTargets)')" />
   <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.TfmConstants/init.targets" Condition="'$(MSKit_Part_TfmConstants)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.TfmConstants/init.targets')" />
   <Import Project="$(MSBuildThisFileDirectory)init.company.targets" Condition="Exists('$(MSBuildThisFileDirectory)init.company.targets')" />

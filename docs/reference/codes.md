@@ -10,6 +10,7 @@ Earlier releases put an underscore between the prefix and the family; each secti
 | [Versioning](#versioning) | Trunk | `VER001`, `VER002`, `VER004`, `VER006`, `VER007` |
 | [References](#references) | Trunk | `DUP001`, `PRE001`, `RES001`-`RES004` |
 | [Shared properties](#shared-properties) | Trunk | `SHARED006`-`SHARED010`, `SHARED020` |
+| [Parts](#parts) | Core | `CORE002` |
 | [Project types](#project-types) | Core | `CORE001`, `ROSLYN001`-`ROSLYN003` |
 | [Testing](#testing) | Testing, Testing.XUnit.v3 | `TEST005`, `TEST010`-`TEST014`, `TEST020`-`TEST022`, `TEST025`, `TEST026`, `TEST030`, `TEST031` |
 | [PackageAsProj](#packageasproj) | PackageAsProj | `PAP001`, `PAP002` |
@@ -263,6 +264,16 @@ Background: [target frameworks declared once](../build.md#target-frameworks-decl
 **`TreatWarningsAsErrors` differs from the shared value**
 
 `MSKITSHARED020` (formerly `MSKIT_SHARED020`) (error, developer machines only) — the csproj's final `TreatWarningsAsErrors` differs from the shared value. Align it, or set `MSKit_SkipAudit_TreatWarningsAsErrors=True`.
+
+## Parts
+
+Background: [Choosing parts](../parts.md#choosing-parts).
+
+### MSKITCORE002
+
+**A required part is switched off**
+
+`MSKITCORE002` (SDK delivery only) (error) — `MSKit_Part_Core` or `MSKit_Part_Trunk` is set to something other than true. They carry the version engine and the repository settings every other part reads; without them a local build silently gets a CI version or no version at all. Remove the setting from `Directory.Build.props` or the command line.
 
 ## Project types
 

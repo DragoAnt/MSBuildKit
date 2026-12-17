@@ -51,7 +51,7 @@ That rule also decides what switching a default part off does:
 
 - **A part another enabled part requires stays on.** `MSKit_Part_Testing=false` alone changes nothing, because `Testing.XUnit.v3` is on and requires `Testing`. Switch both off to drop the test wiring: `MSKit_Part_Testing=false` and `MSKit_Part_Testing_XUnit_v3=false`.
 - **A `-p:` value is final.** `-p:MSKit_Part_EF=true` on the command line beats any value in a file, and a requirement cannot turn a part back on that `-p:` switched off.
-- **`Core` and `Trunk` can be switched off, but leave them on.** The other parts rely on them: with `Core` off the kit no longer tells a developer machine from CI, so a local build gets a CI version such as `0.1.0-ci.0`; with `Trunk` off there is no version engine, product defaults or reference checks.
+- **`Core` and `Trunk` cannot be switched off.** The other parts rely on them: with `Core` off the kit would no longer tell a developer machine from CI, so a local build would get a CI version such as `0.1.0-ci.0`; with `Trunk` off there would be no version engine, product defaults or reference checks. `MSKit_Part_Core` or `MSKit_Part_Trunk` set to anything but `true` fails the build with [`MSKITCORE002`](./reference/codes.md#mskitcore002).
 - **The switches are read per project.** A folder whose own `Directory.Build.props` sets a switch and then imports the root one gets its own selection:
 
 ```xml

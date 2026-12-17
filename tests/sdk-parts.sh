@@ -11,6 +11,21 @@ sdk_tfm=$(sdk_prop "$sdk_lib" IsNET10 -p:TargetFramework=net10.0)
 sdk_tfm=$(sdk_prop "$sdk_lib" IsNET10 -p:TargetFramework=net10.0 -p:MSKit_Part_TfmConstants=false)
 [ -z "$sdk_tfm" ] && pass "sdk: MSKit_Part_TfmConstants=false switches the default part off" || bad "sdk: MSKit_Part_TfmConstants=false: IsNET10='$sdk_tfm'"
 
+# Core and Trunk cannot be switched off: the build fails with MSKITCORE002 naming the property.
+# A part that is merely a default (Vcs.GitHub) still can.
+for sdk_req in Core Trunk; do
+  if $clean_env $sdk_env dotnet build "$sdk_lib" -c Release -nologo "-p:MSKit_Part_$sdk_req=false" > "$sdk_out/required-$sdk_req.log" 2>&1; then
+    bad "sdk: MSKit_Part_$sdk_req=false built; expected MSKITCORE002"
+  elif grep -q "error MSKITCORE002: MSKit_Part_$sdk_req is set" "$sdk_out/required-$sdk_req.log"; then
+    pass "sdk: MSKit_Part_$sdk_req=false fails with MSKITCORE002 naming the property"
+  else
+    bad "sdk: MSKit_Part_$sdk_req=false failed without MSKITCORE002 for it (see $sdk_out/required-$sdk_req.log)"; grep -m 3 "error" "$sdk_out/required-$sdk_req.log"
+  fi
+done
+$clean_env $sdk_env dotnet build "$sdk_lib" -c Release -nologo -p:MSKit_Part_Vcs_GitHub=false > "$sdk_out/required-vcs.log" 2>&1 \
+  && pass "sdk: MSKit_Part_Vcs_GitHub=false builds: a default part can be switched off" \
+  || { bad "sdk: MSKit_Part_Vcs_GitHub=false did not build (see $sdk_out/required-vcs.log)"; grep -m 3 "error" "$sdk_out/required-vcs.log"; }
+
 # Each part that requires others on, its requirements set off: every part it needs, directly or not,
 # ends up on. The off values come from the environment, which a project may override; a -p cannot be.
 sdk_reqs() {

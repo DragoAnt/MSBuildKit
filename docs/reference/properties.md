@@ -14,7 +14,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `MSKit_Delivery` | out | `Sdk` or `Files` | Which entry point loaded the kit: the `DragoAnt.MSBuildKit.Sdk` package or `.toolkit/msbuild/init.props` ([SDK delivery](../sdk.md#sdk-or-plain-files)) |
-| `MSKit_Part_Core`, `MSKit_Part_Trunk`, `MSKit_Part_Vcs_GitHub`, `MSKit_Part_TfmConstants`, `MSKit_Part_Packaging`, `MSKit_Part_Testing`, `MSKit_Part_Testing_XUnit_v3`, `MSKit_Part_Locals_Compile`, `MSKit_Part_Locals_DirectorySecrets`, `MSKit_Part_Locals_Secrets`, `MSKit_Part_PrivateAssets` | set | `true` | SDK delivery: `false` switches a default part off. Set above the `Sdk.props` import ([Choosing parts](../parts.md#choosing-parts)); not read with plain files |
+| `MSKit_Part_Core`, `MSKit_Part_Trunk`, `MSKit_Part_Vcs_GitHub`, `MSKit_Part_TfmConstants`, `MSKit_Part_Packaging`, `MSKit_Part_Testing`, `MSKit_Part_Testing_XUnit_v3`, `MSKit_Part_Locals_Compile`, `MSKit_Part_Locals_DirectorySecrets`, `MSKit_Part_Locals_Secrets`, `MSKit_Part_PrivateAssets` | set | `true` | SDK delivery: `false` switches a default part off; `Core` and `Trunk` cannot be switched off ([`MSKITCORE002`](./codes.md#mskitcore002)). Set above the `Sdk.props` import ([Choosing parts](../parts.md#choosing-parts)); not read with plain files |
 | `MSKit_Part_Project_RoslynComponent`, `MSKit_Part_Project_CodeAnalyzer`, `MSKit_Part_Project_CodeFixer`, `MSKit_Part_Project_SourceGenerator`, `MSKit_Part_PackageAsProj`, `MSKit_Part_ProjMetadata`, `MSKit_Part_EF` | set | `false` | SDK delivery: `true` switches an optional part on, with the parts it requires |
 
 ## Machine, CI and paths

@@ -31,8 +31,9 @@ pt_unknown=$(comm -13 "$out/parts.known" "$out/parts.used" | tr '\n' ' ')
 [ -z "$pt_unknown" ] && pass "parts: every MSKit_Part_ switch in the entry points names a part in kit.parts" \
   || bad "parts: switches for parts kit.parts does not list: $pt_unknown"
 
-# Each line of init.props / init.targets that imports from a part folder carries that part's switch.
-pt_ungated=$(cat "$pt_msbuild/init.props" "$pt_msbuild/init.targets" | grep -o 'MSBuildThisFileDirectory)DragoAnt\.MSBuildKit[^/]*/.*' | awk '
+# Each line of init.props / init.targets that imports from a part folder carries that part's switch,
+# except the guard that reports Core or Trunk switched off.
+pt_ungated=$(cat "$pt_msbuild/init.props" "$pt_msbuild/init.targets" | grep -v 'required\.parts\.targets' | grep -o 'MSBuildThisFileDirectory)DragoAnt\.MSBuildKit[^/]*/.*' | awk '
   { d = $0; sub(/^MSBuildThisFileDirectory\)/, "", d); sub(/\/.*/, "", d)
     p = d; if (p == "DragoAnt.MSBuildKit") p = "Trunk"; else sub(/^DragoAnt\.MSBuildKit\./, "", p); gsub(/\./, "_", p)
     if (index($0, "'"'"'$(MSKit_Part_" p ")'"'"'=='"'"'true'"'"'") == 0) print d }' | sort -u | tr '\n' ' ')
@@ -47,3 +48,7 @@ for pt_a in "$pt_msbuild"/*/audit; do
 done
 [ -z "$pt_audit_missing" ] && pass "parts: every part's audit folder is imported in Sdk delivery" \
   || bad "parts: init.targets has no Sdk delivery import of audit/ for:$pt_audit_missing"
+
+grep -qF "<Import Project=\"\$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core/required.parts.targets\" Condition=\"'\$(MSKit_Delivery)'=='Sdk'\" />" "$pt_msbuild/init.targets" \
+  && pass "parts: the required-parts guard is imported in Sdk delivery whatever MSKit_Part_Core says" \
+  || bad "parts: init.targets does not import DragoAnt.MSBuildKit.Core/required.parts.targets for Sdk delivery alone"
