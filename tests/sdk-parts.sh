@@ -48,7 +48,8 @@ else
   bad "sdk: the company SDK fixture did not pack (see $sdk_out/company-pack.log)"
 fi
 
-# A nested global.json makes its folder the root of the projects below it; MSKit_SlnFileDirectory overrides.
+# A nested global.json makes its folder the root of the projects below it; a MSKit_SlnFileDirectory set
+# before the import (here from the environment, as a project-level value) overrides it.
 mkdir -p "$sdk_sample/nested/Nested"
 cp "$sdk_sample/global.json" "$sdk_sample/nested/global.json"
 cp "$sdk_fixture/Nested/Nested.csproj" "$sdk_sample/nested/Nested/Nested.csproj"
@@ -58,5 +59,7 @@ grep -q '^MSKit_SlnFileDirectory=.*/sdk/sample/nested/$' "$sdk_out/nested.props"
 grep -q '^_MSKit_DbpFilePath=.*sdk.\{1,2\}sample.\{1,2\}Directory\.Build\.props$' "$sdk_out/nested.props" \
   && pass "sdk: below a nested global.json the shared TargetFrameworks come from the importing Directory.Build.props" \
   || bad "sdk: nested Directory.Build.props lookup: $(grep _MSKit_DbpFilePath "$sdk_out/nested.props")"
-sdk_override=$(sdk_prop "$sdk_sample/nested/Nested/Nested.csproj" MSKit_SlnFileDirectory "-p:MSKit_SlnFileDirectory=$(sdk_native "$sdk_sample")/")
+sdk_env="$sdk_env_saved MSKit_SlnFileDirectory=$(sdk_native "$sdk_sample")/"
+sdk_override=$(sdk_prop "$sdk_sample/nested/Nested/Nested.csproj" MSKit_SlnFileDirectory)
+sdk_env="$sdk_env_saved"
 case "$sdk_override" in */sdk/sample/) pass "sdk: MSKit_SlnFileDirectory overrides the global.json root" ;; *) bad "sdk: MSKit_SlnFileDirectory override -> '$sdk_override'" ;; esac
