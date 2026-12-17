@@ -1,6 +1,6 @@
 # Parts
 
-The kit is split into parts, one folder each under `.toolkit/msbuild/` (`DragoAnt.MSBuildKit.<Part>`; the trunk is `DragoAnt.MSBuildKit`). Default parts are always installed; optional ones are added with `update.sh --add <Part>` and recorded in `kit.json` ([Install and update](./install-and-update.md)). The list lives in `.toolkit/kit.parts`.
+The kit is split into parts, one folder each under `msbuild/` (`DragoAnt.MSBuildKit.<Part>`; the trunk is `DragoAnt.MSBuildKit`): `Sdk/msbuild/` in the SDK package, `.toolkit/msbuild/` with plain files. Default parts are on unless you switch them off; optional ones are off until you switch them on ([Choosing parts](#choosing-parts)). The list lives in `kit.parts`.
 
 | Part | Installed | Requires | What it does | Page |
 | --- | --- | --- | --- | --- |
@@ -21,9 +21,41 @@ The kit is split into parts, one folder each under `.toolkit/msbuild/` (`DragoAn
 | `ProjMetadata` | optional | | Writes each project's packages and assemblies to YAML | [Optional parts](./optional-parts.md#projmetadata) |
 | `EF` | optional | | Entity Framework migration scripts | [Optional parts](./optional-parts.md#ef) |
 
+## Choosing parts
+
+**SDK delivery.** Every part ships in the package; a property per part switches it. The name is `MSKit_Part_` followed by the part name with each `.` replaced by `_`:
+
+| Part | Property | Default |
+| --- | --- | --- |
+| `Core`, `Trunk`, `Vcs.GitHub`, `TfmConstants`, `Packaging` | `MSKit_Part_Core`, `MSKit_Part_Trunk`, `MSKit_Part_Vcs_GitHub`, `MSKit_Part_TfmConstants`, `MSKit_Part_Packaging` | `true` |
+| `Testing`, `Testing.XUnit.v3` | `MSKit_Part_Testing`, `MSKit_Part_Testing_XUnit_v3` | `true` |
+| `Locals.Compile`, `Locals.DirectorySecrets`, `Locals.Secrets`, `PrivateAssets` | `MSKit_Part_Locals_Compile`, `MSKit_Part_Locals_DirectorySecrets`, `MSKit_Part_Locals_Secrets`, `MSKit_Part_PrivateAssets` | `true` |
+| `Project.RoslynComponent`, `Project.CodeAnalyzer`, `Project.CodeFixer`, `Project.SourceGenerator` | `MSKit_Part_Project_RoslynComponent`, `MSKit_Part_Project_CodeAnalyzer`, `MSKit_Part_Project_CodeFixer`, `MSKit_Part_Project_SourceGenerator` | `false` |
+| `PackageAsProj`, `ProjMetadata`, `EF` | `MSKit_Part_PackageAsProj`, `MSKit_Part_ProjMetadata`, `MSKit_Part_EF` | `false` |
+
+Set them in `Directory.Build.props` **above** the `Sdk.props` import: the kit decides which parts to load while it imports, so a value set later, or in a csproj, comes too late.
+
+```xml
+<Project>
+  <PropertyGroup>
+    <MSKit_Part_EF>true</MSKit_Part_EF>
+    <MSKit_Part_Project_CodeFixer>true</MSKit_Part_Project_CodeFixer>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="DragoAnt.MSBuildKit.Sdk" />
+</Project>
+```
+
+Switching a part on switches on the parts it requires (the **Requires** column above): `MSKit_Part_Project_CodeFixer=true` loads `Project.RoslynComponent` and `Project.CodeAnalyzer` too. Switching a default part off (`MSKit_Part_Testing=false`) leaves its features out of every project of the repository.
+
+TODO(SA-KIT): state what happens to a part that requires a part switched off (`Testing.XUnit.v3` when `MSKit_Part_Testing=false`), whether `Core` and `Trunk` can be switched off, and whether the switch is read per project (a value in one csproj's own `Directory.Build.props` below the root).
+
+**Plain-files delivery.** The installed folders decide: `update.sh --add <Part>` / `--remove <Part>` installs or removes an optional part and records it in `kit.json` ([Install and update](./install-and-update.md#plain-files)); default parts are always installed. The `MSKit_Part_*` properties are not read there.
+
+`MSKit_Part_<Name>` is also what a [company SDK](./company-sdk.md) sets to give its repositories other defaults.
+
 ## Load order
 
-`Directory.Build.props` imports `.toolkit/msbuild/init.props`, which imports each installed part's `init.props` in a fixed order; `Directory.Build.targets` imports `init.targets` the same way. A part that is not installed is skipped.
+`Directory.Build.props` imports the kit's `init.props` (through `Sdk.props` in SDK delivery, directly from `.toolkit/msbuild/` with plain files), which imports each enabled part's `init.props` in a fixed order; `Directory.Build.targets` imports `init.targets` the same way. A part that is off, or not installed, is skipped.
 
 | Phase | Order |
 | --- | --- |
