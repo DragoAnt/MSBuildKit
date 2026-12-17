@@ -1,5 +1,0 @@
-<Project>
-
-  <Import Project="$(MSBuildThisFileDirectory).toolkit/msbuild/init.targets" />
-
-</Project>

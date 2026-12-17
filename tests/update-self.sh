@@ -44,3 +44,37 @@ if command -v pwsh > /dev/null 2>&1; then
 else
   pass "update ps1-longer skipped: no pwsh"
 fi
+
+# Optional parts: adding one installs the parts it requires; removing it keeps them; a default part stays.
+up_parts() { sed -n 's/.*"parts"[[:space:]]*:[[:space:]]*\[\(.*\)\].*/\1/p' "$1/.toolkit/kit.json" | tr -d '" ' | tr ',' '\n' | sort | tr '\n' ' ' | sed 's/ $//'; }
+up_check() {
+  name="$1"; dir="$2"; status="$3"; want="$4"; have="$5"; lack="${6:-}"
+  ok=1; [ "$status" -eq 0 ] && [ "$(up_parts "$dir")" = "$want" ] || ok=0
+  for p in $have; do [ -d "$dir/.toolkit/msbuild/DragoAnt.MSBuildKit.$p" ] || ok=0; done
+  for p in $lack; do [ ! -d "$dir/.toolkit/msbuild/DragoAnt.MSBuildKit.$p" ] || ok=0; done
+  [ "$ok" -eq 1 ] && pass "parts $name -> [$want]" || { bad "parts $name: exit $status, kit.json [$(up_parts "$dir")] (see $dir.log)"; tail -n 5 "$dir.log"; }
+}
+up_run() {
+  dir="$1"; shift
+  status=0; (cd "$dir" && "$@") > "$dir.log" 2>&1 || status=$?
+}
+
+for shell in sh ps1; do
+  dir="$out/update-parts-$shell"; rm -rf "$dir"; mkdir -p "$dir"
+  if [ "$shell" = sh ]; then
+    add() { up_run "$dir" sh "$kit/.toolkit/update.sh" --source "$kit" --add "$1"; }
+    remove() { up_run "$dir" sh "$kit/.toolkit/update.sh" --source "$kit" --remove "$1"; }
+  elif command -v pwsh > /dev/null 2>&1; then
+    add() { up_run "$dir" pwsh -NoProfile -NonInteractive -File "$kit/.toolkit/update.ps1" -Source "$kit" -Add "$1"; }
+    remove() { up_run "$dir" pwsh -NoProfile -NonInteractive -File "$kit/.toolkit/update.ps1" -Source "$kit" -Remove "$1"; }
+  else
+    pass "parts ps1 skipped: no pwsh"; continue
+  fi
+  add Project.CodeAnalyzer
+  up_check "$shell add Project.CodeAnalyzer" "$dir" "$status" "Project.CodeAnalyzer Project.RoslynComponent" "Project.CodeAnalyzer Project.RoslynComponent Core"
+  remove Project.CodeAnalyzer
+  up_check "$shell remove Project.CodeAnalyzer" "$dir" "$status" "Project.RoslynComponent" "Project.RoslynComponent" "Project.CodeAnalyzer"
+  remove Core
+  [ "$status" -ne 0 ] && [ -d "$dir/.toolkit/msbuild/DragoAnt.MSBuildKit.Core" ] \
+    && pass "parts $shell remove Core is refused" || bad "parts $shell remove Core: exit $status (see $dir.log)"
+done

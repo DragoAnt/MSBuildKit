@@ -44,7 +44,8 @@ jobs:
           sh -n kit/.toolkit/update.sh
           sh -n tools/pack-kit.sh
           sh -n tests/run.sh
-          sh -n tests/manager.sh
+          sh -n tests/update-self.sh
+          sh -n tools/pack-sdk.sh
           sh -n tests/nuget-isolation.sh
           sh -n tests/nuget-isolation.test.sh
 
@@ -82,8 +83,8 @@ jobs:
             dist/selftest
             dist/kit
 
-  manager:
-    name: Manager (${{ matrix.os }})
+  sdk:
+    name: SDK package (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -94,10 +95,8 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: manager
     env:
-      TOOL_VERSION: 0.0.0-ci.${{ github.run_number }}
-      OUT: ../dist/manager
+      SDK_VERSION: 0.0.0-ci.${{ github.run_number }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -111,34 +110,23 @@ jobs:
             8.0.x
             10.0.x
 
-      - name: Build, test, pack, install and run the tool
-        run: sh ../tests/manager.sh --version "$TOOL_VERSION" --out "$OUT"
+      - name: Pack the SDK package
+        run: sh tools/pack-sdk.sh "$SDK_VERSION" dist/sdk
 
-      - name: Prove the tests ran on Microsoft.Testing.Platform
+      - name: Check the SDK package
         run: |
-          grep -q 'Test run summary:' "$OUT/test.log" || { echo "dotnet test did not run on Microsoft.Testing.Platform (no MTP summary in the log)"; exit 1; }
-          echo "dotnet test ran on Microsoft.Testing.Platform (manager/global.json test.runner)" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Coverage gate (70 %)
-        run: |
-          files=$(find "$OUT/TestResults" -name '*.cobertura.xml')
-          [ -n "$files" ] || { echo "no cobertura report"; exit 1; }
-          for f in $files; do
-            rate=$(tr -d '\r' < "$f" | sed -n 's/.*<coverage line-rate="\([0-9.]*\)".*/\1/p' | head -n 1)
-            awk -v r="$rate" -v f="$f" 'BEGIN { printf "line coverage %.1f %% in %s\n", r * 100, f; exit !(r >= 0.70) }'
+          nupkg="dist/sdk/DragoAnt.MSBuildKit.Sdk.$SDK_VERSION.nupkg"
+          [ -f "$nupkg" ] || { echo "no $nupkg"; ls -l dist/sdk; exit 1; }
+          unzip -l "$nupkg" | awk 'NR>3 {print $4}' > dist/sdk/files.txt
+          for f in Sdk/Sdk.props Sdk/Sdk.targets Sdk/msbuild/init.props Sdk/msbuild/init.targets Sdk/res/package.icon.png; do
+            grep -qx "$f" dist/sdk/files.txt || { echo "the package lacks $f"; exit 1; }
           done
-
-      - name: Test results
-        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: dorny/test-reporter@a43b3a5f7366b97d083190328d2c652e1a8b6aa2 # v3.0.0
-        with:
-          name: Manager tests (${{ matrix.os }})
-          path: dist/manager/TestResults/*.trx
-          reporter: dotnet-trx
+          unzip -p "$nupkg" DragoAnt.MSBuildKit.Sdk.nuspec | tr -d '\r' | grep -q '<packageType name="MSBuildSdk"' \
+            || { echo "the package type is not MSBuildSdk"; exit 1; }
 
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: manager-${{ matrix.os }}
-          path: dist/manager
+          name: sdk-${{ matrix.os }}
+          path: dist/sdk
