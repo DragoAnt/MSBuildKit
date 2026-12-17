@@ -6,9 +6,9 @@ Three default parts keep values that must not be committed — connection string
 | --- | --- |
 | `%APPDATA%\Microsoft\UserSecrets\` (Windows), `~/.microsoft/usersecrets/` (Linux, macOS) | `MSKit_LocalSecretsBaseDirectory` |
 | `<that folder>/<UserSecretsId>/` for a project | `LocalSecretsDir` |
-| the templates: `.toolkit/.local/` | `MSKit_Templates` |
+| the templates: `.toolkit/.local/` under the repository root | `MSKit_Templates` |
 
-`update.sh` never touches `.toolkit/.local/`. Commit the templates with placeholders only — they reach every clone; the real values live only in the per-user folder.
+The templates folder is the same in both deliveries: `<root>/.toolkit/.local/`, where the root is the folder that holds `.toolkit/` with plain files, and the folder of the nearest `global.json` with the [SDK](./sdk.md#the-repository-root). `update.sh` never touches it. Commit the templates with placeholders only — they reach every clone; the real values live only in the per-user folder.
 
 ## Locals.Secrets — a project's `secrets.json`
 
