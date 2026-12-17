@@ -65,6 +65,7 @@ grep -q "MSKITPKG" "$out/checks-skip.log" && bad "MSKit_SkipPackageChecks=All di
 
 . "$here/tests/parts.sh"
 . "$here/tests/sdk.sh"
+. "$here/tests/ef-init.sh"
 . "$here/tests/package-readme.sh"
 . "$here/tests/tfm-constants.sh"
 . "$here/tests/package-icon.sh"
