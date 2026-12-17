@@ -24,7 +24,7 @@ Add `msbuild-sdks` to `global.json` at the repository root (create the file if t
 }
 ```
 
-Use the kit version from `kit.json`: move to the same version first, compare (step 7), and upgrade to a later version as a separate step afterwards. A later version can change behaviour, and the comparison would no longer show only the delivery change. The SDK exists from 11.0.0 on ([Which version to pin](./sdk.md#which-version-to-pin)); if your `kit.json` names 0.2.1 or earlier, move the plain files to 11.0.0 first with `update.sh --version 11.0.0`, check that build, and only then change the delivery. The folder of this `global.json` is the repository root from now on ([The repository root](./sdk.md#the-repository-root)).
+Use the kit version from `kit.json`: move to the same version first, compare (step 7), and upgrade to a later version as a separate step afterwards. A later version can change behaviour, and the comparison would no longer show only the delivery change. The SDK exists from 11.0.0 on ([Which version to pin](./sdk.md#which-version-to-pin)); if your `kit.json` names an earlier version (the last plain-files release is 0.4.0), move the plain files to 11.0.0 first with `update.sh --version 11.0.0`, check that build, and only then change the delivery. The folder of this `global.json` is the repository root from now on ([The repository root](./sdk.md#the-repository-root)).
 
 ## 3 Replace the two imports
 

@@ -76,7 +76,7 @@ The version in `global.json` is the whole pin. To update:
 
 ### Which version to pin
 
-**From 11.0.0 on, the kit's major and minor version follow the .NET SDK it is built and tested for: kit 11.0.x is for the .NET 11 SDK, and its patch number counts the kit's own releases on that line, not the SDK's patches or feature bands.** Pin the kit line that matches the `sdk` version in the same `global.json`. A line keeps the target frameworks its predecessors supported: kit 11.0 builds, tests and packs `net8.0` to `net11.0`. Releases before 11.0.0 (0.1.0 to 0.2.1) were numbered on their own and shipped plain files only.
+**From 11.0.0 on, the kit's major and minor version follow the .NET SDK it is built and tested for: kit 11.0.x is for the .NET 11 SDK, and its patch number counts the kit's own releases on that line, not the SDK's patches or feature bands.** Pin the kit line that matches the `sdk` version in the same `global.json`. A line keeps the target frameworks its predecessors supported: kit 11.0 builds, tests and packs `net8.0` to `net11.0`. Releases before 11.0.0 (0.1.0 to 0.4.0) were numbered on their own and shipped plain files only.
 
 To see which version a project loaded and from where:
 
