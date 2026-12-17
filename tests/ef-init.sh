@@ -31,7 +31,7 @@ else
   ef_case files-relative-initFile files-relative "$ef_files_scripts" "$ef_out/files/src/app" -initFile ../ef-scripts-init.ps1
 
   mkdir -p "$ef_out/package"
-  (cd "$ef_out/package" && unzip -q "$(sdk_native "$sdk_nupkg")")
+  zip_extract "$sdk_nupkg" "$ef_out/package"
   ef_sdk_scripts="$ef_out/package/Sdk/msbuild/DragoAnt.MSBuildKit.EF/scripts"
   mkdir -p "$ef_out/repo/src/app" "$ef_out/repo/nested/app" "$ef_out/other" "$ef_out/dbp/src/app"
   printf '{}\n' > "$ef_out/repo/global.json"; ef_init "$ef_out/repo" repo-root

@@ -2,7 +2,8 @@
 # packages from a shared fallback folder the tests own, and at its end moves the packages it downloaded
 # from an https feed into that folder. A package built here never reaches the machine's global-packages
 # folder, nor the shared folder.
-# Sourced by tests/run.sh and tests/nuget-isolation.test.sh: uses their pass, bad and $here.
+# Sourced by tests/run.sh and tests/nuget-isolation.test.sh: uses their pass, bad and $here, and zip_cat
+# (tools/zip.sh) where a run is checked.
 #   MSBUILDKIT_TESTS_NUGET_SHARED_DIR      the shared folder (default dist/nuget-shared)
 #   MSBUILDKIT_TESTS_KIT_PACKAGE_PREFIXES  ';'-separated id prefixes never put into it (default below)
 
@@ -156,7 +157,7 @@ ni_snapshot() {
 # ni_packed <dir>...: "<id>/<version> <sha256>" for every package file under the directories.
 ni_packed() {
   find "$@" -name '*.nupkg' 2> /dev/null | while IFS= read -r ni_file; do
-    unzip -p "$ni_file" '*.nuspec' | tr -d '\r' | awk -v hash="$(ni_hash "$ni_file")" '
+    zip_cat "$ni_file" '*.nuspec' | tr -d '\r' | awk -v hash="$(ni_hash "$ni_file")" '
       match($0, /<id>[^<]*<\/id>/) && id == "" { id = substr($0, RSTART + 4, RLENGTH - 9) }
       match($0, /<version>[^<]*<\/version>/) && version == "" { version = substr($0, RSTART + 9, RLENGTH - 19) }
       END { sub(/\+.*/, "", version); print tolower(id) "/" tolower(version), hash }'

@@ -55,8 +55,8 @@ sample_suite() {
 
   sc_nupkg="$sc_out/packages/DragoAnt.Samples.MinimalLibrary.0.1.0.nupkg"
   if [ -f "$sc_nupkg" ]; then
-    unzip -p "$sc_nupkg" DragoAnt.Samples.MinimalLibrary.nuspec | tr -d '\r' > "$sc_out/sample.nuspec"
-    unzip -l "$sc_nupkg" | awk 'NR>3 {print $4}' | grep -v '^$' > "$sc_out/sample.files"
+    zip_cat "$sc_nupkg" DragoAnt.Samples.MinimalLibrary.nuspec | tr -d '\r' > "$sc_out/sample.nuspec"
+    zip_list "$sc_nupkg" > "$sc_out/sample.files"
     for needle in '<version>0.1.0</version>' '<license type="expression">MIT</license>' '<icon>icon.png</icon>' '<readme>readme.md</readme>' \
         '<projectUrl>https://github.com/DragoAnt/MSBuildKit</projectUrl>' '<releaseNotes>https://github.com/DragoAnt/MSBuildKit/releases/tag/v0.1.0</releaseNotes>' \
         '<copyright>Copyright (c) ' '<tags>sample msbuild nuget packaging</tags>' 'repository type="git" url="https://github.com/DragoAnt/MSBuildKit' 'commit="'; do

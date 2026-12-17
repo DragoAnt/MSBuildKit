@@ -29,6 +29,7 @@ failures=0
 pass() { echo "PASS  $*"; }
 bad() { echo "FAIL  $*"; failures=$((failures+1)); }
 
+. "$here/tools/zip.sh"
 . "$here/tests/nuget-isolation.sh"
 ni_begin selftest "$nuget_fallback"
 
@@ -43,9 +44,10 @@ lib="$sample/src/DragoAnt.Samples.MinimalLibrary/DragoAnt.Samples.MinimalLibrary
 clean_env="env -u GITHUB_ACTIONS -u GITHUB_RUN_ID -u GITHUB_RUN_NUMBER -u GITHUB_REF -u GITHUB_REF_NAME -u GITHUB_REF_TYPE -u GITHUB_EVENT_NAME -u GITHUB_HEAD_REF -u GITHUB_SHA -u GITHUB_REPOSITORY -u GITLAB_CI -u CI_PIPELINE_ID -u CI_PIPELINE_IID -u CI_COMMIT_SHA -u CI_COMMIT_REF_NAME -u CI_COMMIT_REF_SLUG -u CI_COMMIT_TAG -u CI_MERGE_REQUEST_IID -u CI_PROJECT_URL -u CI_SERVER_HOST -u CI_SERVER_URL -u MSKit_DeferredVersion -u MSKit_BuildNumber"
 ci_env="GITHUB_ACTIONS=true GITHUB_RUN_ID=24000000001 GITHUB_RUN_NUMBER=7"
 
-command -v unzip >/dev/null 2>&1 || { echo "self-test: unzip is required"; exit 1; }
+zip_reader > /dev/null || { echo "self-test: no zip reader: install unzip"; exit 1; }
 . "$here/tests/sample.sh"
 sample_suite "$sample" ""
+. "$here/tests/zip-readers.sh"
 
 $clean_env dotnet pack "$fixtures/PackageChecks.slnx" -c Release -nologo -o "$out/fixtures" -p:MSKit_PackageChecksAsErrors=False > "$out/checks.log" 2>&1 || true
 for code in 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019; do

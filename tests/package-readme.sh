@@ -11,7 +11,7 @@ rf_pack() {
   if $clean_env dotnet pack "$readme_fixture/$proj/$proj.csproj" -c Release -nologo -o "$out/readme-$name" \
       -p:MSKit_PackageChecksAsErrors=False "$@" > "$out/readme-$name.log" 2>&1; then
     nupkg=$(ls "$out/readme-$name"/*.nupkg | grep -v '\.snupkg$' | head -n 1)
-    unzip -p "$nupkg" readme.md | tr -d '\r' > "$out/readme-$name.md"
+    zip_cat "$nupkg" readme.md | tr -d '\r' > "$out/readme-$name.md"
   else
     bad "readme $name: pack failed (see $out/readme-$name.log)"; tail -n 20 "$out/readme-$name.log"
     : > "$out/readme-$name.md"
@@ -27,7 +27,7 @@ rf_count() {
 }
 rf_notes() {
   nupkg=$(ls "$out/readme-$1"/*.nupkg 2>/dev/null | grep -v '\.snupkg$' | head -n 1)
-  actual=$([ -n "$nupkg" ] && unzip -p "$nupkg" '*.nuspec' | tr -d '\r' | sed -n 's:.*<releaseNotes>\(.*\)</releaseNotes>.*:\1:p')
+  actual=$([ -n "$nupkg" ] && zip_cat "$nupkg" '*.nuspec' | tr -d '\r' | sed -n 's:.*<releaseNotes>\(.*\)</releaseNotes>.*:\1:p')
   [ "$actual" = "$2" ] && pass "readme $1 release notes '$actual'" || bad "readme $1 release notes: expected '$2', got '$actual'"
 }
 generated="$readme_fixture/Observer/obj/Release/package.readme.md"

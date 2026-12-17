@@ -13,7 +13,7 @@ Issues and pull requests are welcome.
 
 ## Build and test
 
-You need the .NET 11 SDK and the .NET 8 and .NET 10 runtimes, plus `sh` (Git Bash on Windows). The sample pins the .NET 11 SDK in its `global.json` and targets `net8.0`, `net10.0` and `net11.0`.
+You need the .NET 11 SDK and the .NET 8 and .NET 10 runtimes, plus `sh` (Git Bash on Windows) and `unzip` or a `tar` that reads zip (macOS' `tar`, Windows' own `tar.exe`); `tools/zip.sh` picks one for every test that reads a package. The sample pins the .NET 11 SDK in its `global.json` and targets `net8.0`, `net10.0` and `net11.0`.
 
 ```sh
 sh tests/run.sh

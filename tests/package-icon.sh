@@ -11,8 +11,8 @@ ic_pack() {
       -p:MSKit_PackageChecksAsErrors=False "$@" > "$out/icon-$name.log" 2>&1; then
     pass "icon $name: pack succeeds"
     nupkg=$(ls "$out/icon-$name"/*.nupkg | grep -v '\.snupkg$' | head -n 1)
-    unzip -p "$nupkg" '*.nuspec' | tr -d '\r' > "$out/icon-$name.nuspec"
-    unzip -l "$nupkg" | awk 'NR>3 {print $4}' | grep -v '^$' > "$out/icon-$name.files"
+    zip_cat "$nupkg" '*.nuspec' | tr -d '\r' > "$out/icon-$name.nuspec"
+    zip_list "$nupkg" > "$out/icon-$name.files"
   else
     bad "icon $name: pack failed (see $out/icon-$name.log)"; tail -n 20 "$out/icon-$name.log"
   fi

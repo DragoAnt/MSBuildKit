@@ -12,8 +12,8 @@ else
   bad "rebrand: gen/pack.sh (see $rb_out/pack.log)"; tail -n 20 "$rb_out/pack.log"; rb_nupkg=""
 fi
 if [ -n "$rb_nupkg" ]; then
-  unzip -l "$rb_nupkg" | awk 'NR>3 {print $4}' | grep -v '^$' | sort > "$rb_out/nupkg.files"
-  unzip -p "$rb_nupkg" "$rb_id.nuspec" | tr -d '\r' > "$rb_out/nuspec"
+  zip_list "$rb_nupkg" | sort > "$rb_out/nupkg.files"
+  zip_cat "$rb_nupkg" "$rb_id.nuspec" | tr -d '\r' > "$rb_out/nuspec"
   rb_missing=""
   for f in Sdk/Sdk.props Sdk/Sdk.targets Sdk/kit.parts Sdk/msbuild/init.props Sdk/msbuild/Northwind.Build.Core/init.props \
       Sdk/local/local.props Sdk/local/after.props Sdk/local/before.targets Sdk/local/after.targets Sdk/local/Extra/extra.props README.md package.icon.png THIRD-PARTY-NOTICES.txt; do
@@ -50,8 +50,8 @@ fi
 if $clean_env $sdk_env NWB_Part_Vcs_GitLab=true $rb_gl CI_COMMIT_REF_NAME=v0.1.0 CI_COMMIT_TAG=v0.1.0 \
     dotnet pack "$rb_sample/MinimalLibrary.slnx" -c Release -nologo -o "$rb_out/packages" > "$rb_out/sample-pack.log" 2>&1; then
   rb_pkg="$rb_out/packages/DragoAnt.Samples.MinimalLibrary.0.1.0.nupkg"
-  unzip -p "$rb_pkg" DragoAnt.Samples.MinimalLibrary.nuspec 2> /dev/null | tr -d '\r' > "$rb_out/sample.nuspec" || true
-  unzip -p "$rb_pkg" icon.png > "$rb_out/sample-icon.png" 2> /dev/null || true
+  zip_cat "$rb_pkg" DragoAnt.Samples.MinimalLibrary.nuspec 2> /dev/null | tr -d '\r' > "$rb_out/sample.nuspec" || true
+  zip_cat "$rb_pkg" icon.png > "$rb_out/sample-icon.png" 2> /dev/null || true
   grep -qF '<authors>Northwind</authors>' "$rb_out/sample.nuspec" && grep -qF 'Northwind Traders</copyright>' "$rb_out/sample.nuspec" \
     && grep -qF '<releaseNotes>https://gitlab.example.com/group/project/-/releases/v0.1.0</releaseNotes>' "$rb_out/sample.nuspec" \
     && cmp -s "$rb_out/sample-icon.png" "$rb_icon" \

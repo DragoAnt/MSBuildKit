@@ -45,7 +45,7 @@ fi
 $sc_env MSKit_DeferredVersion=true $gl_env CI_COMMIT_REF_NAME=v0.1.0 CI_COMMIT_TAG=v0.1.0 dotnet pack "$sc_lib" -c Release -nologo -o "$sc_out/gitlab-packages" > "$sc_out/gitlab-pack.log" 2>&1 || true
 gl_nupkg="$sc_out/gitlab-packages/DragoAnt.Samples.MinimalLibrary.0.1.0.nupkg"
 if [ -f "$gl_nupkg" ]; then
-  unzip -p "$gl_nupkg" DragoAnt.Samples.MinimalLibrary.nuspec | tr -d '\r' > "$sc_out/gitlab.nuspec"
+  zip_cat "$gl_nupkg" DragoAnt.Samples.MinimalLibrary.nuspec | tr -d '\r' > "$sc_out/gitlab.nuspec"
   grep -qF '<releaseNotes>https://gitlab.example.com/group/project/-/releases/v0.1.0</releaseNotes>' "$sc_out/gitlab.nuspec" \
     && grep -qF 'repository type="git" url="https://gitlab.example.com/group/project"' "$sc_out/gitlab.nuspec" \
     && pass "${sc_p}a deferred GitLab tag build packs 0.1.0 with GitLab release notes and repository" \

@@ -31,7 +31,7 @@ grep -q '"notice"' "$rb_a/gen/REBRAND.json" && bad "rebrand: a default copy reco
 
 if rb_gpkg=$(sh "$rb_g/gen/pack.sh" "$sdk_version" "$rb_out/omit-feed" 2> "$rb_out/omit-pack.log"); then
   rm -rf "$rb_out/omit-unpacked"; mkdir -p "$rb_out/omit-unpacked"
-  (cd "$rb_out/omit-unpacked" && unzip -q "$rb_gpkg")
+  zip_extract "$rb_gpkg" "$rb_out/omit-unpacked"
   rb_left=$(rb_scan "$rb_out/omit-unpacked" strict)
   [ ! -e "$rb_out/omit-unpacked/THIRD-PARTY-NOTICES.txt" ] && [ -f "$rb_out/omit-unpacked/Sdk/Sdk.props" ] && [ -z "$rb_left" ] \
     && pass "rebrand: the package of a --omit-notice copy has no notices file and no entry holds the kit's names" \

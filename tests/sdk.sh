@@ -48,14 +48,14 @@ if sh "$here/tools/pack-sdk.sh" "$sdk_version" "$sdk_feed" > "$sdk_out/pack-sdk.
 else bad "sdk: tools/pack-sdk.sh (see $sdk_out/pack-sdk.log)"; tail -n 20 "$sdk_out/pack-sdk.log"; fi
 sdk_nupkg="$sdk_feed/DragoAnt.MSBuildKit.Sdk.$sdk_version.nupkg"
 if [ -f "$sdk_nupkg" ]; then
-  unzip -l "$sdk_nupkg" | awk 'NR>3 {print $4}' | grep -v '^$' | sort > "$sdk_out/sdk.files"
+  zip_list "$sdk_nupkg" | sort > "$sdk_out/sdk.files"
   (cd "$kit/.toolkit" && find msbuild res -type f | sed 's#^#Sdk/#' | sort) > "$sdk_out/sdk.expected"
   grep '^Sdk/\(msbuild\|res\)/' "$sdk_out/sdk.files" | cmp -s - "$sdk_out/sdk.expected" \
     && pass "sdk: the package holds kit/.toolkit/msbuild and res file for file" \
     || bad "sdk: the package's Sdk/msbuild and Sdk/res differ from kit/.toolkit (diff $sdk_out/sdk.files $sdk_out/sdk.expected)"
   grep -qx 'Sdk/Sdk.props' "$sdk_out/sdk.files" && grep -qx 'Sdk/Sdk.targets' "$sdk_out/sdk.files" \
     && pass "sdk: the package has Sdk/Sdk.props and Sdk/Sdk.targets" || bad "sdk: the package lacks Sdk/Sdk.props or Sdk/Sdk.targets"
-  unzip -p "$sdk_nupkg" DragoAnt.MSBuildKit.Sdk.nuspec | grep -q '<packageType name="MSBuildSdk"' \
+  zip_cat "$sdk_nupkg" DragoAnt.MSBuildKit.Sdk.nuspec | grep -q '<packageType name="MSBuildSdk"' \
     && pass "sdk: the package type is MSBuildSdk" || bad "sdk: the nuspec has no MSBuildSdk package type"
 fi
 
