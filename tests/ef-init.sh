@@ -4,12 +4,12 @@
 
 ef_out="$out/ef-init"
 ef_probe="$ef_out/probe.txt"
-ef_init() { mkdir -p "$1"; printf 'Set-Content -LiteralPath $env:MSKIT_EF_PROBE -Value "%s"\nexit 0\n' "$2" > "$1/ef-scripts-init.ps1"; }
+ef_init() { mkdir -p "$1"; printf 'Set-Content -LiteralPath $env:EF_INIT_PROBE -Value "%s"\nexit 0\n' "$2" > "$1/ef-scripts-init.ps1"; }
 # ef_case <name> <expected> <scripts-dir> <cwd> [script args...]
 ef_case() {
   ec_name="$1"; ec_expected="$2"; ec_scripts="$3"; ec_cwd="$4"; shift 4
   rm -f "$ef_probe"
-  (cd "$ec_cwd" && MSKIT_EF_PROBE=$(sdk_native "$ef_probe") pwsh -NoProfile -NonInteractive -File "$(sdk_native "$ec_scripts/init.ps1")" "$@") > "$ef_out/$ec_name.log" 2>&1 || true
+  (cd "$ec_cwd" && EF_INIT_PROBE=$(sdk_native "$ef_probe") pwsh -NoProfile -NonInteractive -File "$(sdk_native "$ec_scripts/init.ps1")" "$@") > "$ef_out/$ec_name.log" 2>&1 || true
   ec_actual=$(tr -d '\r' < "$ef_probe" 2> /dev/null || true)
   [ "$ec_actual" = "$ec_expected" ] && pass "ef-init: $ec_name sources the $ec_expected init file" \
     || bad "ef-init: $ec_name sourced '${ec_actual:-nothing}', expected $ec_expected (see $ef_out/$ec_name.log)"
