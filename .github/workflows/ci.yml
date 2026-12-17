@@ -42,13 +42,7 @@ jobs:
       - name: Shell syntax
         if: runner.os == 'Linux'
         run: |
-          sh -n kit/.toolkit/update.sh
-          sh -n tools/pack-kit.sh
-          sh -n tests/run.sh
-          sh -n tests/update-self.sh
-          sh -n tools/pack-sdk.sh
-          sh -n tests/nuget-isolation.sh
-          sh -n tests/nuget-isolation.test.sh
+          for f in kit/.toolkit/update.sh tools/*.sh tests/*.sh; do sh -n "$f"; done
 
       - name: Pack the kit
         shell: bash
@@ -119,11 +113,12 @@ jobs:
         run: |
           nupkg="dist/sdk/DragoAnt.MSBuildKit.Sdk.$SDK_VERSION.nupkg"
           [ -f "$nupkg" ] || { echo "no $nupkg"; ls -l dist/sdk; exit 1; }
-          unzip -l "$nupkg" | awk 'NR>3 {print $4}' > dist/sdk/files.txt
+          . tools/zip.sh
+          zip_list "$nupkg" > dist/sdk/files.txt
           for f in Sdk/Sdk.props Sdk/Sdk.targets Sdk/msbuild/init.props Sdk/msbuild/init.targets Sdk/res/package.icon.png; do
             grep -qx "$f" dist/sdk/files.txt || { echo "the package lacks $f"; exit 1; }
           done
-          unzip -p "$nupkg" DragoAnt.MSBuildKit.Sdk.nuspec | tr -d '\r' | grep -q '<packageType name="MSBuildSdk"' \
+          zip_cat "$nupkg" DragoAnt.MSBuildKit.Sdk.nuspec | tr -d '\r' | grep -q '<packageType name="MSBuildSdk"' \
             || { echo "the package type is not MSBuildSdk"; exit 1; }
 
       - name: Upload artifacts
