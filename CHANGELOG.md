@@ -4,10 +4,6 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-### Breaking changes
-
-- Warning and error codes drop the underscore after the prefix: `MSKITVER006`, `MSKITPKG015`, and so on, with the same family and number. `NoWarn`, `WarningsAsErrors`, `WarningsNotAsErrors` and `MSKit_SkipPackageChecks` entries that name a code the old way no longer match: rename them. Each section of the [code reference](./docs/reference/codes.md) names the code's former spelling.
-
 ### Added
 
 - [`DragoAnt.MSBuildKit.Sdk`](https://www.nuget.org/packages/DragoAnt.MSBuildKit.Sdk): the kit as an MSBuild project SDK, now the default way to install it. Pin it in `global.json` (`"msbuild-sdks": { "DragoAnt.MSBuildKit.Sdk": "<version>" }`) and import `Sdk.props` / `Sdk.targets` from `Directory.Build.props` / `Directory.Build.targets`; no kit file is committed. The package is built from the same `kit/.toolkit/` tree as the release zip. The SDK is downloaded while projects load, so a clean machine needs the NuGet feed. See [SDK delivery](./docs/sdk.md) and [Getting started](./docs/getting-started.md).
@@ -17,19 +13,14 @@ All notable changes to this project are documented here. The format follows [Kee
 - `MSKit_DeferredVersion=true` (a property or a CI variable): a CI build whose run number arrives later. Without the number the version is the CI template with build number `0`, never `9999.0.0`, and a pack fails with `MSKITVER008`. See [Deferred versions](./docs/versioning.md#deferred-versions).
 - `tools/rebrand-sdk.sh` writes an independent copy of the SDK package project under your own package id, part-folder prefix, owner, property prefix and code prefix, with parts left out and your icon, for organisations whose builds must load only their own packages. The output is deterministic, so regenerating from a later release shows the change as a diff; the script owns `gen/` and refuses to overwrite an edit there, and your own parts and defaults live in `local/`, whose `local.props`, `after.props`, `before.targets` and `after.targets` the copy imports around the kit, outside the kit's `MSKit_BeforeInit*` / `MSKit_AfterInit*` hooks, which stay free for the repositories that use it. The MIT licence notice ships with the copy; `--omit-notice` leaves it out, records `"notice": { "omitted": true }` in `gen/REBRAND.json` and then allows the kit's names nowhere in the output. The MIT licence requires the notice in every copy unless the copyright holder has granted otherwise, which the script cannot check. See [Your own copy of the SDK](./docs/rebrand-sdk.md).
 - Guides for a [company SDK](./docs/company-sdk.md) that sets an owner, icon and defaults and imports this one, and for [migrating a repository from plain files to the SDK](./docs/migrating-to-sdk.md).
-- Every warning and error links to its section of the [code reference](./docs/reference/codes.md) (`HelpLink`, shown by the terminal logger and IDEs). `MSKit_CodesHelpBaseUrl` points the links at another copy of the page.
-- A machine-readable catalog of the codes: every part declares each code it reports as a `BuildDiagnosticDescriptor` item (`Title`, `MessageFormat`, `Description`, `Category`, `DefaultSeverity`, `HelpLink`) in its own `diagnostic.descriptors.props`, so a tool can read them with `dotnet msbuild -getItem:BuildDiagnosticDescriptor` and tell the owning part from the item's `DefiningProjectFullPath`. Each section of the [code reference](./docs/reference/codes.md) now opens with the code's title. See the [diagnostic catalog](./docs/reference/diagnostic-catalog.md).
-- `MSKit_DefaultPackageIconUrl`: when the kit packs its own icon, this URL is also written as `PackageIconUrl`, so clients that predate embedded icons show it; nuget.org keeps showing the embedded one. Empty by default; an owner sets it in its owner layer. `MSKITPKG008` now reports only a `PackageIconUrl` the project sets itself. See [docs/packaging.md](./docs/packaging.md#package-metadata).
 
 ### Changed
 
-- The kit is numbered after the .NET SDK it is built and tested for: this release is 11.0.0, for the .NET 11 SDK, and follows 0.2.1. From now on the major and minor version follow the .NET SDK line and the patch number counts the kit's releases on it. See [Which version to pin](./docs/sdk.md#which-version-to-pin).
+- The kit is numbered after the .NET SDK it is built and tested for: this release is 11.0.0, for the .NET 11 SDK, and follows 0.4.0. From now on the major and minor version follow the .NET SDK line and the patch number counts the kit's releases on it. See [Which version to pin](./docs/sdk.md#which-version-to-pin).
 - Built and tested for the .NET 11 SDK: test projects on `net11.0` build, run under `dotnet test` and pack, next to `net8.0` to `net10.0`, in both deliveries. Nothing in a repository has to change for it; `IsNET11` and `IsNET11_OR_GREATER` were already set.
-- Default test package versions, one set for every supported SDK and target framework: `xunit.v3` and its packages 4.0.1 → 4.0.4, `xunit.runner.visualstudio` 4.0.0 → 4.0.2, `Microsoft.NET.Test.Sdk` 18.10.1 → 18.13.0, `Microsoft.Testing.Extensions.TrxReport` 2.4.1 → 2.5.3, `Microsoft.Testing.Extensions.CodeCoverage` 18.11.2 → 18.12.0. Each `MSKit_PackageVersion_*` property still overrides its default. The Roslyn packages stay at 4.14.0, which the .NET 11 SDK compiler loads too ([Testing](./docs/testing.md#package-versions), [Roslyn](./docs/roslyn.md#package-versions)).
+- Default test package versions, one set for every supported SDK and target framework: `xunit.v3` and its packages 4.0.2 → 4.0.4, `xunit.runner.visualstudio` 4.0.1 → 4.0.2, `Microsoft.NET.Test.Sdk` 18.11.0 → 18.13.0, `Microsoft.Testing.Extensions.TrxReport` 2.5.2 → 2.5.3; `Microsoft.Testing.Extensions.CodeCoverage` stays at 18.12.0. Each `MSKit_PackageVersion_*` property still overrides its default. The Roslyn packages stay at 4.14.0, which the .NET 11 SDK compiler loads too ([Testing](./docs/testing.md#package-versions), [Roslyn](./docs/roslyn.md#package-versions)).
 - `ManufacturerName` and `FullManufacturerName` in the owner layer are now defaults, in both deliveries: a value set in `Directory.Build.props` above the kit import, or by a company SDK, wins, and `Authors`, `LegalTrademarks`, `Company` and `Copyright` follow it. Before, the owner layer overwrote them, and setting them below the import changed the two names but not the four values derived from them. See [Customizing](./docs/customizing.md#the-owner-layer).
 - Plain files in `.toolkit/`, installed by `update.sh` / `update.ps1`, are now the vendored alternative to the SDK; they work as before. See [Install and update](./docs/install-and-update.md#plain-files).
-- For contributors: `tests/run.sh` restores into a packages folder and an HTTP cache of its own under `dist/nuget-runs`, removed when the run ends, so a package built by a test cannot reach the machine's global-packages folder. Third-party packages a run downloads from an `https` feed move into a shared fallback folder (`dist/nuget-shared`, or `MSBUILDKIT_TESTS_NUGET_SHARED_DIR`) that later runs read; kit packages never enter it, and the machine's folder is refused there and compared before and after each run. See [CONTRIBUTING.md](./CONTRIBUTING.md#nuget-packages-during-a-run). The kit itself is unchanged.
-- The documentation moved from the README into [docs/](./docs/README.md), one page per topic in reading order, with a [property reference](./docs/reference/properties.md) and a [code reference](./docs/reference/codes.md) that cover everything the kit sets, reads and reports. Corrected along the way: most packaging defaults apply to every project, not only packable ones; a Roslyn project imports its role's props itself; an update rewrites more than `.toolkit/msbuild/`; any tag build is a release build.
 
 ### Removed
 
@@ -40,6 +31,63 @@ All notable changes to this project are documented here. The format follows [Kee
 - `Testing` now requires `TfmConstants`: with `TfmConstants` off, every xunit.v3 test project failed with a false `MSKITTEST005`.
 - Plain-files delivery ignores `MSKit_Part_*` values, `-p:` on the command line included; the installed folders decide.
 - Release-notes links and the `MSKITVER006` fix text are no longer GitHub-only.
+
+## [0.4.0] - 2026-11-24
+
+### Added
+
+- .NET 11 support: the self-test now builds, tests and packs `net11.0` on SDK 11, alone and multi-targeted with `net8.0` and `net10.0`, and CI runs on SDK 10 and SDK 11. The kit's MSBuild files did not need a change. To adopt it, install the .NET 11 SDK, set `sdk.version` in `global.json` to `11.0.100` and add `net11.0` to `TargetFrameworks` ([Getting started](./docs/getting-started.md#3-set-the-test-runner)) ([#30](https://github.com/DragoAnt/MSBuildKit/pull/30)).
+
+## [0.3.2] - 2026-11-23
+
+### Changed
+
+- Newer default test package versions ([Testing](./docs/testing.md)): `xunit.v3`, `xunit.v3.mtp-v2`, `xunit.v3.assert` and `xunit.v3.extensibility.core` 4.0.2, `xunit.runner.visualstudio` 4.0.1, `Microsoft.NET.Test.Sdk` 18.11.0, `Microsoft.Testing.Extensions.TrxReport` 2.5.2 and `Microsoft.Testing.Extensions.CodeCoverage` 18.12.0. A repository that sets the `MSKit_PackageVersion_*` property keeps its own version.
+
+## [0.3.1] - 2026-10-15
+
+### Fixed
+
+- `update.sh`: when a signal stopped a run (a `timeout` around the command, Ctrl+C, a closed terminal), the run removed its work folder and then carried on instead of ending. The case seen: the second run of the 0.2.1 upgrade (`sh .toolkit/update.sh`) was killed by `timeout` in the middle of the move to `.mskit/`, so the kit was moved but `Directory.Build.props` / `.targets` still imported `.toolkit/msbuild/init.*` and the repository did not build; the only message was `…/rewrite: No such file or directory`. A signal now ends the run at once with `stopped by SIGTERM …` and a non-zero exit, and a rewrite that cannot read or write a file fails the run and names the file. `update.ps1` was not affected.
+- `update.sh` and `update.ps1` finish a move an earlier run left half done: when the kit is in its folder, `.toolkit/` is gone and `Directory.Build.*` still import `.toolkit/msbuild/init.*`, the run rewrites `.toolkit` in `Directory.Build.props`, `Directory.Build.targets`, `.gitignore` and `.github/dependabot.yml`. A repository left broken by 0.3.0 still holds 0.3.0's script, so it takes two runs: the first installs 0.3.1 and copies in the new script, the second repairs the imports ([#24](https://github.com/DragoAnt/MSBuildKit/pull/24)).
+
+  ```sh
+  sh .mskit/update.sh --version 0.3.1
+  sh .mskit/update.sh
+  ```
+
+## [0.3.0] - 2026-10-14
+
+### Breaking changes
+
+- The kit's default folder is `.mskit/` instead of `.toolkit/`: a fresh install writes `.mskit/`, and `Directory.Build.props` / `.targets` import `.mskit/msbuild/init.props` / `init.targets`. `update.sh --kit-dir NAME` (`update.ps1 -KitDir NAME`) picks another folder name, and `kit.json` records it as `kitDir`, so later runs find it. A run that finds an older `.toolkit/` install moves it to the kit folder (`git mv` when it is tracked) and rewrites `.toolkit` in `Directory.Build.props`, `Directory.Build.targets`, `.gitignore` and `.github/dependabot.yml`; it stops when both folders exist, and `--dry-run` shows the move and changes nothing. Keep `.toolkit/` with `--kit-dir .toolkit`. The release zip keeps its `.toolkit/` layout so that 0.2.1's script can install it. See [Moving from `.toolkit/`](./docs/install-and-update.md#moving-from-toolkit) ([#21](https://github.com/DragoAnt/MSBuildKit/pull/21)).
+- **Upgrading from 0.2.1 takes two runs**, from the repository root. The first runs 0.2.1's script, which installs 0.3.0 into `.toolkit/` and copies in the new script; the second runs the new script, which moves `.toolkit/` to `.mskit/`. Commit after the second run.
+
+  ```sh
+  sh .toolkit/update.sh --version 0.3.0
+  sh .toolkit/update.sh
+  ```
+
+  ```powershell
+  pwsh .toolkit/update.ps1 -Version 0.3.0
+  pwsh .toolkit/update.ps1
+  ```
+- Warning and error codes drop the underscore after the prefix: `MSKITVER006`, `MSKITPKG015`, and so on, with the same family and number. `NoWarn`, `WarningsAsErrors`, `WarningsNotAsErrors` and `MSKit_SkipPackageChecks` entries that name a code the old way no longer match: rename them. Each section of the [code reference](./docs/reference/codes.md) names the code's former spelling.
+
+### Added
+
+- Every warning and error links to its section of the [code reference](./docs/reference/codes.md) (`HelpLink`, shown by the terminal logger and IDEs). `MSKit_CodesHelpBaseUrl` points the links at another copy of the page.
+- A machine-readable catalog of the codes: every part declares each code it reports as a `BuildDiagnosticDescriptor` item (`Title`, `MessageFormat`, `Description`, `Category`, `DefaultSeverity`, `HelpLink`) in its own `diagnostic.descriptors.props`, so a tool can read them with `dotnet msbuild -getItem:BuildDiagnosticDescriptor` and tell the owning part from the item's `DefiningProjectFullPath`. Each section of the [code reference](./docs/reference/codes.md) now opens with the code's title. See the [diagnostic catalog](./docs/reference/diagnostic-catalog.md).
+- `MSKit_KitDirName`: the kit folder's name. The `MSKITROSLYN001`..`003` messages name the update scripts with it, so they show the folder the kit is installed in.
+- `MSKit_DefaultPackageIconUrl`: when the kit packs its own icon, this URL is also written as `PackageIconUrl`, so clients that predate embedded icons show it; nuget.org keeps showing the embedded one. Empty by default; an owner sets it in its owner layer. `MSKITPKG008` now reports only a `PackageIconUrl` the project sets itself. See [docs/packaging.md](./docs/packaging.md#package-metadata).
+
+### Changed
+
+- For contributors: `tests/run.sh` and the new `tests/manager.sh` restore into a packages folder and an HTTP cache of their own under `dist/nuget-runs`, removed when the run ends, so a package built by a test cannot reach the machine's global-packages folder. Third-party packages a run downloads from an `https` feed move into a shared fallback folder (`dist/nuget-shared`, or `MSBUILDKIT_TESTS_NUGET_SHARED_DIR`) that later runs read; kit packages never enter it, a folder that already holds one is refused, and the machine's folder is refused there (also behind a link) and compared before and after each run. See [CONTRIBUTING.md](./CONTRIBUTING.md#nuget-packages-during-a-run). The kit itself is unchanged.
+- The documentation moved from the README into [docs/](./docs/README.md), one page per topic in reading order, with a [property reference](./docs/reference/properties.md) and a [code reference](./docs/reference/codes.md) that cover everything the kit sets, reads and reports. Corrected along the way: most packaging defaults apply to every project, not only packable ones; a Roslyn project imports its role's props itself; an update rewrites more than `.toolkit/msbuild/`; any tag build is a release build.
+
+### Fixed
+
 - A JPEG `PackageIconPath` no longer fails `dotnet pack` with NU5046: the icon is packed as `icon.<extension>`, lowercased (`icon.jpg`), and the nuspec names that file. `MSKITPKG015` accepts a 128×128 JPEG as well as a PNG, as nuget.org does ([#11](https://github.com/DragoAnt/MSBuildKit/pull/11)).
 
 ## [0.2.1] - 2026-10-05
@@ -84,3 +132,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - Microsoft.Testing.Platform v2 test projects with xUnit v3, Cobertura coverage, TRX and JUnit reports.
 - `update.sh` and `update.ps1`: install or update `.toolkit/` from a SHA-256 checked release zip, with optional parts and a dry run.
 - `samples/MinimalLibrary`, the `tests/run.sh` self-test, and the CI and release workflows, with every action pinned to a full commit SHA.
+
+[Unreleased]: https://github.com/DragoAnt/MSBuildKit/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/DragoAnt/MSBuildKit/compare/v0.3.2...v0.4.0
+[0.3.2]: https://github.com/DragoAnt/MSBuildKit/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/DragoAnt/MSBuildKit/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/DragoAnt/MSBuildKit/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/DragoAnt/MSBuildKit/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/DragoAnt/MSBuildKit/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/DragoAnt/MSBuildKit/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/DragoAnt/MSBuildKit/releases/tag/v0.1.0

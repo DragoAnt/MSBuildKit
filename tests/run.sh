@@ -13,6 +13,7 @@ fixtures="$here/tests/fixtures/PackageChecks"
 readme_fixture="$here/tests/fixtures/PackageReadme"
 tfm_fixture="$here/tests/fixtures/TfmConstants"
 icon_fixture="$here/tests/fixtures/PackageIcon"
+apphost_fixture="$here/tests/fixtures/AppHost"
 out="$here/dist/selftest"
 run_tests=1
 nuget_fallback=fallback
@@ -33,7 +34,7 @@ bad() { echo "FAIL  $*"; failures=$((failures+1)); }
 . "$here/tests/nuget-isolation.sh"
 ni_begin selftest "$nuget_fallback"
 
-for root in "$sample" "$fixtures" "$readme_fixture" "$tfm_fixture" "$icon_fixture"; do
+for root in "$sample" "$fixtures" "$readme_fixture" "$tfm_fixture" "$icon_fixture" "$apphost_fixture"; do
   set -- ; [ "$root" = "$sample" ] && set -- --add Vcs.GitLab
   sh "$kit/.toolkit/update.sh" --source "$kit" --root "$root" "$@" > "$out/install.log" || { cat "$out/install.log"; exit 1; }
 done
@@ -73,6 +74,8 @@ grep -q "MSKITPKG" "$out/checks-skip.log" && bad "MSKit_SkipPackageChecks=All di
 . "$here/tests/package-readme.sh"
 . "$here/tests/tfm-constants.sh"
 . "$here/tests/package-icon.sh"
+. "$here/tests/apphost.sh"
+. "$here/tests/net11.sh"
 . "$here/tests/codes.sh"
 . "$here/tests/docs.sh"
 if sh "$here/tests/nuget-isolation.test.sh" > "$out/nuget-isolation-unit.log" 2>&1; then pass "nuget isolation: the unit checks pass"

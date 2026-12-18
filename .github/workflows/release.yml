@@ -41,6 +41,8 @@ jobs:
             11.0.x
 
       - name: Self-test the kit
+        env:
+          MSBUILDKIT_TESTS_SDK_MAJOR: 11
         run: sh tests/run.sh
 
       - name: Pack the kit
