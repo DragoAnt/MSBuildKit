@@ -1,0 +1,42 @@
+<Project>
+
+  <!-- Central package versions for the test stack. Each one is a property you can override in
+       Directory.Build.props; DASDK_ImplicitPackageVersions=False turns them all off. -->
+  <PropertyGroup>
+    <DASDK_PackageVersion_FluentAssertions Condition="'$(DASDK_PackageVersion_FluentAssertions)'==''">[7.2.2]</DASDK_PackageVersion_FluentAssertions>
+    <DASDK_PackageVersion_Shouldly Condition="'$(DASDK_PackageVersion_Shouldly)'==''">4.3.0</DASDK_PackageVersion_Shouldly>
+    <DASDK_PackageVersion_AwesomeAssertions Condition="'$(DASDK_PackageVersion_AwesomeAssertions)'==''">9.6.0</DASDK_PackageVersion_AwesomeAssertions>
+    <DASDK_PackageVersion_NSubstitute Condition="'$(DASDK_PackageVersion_NSubstitute)'==''">6.2.0</DASDK_PackageVersion_NSubstitute>
+    <DASDK_PackageVersion_NSubstituteAnalyzersCSharp Condition="'$(DASDK_PackageVersion_NSubstituteAnalyzersCSharp)'==''">1.0.17</DASDK_PackageVersion_NSubstituteAnalyzersCSharp>
+    <DASDK_PackageVersion_MicrosoftNetTestSdk Condition="'$(DASDK_PackageVersion_MicrosoftNetTestSdk)'==''">18.13.0</DASDK_PackageVersion_MicrosoftNetTestSdk>
+    <DASDK_PackageVersion_MicrosoftTestingExtensionsTrxReport Condition="'$(DASDK_PackageVersion_MicrosoftTestingExtensionsTrxReport)'==''">2.5.3</DASDK_PackageVersion_MicrosoftTestingExtensionsTrxReport>
+    <DASDK_PackageVersion_MicrosoftTestingExtensionsCodeCoverage Condition="'$(DASDK_PackageVersion_MicrosoftTestingExtensionsCodeCoverage)'==''">18.12.0</DASDK_PackageVersion_MicrosoftTestingExtensionsCodeCoverage>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(DASDK_ImplicitPackageVersions)'=='True' AND '$(ManagePackageVersionsCentrally)'=='true'">
+    <PackageVersion Include="FluentAssertions" Version="$(DASDK_PackageVersion_FluentAssertions)" ControlledBy="DragoAnt.MSBuildKit.Testing"
+                    Condition="'$(DASDK_TestsAssertions)'=='FluentAssertions'" />
+    <PackageVersion Include="Shouldly" Version="$(DASDK_PackageVersion_Shouldly)" ControlledBy="DragoAnt.MSBuildKit.Testing"
+                    Condition="'$(DASDK_TestsAssertions)'=='Shouldly'" />
+    <PackageVersion Include="AwesomeAssertions" Version="$(DASDK_PackageVersion_AwesomeAssertions)" ControlledBy="DragoAnt.MSBuildKit.Testing"
+                    Condition="'$(DASDK_TestsAssertions)'=='AwesomeAssertions'" />
+    <PackageVersion Include="NSubstitute" Version="$(DASDK_PackageVersion_NSubstitute)" ControlledBy="DragoAnt.MSBuildKit.Testing" />
+    <PackageVersion Include="NSubstitute.Analyzers.CSharp" Version="$(DASDK_PackageVersion_NSubstituteAnalyzersCSharp)" ControlledBy="DragoAnt.MSBuildKit.Testing" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="$(DASDK_PackageVersion_MicrosoftNetTestSdk)" ControlledBy="DragoAnt.MSBuildKit.Testing" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="$(DASDK_PackageVersion_MicrosoftTestingExtensionsTrxReport)" ControlledBy="DragoAnt.MSBuildKit.Testing" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="$(DASDK_PackageVersion_MicrosoftTestingExtensionsCodeCoverage)" ControlledBy="DragoAnt.MSBuildKit.Testing" />
+  </ItemGroup>
+
+  <!-- Without Central Package Management the same versions go straight onto the references. -->
+  <ItemGroup Condition="'$(DASDK_ImplicitPackageVersions)'=='True' AND '$(ManagePackageVersionsCentrally)'!='true'">
+    <PackageReference Update="FluentAssertions"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_FluentAssertions)</Version></PackageReference>
+    <PackageReference Update="Shouldly"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_Shouldly)</Version></PackageReference>
+    <PackageReference Update="AwesomeAssertions"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_AwesomeAssertions)</Version></PackageReference>
+    <PackageReference Update="NSubstitute"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_NSubstitute)</Version></PackageReference>
+    <PackageReference Update="NSubstitute.Analyzers.CSharp"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_NSubstituteAnalyzersCSharp)</Version></PackageReference>
+    <PackageReference Update="Microsoft.NET.Test.Sdk"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_MicrosoftNetTestSdk)</Version></PackageReference>
+    <PackageReference Update="Microsoft.Testing.Extensions.TrxReport"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_MicrosoftTestingExtensionsTrxReport)</Version></PackageReference>
+    <PackageReference Update="Microsoft.Testing.Extensions.CodeCoverage"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_MicrosoftTestingExtensionsCodeCoverage)</Version></PackageReference>
+  </ItemGroup>
+
+</Project>

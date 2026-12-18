@@ -1,0 +1,35 @@
+<Project InitialTargets="RestrictProjectReferenceAudit;RestrictAllowedPackageReferenceAudit">
+
+  <!-- DASDKRES003 / DASDKRES004: allow-list mode. With DASDK_RestrictProjectReferences=True
+       (or DASDK_RestrictPackageReferences=True, or DASDK_RestrictReferences=True for both), every
+       reference must carry Allowed="True". -->
+
+  <PropertyGroup>
+    <DASDK_RestrictReferences Condition="'$(DASDK_RestrictReferences)'==''">False</DASDK_RestrictReferences>
+    <DASDK_RestrictProjectReferences Condition="'$(DASDK_RestrictProjectReferences)'==''">$(DASDK_RestrictReferences)</DASDK_RestrictProjectReferences>
+    <DASDK_RestrictPackageReferences Condition="'$(DASDK_RestrictPackageReferences)'==''">$(DASDK_RestrictReferences)</DASDK_RestrictPackageReferences>
+  </PropertyGroup>
+
+  <Target Name="RestrictProjectReferenceAudit" Condition="'$(DASDK_RestrictProjectReferences)'=='True'" BeforeTargets="Restore;Build;CoreCompile">
+    <ItemGroup>
+      <DASDK_ProjectReferenceNotAllowed Include="@(ProjectReference)"
+                                        Condition=" '%(ProjectReference.Allowed)'!='True' AND '@(ProjectReference)'!='' AND '%(Identity)'!=''" />
+    </ItemGroup>
+    <Error Code="DASDKRES003" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkres003"
+           Condition="'%(DASDK_ProjectReferenceNotAllowed.Identity)'!=''"
+           Text="ProjectReference '%(DASDK_ProjectReferenceNotAllowed.Identity)' is not allowed in this project.%0AFix: remove it, or mark it allowed: &lt;ProjectReference Include=&quot;%(DASDK_ProjectReferenceNotAllowed.Identity)&quot; Allowed=&quot;True&quot; /&gt;"
+           File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+  <Target Name="RestrictAllowedPackageReferenceAudit" Condition="'$(DASDK_RestrictPackageReferences)'=='True'" BeforeTargets="Restore;Build;CoreCompile">
+    <ItemGroup>
+      <_DASDK_PackageReferenceNotAllowListed Include="@(PackageReference)"
+                                             Condition=" '%(PackageReference.Allowed)'!='True' AND '@(PackageReference)'!='' AND '%(Identity)'!=''" />
+    </ItemGroup>
+    <Error Code="DASDKRES004" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkres004"
+           Condition="'%(_DASDK_PackageReferenceNotAllowListed.Identity)'!=''"
+           Text="PackageReference '%(_DASDK_PackageReferenceNotAllowListed.Identity)' is not allowed in this project.%0AFix: remove it, or mark it allowed: &lt;PackageReference Include=&quot;%(_DASDK_PackageReferenceNotAllowListed.Identity)&quot; Allowed=&quot;True&quot; /&gt;"
+           File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+</Project>

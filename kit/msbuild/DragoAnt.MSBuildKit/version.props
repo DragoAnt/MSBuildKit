@@ -1,0 +1,146 @@
+<Project>
+
+  <!-- Version engine. Each strategy ships default templates; override any template in
+       Directory.Build.props or a csproj. The placeholder set is closed and validated by
+       ValidateVersionTemplate (audit/audit.version.targets). The template is chosen in this order:
+         1. a release-tag build with DASDK_ReleaseVersionTemplate set
+         2. a pull-request build with DASDK_PullRequestVersionTemplate set
+         3. a stable branch (DASDK_IsStableBranch) -> DASDK_StableVersionTemplate
+         4. anything else -> DASDK_VersionTemplate -->
+
+  <PropertyGroup>
+    <DASDK_DeclaredVersionPrefix>$(VersionPrefix)</DASDK_DeclaredVersionPrefix>
+
+    <DASDK_VersionStrategy Condition="'$(DASDK_VersionStrategy)'==''">SemVer</DASDK_VersionStrategy>
+    <DASDK_VersionStrategy Condition="'$(DASDK_IsDevEnv)'=='True'">DevEnv</DASDK_VersionStrategy>
+
+    <_DASDK_HasRunNumber Condition="'$(DASDK_BuildNumber)'!='' OR '$(DASDK_CIPipelineId)'!=''">true</_DASDK_HasRunNumber>
+    <DASDK_BuildNumber Condition="'$(DASDK_BuildNumber)'==''">0</DASDK_BuildNumber>
+    <DASDK_CIPipelineId Condition="'$(DASDK_CIPipelineId)'==''">0</DASDK_CIPipelineId>
+
+    <DASDK_ReleaseTagRegex Condition="'$(DASDK_ReleaseTagRegex)'==''">^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$</DASDK_ReleaseTagRegex>
+    <DASDK_IsReleaseTagValid>false</DASDK_IsReleaseTagValid>
+    <DASDK_IsReleaseTagValid Condition="'$(DASDK_ReleaseTag)'!='' AND $([System.Text.RegularExpressions.Regex]::IsMatch('$(DASDK_ReleaseTag)', '$(DASDK_ReleaseTagRegex)'))">true</DASDK_IsReleaseTagValid>
+  </PropertyGroup>
+
+  <!-- Set DASDK_BuildDateTimeUtc once in CI (property or env var) so every project in one build
+       renders the same date; otherwise each project reads UtcNow. -->
+  <PropertyGroup>
+    <DASDK_BuildDateTimeUtc Condition="'$(DASDK_BuildDateTimeUtc)'==''">$([System.Environment]::GetEnvironmentVariable('DASDK_BuildDateTimeUtc'))</DASDK_BuildDateTimeUtc>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DASDK_BuildDateTimeUtc)'!=''">
+    <_DASDK_Ph_buildDateUtcDash>$([System.DateTime]::Parse('$(DASDK_BuildDateTimeUtc)').ToUniversalTime().ToString(yyyyMMdd-HHmmss))</_DASDK_Ph_buildDateUtcDash>
+    <_DASDK_Ph_buildDateUtcDot>$([System.DateTime]::Parse('$(DASDK_BuildDateTimeUtc)').ToUniversalTime().ToString(yyyy.M.d))</_DASDK_Ph_buildDateUtcDot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DASDK_BuildDateTimeUtc)'==''">
+    <_DASDK_Ph_buildDateUtcDash>$([System.DateTime]::UtcNow.ToString(yyyyMMdd-HHmmss))</_DASDK_Ph_buildDateUtcDash>
+    <_DASDK_Ph_buildDateUtcDot>$([System.DateTime]::UtcNow.ToString(yyyy.M.d))</_DASDK_Ph_buildDateUtcDot>
+  </PropertyGroup>
+
+  <Choose>
+    <When Condition="'$(DASDK_VersionStrategy)'=='ReleaseTag'">
+      <PropertyGroup>
+        <VersionPrefix Condition="'$(VersionPrefix)'==''">0.0.0</VersionPrefix>
+        <DASDK_ReleaseVersionTemplate Condition="'$(DASDK_ReleaseVersionTemplate)'==''">{releaseTag}</DASDK_ReleaseVersionTemplate>
+        <DASDK_PullRequestVersionTemplate Condition="'$(DASDK_PullRequestVersionTemplate)'==''">{prefix}-pr.{prNumber}.{buildNumber}</DASDK_PullRequestVersionTemplate>
+        <DASDK_VersionTemplate Condition="'$(DASDK_VersionTemplate)'==''">{prefix}-ci.{buildNumber}</DASDK_VersionTemplate>
+        <DASDK_StableVersionTemplate Condition="'$(DASDK_StableVersionTemplate)'==''">{prefix}-ci.{buildNumber}</DASDK_StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(DASDK_VersionStrategy)'=='SemVer'">
+      <PropertyGroup>
+        <VersionPrefix Condition="'$(VersionPrefix)'==''">1.0.0</VersionPrefix>
+        <DASDK_VersionTemplate Condition="'$(DASDK_VersionTemplate)'==''">{prefix}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}</DASDK_VersionTemplate>
+        <DASDK_StableVersionTemplate Condition="'$(DASDK_StableVersionTemplate)'==''">{prefix}</DASDK_StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(DASDK_VersionStrategy)'=='SemVer4'">
+      <PropertyGroup>
+        <VersionPrefix Condition="'$(VersionPrefix)'==''">1.0.0</VersionPrefix>
+        <DASDK_VersionTemplate Condition="'$(DASDK_VersionTemplate)'==''">{prefix}.{buildNumber}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}</DASDK_VersionTemplate>
+        <DASDK_StableVersionTemplate Condition="'$(DASDK_StableVersionTemplate)'==''">{prefix}.{buildNumber}</DASDK_StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(DASDK_VersionStrategy)'=='DateBased'">
+      <PropertyGroup>
+        <VersionPrefix>$(_DASDK_Ph_buildDateUtcDot)</VersionPrefix>
+        <DASDK_BuildNumber>$([MSBuild]::Modulo($(DASDK_CIPipelineId), 65535))</DASDK_BuildNumber>
+        <DASDK_BuildNumber Condition="$(DASDK_BuildNumber) == 0">1</DASDK_BuildNumber>
+        <DASDK_VersionTemplate Condition="'$(DASDK_VersionTemplate)'==''">{buildDateUtcDot}.{buildNumber}-{branchTicket}{branchAspectSuffix}</DASDK_VersionTemplate>
+        <DASDK_StableVersionTemplate Condition="'$(DASDK_StableVersionTemplate)'==''">{buildDateUtcDot}.{buildNumber}</DASDK_StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(DASDK_VersionStrategy)'=='VersionTag'">
+      <PropertyGroup>
+        <DASDK_VersionTemplate Condition="'$(DASDK_VersionTemplate)'==''">{versionTag}</DASDK_VersionTemplate>
+        <DASDK_StableVersionTemplate Condition="'$(DASDK_StableVersionTemplate)'==''">{versionTag}</DASDK_StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(DASDK_VersionStrategy)'=='DevEnv'">
+      <PropertyGroup>
+        <VersionPrefix>9999.0.0</VersionPrefix>
+        <DASDK_ReleaseVersionTemplate></DASDK_ReleaseVersionTemplate>
+        <DASDK_PullRequestVersionTemplate></DASDK_PullRequestVersionTemplate>
+        <DASDK_VersionTemplate>9999.0.0</DASDK_VersionTemplate>
+        <DASDK_StableVersionTemplate>9999.0.0</DASDK_StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <Otherwise>
+      <PropertyGroup>
+        <DASDK_VersionTemplate Condition="'$(DASDK_VersionTemplate)'==''"></DASDK_VersionTemplate>
+        <DASDK_StableVersionTemplate Condition="'$(DASDK_StableVersionTemplate)'==''"></DASDK_StableVersionTemplate>
+      </PropertyGroup>
+    </Otherwise>
+  </Choose>
+
+  <PropertyGroup>
+    <_DASDK_Ph_prefix>$(VersionPrefix)</_DASDK_Ph_prefix>
+    <_DASDK_Ph_versionTag>$(VersionTag)</_DASDK_Ph_versionTag>
+    <_DASDK_Ph_releaseTag Condition="'$(DASDK_IsReleaseTagValid)'=='true'">$(DASDK_ReleaseTag)</_DASDK_Ph_releaseTag>
+    <!-- An invalid tag renders a valid placeholder so restore does not fail first with an opaque
+         error; ValidateReleaseTag then stops the build with DASDKVER006. -->
+    <_DASDK_Ph_releaseTag Condition="'$(DASDK_IsReleaseTagValid)'!='true'">0.0.0-invalid-release-tag</_DASDK_Ph_releaseTag>
+    <_DASDK_Ph_prNumber>$(DASDK_PullRequestNumber)</_DASDK_Ph_prNumber>
+    <_DASDK_Ph_buildNumber>$(DASDK_BuildNumber)</_DASDK_Ph_buildNumber>
+    <_DASDK_Ph_pipelineId>$(DASDK_CIPipelineId)</_DASDK_Ph_pipelineId>
+    <_DASDK_Ph_branchSlug>$([System.Text.RegularExpressions.Regex]::Replace('$(DASDK_Branch)', '[^0-9A-Za-z-]', '-'))</_DASDK_Ph_branchSlug>
+
+    <_DASDK_BranchTicketMatch>$([System.Text.RegularExpressions.Regex]::Match($(_DASDK_Ph_branchSlug), '[A-Za-z]+-\d+').Value)</_DASDK_BranchTicketMatch>
+    <_DASDK_Ph_branchTicket Condition="'$(_DASDK_BranchTicketMatch)'!=''">$(_DASDK_BranchTicketMatch)</_DASDK_Ph_branchTicket>
+    <_DASDK_Ph_branchTicket Condition="'$(_DASDK_BranchTicketMatch)'==''">$(_DASDK_Ph_branchSlug)</_DASDK_Ph_branchTicket>
+
+    <_DASDK_BranchAspectIdx>$(_DASDK_Ph_branchSlug.IndexOf('--'))</_DASDK_BranchAspectIdx>
+    <_DASDK_Ph_branchAspectSuffix Condition="'$(_DASDK_BranchAspectIdx)'!='-1'">$(_DASDK_Ph_branchSlug.Substring($(_DASDK_BranchAspectIdx)))</_DASDK_Ph_branchAspectSuffix>
+
+    <_DASDK_Ph_commitShaShort Condition="$(DASDK_CommitSha.Length) &gt;= 8">$(DASDK_CommitSha.Substring(0, 8))</_DASDK_Ph_commitShaShort>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(DASDK_VersionStrategy)'!='Manual' AND '$(DASDK_ExplicitVersion)'==''">
+    <_DASDK_EffectiveTemplate Condition="'$(DASDK_IsStableBranch)'=='true'">$(DASDK_StableVersionTemplate)</_DASDK_EffectiveTemplate>
+    <_DASDK_EffectiveTemplate Condition="'$(DASDK_IsStableBranch)'!='true'">$(DASDK_VersionTemplate)</_DASDK_EffectiveTemplate>
+    <_DASDK_EffectiveTemplate Condition="'$(DASDK_PullRequestNumber)'!='' AND '$(DASDK_PullRequestVersionTemplate)'!=''">$(DASDK_PullRequestVersionTemplate)</_DASDK_EffectiveTemplate>
+    <_DASDK_EffectiveTemplate Condition="'$(DASDK_IsReleaseTag)'=='True' AND '$(DASDK_ReleaseVersionTemplate)'!=''">$(DASDK_ReleaseVersionTemplate)</_DASDK_EffectiveTemplate>
+
+    <_DASDK_Rendered>$(_DASDK_EffectiveTemplate)</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{prefix}', '$(_DASDK_Ph_prefix)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{buildNumber}', '$(_DASDK_Ph_buildNumber)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{pipelineId}', '$(_DASDK_Ph_pipelineId)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{branchSlug}', '$(_DASDK_Ph_branchSlug)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{branchTicket}', '$(_DASDK_Ph_branchTicket)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{branchAspectSuffix}', '$(_DASDK_Ph_branchAspectSuffix)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{buildDateUtcDash}', '$(_DASDK_Ph_buildDateUtcDash)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{buildDateUtcDot}', '$(_DASDK_Ph_buildDateUtcDot)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{versionTag}', '$(_DASDK_Ph_versionTag)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{releaseTag}', '$(_DASDK_Ph_releaseTag)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{prNumber}', '$(_DASDK_Ph_prNumber)'))</_DASDK_Rendered>
+    <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{commitShaShort}', '$(_DASDK_Ph_commitShaShort)'))</_DASDK_Rendered>
+
+    <_DASDK_RenderHasUnknown>false</_DASDK_RenderHasUnknown>
+    <_DASDK_RenderHasUnknown Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_DASDK_Rendered)', '\{[A-Za-z][A-Za-z0-9]*\}'))">true</_DASDK_RenderHasUnknown>
+
+    <Version Condition="'$(_DASDK_Rendered)'!='' AND '$(_DASDK_RenderHasUnknown)'!='true'">$(_DASDK_Rendered)</Version>
+    <!-- Detectable by -getProperty callers; a real build stops earlier on ValidateVersionTemplate. -->
+    <Version Condition="'$(_DASDK_RenderHasUnknown)'=='true'">unknown placeholder: $(_DASDK_Rendered)</Version>
+  </PropertyGroup>
+
+</Project>

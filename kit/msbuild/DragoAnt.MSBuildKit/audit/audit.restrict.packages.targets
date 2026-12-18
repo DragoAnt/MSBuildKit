@@ -1,0 +1,32 @@
+<Project InitialTargets="RestrictPackageReferenceAudit">
+
+  <!-- DASDKRES001 / DASDKRES002: a referenced package is banned (Type="Error") or discouraged
+       (Type="Warning") by an DASDK_RestrictPackageReference item:
+         <DASDK_RestrictPackageReference Include="Moq" Type="Error" Message="Use NSubstitute." />
+       SkipGlobalRestriction="True" on one PackageReference downgrades it to a warning. -->
+
+  <Target Name="RestrictPackageReferenceAudit" BeforeTargets="Restore;Build;CoreCompile">
+    <ItemGroup>
+      <DASDK_PackageReferenceNotAllowed Include="@(DASDK_RestrictPackageReference)"
+                                        Condition="'@(DASDK_RestrictPackageReference)'!='' And '@(PackageReference)'!='' and '%(Identity)'!=''" />
+      <DASDK_PackageReferenceNotAllowed Update="@(PackageReference)" Condition="'%(PackageReference.SkipGlobalRestriction)'=='True'"
+                                        SkipGlobalRestriction="True" />
+    </ItemGroup>
+
+    <Error Code="DASDKRES001" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkres001"
+      Condition="'%(DASDK_PackageReferenceNotAllowed.Identity)'!='' And '%(DASDK_PackageReferenceNotAllowed.Type)'=='Error' And '%(DASDK_PackageReferenceNotAllowed.SkipGlobalRestriction)'!='True'"
+      Text="Package '%(DASDK_PackageReferenceNotAllowed.Identity)' is prohibited. %(DASDK_PackageReferenceNotAllowed.Message)%0AFix: remove the PackageReference or use the suggested alternative. To allow this one reference, add SkipGlobalRestriction=&quot;True&quot; to it."
+      File="$(MSBuildProjectFullPath)" />
+
+    <Warning Code="DASDKRES001" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkres001"
+      Condition="'%(DASDK_PackageReferenceNotAllowed.Identity)'!='' And '%(DASDK_PackageReferenceNotAllowed.Type)'=='Error' And '%(DASDK_PackageReferenceNotAllowed.SkipGlobalRestriction)'=='True'"
+      Text="Package '%(DASDK_PackageReferenceNotAllowed.Identity)' is prohibited (allowed here by SkipGlobalRestriction). %(DASDK_PackageReferenceNotAllowed.Message)"
+      File="$(MSBuildProjectFullPath)" />
+
+    <Warning Code="DASDKRES002" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkres002"
+      Condition="'%(DASDK_PackageReferenceNotAllowed.Identity)'!='' And '%(DASDK_PackageReferenceNotAllowed.Type)'=='Warning' And '%(DASDK_PackageReferenceNotAllowed.SkipGlobalRestriction)'!='True'"
+      Text="Package '%(DASDK_PackageReferenceNotAllowed.Identity)' is discouraged. %(DASDK_PackageReferenceNotAllowed.Message)%0ATo silence this for one reference, add SkipGlobalRestriction=&quot;True&quot; to it."
+      File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+</Project>

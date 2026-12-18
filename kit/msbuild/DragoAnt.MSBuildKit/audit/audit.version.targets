@@ -1,0 +1,102 @@
+<Project InitialTargets="RestrictManualVersion;ValidateVersionTemplate;ValidateReleaseTag">
+
+  <!-- Checks for the version engine (version.props / version.targets). Codes DASDKVER001..007. -->
+
+  <!-- DASDKVER001: <Version> declared in the csproj while a template strategy is active. -->
+  <Target Name="RestrictManualVersion"
+          Condition="'$(DASDK_VersionStrategy)'!='Manual'"
+          BeforeTargets="Restore;Build;CoreCompile">
+    <PropertyGroup>
+      <_DASDK_GuardXmlPeek Condition="'$(DASDK_GuardXmlPeekAudit)'!='False'">True</_DASDK_GuardXmlPeek>
+      <_DASDK_RMV_CsprojText Condition="'$(_DASDK_GuardXmlPeek)'=='True'">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</_DASDK_RMV_CsprojText>
+      <_DASDK_HasVersion Condition="'$(_DASDK_GuardXmlPeek)'!='True'">True</_DASDK_HasVersion>
+      <_DASDK_HasVersion Condition="'$(_DASDK_GuardXmlPeek)'=='True' AND ($(_DASDK_RMV_CsprojText.Contains('&lt;Version&gt;')) OR $(_DASDK_RMV_CsprojText.Contains('&lt;Version ')))">True</_DASDK_HasVersion>
+    </PropertyGroup>
+
+    <XmlPeek Condition="'$(_DASDK_HasVersion)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup/Version/text()">
+      <Output TaskParameter="Result" ItemName="_DASDK_VersionCheckNode" />
+    </XmlPeek>
+
+    <Error Code="DASDKVER001" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver001"
+           Condition="@(_DASDK_VersionCheckNode->Count()) &gt; 0"
+           Text="&lt;Version&gt; is declared in the project but DASDK_VersionStrategy='$(DASDK_VersionStrategy)' renders the version from a template, so the declared value is ignored.%0AFix: remove &lt;Version&gt; from the csproj (declare the next version as &lt;VersionPrefix&gt; in Directory.Version.props), or switch to manual versioning in Directory.Build.props:%0A  &lt;DASDK_VersionStrategy&gt;Manual&lt;/DASDK_VersionStrategy&gt;"
+           File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+  <!-- DASDKVER002: a template uses a placeholder the engine does not know (DASDKVER003 is reserved, never reported). -->
+  <Target Name="ValidateVersionTemplate"
+          Condition="'$(DASDK_VersionStrategy)'!='Manual'">
+
+    <PropertyGroup>
+      <_DASDK_ValidPlaceholders>prefix;buildNumber;pipelineId;branchSlug;branchTicket;branchAspectSuffix;buildDateUtcDash;buildDateUtcDot;versionTag;releaseTag;prNumber;commitShaShort</_DASDK_ValidPlaceholders>
+      <_DASDK_PlaceholderHelp>
+Valid placeholders:
+  {prefix}              - $(VersionPrefix), declared in Directory.Version.props
+  {buildNumber}         - CI run number (GITHUB_RUN_NUMBER); DateBased caps it at 65535
+  {pipelineId}          - CI run id (GITHUB_RUN_ID)
+  {releaseTag}          - the release tag with a leading v removed (tag builds only)
+  {prNumber}            - the pull request number (pull request builds only)
+  {branchSlug}          - the branch name with every character outside [0-9A-Za-z-] replaced by '-'
+  {branchTicket}        - the first [A-Za-z]+-[0-9]+ match in {branchSlug}, else {branchSlug}
+  {branchAspectSuffix}  - the part of {branchSlug} from its first '--' to the end, else empty
+  {buildDateUtcDash}    - UTC build time as yyyyMMdd-HHmmss
+  {buildDateUtcDot}     - UTC build time as yyyy.M.d
+  {versionTag}          - $(VersionTag)
+  {commitShaShort}      - the first 8 characters of the commit SHA
+      </_DASDK_PlaceholderHelp>
+      <_DASDK_AllTemplates>$(DASDK_VersionTemplate)|$(DASDK_StableVersionTemplate)|$(DASDK_ReleaseVersionTemplate)|$(DASDK_PullRequestVersionTemplate)</_DASDK_AllTemplates>
+      <_DASDK_TplHasTokens>false</_DASDK_TplHasTokens>
+      <_DASDK_TplHasTokens Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_DASDK_AllTemplates)', '\{[A-Za-z][A-Za-z0-9]*\}'))">true</_DASDK_TplHasTokens>
+      <_DASDK_TplNames Condition="'$(_DASDK_TplHasTokens)'=='true'">$([System.Text.RegularExpressions.Regex]::Replace('$(_DASDK_AllTemplates)', '[^{}]*\{([A-Za-z][A-Za-z0-9]*)\}[^{}]*', '$1;').TrimEnd(';'))</_DASDK_TplNames>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_DASDK_ValidPlaceholder Include="$(_DASDK_ValidPlaceholders.Split(';'))" />
+      <_DASDK_TplNameItem Include="$(_DASDK_TplNames.Split(';'))" Condition="'$(_DASDK_TplNames)'!=''" />
+      <_DASDK_UnknownPlaceholder Include="@(_DASDK_TplNameItem)" Exclude="@(_DASDK_ValidPlaceholder)" />
+    </ItemGroup>
+
+    <Error Code="DASDKVER002" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver002"
+           Condition="@(_DASDK_UnknownPlaceholder->Count()) &gt; 0"
+           Text="A version template contains unknown placeholder(s): @(_DASDK_UnknownPlaceholder -> '{%(Identity)}', ', ').%0ATemplates: DASDK_VersionTemplate='$(DASDK_VersionTemplate)', DASDK_StableVersionTemplate='$(DASDK_StableVersionTemplate)', DASDK_ReleaseVersionTemplate='$(DASDK_ReleaseVersionTemplate)', DASDK_PullRequestVersionTemplate='$(DASDK_PullRequestVersionTemplate)'.%0A$(_DASDK_PlaceholderHelp)"
+           File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+  <!-- DASDKVER004: the VersionTag strategy rendered an empty version. -->
+  <Target Name="ValidateRenderedVersionForVersionTag"
+          AfterTargets="RenderVersionFromTemplate"
+          Condition="'$(DASDK_VersionStrategy)'=='VersionTag'">
+    <Error Code="DASDKVER004" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver004"
+           Condition="'$(Version)'==''"
+           Text="DASDK_VersionStrategy='VersionTag' but VersionTag is empty.%0AFix: pass it on the command line (-p:VersionTag=1.2.3) or use DASDK_VersionStrategy=ReleaseTag, which reads the version from the release tag."
+           File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+  <!-- DASDKVER006: a release tag that is not SemVer 2.0. DASDKVER007: its version core differs
+       from the VersionPrefix the repository declares. -->
+  <Target Name="ValidateReleaseTag"
+          Condition="'$(DASDK_IsReleaseTag)'=='True' AND '$(DASDK_ExplicitVersion)'=='' AND '$(DASDK_VersionStrategy)'!='Manual' AND '$(DASDK_VersionStrategy)'!='DevEnv'"
+          BeforeTargets="Restore;Build">
+    <Error Code="DASDKVER006" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver006"
+           Condition="'$(DASDK_IsReleaseTagValid)'!='true'"
+           Text="Release tag '$(DASDK_ReleaseTagRaw)' is not a valid version. After removing a leading 'v' it must be SemVer 2.0: MAJOR.MINOR.PATCH with an optional -prerelease and +metadata (for example v2.1.0 or 2.1.0-beta.1).%0AFix: delete the tag and its release (GitHub or GitLab), then create a release whose tag is a version."
+           File="$(MSBuildProjectFullPath)" />
+    <PropertyGroup Condition="'$(DASDK_IsReleaseTagValid)'=='true'">
+      <_DASDK_ReleaseTagCore>$([System.Text.RegularExpressions.Regex]::Match('$(DASDK_ReleaseTag)', '^\d+\.\d+\.\d+').Value)</_DASDK_ReleaseTagCore>
+    </PropertyGroup>
+    <Warning Code="DASDKVER007" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver007"
+             Condition="'$(DASDK_SkipAudit_ReleaseTagPrefix)'!='True' AND '$(_DASDK_ReleaseTagCore)'!='' AND '$(DASDK_DeclaredVersionPrefix)'!='' AND '$(DASDK_DeclaredVersionPrefix)'!='$(_DASDK_ReleaseTagCore)'"
+             Text="Release tag '$(DASDK_ReleaseTagRaw)' has version core $(_DASDK_ReleaseTagCore), but the repository declares VersionPrefix $(DASDK_DeclaredVersionPrefix).%0AFix: bump &lt;VersionPrefix&gt; in Directory.Version.props after the release so branch and pull-request builds sort above it. Set DASDK_SkipAudit_ReleaseTagPrefix=True to silence this."
+             File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+  <!-- DASDKVER008: a deferred-version build packed before its run number arrived. -->
+  <Target Name="ValidateDeferredVersion"
+          Condition="'$(DASDK_DeferredVersion)'=='true' AND '$(_DASDK_HasRunNumber)'!='true' AND '$(DASDK_ExplicitVersion)'==''"
+          BeforeTargets="GenerateNuspec">
+    <Error Code="DASDKVER008" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver008"
+           Text="DASDK_DeferredVersion=true, but no run number reached the pack of '$(MSBuildProjectName)', so its version $(Version) is a placeholder.%0AFix: pass the number to this step (DASDK_BuildNumber, or the CI run variables such as CI_PIPELINE_IID or GITHUB_RUN_NUMBER), or an explicit -p:Version."
+           File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+</Project>

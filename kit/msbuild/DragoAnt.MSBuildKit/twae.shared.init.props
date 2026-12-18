@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- Captured before the csproj body so DASDKSHARED020 can compare against the shared value. -->
+  <PropertyGroup>
+    <DASDK_TreatWarningsAsErrors_Shared>$(TreatWarningsAsErrors)</DASDK_TreatWarningsAsErrors_Shared>
+  </PropertyGroup>
+
+</Project>

@@ -7,7 +7,7 @@
     <PackageLicenseExpression></PackageLicenseExpression>
     <PackageLicenseUrl>https://example.com/license</PackageLicenseUrl>
     <PackageIconPath>$(MSBuildThisFileDirectory)icon16.png</PackageIconPath>
-    <MSKit_VersionStrategy>Manual</MSKit_VersionStrategy>
+    <DASDK_VersionStrategy>Manual</DASDK_VersionStrategy>
     <Version>1.2.3.4</Version>
   </PropertyGroup>
 

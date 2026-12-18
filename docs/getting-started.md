@@ -1,8 +1,8 @@
 # Getting started
 
-From an empty repository to a packed library with passing tests. You need the [.NET SDK](https://dotnet.microsoft.com/download) 8 or later (the kit's own CI uses 10) and access to nuget.org, or a feed that mirrors it.
+From an empty repository to a packed library with passing tests. You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) or the .NET 10 SDK, the two lines kit 11.0 supports and is tested on ([Supported .NET SDKs](./sdk.md#supported-net-sdks)), and access to nuget.org, or a feed that mirrors it. The examples use SDK 11; on SDK 10, pin `10.0.100` and target up to `net10.0`.
 
-This page installs the kit as an [MSBuild SDK](./sdk.md). To keep every kit file in your repository instead, install the plain files ([Install and update](./install-and-update.md#plain-files)) in place of the `msbuild-sdks` entry and the two `Sdk` imports of step 1; the rest of this page is the same for both.
+This page installs the kit as an [MSBuild SDK](./sdk.md), the way it ships.
 
 ## 1 Install
 
@@ -86,7 +86,7 @@ A project whose name ends in `.Tests` is a test project: [xUnit v3](https://xuni
 </Project>
 ```
 
-With [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management), leave the test packages out of `Directory.Packages.props`: the kit provides their versions ([`MSKITDUP001`](./reference/codes.md#mskitdup001) reports a duplicate).
+With [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management), leave the test packages out of `Directory.Packages.props`: the kit provides their versions ([`DASDKDUP001`](./reference/codes.md#dasdkdup001) reports a duplicate).
 
 ## 4 Build, test, pack
 
@@ -100,7 +100,7 @@ On your machine the version is `9999.0.0` and the package checks are warnings; o
 
 ## A complete example
 
-[`samples/MinimalLibrary`](../samples/MinimalLibrary) is a repository with one library and one test project that passes every check; it uses plain-files delivery. The kit's self-test installs the kit into it with `update.sh` and builds, tests and packs it on Linux and Windows, then converts a copy to SDK delivery (the `global.json` entry and the two `Sdk` imports from step 1) and runs the same build, tests and pack against a locally packed SDK.
+[`samples/MinimalLibrary`](../samples/MinimalLibrary) is a repository with one library and one test project that passes every check, set up as in step 1, with the optional `Vcs.GitLab` part switched on. The kit's self-test builds, tests and packs a copy of it on Linux and Windows against an SDK packed from the working tree.
 
 ## Next
 

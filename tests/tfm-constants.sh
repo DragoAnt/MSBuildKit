@@ -1,5 +1,5 @@
 # TfmConstants: IsNETxx follows the TargetFramework a csproj sets, single or multi-targeted.
-# Sourced by tests/run.sh: uses its pass, bad, $out, $here, $clean_env and $tfm_fixture.
+# Sourced by tests/suite.sh: uses its pass, bad, na, $out, $here, $clean_env, $sdk_major, $sdk_all and $tfm_fixture.
 
 tfm_prop() {
   $clean_env dotnet msbuild "$tfm_fixture/$1/$1.csproj" -nologo "-getProperty:$2" ${3:+"$3"} 2>&1 | tr -d '\r' | tail -n 1
@@ -11,15 +11,15 @@ tfm_expect() {
 tfm_validate() {
   name="$1"; expect="$2"; shift 2
   if $clean_env dotnet msbuild "$tfm_fixture/$name/$name.csproj" -nologo -t:ValidateXUnitV3TFM "$@" > "$out/tfm-$name.log" 2>&1; then
-    [ "$expect" = ok ] && pass "tfm $name passes MSKITTEST005" || bad "tfm $name: expected MSKITTEST005, the check passed"
-  elif grep -q "MSKITTEST005" "$out/tfm-$name.log"; then
-    [ "$expect" = fail ] && pass "tfm $name fails with MSKITTEST005" || bad "tfm $name: false MSKITTEST005 (see $out/tfm-$name.log)"
+    [ "$expect" = ok ] && pass "tfm $name passes DASDKTEST005" || bad "tfm $name: expected DASDKTEST005, the check passed"
+  elif grep -q "DASDKTEST005" "$out/tfm-$name.log"; then
+    [ "$expect" = fail ] && pass "tfm $name fails with DASDKTEST005" || bad "tfm $name: false DASDKTEST005 (see $out/tfm-$name.log)"
   else
-    bad "tfm $name: the check failed without MSKITTEST005 (see $out/tfm-$name.log)"
+    bad "tfm $name: the check failed without DASDKTEST005 (see $out/tfm-$name.log)"
   fi
 }
 
-tfm_dir="$here/kit/.toolkit/msbuild/DragoAnt.MSBuildKit.TfmConstants"
+tfm_dir="$here/kit/msbuild/DragoAnt.MSBuildKit.TfmConstants"
 grep 'Condition=' "$tfm_dir/tfm.constants.props" > "$out/tfm-props.defs"
 grep 'Condition=' "$tfm_dir/tfm.constants.targets" > "$out/tfm-targets.defs"
 cmp -s "$out/tfm-props.defs" "$out/tfm-targets.defs" && [ -s "$out/tfm-props.defs" ] \
@@ -58,7 +58,8 @@ tfm_expect Multi.Tests IsNET11 True -p:TargetFramework=net11.0
 tfm_expect Multi.Tests TargetFrameworkVersionMajor 11 -p:TargetFramework=net11.0
 tfm_validate Multi.Tests ok -p:TargetFramework=net8.0
 
-for v in 10 11; do
+for v in $sdk_all; do
+  if [ "$v" -gt "$sdk_major" ]; then na "tfm a single-TFM net$v.0 xunit.v3 test project builds: SDK $sdk_major cannot build net$v.0"; continue; fi
   $clean_env dotnet build "$tfm_fixture/Net$v.Tests/Net$v.Tests.csproj" -c Release -nologo > "$out/tfm-build-$v.log" 2>&1 \
     && pass "tfm a single-TFM net$v.0 xunit.v3 test project builds" \
     || { bad "tfm Net$v.Tests build (see $out/tfm-build-$v.log)"; grep -m 3 "error" "$out/tfm-build-$v.log"; }

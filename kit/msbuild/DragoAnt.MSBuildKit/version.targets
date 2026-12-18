@@ -1,0 +1,38 @@
+<Project>
+
+  <!-- version.props renders statically so -getProperty:Version works, but it runs before the
+       csproj body. This target renders again once a csproj-level VersionPrefix or template is
+       final, and sets PackageVersion for pack. -->
+  <Target Name="RenderVersionFromTemplate"
+          Condition="'$(DASDK_VersionStrategy)'!='Manual' AND '$(DASDK_ExplicitVersion)'==''"
+          BeforeTargets="GenerateNuspec;CoreCompile;GetAssemblyVersion">
+
+    <PropertyGroup>
+      <_DASDK_Ph_prefix>$(VersionPrefix)</_DASDK_Ph_prefix>
+
+      <_DASDK_EffectiveTemplate Condition="'$(DASDK_IsStableBranch)'=='true'">$(DASDK_StableVersionTemplate)</_DASDK_EffectiveTemplate>
+      <_DASDK_EffectiveTemplate Condition="'$(DASDK_IsStableBranch)'!='true'">$(DASDK_VersionTemplate)</_DASDK_EffectiveTemplate>
+      <_DASDK_EffectiveTemplate Condition="'$(DASDK_PullRequestNumber)'!='' AND '$(DASDK_PullRequestVersionTemplate)'!=''">$(DASDK_PullRequestVersionTemplate)</_DASDK_EffectiveTemplate>
+      <_DASDK_EffectiveTemplate Condition="'$(DASDK_IsReleaseTag)'=='True' AND '$(DASDK_ReleaseVersionTemplate)'!=''">$(DASDK_ReleaseVersionTemplate)</_DASDK_EffectiveTemplate>
+
+      <_DASDK_Rendered>$(_DASDK_EffectiveTemplate)</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{prefix}', '$(_DASDK_Ph_prefix)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{buildNumber}', '$(_DASDK_Ph_buildNumber)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{pipelineId}', '$(_DASDK_Ph_pipelineId)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{branchSlug}', '$(_DASDK_Ph_branchSlug)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{branchTicket}', '$(_DASDK_Ph_branchTicket)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{branchAspectSuffix}', '$(_DASDK_Ph_branchAspectSuffix)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{buildDateUtcDash}', '$(_DASDK_Ph_buildDateUtcDash)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{buildDateUtcDot}', '$(_DASDK_Ph_buildDateUtcDot)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{versionTag}', '$(_DASDK_Ph_versionTag)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{releaseTag}', '$(_DASDK_Ph_releaseTag)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{prNumber}', '$(_DASDK_Ph_prNumber)'))</_DASDK_Rendered>
+      <_DASDK_Rendered>$(_DASDK_Rendered.Replace('{commitShaShort}', '$(_DASDK_Ph_commitShaShort)'))</_DASDK_Rendered>
+
+      <Version>$(_DASDK_Rendered)</Version>
+      <PackageVersion>$(_DASDK_Rendered)</PackageVersion>
+    </PropertyGroup>
+
+  </Target>
+
+</Project>

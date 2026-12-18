@@ -1,0 +1,46 @@
+<Project>
+
+  <!-- Filename-based detection of Roslyn project types. Override a regex in Directory.Build.props,
+       or turn detection off with DASDK_Disable<Type>AutoDetect=true and import the matching
+       $(<Type>CommonPropsPath) explicitly. The lookbehind keeps the kit's own part names from
+       matching themselves. -->
+  <PropertyGroup>
+    <DASDK_CodeAnalyzerProjectNameRegex Condition="'$(DASDK_CodeAnalyzerProjectNameRegex)'==''">(?&lt;!^DragoAnt\.MSBuildKit\.Project)\.Analyzers$</DASDK_CodeAnalyzerProjectNameRegex>
+    <DASDK_CodeFixerProjectNameRegex Condition="'$(DASDK_CodeFixerProjectNameRegex)'==''">(?&lt;!^DragoAnt\.MSBuildKit\.Project)\.CodeFixes$</DASDK_CodeFixerProjectNameRegex>
+    <DASDK_SourceGeneratorProjectNameRegex Condition="'$(DASDK_SourceGeneratorProjectNameRegex)'==''">(?&lt;!^DragoAnt\.MSBuildKit\.Project)\.SourceGenerator$</DASDK_SourceGeneratorProjectNameRegex>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DASDK_IsCodeAnalyzerAutoDetected Condition="'$(DASDK_IsCodeAnalyzerAutoDetected)'==''
+                                                  AND '$(IsCodeAnalyzer)'==''
+                                                  AND '$(DASDK_DisableCodeAnalyzerAutoDetect)'!='true'
+                                                  AND '$(DASDK_CodeAnalyzerProjectNameRegex)'!=''">$([System.Text.RegularExpressions.Regex]::IsMatch($(MSBuildProjectName), $(DASDK_CodeAnalyzerProjectNameRegex)))</DASDK_IsCodeAnalyzerAutoDetected>
+    <IsCodeAnalyzer Condition="'$(IsCodeAnalyzer)'=='' AND '$(DASDK_IsCodeAnalyzerAutoDetected)'=='True'">True</IsCodeAnalyzer>
+
+    <DASDK_IsCodeFixerAutoDetected Condition="'$(DASDK_IsCodeFixerAutoDetected)'==''
+                                               AND '$(IsCodeFixer)'==''
+                                               AND '$(DASDK_DisableCodeFixerAutoDetect)'!='true'
+                                               AND '$(DASDK_CodeFixerProjectNameRegex)'!=''">$([System.Text.RegularExpressions.Regex]::IsMatch($(MSBuildProjectName), $(DASDK_CodeFixerProjectNameRegex)))</DASDK_IsCodeFixerAutoDetected>
+    <IsCodeFixer Condition="'$(IsCodeFixer)'=='' AND '$(DASDK_IsCodeFixerAutoDetected)'=='True'">True</IsCodeFixer>
+
+    <DASDK_IsSourceGeneratorAutoDetected Condition="'$(DASDK_IsSourceGeneratorAutoDetected)'==''
+                                                     AND '$(IsSourceGenerator)'==''
+                                                     AND '$(DASDK_DisableSourceGeneratorAutoDetect)'!='true'
+                                                     AND '$(DASDK_SourceGeneratorProjectNameRegex)'!=''">$([System.Text.RegularExpressions.Regex]::IsMatch($(MSBuildProjectName), $(DASDK_SourceGeneratorProjectNameRegex)))</DASDK_IsSourceGeneratorAutoDetected>
+    <IsSourceGenerator Condition="'$(IsSourceGenerator)'=='' AND '$(DASDK_IsSourceGeneratorAutoDetected)'=='True'">true</IsSourceGenerator>
+  </PropertyGroup>
+
+  <!-- Snapshots of the regexes the detection used; audits read these, not a later csproj override. -->
+  <PropertyGroup>
+    <_DASDK_CodeAnalyzerProjectNameRegex_Shared>$(DASDK_CodeAnalyzerProjectNameRegex)</_DASDK_CodeAnalyzerProjectNameRegex_Shared>
+    <_DASDK_CodeFixerProjectNameRegex_Shared>$(DASDK_CodeFixerProjectNameRegex)</_DASDK_CodeFixerProjectNameRegex_Shared>
+    <_DASDK_SourceGeneratorProjectNameRegex_Shared>$(DASDK_SourceGeneratorProjectNameRegex)</_DASDK_SourceGeneratorProjectNameRegex_Shared>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <DASDK_AutoDetectedProjectType Include="CodeAnalyzer" Condition="'$(DASDK_IsCodeAnalyzerAutoDetected)'=='True'" />
+    <DASDK_AutoDetectedProjectType Include="CodeFixer" Condition="'$(DASDK_IsCodeFixerAutoDetected)'=='True'" />
+    <DASDK_AutoDetectedProjectType Include="SourceGenerator" Condition="'$(DASDK_IsSourceGeneratorAutoDetected)'=='True'" />
+  </ItemGroup>
+
+</Project>

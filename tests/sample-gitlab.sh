@@ -18,31 +18,31 @@ gl_version "GitLab merge request 15" "0.1.0-pr.15.42" $gl_env CI_COMMIT_REF_NAME
 gl_version "GitLab tag v2.0.0" "2.0.0" $gl_env CI_COMMIT_REF_NAME=v2.0.0 CI_COMMIT_TAG=v2.0.0
 
 # shellcheck disable=SC2086
-$sc_env $gl_env CI_COMMIT_REF_NAME=main dotnet msbuild "$sc_lib" -nologo -getProperty:MSKit_IsStableBranch -getProperty:MSKit_IsDevEnv \
-  -getProperty:MSKit_CommitSha -getProperty:RepositoryUrl -getProperty:MSKit_VcsProvider -getItem:SourceLinkGitLabHost 2>&1 | tr -d '\r' > "$sc_out/gitlab.json"
+$sc_env $gl_env CI_COMMIT_REF_NAME=main dotnet msbuild "$sc_lib" -nologo -getProperty:DASDK_IsStableBranch -getProperty:DASDK_IsDevEnv \
+  -getProperty:DASDK_CommitSha -getProperty:RepositoryUrl -getProperty:DASDK_VcsProvider -getItem:SourceLinkGitLabHost 2>&1 | tr -d '\r' > "$sc_out/gitlab.json"
 gl_missing=""
-for gl_needle in '"MSKit_IsStableBranch": "true"' '"MSKit_IsDevEnv": "False"' '"MSKit_CommitSha": "0123456789abcdef0123456789abcdef01234567"' \
-    '"RepositoryUrl": "https://gitlab.example.com/group/project"' '"MSKit_VcsProvider": "GitLab"' '"Identity": "gitlab.example.com"' '"ContentUrl": "https://gitlab.example.com"'; do
+for gl_needle in '"DASDK_IsStableBranch": "true"' '"DASDK_IsDevEnv": "False"' '"DASDK_CommitSha": "0123456789abcdef0123456789abcdef01234567"' \
+    '"RepositoryUrl": "https://gitlab.example.com/group/project"' '"DASDK_VcsProvider": "GitLab"' '"Identity": "gitlab.example.com"' '"ContentUrl": "https://gitlab.example.com"'; do
   grep -qF "$gl_needle" "$sc_out/gitlab.json" || gl_missing="$gl_missing $gl_needle"
 done
 [ -z "$gl_missing" ] && pass "${sc_p}GitLab CI: stable branch, CI mode, commit, repository URL, provider and the self-hosted Source Link host" \
   || bad "${sc_p}GitLab CI properties lack:$gl_missing (see $sc_out/gitlab.json)"
 
-gl_version "deferred, no run number" "0.1.0-ci.0" MSKit_DeferredVersion=true
-gl_version "deferred, MSKit_BuildNumber=42" "0.1.0-ci.42" MSKit_DeferredVersion=true MSKit_BuildNumber=42
+gl_version "deferred, no run number" "0.1.0-ci.0" DASDK_DeferredVersion=true
+gl_version "deferred, DASDK_BuildNumber=42" "0.1.0-ci.42" DASDK_DeferredVersion=true DASDK_BuildNumber=42
 # shellcheck disable=SC2086
-gl_version "deferred, GitLab run number" "0.1.0-ci.42" MSKit_DeferredVersion=true $gl_env CI_COMMIT_REF_NAME=main
+gl_version "deferred, GitLab run number" "0.1.0-ci.42" DASDK_DeferredVersion=true $gl_env CI_COMMIT_REF_NAME=main
 
-if $sc_env MSKit_DeferredVersion=true dotnet pack "$sc_lib" -c Release -nologo -o "$sc_out/deferred-none" > "$sc_out/deferred-none.log" 2>&1; then
-  bad "${sc_p}deferred pack without a run number succeeded; expected MSKITVER008"
-elif grep -q "error MSKITVER008" "$sc_out/deferred-none.log"; then
+if $sc_env DASDK_DeferredVersion=true dotnet pack "$sc_lib" -c Release -nologo -o "$sc_out/deferred-none" > "$sc_out/deferred-none.log" 2>&1; then
+  bad "${sc_p}deferred pack without a run number succeeded; expected DASDKVER008"
+elif grep -q "error DASDKVER008" "$sc_out/deferred-none.log"; then
   find "$sc_out/deferred-none" -name '*.nupkg' 2> /dev/null | grep -q . && bad "${sc_p}deferred pack failed but left a package" \
-    || pass "${sc_p}deferred pack without a run number fails with MSKITVER008 and writes no package"
+    || pass "${sc_p}deferred pack without a run number fails with DASDKVER008 and writes no package"
 else
-  bad "${sc_p}deferred pack failed without MSKITVER008 (see $sc_out/deferred-none.log)"
+  bad "${sc_p}deferred pack failed without DASDKVER008 (see $sc_out/deferred-none.log)"
 fi
 # shellcheck disable=SC2086
-$sc_env MSKit_DeferredVersion=true $gl_env CI_COMMIT_REF_NAME=v0.1.0 CI_COMMIT_TAG=v0.1.0 dotnet pack "$sc_lib" -c Release -nologo -o "$sc_out/gitlab-packages" > "$sc_out/gitlab-pack.log" 2>&1 || true
+$sc_env DASDK_DeferredVersion=true $gl_env CI_COMMIT_REF_NAME=v0.1.0 CI_COMMIT_TAG=v0.1.0 dotnet pack "$sc_lib" -c Release -nologo -o "$sc_out/gitlab-packages" > "$sc_out/gitlab-pack.log" 2>&1 || true
 gl_nupkg="$sc_out/gitlab-packages/DragoAnt.Samples.MinimalLibrary.0.1.0.nupkg"
 if [ -f "$gl_nupkg" ]; then
   zip_cat "$gl_nupkg" DragoAnt.Samples.MinimalLibrary.nuspec | tr -d '\r' > "$sc_out/gitlab.nuspec"

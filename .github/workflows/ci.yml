@@ -6,20 +6,36 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
   checks: write
 
 jobs:
+  sdk-lines:
+    name: Supported .NET SDK lines
+    runs-on: ubuntu-latest
+    outputs:
+      lines: ${{ steps.lines.outputs.lines }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read tools/sdk-lines
+        id: lines
+        run: echo "lines=$(sh tools/sdk-lines.sh --json)" >> "$GITHUB_OUTPUT"
+
   self-test:
-    name: Self-test (${{ matrix.os }})
+    name: Self-test (${{ matrix.os }}, SDK ${{ matrix.sdk }})
+    needs: sdk-lines
     strategy:
       fail-fast: false
       matrix:
         os:
           - ubuntu-latest
           - windows-latest
+        sdk: ${{ fromJSON(needs.sdk-lines.outputs.lines) }}
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -27,56 +43,67 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: SDKs for this line
+        id: install
+        shell: bash
+        run: |
+          {
+            echo 'versions<<EOF'
+            sh tools/sdk-lines.sh --install ${{ matrix.sdk }}
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+
       - name: Install .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-            11.0.x
+          dotnet-version: ${{ steps.install.outputs.versions }}
+
+      - name: Cache the shared NuGet folder
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: dist/nuget-shared
+          key: nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-${{ hashFiles('kit/msbuild/**/implicit.package.targets', 'samples/**/*.csproj', 'samples/**/*.props', 'tests/fixtures/**/*.csproj', 'tests/fixtures/**/*.props') }}
+          restore-keys: |
+            nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-
 
       - name: Self-test the kit
         shell: bash
-        run: sh tests/run.sh
+        run: sh tests/run.sh --sdk ${{ matrix.sdk }}
 
       - name: Shell syntax
         if: runner.os == 'Linux'
         run: |
-          for f in kit/.toolkit/update.sh tools/*.sh tests/*.sh; do sh -n "$f"; done
-
-      - name: Pack the kit
-        shell: bash
-        run: sh tools/pack-kit.sh 0.0.0-ci.${{ github.run_number }} dist/kit
+          for f in tools/*.sh tests/*.sh; do sh -n "$f"; done
 
       - name: Test results
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: dorny/test-reporter@a43b3a5f7366b97d083190328d2c652e1a8b6aa2 # v3.0.0
         with:
-          name: Sample tests (${{ matrix.os }})
-          path: dist/selftest/TestResults/*.trx
+          name: Sample tests (${{ matrix.os }}, SDK ${{ matrix.sdk }})
+          path: dist/selftest/sdk${{ matrix.sdk }}/TestResults/*.trx
           reporter: dotnet-trx
 
       - name: Coverage summary
         if: always() && runner.os == 'Linux'
         uses: danielpalme/ReportGenerator-GitHub-Action@d3ebf1f760f7d8ab92cc44d9bcfee7ad73722a31 # 5.5.11
         with:
-          reports: dist/selftest/TestResults/**/*.cobertura.xml
+          reports: dist/selftest/sdk${{ matrix.sdk }}/TestResults/**/*.cobertura.xml
           targetdir: dist/coverage
           reporttypes: MarkdownSummaryGithub;Cobertura
 
       - name: Publish coverage summary
         if: always() && runner.os == 'Linux'
         shell: bash
-        run: if [ -f dist/coverage/SummaryGithub.md ]; then cat dist/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"; fi
+        run: |
+          { echo "### SDK ${{ matrix.sdk }}"; cat dist/selftest/summary.txt 2> /dev/null || true; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f dist/coverage/SummaryGithub.md ]; then cat dist/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: self-test-${{ matrix.os }}
-          path: |
-            dist/selftest
-            dist/kit
+          name: self-test-${{ matrix.os }}-sdk${{ matrix.sdk }}
+          path: dist/selftest
 
   sdk:
     name: SDK package (${{ matrix.os }})
@@ -98,13 +125,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Newest supported SDK line
+        id: newest
+        run: echo "version=$(sh tools/sdk-lines.sh --newest).0.x" >> "$GITHUB_OUTPUT"
+
       - name: Install .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-            11.0.x
+          dotnet-version: ${{ steps.newest.outputs.version }}
 
       - name: Pack the SDK package
         run: sh tools/pack-sdk.sh "$SDK_VERSION" dist/sdk

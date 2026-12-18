@@ -2,7 +2,7 @@
 # packages from a shared fallback folder the tests own, and at its end moves the packages it downloaded
 # from an https feed into that folder. A package built here never reaches the machine's global-packages
 # folder, nor the shared folder.
-# Sourced by tests/run.sh and tests/nuget-isolation.test.sh: uses their pass, bad and $here, and zip_cat
+# Sourced by tests/suite.sh and tests/nuget-isolation.test.sh: uses their pass, bad and $here, and zip_cat
 # (tools/zip.sh) where a run is checked.
 #   MSBUILDKIT_TESTS_NUGET_SHARED_DIR      the shared folder (default dist/nuget-shared)
 #   MSBUILDKIT_TESTS_KIT_PACKAGE_PREFIXES  ';'-separated id prefixes never put into it (default below)
@@ -232,7 +232,7 @@ ni_guard() {
 ni_hardcoded() {
   ni_m=$1; shift
   ni_mb=$(printf '%s' "$ni_m" | tr '/' '\\')
-  grep -rnIiE --exclude-dir=bin --exclude-dir=obj --exclude-dir=dist --exclude-dir=.toolkit --exclude-dir=TestResults \
+  grep -rnIiE --exclude-dir=bin --exclude-dir=obj --exclude-dir=dist --exclude-dir=TestResults \
     --exclude=nuget-isolation.sh --exclude=nuget-isolation.test.sh \
     -e '\.nuget[/\\]+packages' -e '\$\{?NUGET_PACKAGES' -e '"NUGET_PACKAGES"' -e 'NuGetPackageRoot' \
     -e "$(printf '%s' "$ni_m" | sed 's/[][\\.*^$+?(){}|]/\\&/g')" -e "$(printf '%s' "$ni_mb" | sed 's/[][\\.*^$+?(){}|]/\\&/g')" \

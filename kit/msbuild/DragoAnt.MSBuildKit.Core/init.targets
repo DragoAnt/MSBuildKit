@@ -1,0 +1,7 @@
+<Project>
+
+  <!-- First, so its InitialTargets run before any Locals part creates the new folder. -->
+  <Import Project="$(MSBuildThisFileDirectory)core.local-files.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)core.locals.targets" />
+
+</Project>

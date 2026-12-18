@@ -1,0 +1,24 @@
+<Project>
+
+  <!-- Roslyn 4.14 loads in the .NET 9.0.300, .NET 10 and .NET 11 SDK compilers and Visual Studio 17.14+.
+       A newer Roslyn reference makes the analyzer fail to load in older compilers. -->
+  <PropertyGroup>
+    <DASDK_PackageVersion_MicrosoftCodeAnalysis Condition="'$(DASDK_PackageVersion_MicrosoftCodeAnalysis)'==''">4.14.0</DASDK_PackageVersion_MicrosoftCodeAnalysis>
+    <DASDK_PackageVersion_MicrosoftCodeAnalysisAnalyzers Condition="'$(DASDK_PackageVersion_MicrosoftCodeAnalysisAnalyzers)'==''">3.11.0</DASDK_PackageVersion_MicrosoftCodeAnalysisAnalyzers>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(DASDK_ImplicitPackageVersions)'=='True' AND '$(ManagePackageVersionsCentrally)'=='true'">
+    <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="$(DASDK_PackageVersion_MicrosoftCodeAnalysis)" ControlledBy="DragoAnt.MSBuildKit.Project.RoslynComponent" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(DASDK_PackageVersion_MicrosoftCodeAnalysis)" ControlledBy="DragoAnt.MSBuildKit.Project.RoslynComponent" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="$(DASDK_PackageVersion_MicrosoftCodeAnalysis)" ControlledBy="DragoAnt.MSBuildKit.Project.RoslynComponent" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="$(DASDK_PackageVersion_MicrosoftCodeAnalysisAnalyzers)" ControlledBy="DragoAnt.MSBuildKit.Project.RoslynComponent" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(DASDK_ImplicitPackageVersions)'=='True' AND '$(ManagePackageVersionsCentrally)'!='true'">
+    <PackageReference Update="Microsoft.CodeAnalysis.Common"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_MicrosoftCodeAnalysis)</Version></PackageReference>
+    <PackageReference Update="Microsoft.CodeAnalysis.CSharp"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_MicrosoftCodeAnalysis)</Version></PackageReference>
+    <PackageReference Update="Microsoft.CodeAnalysis.Workspaces.Common"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_MicrosoftCodeAnalysis)</Version></PackageReference>
+    <PackageReference Update="Microsoft.CodeAnalysis.Analyzers"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_MicrosoftCodeAnalysisAnalyzers)</Version></PackageReference>
+  </ItemGroup>
+
+</Project>

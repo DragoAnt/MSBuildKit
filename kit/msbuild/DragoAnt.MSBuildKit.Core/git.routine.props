@@ -1,0 +1,12 @@
+<Project>
+
+  <PropertyGroup>
+    <DASDK_Branch Condition="'$(DASDK_Branch)'=='' AND '$(GITHUB_REF_NAME)'!=''">$(GITHUB_REF_NAME)</DASDK_Branch>
+    <DASDK_Branch Condition="'$(DASDK_Branch)'==''">unknown-branch</DASDK_Branch>
+    <DASDK_CommitSha Condition="'$(DASDK_CommitSha)'==''"></DASDK_CommitSha>
+    <DASDK_IsStableBranchRegex Condition="'$(DASDK_IsStableBranchRegex)'==''">^(main|master|release/.+)$</DASDK_IsStableBranchRegex>
+    <DASDK_IsStableBranch>false</DASDK_IsStableBranch>
+    <DASDK_IsStableBranch Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(DASDK_Branch), $(DASDK_IsStableBranchRegex), RegexOptions.IgnoreCase))">true</DASDK_IsStableBranch>
+  </PropertyGroup>
+
+</Project>

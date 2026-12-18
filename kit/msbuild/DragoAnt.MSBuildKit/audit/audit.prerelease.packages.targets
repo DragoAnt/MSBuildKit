@@ -1,0 +1,29 @@
+<Project>
+
+  <!-- DASDKPRE001: a stable-branch build references a prerelease version of one of your own
+       packages (ids starting with DASDK_PrereleasePackagePrefix). Warning by default;
+       DASDK_PrereleasePackageCheckAsWarning=false makes it an error. -->
+
+  <PropertyGroup>
+    <DASDK_PrereleasePackageCheckAsWarning Condition="'$(DASDK_PrereleasePackageCheckAsWarning)'==''">true</DASDK_PrereleasePackageCheckAsWarning>
+  </PropertyGroup>
+
+  <Target Condition="'$(DASDK_IsStableBranch)'=='true' AND '$(DASDK_PrereleasePackagePrefix)'!=''" Name="CheckPrereleasePackages" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_DASDK_PackagesWithVersion Include="@(PackageReference)" Condition="'%(PackageReference.Version)' != ''" />
+      <_DASDK_PackagesWithVersion Include="@(PackageVersion)" Condition="'%(PackageVersion.Version)' != ''" />
+      <_DASDK_PrereleaseReferences Include="@(_DASDK_PackagesWithVersion)"
+                                   Condition="$([System.String]::Copy('%(_DASDK_PackagesWithVersion.Identity)').StartsWith('$(DASDK_PrereleasePackagePrefix)')) AND $([System.String]::Copy('%(_DASDK_PackagesWithVersion.Version)').Contains('-'))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_DASDK_PrereleaseText>Prerelease $(DASDK_PrereleasePackagePrefix)* packages referenced on stable branch '$(DASDK_Branch)':%0A@(_DASDK_PrereleaseReferences->'  %(Identity) %(Version)', '%0A')%0AFix: replace them with stable versions in Directory.Packages.props or the csproj.</_DASDK_PrereleaseText>
+    </PropertyGroup>
+    <Warning Code="DASDKPRE001" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkpre001"
+             Condition="'@(_DASDK_PrereleaseReferences)'!='' AND '$(DASDK_PrereleasePackageCheckAsWarning)'=='true'"
+             Text="$(_DASDK_PrereleaseText)" />
+    <Error Code="DASDKPRE001" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkpre001"
+           Condition="'@(_DASDK_PrereleaseReferences)'!='' AND '$(DASDK_PrereleasePackageCheckAsWarning)'!='true'"
+           Text="$(_DASDK_PrereleaseText)" />
+  </Target>
+
+</Project>

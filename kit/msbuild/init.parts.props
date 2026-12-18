@@ -1,0 +1,57 @@
+<Project>
+
+  <!-- Which kit parts load, as DASDK_Part_<name> = true/false (kit.parts names, dots as underscores),
+       defaulted from kit.parts; a part that is on turns on the parts it requires. The entry points read
+       the internal _DASDK_Part_<name> copies. -->
+  <PropertyGroup>
+    <DASDK_Part_Core Condition="'$(DASDK_Part_Core)'==''">true</DASDK_Part_Core>
+    <DASDK_Part_Trunk Condition="'$(DASDK_Part_Trunk)'==''">true</DASDK_Part_Trunk>
+    <DASDK_Part_Vcs_GitHub Condition="'$(DASDK_Part_Vcs_GitHub)'==''">true</DASDK_Part_Vcs_GitHub>
+    <DASDK_Part_Vcs_GitLab Condition="'$(DASDK_Part_Vcs_GitLab)'==''">false</DASDK_Part_Vcs_GitLab>
+    <DASDK_Part_TfmConstants Condition="'$(DASDK_Part_TfmConstants)'==''">true</DASDK_Part_TfmConstants>
+    <DASDK_Part_Packaging Condition="'$(DASDK_Part_Packaging)'==''">true</DASDK_Part_Packaging>
+    <DASDK_Part_Testing Condition="'$(DASDK_Part_Testing)'==''">true</DASDK_Part_Testing>
+    <DASDK_Part_Testing_XUnit_v3 Condition="'$(DASDK_Part_Testing_XUnit_v3)'==''">true</DASDK_Part_Testing_XUnit_v3>
+    <DASDK_Part_Locals_Compile Condition="'$(DASDK_Part_Locals_Compile)'==''">true</DASDK_Part_Locals_Compile>
+    <DASDK_Part_Locals_DirectorySecrets Condition="'$(DASDK_Part_Locals_DirectorySecrets)'==''">true</DASDK_Part_Locals_DirectorySecrets>
+    <DASDK_Part_Locals_Secrets Condition="'$(DASDK_Part_Locals_Secrets)'==''">true</DASDK_Part_Locals_Secrets>
+    <DASDK_Part_PrivateAssets Condition="'$(DASDK_Part_PrivateAssets)'==''">true</DASDK_Part_PrivateAssets>
+    <DASDK_Part_Project_RoslynComponent Condition="'$(DASDK_Part_Project_RoslynComponent)'==''">false</DASDK_Part_Project_RoslynComponent>
+    <DASDK_Part_Project_CodeAnalyzer Condition="'$(DASDK_Part_Project_CodeAnalyzer)'==''">false</DASDK_Part_Project_CodeAnalyzer>
+    <DASDK_Part_Project_CodeFixer Condition="'$(DASDK_Part_Project_CodeFixer)'==''">false</DASDK_Part_Project_CodeFixer>
+    <DASDK_Part_Project_SourceGenerator Condition="'$(DASDK_Part_Project_SourceGenerator)'==''">false</DASDK_Part_Project_SourceGenerator>
+    <DASDK_Part_PackageAsProj Condition="'$(DASDK_Part_PackageAsProj)'==''">false</DASDK_Part_PackageAsProj>
+    <DASDK_Part_ProjMetadata Condition="'$(DASDK_Part_ProjMetadata)'==''">false</DASDK_Part_ProjMetadata>
+    <DASDK_Part_EF Condition="'$(DASDK_Part_EF)'==''">false</DASDK_Part_EF>
+  </PropertyGroup>
+
+  <!-- One line per requirement in kit.parts; a part comes before the parts it requires. -->
+  <PropertyGroup>
+    <DASDK_Part_Project_CodeAnalyzer Condition="'$(DASDK_Part_Project_CodeFixer)'=='true'">true</DASDK_Part_Project_CodeAnalyzer>
+    <DASDK_Part_Project_RoslynComponent Condition="'$(DASDK_Part_Project_CodeFixer)'=='true'">true</DASDK_Part_Project_RoslynComponent>
+    <DASDK_Part_Project_RoslynComponent Condition="'$(DASDK_Part_Project_CodeAnalyzer)'=='true'">true</DASDK_Part_Project_RoslynComponent>
+    <DASDK_Part_Project_RoslynComponent Condition="'$(DASDK_Part_Project_SourceGenerator)'=='true'">true</DASDK_Part_Project_RoslynComponent>
+    <DASDK_Part_Testing Condition="'$(DASDK_Part_Testing_XUnit_v3)'=='true'">true</DASDK_Part_Testing>
+    <DASDK_Part_TfmConstants Condition="'$(DASDK_Part_Testing)'=='true'">true</DASDK_Part_TfmConstants>
+    <_DASDK_Part_Core>$(DASDK_Part_Core)</_DASDK_Part_Core>
+    <_DASDK_Part_Trunk>$(DASDK_Part_Trunk)</_DASDK_Part_Trunk>
+    <_DASDK_Part_Vcs_GitHub>$(DASDK_Part_Vcs_GitHub)</_DASDK_Part_Vcs_GitHub>
+    <_DASDK_Part_Vcs_GitLab>$(DASDK_Part_Vcs_GitLab)</_DASDK_Part_Vcs_GitLab>
+    <_DASDK_Part_TfmConstants>$(DASDK_Part_TfmConstants)</_DASDK_Part_TfmConstants>
+    <_DASDK_Part_Packaging>$(DASDK_Part_Packaging)</_DASDK_Part_Packaging>
+    <_DASDK_Part_Testing>$(DASDK_Part_Testing)</_DASDK_Part_Testing>
+    <_DASDK_Part_Testing_XUnit_v3>$(DASDK_Part_Testing_XUnit_v3)</_DASDK_Part_Testing_XUnit_v3>
+    <_DASDK_Part_Locals_Compile>$(DASDK_Part_Locals_Compile)</_DASDK_Part_Locals_Compile>
+    <_DASDK_Part_Locals_DirectorySecrets>$(DASDK_Part_Locals_DirectorySecrets)</_DASDK_Part_Locals_DirectorySecrets>
+    <_DASDK_Part_Locals_Secrets>$(DASDK_Part_Locals_Secrets)</_DASDK_Part_Locals_Secrets>
+    <_DASDK_Part_PrivateAssets>$(DASDK_Part_PrivateAssets)</_DASDK_Part_PrivateAssets>
+    <_DASDK_Part_Project_RoslynComponent>$(DASDK_Part_Project_RoslynComponent)</_DASDK_Part_Project_RoslynComponent>
+    <_DASDK_Part_Project_CodeAnalyzer>$(DASDK_Part_Project_CodeAnalyzer)</_DASDK_Part_Project_CodeAnalyzer>
+    <_DASDK_Part_Project_CodeFixer>$(DASDK_Part_Project_CodeFixer)</_DASDK_Part_Project_CodeFixer>
+    <_DASDK_Part_Project_SourceGenerator>$(DASDK_Part_Project_SourceGenerator)</_DASDK_Part_Project_SourceGenerator>
+    <_DASDK_Part_PackageAsProj>$(DASDK_Part_PackageAsProj)</_DASDK_Part_PackageAsProj>
+    <_DASDK_Part_ProjMetadata>$(DASDK_Part_ProjMetadata)</_DASDK_Part_ProjMetadata>
+    <_DASDK_Part_EF>$(DASDK_Part_EF)</_DASDK_Part_EF>
+  </PropertyGroup>
+
+</Project>

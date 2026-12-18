@@ -1,8 +1,9 @@
-# EF scripts: which ef-scripts-init.ps1 init.ps1 sources, in each delivery. Each init file only records its
-# name and exits, so neither dotnet build nor dotnet-ef runs. Needs pwsh.
-# Sourced by tests/run.sh after tests/sdk.sh: uses pass, bad, $out, $kit, $sdk_nupkg and sdk_native.
+# EF scripts: which ef-scripts-init.ps1 init.ps1 sources, run from the SDK package. Each init file only
+# records its name and exits, so neither dotnet build nor dotnet-ef runs. Needs pwsh.
+# Sourced by tests/suite.sh after tests/sdk.sh: uses pass, bad, $out, $kit, $sdk_nupkg and sdk_native.
 
-ef_out="$out/ef-init"
+# Beside $out, not in it: the global.json there that selects the SDK would be the repository root here.
+ef_out="$out-ef-init"
 ef_probe="$ef_out/probe.txt"
 ef_init() { mkdir -p "$1"; printf 'Set-Content -LiteralPath $env:EF_INIT_PROBE -Value "%s"\nexit 0\n' "$2" > "$1/ef-scripts-init.ps1"; }
 # ef_case <name> <expected> <scripts-dir> <cwd> [script args...]
@@ -22,14 +23,6 @@ elif [ ! -f "${sdk_nupkg:-}" ]; then
 else
   rm -rf "$ef_out"; mkdir -p "$ef_out"
 
-  mkdir -p "$ef_out/files/.toolkit" "$ef_out/files/src/app"
-  cp -R "$kit/.toolkit/msbuild" "$ef_out/files/.toolkit/msbuild"
-  ef_init "$ef_out/files" files-root
-  ef_files_scripts="$ef_out/files/.toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts"
-  ef_case files-default files-root "$ef_files_scripts" "$ef_out/files/src/app"
-  ef_init "$ef_out/files/.toolkit/msbuild/DragoAnt.MSBuildKit.EF" files-relative
-  ef_case files-relative-initFile files-relative "$ef_files_scripts" "$ef_out/files/src/app" -initFile ../ef-scripts-init.ps1
-
   mkdir -p "$ef_out/package"
   zip_extract "$sdk_nupkg" "$ef_out/package"
   ef_sdk_scripts="$ef_out/package/Sdk/msbuild/DragoAnt.MSBuildKit.EF/scripts"
@@ -41,8 +34,10 @@ else
   ef_case sdk-default repo-root "$ef_sdk_scripts" "$ef_out/repo/src/app"
   ef_case sdk-nested-global-json nested-root "$ef_sdk_scripts" "$ef_out/repo/nested/app"
   ef_case sdk-directory-build-props dbp-root "$ef_sdk_scripts" "$ef_out/dbp/src/app"
-  MSKit_SlnFileDirectory=$(sdk_native "$ef_out/other"); export MSKit_SlnFileDirectory
-  ef_case sdk-MSKit_SlnFileDirectory other-root "$ef_sdk_scripts" "$ef_out/repo/src/app"
-  unset MSKit_SlnFileDirectory
+  DASDK_SlnFileDirectory=$(sdk_native "$ef_out/other"); export DASDK_SlnFileDirectory
+  ef_case sdk-DASDK_SlnFileDirectory other-root "$ef_sdk_scripts" "$ef_out/repo/src/app"
+  unset DASDK_SlnFileDirectory
   ef_case sdk-absolute-initFile other-root "$ef_sdk_scripts" "$ef_out/repo/src/app" -initFile "$(sdk_native "$ef_out/other/ef-scripts-init.ps1")"
+  ef_init "$ef_out/package/Sdk/msbuild/DragoAnt.MSBuildKit.EF" scripts-relative
+  ef_case sdk-relative-initFile scripts-relative "$ef_sdk_scripts" "$ef_out/repo/src/app" -initFile ../ef-scripts-init.ps1
 fi

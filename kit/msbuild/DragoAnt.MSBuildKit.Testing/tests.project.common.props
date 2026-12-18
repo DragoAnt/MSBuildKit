@@ -1,0 +1,22 @@
+<Project>
+
+  <!-- Explicit endpoint for a runnable test project whose name the auto-detect regex does not
+       match. Set DASDK_TestingFramework before the import (DASDKTEST010 checks it). -->
+  <PropertyGroup>
+    <_DASDK_TestingFrameworkAtCommonPropsImport>$(DASDK_TestingFramework)</_DASDK_TestingFrameworkAtCommonPropsImport>
+    <_DASDK_TestsProjectCommonPropsImported>True</_DASDK_TestsProjectCommonPropsImported>
+    <IsTestsProject>True</IsTestsProject>
+    <EnableMicrosoftTestingPlatform Condition="'$(EnableMicrosoftTestingPlatform)'==''">True</EnableMicrosoftTestingPlatform>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)tests.project.props"
+          Condition="'$(_DASDK_TestsProjectPropsImported)'!='True'" />
+
+  <PropertyGroup Condition="'$(DASDK_TestingFramework_CommonPropsPath)'==''">
+    <DASDK_TestingFramework_CommonPropsPath Condition="'$(DASDK_TestingFramework)'=='xunit.v3'">$(_DASDK_TestingFramework_xunit_v3_CommonPropsPath)</DASDK_TestingFramework_CommonPropsPath>
+  </PropertyGroup>
+
+  <Import Project="$(DASDK_TestingFramework_CommonPropsPath)"
+          Condition="'$(DASDK_TestingFramework_CommonPropsPath)'!=''" />
+
+</Project>

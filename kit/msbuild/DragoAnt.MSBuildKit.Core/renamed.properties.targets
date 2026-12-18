@@ -1,0 +1,333 @@
+<Project InitialTargets="_DASDK_ValidateRetiredNames">
+
+  <!-- DASDKCORE005: a public property or item set under a name this SDK does not read. The kit's own prefix is
+       written with a character reference, so a copy under other names holds it nowhere and still reads it. -->
+  <PropertyGroup>
+    <_DASDK_RetiredPrefix>MSKit_</_DASDK_RetiredPrefix>
+    <_DASDK_KitPrefix>&#68;ASDK_</_DASDK_KitPrefix>
+    <_DASDK_KitPrefixIsOther Condition="'$(_DASDK_KitPrefix)'!='DASDK_'">true</_DASDK_KitPrefixIsOther>
+  </PropertyGroup>
+
+  <Target Name="_DASDK_ValidateRetiredNames">
+    <ItemGroup>
+      <_DASDK_RetiredNameSet Include="AfterInitProps" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_AfterInitProps)'!=''" />
+      <_DASDK_RetiredNameSet Include="AfterInitTargets" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_AfterInitTargets)'!=''" />
+      <_DASDK_RetiredNameSet Include="BeforeInitProps" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_BeforeInitProps)'!=''" />
+      <_DASDK_RetiredNameSet Include="BeforeInitTargets" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_BeforeInitTargets)'!=''" />
+      <_DASDK_RetiredNameSet Include="Branch" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Branch)'!=''" />
+      <_DASDK_RetiredNameSet Include="BuildDateTimeUtc" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_BuildDateTimeUtc)'!=''" />
+      <_DASDK_RetiredNameSet Include="BuildNumber" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_BuildNumber)'!=''" />
+      <_DASDK_RetiredNameSet Include="CIPipelineId" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CIPipelineId)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodeAnalyzerProjectNameRegex" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CodeAnalyzerProjectNameRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodeAnalyzerSatelliteAttached" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CodeAnalyzerSatelliteAttached)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodeFixer" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CodeFixer)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodeFixerProjectNameRegex" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CodeFixerProjectNameRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodeFixerSatelliteAttached" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CodeFixerSatelliteAttached)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodesHelpBaseUrl" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CodesHelpBaseUrl)'!=''" />
+      <_DASDK_RetiredNameSet Include="CommitSha" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CommitSha)'!=''" />
+      <_DASDK_RetiredNameSet Include="CopySecretsToProject" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CopySecretsToProject)'!=''" />
+      <_DASDK_RetiredNameSet Include="CopyUserSecretsIdToOutput" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CopyUserSecretsIdToOutput)'!=''" />
+      <_DASDK_RetiredNameSet Include="CopyUserSecretsIdToPublish" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_CopyUserSecretsIdToPublish)'!=''" />
+      <_DASDK_RetiredNameSet Include="DeclaredVersionPrefix" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_DeclaredVersionPrefix)'!=''" />
+      <_DASDK_RetiredNameSet Include="DefaultPackageIconUrl" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_DefaultPackageIconUrl)'!=''" />
+      <_DASDK_RetiredNameSet Include="DefaultReleaseNotes" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_DefaultReleaseNotes)'!=''" />
+      <_DASDK_RetiredNameSet Include="DeferredVersion" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_DeferredVersion)'!=''" />
+      <_DASDK_RetiredNameSet Include="Diagnostic" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Diagnostic)'!=''" />
+      <_DASDK_RetiredNameSet Include="DisableCodeAnalyzerAutoDetect" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_DisableCodeAnalyzerAutoDetect)'!=''" />
+      <_DASDK_RetiredNameSet Include="DisableCodeFixerAutoDetect" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_DisableCodeFixerAutoDetect)'!=''" />
+      <_DASDK_RetiredNameSet Include="DisableSourceGeneratorAutoDetect" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_DisableSourceGeneratorAutoDetect)'!=''" />
+      <_DASDK_RetiredNameSet Include="DisableTestsLibProjectAutoDetect" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_DisableTestsLibProjectAutoDetect)'!=''" />
+      <_DASDK_RetiredNameSet Include="DisableTestsProjectAutoDetect" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_DisableTestsProjectAutoDetect)'!=''" />
+      <_DASDK_RetiredNameSet Include="EFScriptsDir" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_EFScriptsDir)'!=''" />
+      <_DASDK_RetiredNameSet Include="ExplicitVersion" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ExplicitVersion)'!=''" />
+      <_DASDK_RetiredNameSet Include="GeneratedPackageReadmePath" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_GeneratedPackageReadmePath)'!=''" />
+      <_DASDK_RetiredNameSet Include="GitLabHost" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_GitLabHost)'!=''" />
+      <_DASDK_RetiredNameSet Include="GitRoot" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_GitRoot)'!=''" />
+      <_DASDK_RetiredNameSet Include="GuardXmlPeekAudit" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_GuardXmlPeekAudit)'!=''" />
+      <_DASDK_RetiredNameSet Include="GuardXmlPeekRoutine" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_GuardXmlPeekRoutine)'!=''" />
+      <_DASDK_RetiredNameSet Include="HasCodeFixer" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_HasCodeFixer)'!=''" />
+      <_DASDK_RetiredNameSet Include="ImplicitPackageVersions" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ImplicitPackageVersions)'!=''" />
+      <_DASDK_RetiredNameSet Include="IncludeCodeAnalysisGlobalUsings" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IncludeCodeAnalysisGlobalUsings)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsCodeAnalyzerAutoDetected" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsCodeAnalyzerAutoDetected)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsCodeFixerAutoDetected" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsCodeFixerAutoDetected)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsDevEnv" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsDevEnv)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsGitHubCI" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsGitHubCI)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsGitLabCI" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsGitLabCI)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsReleaseTag" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsReleaseTag)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsReleaseTagValid" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsReleaseTagValid)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsSourceGeneratorAutoDetected" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsSourceGeneratorAutoDetected)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsStableBranch" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsStableBranch)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsStableBranchRegex" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsStableBranchRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsTestsLibProjectAutoDetected" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsTestsLibProjectAutoDetected)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsTestsProjectAutoDetected" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IsTestsProjectAutoDetected)'!=''" />
+      <_DASDK_RetiredNameSet Include="IssuesUrl" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_IssuesUrl)'!=''" />
+      <_DASDK_RetiredNameSet Include="LocalSecretsBaseDirectory" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_LocalSecretsBaseDirectory)'!=''" />
+      <_DASDK_RetiredNameSet Include="MinimumNetSdk" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_MinimumNetSdk)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageChecksAsErrors" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageChecksAsErrors)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageDescriptionMinLength" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageDescriptionMinLength)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageIconSize" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageIconSize)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageIconSourcePath" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageIconSourcePath)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReadmeAllowedImageHosts" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageReadmeAllowedImageHosts)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReadmeAllowedImageHostsFile" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageReadmeAllowedImageHostsFile)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReadmeFrom" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageReadmeFrom)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReadmeSourcePath" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageReadmeSourcePath)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReadmeTitle" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageReadmeTitle)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReferenceAsPrivateAssets" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageReferenceAsPrivateAssets)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageValidationBaselineVersion" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageValidationBaselineVersion)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_AwesomeAssertions" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_AwesomeAssertions)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_FluentAssertions" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_FluentAssertions)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_MicrosoftCodeAnalysis" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_MicrosoftCodeAnalysis)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_MicrosoftCodeAnalysisAnalyzers" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_MicrosoftCodeAnalysisAnalyzers)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_MicrosoftNetTestSdk" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_MicrosoftNetTestSdk)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_MicrosoftTestingExtensionsCodeCoverage" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_MicrosoftTestingExtensionsCodeCoverage)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_MicrosoftTestingExtensionsTrxReport" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_MicrosoftTestingExtensionsTrxReport)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_NSubstitute" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_NSubstitute)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_NSubstituteAnalyzersCSharp" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_NSubstituteAnalyzersCSharp)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_Shouldly" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_Shouldly)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_XunitRunnerVisualStudio" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_XunitRunnerVisualStudio)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_XunitV3" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_XunitV3)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_XunitV3Assert" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_XunitV3Assert)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_XunitV3ExtensibilityCore" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PackageVersion_XunitV3ExtensibilityCore)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Core" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Core)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_EF" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_EF)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Locals_Compile" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Locals_Compile)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Locals_DirectorySecrets" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Locals_DirectorySecrets)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Locals_Secrets" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Locals_Secrets)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_PackageAsProj" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_PackageAsProj)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Packaging" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Packaging)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_PrivateAssets" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_PrivateAssets)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_ProjMetadata" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_ProjMetadata)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Project_CodeAnalyzer" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Project_CodeAnalyzer)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Project_CodeFixer" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Project_CodeFixer)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Project_RoslynComponent" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Project_RoslynComponent)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Project_SourceGenerator" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Project_SourceGenerator)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Testing" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Testing)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Testing_XUnit_v3" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Testing_XUnit_v3)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_TfmConstants" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_TfmConstants)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Trunk" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Trunk)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Vcs_GitHub" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Vcs_GitHub)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Vcs_GitLab" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Part_Vcs_GitLab)'!=''" />
+      <_DASDK_RetiredNameSet Include="PrereleasePackageCheckAsWarning" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PrereleasePackageCheckAsWarning)'!=''" />
+      <_DASDK_RetiredNameSet Include="PrereleasePackagePrefix" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PrereleasePackagePrefix)'!=''" />
+      <_DASDK_RetiredNameSet Include="ProjectObjDir" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ProjectObjDir)'!=''" />
+      <_DASDK_RetiredNameSet Include="ProjectReferenceAsPrivateAssets" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ProjectReferenceAsPrivateAssets)'!=''" />
+      <_DASDK_RetiredNameSet Include="PullRequestNumber" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PullRequestNumber)'!=''" />
+      <_DASDK_RetiredNameSet Include="PullRequestVersionTemplate" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_PullRequestVersionTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="ReleaseTag" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ReleaseTag)'!=''" />
+      <_DASDK_RetiredNameSet Include="ReleaseTagRaw" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ReleaseTagRaw)'!=''" />
+      <_DASDK_RetiredNameSet Include="ReleaseTagRegex" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ReleaseTagRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="ReleaseVersionTemplate" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ReleaseVersionTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="ReleasesUrl" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ReleasesUrl)'!=''" />
+      <_DASDK_RetiredNameSet Include="RepoBlobUrlTemplate" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_RepoBlobUrlTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="RepoProvider" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_RepoProvider)'!=''" />
+      <_DASDK_RetiredNameSet Include="RepoRawUrlTemplate" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_RepoRawUrlTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="RepositoryVisibility" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_RepositoryVisibility)'!=''" />
+      <_DASDK_RetiredNameSet Include="RestrictPackageReferences" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_RestrictPackageReferences)'!=''" />
+      <_DASDK_RetiredNameSet Include="RestrictProjectReferences" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_RestrictProjectReferences)'!=''" />
+      <_DASDK_RetiredNameSet Include="RestrictReferences" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_RestrictReferences)'!=''" />
+      <_DASDK_RetiredNameSet Include="ScaffoldTestConfig" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ScaffoldTestConfig)'!=''" />
+      <_DASDK_RetiredNameSet Include="SecretsCleanUp" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SecretsCleanUp)'!=''" />
+      <_DASDK_RetiredNameSet Include="SemVerRegex" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SemVerRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="SkipAudit_ImplicitPackageDuplicates" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SkipAudit_ImplicitPackageDuplicates)'!=''" />
+      <_DASDK_RetiredNameSet Include="SkipAudit_ReleaseTagPrefix" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SkipAudit_ReleaseTagPrefix)'!=''" />
+      <_DASDK_RetiredNameSet Include="SkipAudit_TargetFrameworkOverride" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SkipAudit_TargetFrameworkOverride)'!=''" />
+      <_DASDK_RetiredNameSet Include="SkipAudit_TreatWarningsAsErrors" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SkipAudit_TreatWarningsAsErrors)'!=''" />
+      <_DASDK_RetiredNameSet Include="SkipPackageChecks" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SkipPackageChecks)'!=''" />
+      <_DASDK_RetiredNameSet Include="SlnFileDirectory" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SlnFileDirectory)'!=''" />
+      <_DASDK_RetiredNameSet Include="SlnFileName" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SlnFileName)'!=''" />
+      <_DASDK_RetiredNameSet Include="SlnSecretsCleanUp" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SlnSecretsCleanUp)'!=''" />
+      <_DASDK_RetiredNameSet Include="SlnSecretsId" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SlnSecretsId)'!=''" />
+      <_DASDK_RetiredNameSet Include="SourceGeneratorProjectNameRegex" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SourceGeneratorProjectNameRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="SourceGeneratorSatelliteAttached" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_SourceGeneratorSatelliteAttached)'!=''" />
+      <_DASDK_RetiredNameSet Include="StableVersionTemplate" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_StableVersionTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="TargetFramework_Proj" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TargetFramework_Proj)'!=''" />
+      <_DASDK_RetiredNameSet Include="TargetFramework_Shared" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TargetFramework_Shared)'!=''" />
+      <_DASDK_RetiredNameSet Include="TargetFrameworks_Proj" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TargetFrameworks_Proj)'!=''" />
+      <_DASDK_RetiredNameSet Include="TargetFrameworks_Shared" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TargetFrameworks_Shared)'!=''" />
+      <_DASDK_RetiredNameSet Include="Templates" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_Templates)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestingFramework" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TestingFramework)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestingFrameworkAttached" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TestingFrameworkAttached)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestingFramework_CommonPropsPath" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TestingFramework_CommonPropsPath)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestingFramework_LibCommonPropsPath" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TestingFramework_LibCommonPropsPath)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsAssertions" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TestsAssertions)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsDir" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TestsDir)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsImplicitReferences" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TestsImplicitReferences)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsLibProjectNameRegex" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TestsLibProjectNameRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsMocking" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TestsMocking)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsProjectNameRegex" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TestsProjectNameRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="ToolkitDir" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ToolkitDir)'!=''" />
+      <_DASDK_RetiredNameSet Include="ToolkitMSBuildDir" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_ToolkitMSBuildDir)'!=''" />
+      <_DASDK_RetiredNameSet Include="TreatWarningsAsErrors_Shared" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_TreatWarningsAsErrors_Shared)'!=''" />
+      <_DASDK_RetiredNameSet Include="UseSlnSecretsProps" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_UseSlnSecretsProps)'!=''" />
+      <_DASDK_RetiredNameSet Include="UseSlnSecretsTargets" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_UseSlnSecretsTargets)'!=''" />
+      <_DASDK_RetiredNameSet Include="VcsProvider" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_VcsProvider)'!=''" />
+      <_DASDK_RetiredNameSet Include="VersionStrategy" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_VersionStrategy)'!=''" />
+      <_DASDK_RetiredNameSet Include="VersionTemplate" Was="$(_DASDK_RetiredPrefix)" Condition="'$(MSKit_VersionTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="AutoDetectedProjectType" Was="$(_DASDK_RetiredPrefix)" Condition="'@(MSKit_AutoDetectedProjectType)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReferenceNotAllowed" Was="$(_DASDK_RetiredPrefix)" Condition="'@(MSKit_PackageReferenceNotAllowed)'!=''" />
+      <_DASDK_RetiredNameSet Include="ProjectReferenceNotAllowed" Was="$(_DASDK_RetiredPrefix)" Condition="'@(MSKit_ProjectReferenceNotAllowed)'!=''" />
+      <_DASDK_RetiredNameSet Include="RestrictPackageReference" Was="$(_DASDK_RetiredPrefix)" Condition="'@(MSKit_RestrictPackageReference)'!=''" />
+      <_DASDK_RetiredNameSet Include="AfterInitProps" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_AfterInitProps)'!=''" />
+      <_DASDK_RetiredNameSet Include="AfterInitTargets" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_AfterInitTargets)'!=''" />
+      <_DASDK_RetiredNameSet Include="BeforeInitProps" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_BeforeInitProps)'!=''" />
+      <_DASDK_RetiredNameSet Include="BeforeInitTargets" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_BeforeInitTargets)'!=''" />
+      <_DASDK_RetiredNameSet Include="Branch" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Branch)'!=''" />
+      <_DASDK_RetiredNameSet Include="BuildDateTimeUtc" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_BuildDateTimeUtc)'!=''" />
+      <_DASDK_RetiredNameSet Include="BuildNumber" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_BuildNumber)'!=''" />
+      <_DASDK_RetiredNameSet Include="CIPipelineId" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CIPipelineId)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodeAnalyzerProjectNameRegex" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CodeAnalyzerProjectNameRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodeAnalyzerSatelliteAttached" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CodeAnalyzerSatelliteAttached)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodeFixer" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CodeFixer)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodeFixerProjectNameRegex" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CodeFixerProjectNameRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodeFixerSatelliteAttached" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CodeFixerSatelliteAttached)'!=''" />
+      <_DASDK_RetiredNameSet Include="CodesHelpBaseUrl" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CodesHelpBaseUrl)'!=''" />
+      <_DASDK_RetiredNameSet Include="CommitSha" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CommitSha)'!=''" />
+      <_DASDK_RetiredNameSet Include="CopySecretsToProject" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CopySecretsToProject)'!=''" />
+      <_DASDK_RetiredNameSet Include="CopyUserSecretsIdToOutput" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CopyUserSecretsIdToOutput)'!=''" />
+      <_DASDK_RetiredNameSet Include="CopyUserSecretsIdToPublish" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_CopyUserSecretsIdToPublish)'!=''" />
+      <_DASDK_RetiredNameSet Include="DeclaredVersionPrefix" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_DeclaredVersionPrefix)'!=''" />
+      <_DASDK_RetiredNameSet Include="DefaultPackageIconUrl" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_DefaultPackageIconUrl)'!=''" />
+      <_DASDK_RetiredNameSet Include="DefaultReleaseNotes" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_DefaultReleaseNotes)'!=''" />
+      <_DASDK_RetiredNameSet Include="DeferredVersion" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_DeferredVersion)'!=''" />
+      <_DASDK_RetiredNameSet Include="Diagnostic" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Diagnostic)'!=''" />
+      <_DASDK_RetiredNameSet Include="DisableCodeAnalyzerAutoDetect" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_DisableCodeAnalyzerAutoDetect)'!=''" />
+      <_DASDK_RetiredNameSet Include="DisableCodeFixerAutoDetect" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_DisableCodeFixerAutoDetect)'!=''" />
+      <_DASDK_RetiredNameSet Include="DisableSourceGeneratorAutoDetect" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_DisableSourceGeneratorAutoDetect)'!=''" />
+      <_DASDK_RetiredNameSet Include="DisableTestsLibProjectAutoDetect" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_DisableTestsLibProjectAutoDetect)'!=''" />
+      <_DASDK_RetiredNameSet Include="DisableTestsProjectAutoDetect" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_DisableTestsProjectAutoDetect)'!=''" />
+      <_DASDK_RetiredNameSet Include="EFScriptsDir" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_EFScriptsDir)'!=''" />
+      <_DASDK_RetiredNameSet Include="ExplicitVersion" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ExplicitVersion)'!=''" />
+      <_DASDK_RetiredNameSet Include="GeneratedPackageReadmePath" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_GeneratedPackageReadmePath)'!=''" />
+      <_DASDK_RetiredNameSet Include="GitLabHost" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_GitLabHost)'!=''" />
+      <_DASDK_RetiredNameSet Include="GitRoot" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_GitRoot)'!=''" />
+      <_DASDK_RetiredNameSet Include="GuardXmlPeekAudit" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_GuardXmlPeekAudit)'!=''" />
+      <_DASDK_RetiredNameSet Include="GuardXmlPeekRoutine" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_GuardXmlPeekRoutine)'!=''" />
+      <_DASDK_RetiredNameSet Include="HasCodeFixer" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_HasCodeFixer)'!=''" />
+      <_DASDK_RetiredNameSet Include="ImplicitPackageVersions" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ImplicitPackageVersions)'!=''" />
+      <_DASDK_RetiredNameSet Include="IncludeCodeAnalysisGlobalUsings" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IncludeCodeAnalysisGlobalUsings)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsCodeAnalyzerAutoDetected" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsCodeAnalyzerAutoDetected)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsCodeFixerAutoDetected" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsCodeFixerAutoDetected)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsDevEnv" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsDevEnv)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsGitHubCI" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsGitHubCI)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsGitLabCI" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsGitLabCI)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsReleaseTag" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsReleaseTag)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsReleaseTagValid" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsReleaseTagValid)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsSourceGeneratorAutoDetected" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsSourceGeneratorAutoDetected)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsStableBranch" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsStableBranch)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsStableBranchRegex" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsStableBranchRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsTestsLibProjectAutoDetected" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsTestsLibProjectAutoDetected)'!=''" />
+      <_DASDK_RetiredNameSet Include="IsTestsProjectAutoDetected" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IsTestsProjectAutoDetected)'!=''" />
+      <_DASDK_RetiredNameSet Include="IssuesUrl" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_IssuesUrl)'!=''" />
+      <_DASDK_RetiredNameSet Include="LocalSecretsBaseDirectory" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_LocalSecretsBaseDirectory)'!=''" />
+      <_DASDK_RetiredNameSet Include="MinimumNetSdk" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_MinimumNetSdk)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageChecksAsErrors" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageChecksAsErrors)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageDescriptionMinLength" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageDescriptionMinLength)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageIconSize" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageIconSize)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageIconSourcePath" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageIconSourcePath)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReadmeAllowedImageHosts" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageReadmeAllowedImageHosts)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReadmeAllowedImageHostsFile" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageReadmeAllowedImageHostsFile)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReadmeFrom" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageReadmeFrom)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReadmeSourcePath" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageReadmeSourcePath)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReadmeTitle" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageReadmeTitle)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReferenceAsPrivateAssets" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageReferenceAsPrivateAssets)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageValidationBaselineVersion" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageValidationBaselineVersion)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_AwesomeAssertions" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_AwesomeAssertions)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_FluentAssertions" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_FluentAssertions)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_MicrosoftCodeAnalysis" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_MicrosoftCodeAnalysis)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_MicrosoftCodeAnalysisAnalyzers" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_MicrosoftCodeAnalysisAnalyzers)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_MicrosoftNetTestSdk" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_MicrosoftNetTestSdk)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_MicrosoftTestingExtensionsCodeCoverage" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_MicrosoftTestingExtensionsCodeCoverage)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_MicrosoftTestingExtensionsTrxReport" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_MicrosoftTestingExtensionsTrxReport)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_NSubstitute" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_NSubstitute)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_NSubstituteAnalyzersCSharp" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_NSubstituteAnalyzersCSharp)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_Shouldly" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_Shouldly)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_XunitRunnerVisualStudio" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_XunitRunnerVisualStudio)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_XunitV3" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_XunitV3)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_XunitV3Assert" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_XunitV3Assert)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageVersion_XunitV3ExtensibilityCore" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PackageVersion_XunitV3ExtensibilityCore)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Core" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Core)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_EF" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_EF)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Locals_Compile" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Locals_Compile)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Locals_DirectorySecrets" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Locals_DirectorySecrets)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Locals_Secrets" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Locals_Secrets)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_PackageAsProj" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_PackageAsProj)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Packaging" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Packaging)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_PrivateAssets" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_PrivateAssets)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_ProjMetadata" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_ProjMetadata)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Project_CodeAnalyzer" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Project_CodeAnalyzer)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Project_CodeFixer" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Project_CodeFixer)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Project_RoslynComponent" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Project_RoslynComponent)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Project_SourceGenerator" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Project_SourceGenerator)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Testing" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Testing)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Testing_XUnit_v3" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Testing_XUnit_v3)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_TfmConstants" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_TfmConstants)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Trunk" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Trunk)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Vcs_GitHub" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Vcs_GitHub)'!=''" />
+      <_DASDK_RetiredNameSet Include="Part_Vcs_GitLab" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Part_Vcs_GitLab)'!=''" />
+      <_DASDK_RetiredNameSet Include="PrereleasePackageCheckAsWarning" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PrereleasePackageCheckAsWarning)'!=''" />
+      <_DASDK_RetiredNameSet Include="PrereleasePackagePrefix" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PrereleasePackagePrefix)'!=''" />
+      <_DASDK_RetiredNameSet Include="ProjectObjDir" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ProjectObjDir)'!=''" />
+      <_DASDK_RetiredNameSet Include="ProjectReferenceAsPrivateAssets" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ProjectReferenceAsPrivateAssets)'!=''" />
+      <_DASDK_RetiredNameSet Include="PullRequestNumber" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PullRequestNumber)'!=''" />
+      <_DASDK_RetiredNameSet Include="PullRequestVersionTemplate" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_PullRequestVersionTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="ReleaseTag" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ReleaseTag)'!=''" />
+      <_DASDK_RetiredNameSet Include="ReleaseTagRaw" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ReleaseTagRaw)'!=''" />
+      <_DASDK_RetiredNameSet Include="ReleaseTagRegex" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ReleaseTagRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="ReleaseVersionTemplate" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ReleaseVersionTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="ReleasesUrl" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ReleasesUrl)'!=''" />
+      <_DASDK_RetiredNameSet Include="RepoBlobUrlTemplate" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_RepoBlobUrlTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="RepoProvider" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_RepoProvider)'!=''" />
+      <_DASDK_RetiredNameSet Include="RepoRawUrlTemplate" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_RepoRawUrlTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="RepositoryVisibility" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_RepositoryVisibility)'!=''" />
+      <_DASDK_RetiredNameSet Include="RestrictPackageReferences" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_RestrictPackageReferences)'!=''" />
+      <_DASDK_RetiredNameSet Include="RestrictProjectReferences" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_RestrictProjectReferences)'!=''" />
+      <_DASDK_RetiredNameSet Include="RestrictReferences" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_RestrictReferences)'!=''" />
+      <_DASDK_RetiredNameSet Include="ScaffoldTestConfig" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ScaffoldTestConfig)'!=''" />
+      <_DASDK_RetiredNameSet Include="SecretsCleanUp" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SecretsCleanUp)'!=''" />
+      <_DASDK_RetiredNameSet Include="SemVerRegex" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SemVerRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="SkipAudit_ImplicitPackageDuplicates" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SkipAudit_ImplicitPackageDuplicates)'!=''" />
+      <_DASDK_RetiredNameSet Include="SkipAudit_ReleaseTagPrefix" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SkipAudit_ReleaseTagPrefix)'!=''" />
+      <_DASDK_RetiredNameSet Include="SkipAudit_TargetFrameworkOverride" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SkipAudit_TargetFrameworkOverride)'!=''" />
+      <_DASDK_RetiredNameSet Include="SkipAudit_TreatWarningsAsErrors" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SkipAudit_TreatWarningsAsErrors)'!=''" />
+      <_DASDK_RetiredNameSet Include="SkipPackageChecks" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SkipPackageChecks)'!=''" />
+      <_DASDK_RetiredNameSet Include="SlnFileDirectory" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SlnFileDirectory)'!=''" />
+      <_DASDK_RetiredNameSet Include="SlnFileName" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SlnFileName)'!=''" />
+      <_DASDK_RetiredNameSet Include="SlnSecretsCleanUp" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SlnSecretsCleanUp)'!=''" />
+      <_DASDK_RetiredNameSet Include="SlnSecretsId" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SlnSecretsId)'!=''" />
+      <_DASDK_RetiredNameSet Include="SourceGeneratorProjectNameRegex" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SourceGeneratorProjectNameRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="SourceGeneratorSatelliteAttached" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_SourceGeneratorSatelliteAttached)'!=''" />
+      <_DASDK_RetiredNameSet Include="StableVersionTemplate" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_StableVersionTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="TargetFramework_Proj" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TargetFramework_Proj)'!=''" />
+      <_DASDK_RetiredNameSet Include="TargetFramework_Shared" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TargetFramework_Shared)'!=''" />
+      <_DASDK_RetiredNameSet Include="TargetFrameworks_Proj" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TargetFrameworks_Proj)'!=''" />
+      <_DASDK_RetiredNameSet Include="TargetFrameworks_Shared" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TargetFrameworks_Shared)'!=''" />
+      <_DASDK_RetiredNameSet Include="Templates" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_Templates)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestingFramework" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TestingFramework)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestingFrameworkAttached" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TestingFrameworkAttached)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestingFramework_CommonPropsPath" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TestingFramework_CommonPropsPath)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestingFramework_LibCommonPropsPath" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TestingFramework_LibCommonPropsPath)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsAssertions" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TestsAssertions)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsDir" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TestsDir)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsImplicitReferences" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TestsImplicitReferences)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsLibProjectNameRegex" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TestsLibProjectNameRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsMocking" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TestsMocking)'!=''" />
+      <_DASDK_RetiredNameSet Include="TestsProjectNameRegex" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TestsProjectNameRegex)'!=''" />
+      <_DASDK_RetiredNameSet Include="ToolkitDir" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ToolkitDir)'!=''" />
+      <_DASDK_RetiredNameSet Include="ToolkitMSBuildDir" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_ToolkitMSBuildDir)'!=''" />
+      <_DASDK_RetiredNameSet Include="TreatWarningsAsErrors_Shared" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_TreatWarningsAsErrors_Shared)'!=''" />
+      <_DASDK_RetiredNameSet Include="UseSlnSecretsProps" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_UseSlnSecretsProps)'!=''" />
+      <_DASDK_RetiredNameSet Include="UseSlnSecretsTargets" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_UseSlnSecretsTargets)'!=''" />
+      <_DASDK_RetiredNameSet Include="VcsProvider" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_VcsProvider)'!=''" />
+      <_DASDK_RetiredNameSet Include="VersionStrategy" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_VersionStrategy)'!=''" />
+      <_DASDK_RetiredNameSet Include="VersionTemplate" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '$(&#68;ASDK_VersionTemplate)'!=''" />
+      <_DASDK_RetiredNameSet Include="AutoDetectedProjectType" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '@(&#68;ASDK_AutoDetectedProjectType)'!=''" />
+      <_DASDK_RetiredNameSet Include="PackageReferenceNotAllowed" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '@(&#68;ASDK_PackageReferenceNotAllowed)'!=''" />
+      <_DASDK_RetiredNameSet Include="ProjectReferenceNotAllowed" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '@(&#68;ASDK_ProjectReferenceNotAllowed)'!=''" />
+      <_DASDK_RetiredNameSet Include="RestrictPackageReference" Was="$(_DASDK_KitPrefix)" Condition="'$(_DASDK_KitPrefixIsOther)'=='true' and '@(&#68;ASDK_RestrictPackageReference)'!=''" />
+    </ItemGroup>
+    <Error Condition="'@(_DASDK_RetiredNameSet)'!=''" Code="DASDKCORE005" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore005"
+           File="$(MSBuildProjectFullPath)"
+           Text="Set under names this SDK does not read, renamed in an earlier version or used by the SDK it was made from: @(_DASDK_RetiredNameSet->'%(Was)%(Identity) is now DASDK_%(Identity)', '; ').%0AFix: rename each where it is set: a project file, Directory.Build.props or .targets, a -p: argument or an environment variable. The kit's tools/rename-consumer.sh renames a whole repository." />
+  </Target>
+
+</Project>

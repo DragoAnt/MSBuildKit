@@ -1,0 +1,31 @@
+<Project>
+
+  <!-- Every non-test project shows its internals to the test projects found under DASDK_TestsDir
+       (default: the solution directory), and to Castle's DynamicProxyGenAssembly2 so NSubstitute
+       can mock internal types. -->
+  <PropertyGroup>
+    <DASDK_TestsDir Condition="'$(DASDK_TestsDir)'==''">$(DASDK_SlnFileDirectory)</DASDK_TestsDir>
+    <DASDK_TestsDir Condition="'$(DASDK_TestsDir)'=='' AND '$(DASDK_GitRoot)'!=''">$(DASDK_GitRoot)/</DASDK_TestsDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DASDK_TestsDir)'!='' AND !$(DASDK_TestsDir.EndsWith('/')) AND !$(DASDK_TestsDir.EndsWith('\'))">
+    <DASDK_TestsDir>$(DASDK_TestsDir)/</DASDK_TestsDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(DASDK_TestsDir)'!='' And Exists('$(DASDK_TestsDir)')">
+    <_AllCsprojsUnderTestsDir Include="$(DASDK_TestsDir)**/*.csproj" Exclude="$(DASDK_TestsDir)**/bin/**;$(DASDK_TestsDir)**/obj/**;$(DASDK_TestsDir)**/node_modules/**" />
+  </ItemGroup>
+
+  <!-- Metadata batching over %(Filename) only filters per item inside a target. -->
+  <Target Name="_DASDK_PopulateInternalsVisibleTo"
+          BeforeTargets="BeforeCompile"
+          Condition="'$(DASDK_TestsDir)'!='' And Exists('$(DASDK_TestsDir)')">
+    <ItemGroup>
+      <InternalVisibleToProj Include="@(_AllCsprojsUnderTestsDir)"
+                             Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(_DASDK_TestsProjectNameRegex_Shared)'))
+                                        OR $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(_DASDK_TestsLibProjectNameRegex_Shared)'))" />
+      <InternalsVisibleTo Include="@(InternalVisibleToProj->'%(Filename)')" />
+      <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+    </ItemGroup>
+  </Target>
+
+</Project>

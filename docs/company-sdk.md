@@ -1,6 +1,6 @@
 # Company SDK
 
-A company with many repositories usually wants the same few changes everywhere: its own owner name and icon, its package-id prefix for the prerelease check, its branch names, a part every repository uses. Instead of forking the kit, publish a small MSBuild SDK of your own that sets those defaults and then imports this one. Your repositories pin only your SDK; you decide when they move to a new kit version. If your builds must not load a third-party package at all, generate [your own copy of the SDK](./rebrand-sdk.md) instead.
+A company with many repositories usually wants the same few changes everywhere: its own owner name and icon, its package-id prefix for the prerelease check, its branch names, a part every repository uses. Instead of forking the kit, publish a small MSBuild SDK of your own that sets those defaults and then imports this one. Your repositories pin only your SDK; you decide when they move to a new kit version. If your builds must not load a third-party package at all, generate [your own copy of the SDK](./rebrand-sdk.md) instead; [Company modes](./company-modes.md) compares the two and switches a repository between them.
 
 The examples use a company called Acme; replace the names.
 
@@ -50,10 +50,10 @@ Your defaults go **before** the import, written with a condition so that a repos
     <ManufacturerName Condition="'$(ManufacturerName)'==''">Acme</ManufacturerName>
     <FullManufacturerName Condition="'$(FullManufacturerName)'==''">Acme Corporation</FullManufacturerName>
     <PackageIconPath Condition="'$(PackageIconPath)'==''">$(MSBuildThisFileDirectory)res/icon.png</PackageIconPath>
-    <MSKit_DefaultPackageIconUrl Condition="'$(MSKit_DefaultPackageIconUrl)'==''">https://acme.example/nuget/icon.png</MSKit_DefaultPackageIconUrl>
-    <MSKit_PrereleasePackagePrefix Condition="'$(MSKit_PrereleasePackagePrefix)'==''">Acme.</MSKit_PrereleasePackagePrefix>
-    <MSKit_IsStableBranchRegex Condition="'$(MSKit_IsStableBranchRegex)'==''">^(main|release/.+)$</MSKit_IsStableBranchRegex>
-    <MSKit_Part_ProjMetadata Condition="'$(MSKit_Part_ProjMetadata)'==''">true</MSKit_Part_ProjMetadata>
+    <DASDK_DefaultPackageIconUrl Condition="'$(DASDK_DefaultPackageIconUrl)'==''">https://acme.example/nuget/icon.png</DASDK_DefaultPackageIconUrl>
+    <DASDK_PrereleasePackagePrefix Condition="'$(DASDK_PrereleasePackagePrefix)'==''">Acme.</DASDK_PrereleasePackagePrefix>
+    <DASDK_IsStableBranchRegex Condition="'$(DASDK_IsStableBranchRegex)'==''">^(main|release/.+)$</DASDK_IsStableBranchRegex>
+    <DASDK_Part_ProjMetadata Condition="'$(DASDK_Part_ProjMetadata)'==''">true</DASDK_Part_ProjMetadata>
   </PropertyGroup>
 
   <Import Project="Sdk.props" Sdk="DragoAnt.MSBuildKit.Sdk" Version="11.0.0" />
@@ -62,8 +62,8 @@ Your defaults go **before** the import, written with a condition so that a repos
 
 - **The version on the import** is the kit version every repository that uses your SDK builds with: it wins over a `DragoAnt.MSBuildKit.Sdk` entry in the repository's `global.json`, which is then ignored without a warning. Moving to a new kit release is a new version of your SDK.
 - **The owner.** `ManufacturerName` and `FullManufacturerName` are defaults like the rest of the owner layer; the kit derives `Authors` and `LegalTrademarks` from the first, `Company` and `Copyright` from the second. With the file above, a library packs with `<authors>Acme</authors>`, `<copyright>Copyright (c) <year> Acme Corporation</copyright>`, your icon and its `iconUrl`.
-- **Parts.** `MSKit_Part_<Name>` with a condition changes a part's default for your repositories ([Choosing parts](./parts.md#choosing-parts)).
-- **Every other default** in the [owner layer table](./customizing.md#the-owner-layer) and the [property reference](./reference/properties.md) works the same way. To point the code links at your own copy of the code reference, set `MSKit_CodesHelpBaseUrl`.
+- **Parts.** `DASDK_Part_<Name>` with a condition changes a part's default for your repositories ([Choosing parts](./parts.md#choosing-parts)).
+- **Every other default** in the [owner layer table](./customizing.md#the-owner-layer) and the [property reference](./reference/properties.md) works the same way. To point the code links at your own copy of the code reference, set `DASDK_CodesHelpBaseUrl`.
 
 ## `Sdk/Sdk.targets`
 
@@ -106,17 +106,17 @@ The repository root, the local files and everything else work as with the kit's 
 A default with a condition can be switched back by a repository. To make a part mandatory for every repository on your SDK, set it **without** a condition before the import:
 
 ```xml
-<MSKit_Part_PackageAsProj>true</MSKit_Part_PackageAsProj>
+<DASDK_Part_PackageAsProj>true</DASDK_Part_PackageAsProj>
 ```
 
 A value a repository sets in its `Directory.Build.props` is overwritten by yours, because your `Sdk.props` runs after it; only `-p:` on the command line still wins, since MSBuild never overrides a global property. Add a check you want on everywhere, such as a banned package, the same way; it joins the kit's own list:
 
 ```xml
 <ItemGroup>
-  <MSKit_RestrictPackageReference Include="Newtonsoft.Json" Type="Error" Message="Use System.Text.Json." />
+  <DASDK_RestrictPackageReference Include="Newtonsoft.Json" Type="Error" Message="Use System.Text.Json." />
 </ItemGroup>
 ```
 
 ## Testing your SDK
 
-Pack it to a local folder and build one of your repositories against it, with a version you have not used before and `NUGET_PACKAGES` pointing at a folder of its own, as in [Testing a local build](./sdk.md#testing-a-local-build). Check the result with `dotnet msbuild <project> -getProperty:Authors -getProperty:PackageIconPath -getProperty:MSKit_Delivery`.
+Pack it to a local folder and build one of your repositories against it, with a version you have not used before and `NUGET_PACKAGES` pointing at a folder of its own, as in [Testing a local build](./sdk.md#testing-a-local-build). Check the result with `dotnet msbuild <project> -getProperty:Authors -getProperty:PackageIconPath -getProperty:DASDK_ToolkitDir`.

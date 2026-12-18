@@ -1,0 +1,82 @@
+<Project>
+
+  <!-- Runnable-test-project checks, DASDKTEST010..026. BeforeTargets includes CoreCompile so they
+       fire before generated entry-point code can mask them with compiler errors. -->
+
+  <Target Name="ValidateTestingFrameworkSetBeforeCommonPropsImport"
+          BeforeTargets="CoreCompile;Build"
+          Condition="'$(_DASDK_TestsProjectCommonPropsImported)'=='True'
+                      AND '$(_DASDK_TestingFrameworkAtCommonPropsImport)'==''">
+    <Error Code="DASDKTEST010" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest010"
+           File="$(MSBuildProjectFullPath)"
+           Text="DASDK_TestingFramework was not set when $(TestsProjectCommonPropsPath) was imported.%0AFix: set it BEFORE the Import:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_TestingFramework&gt;xunit.v3&lt;/DASDK_TestingFramework&gt;%0A  &lt;/PropertyGroup&gt;%0A  &lt;Import Project=&quot;$(TestsProjectCommonPropsPath)&quot; /&gt;" />
+  </Target>
+
+  <Target Name="ValidateTestingFrameworkUnchangedSinceImport"
+          BeforeTargets="CoreCompile;Build"
+          Condition="'$(_DASDK_TestsProjectCommonPropsImported)'=='True'
+                      AND '$(_DASDK_TestingFrameworkAtCommonPropsImport)'!=''
+                      AND '$(_DASDK_TestingFrameworkAtCommonPropsImport)'!='$(DASDK_TestingFramework)'">
+    <Error Code="DASDKTEST011" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest011"
+           File="$(MSBuildProjectFullPath)"
+           Text="DASDK_TestingFramework changed after $(TestsProjectCommonPropsPath) was imported (at import: '$(_DASDK_TestingFrameworkAtCommonPropsImport)', final: '$(DASDK_TestingFramework)').%0AFix: move the framework PropertyGroup above the Import." />
+  </Target>
+
+  <Target Name="ValidateTestingFrameworkCommonPropsPathResolved"
+          BeforeTargets="CoreCompile;Build"
+          Condition="'$(_DASDK_TestsProjectCommonPropsImported)'=='True'
+                      AND '$(DASDK_TestingFramework_CommonPropsPath)'==''
+                      AND '$(DASDK_TestingFramework)'!=''">
+    <Error Code="DASDKTEST012" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest012"
+           File="$(MSBuildProjectFullPath)"
+           Text="No framework wiring found for DASDK_TestingFramework='$(DASDK_TestingFramework)'.%0AFix: use a framework the kit ships (xunit.v3), or point DASDK_TestingFramework_CommonPropsPath at your own props file." />
+  </Target>
+
+  <!-- DASDKTEST013 reads the csproj text, comments stripped, so a direct declaration is caught
+       even when the name would also match auto-detect. -->
+  <Target Name="ValidateIsTestsProjectNotSetDirectly"
+          BeforeTargets="CoreCompile;Build"
+          Condition="'$(IsTestsProject)'=='True'
+                      AND '$(_DASDK_TestsProjectCommonPropsImported)'!='True'
+                      AND Exists('$(MSBuildProjectFullPath)')">
+    <PropertyGroup>
+      <_DASDK_CsprojText013>$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</_DASDK_CsprojText013>
+      <_DASDK_CsprojText013>$([System.Text.RegularExpressions.Regex]::Replace($(_DASDK_CsprojText013), '&lt;!--[\s\S]*?--&gt;', ''))</_DASDK_CsprojText013>
+      <_DASDK_HasDirectIsTestsProject>$([System.Text.RegularExpressions.Regex]::IsMatch($(_DASDK_CsprojText013), '&lt;IsTestsProject\s*&gt;'))</_DASDK_HasDirectIsTestsProject>
+    </PropertyGroup>
+    <Error Code="DASDKTEST013" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest013"
+           File="$(MSBuildProjectFullPath)"
+           Condition="'$(_DASDK_HasDirectIsTestsProject)'=='True'"
+           Text="csproj '$(MSBuildProjectName)' declares &lt;IsTestsProject&gt; directly. That is set too late for the Microsoft.Testing.Platform wiring, which happens in the props phase.%0AFix: rename the project to match DASDK_TestsProjectNameRegex (default: names ending in .Tests), or replace the property with the explicit endpoint:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_TestingFramework&gt;xunit.v3&lt;/DASDK_TestingFramework&gt;%0A  &lt;/PropertyGroup&gt;%0A  &lt;Import Project=&quot;$(TestsProjectCommonPropsPath)&quot; /&gt;" />
+  </Target>
+
+  <Target Name="ValidateAutoDetectVsLibConflict"
+          BeforeTargets="CoreCompile;Build"
+          Condition="'$(DASDK_IsTestsProjectAutoDetected)'=='True'
+                      AND ('$(IsTestsLibProject)'=='True' OR '$(_DASDK_TestsLibProjectCommonPropsImported)'=='True')
+                      AND '$(DASDK_IsTestsLibProjectAutoDetected)'!='True'">
+    <Error Code="DASDKTEST014" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest014"
+           File="$(MSBuildProjectFullPath)"
+           Text="Project name '$(MSBuildProjectName)' matches the tests auto-detect regex '$(_DASDK_TestsProjectNameRegex_Shared)' but the project is marked as a test helper library. A project cannot be both.%0AFix one of:%0A  1. Rename the project so it no longer matches (e.g. 'Foo.Tests' to 'Foo.TestUtils')%0A  2. Override DASDK_TestsProjectNameRegex in Directory.Build.props%0A  3. Drop the IsTestsLibProject flag if this is a runnable test project" />
+  </Target>
+
+  <Target Name="ValidateTestingFrameworkSatelliteAttached"
+          BeforeTargets="CoreCompile;Build"
+          Condition="('$(IsTestsProject)'=='True' OR '$(IsTestsLibProject)'=='True')
+                      AND '$(DASDK_TestingFramework)'!=''
+                      AND '$(DASDK_TestingFrameworkAttached)'!='true'">
+    <Error Code="DASDKTEST026" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest026"
+           File="$(MSBuildProjectFullPath)"
+           Text="Project '$(MSBuildProjectName)' has DASDK_TestingFramework='$(DASDK_TestingFramework)' but no kit part that is on wires that framework.%0AFix: use xunit.v3 (part DragoAnt.MSBuildKit.Testing.XUnit.v3), or set DASDK_TestingFramework_CommonPropsPath to your own wiring." />
+  </Target>
+
+  <Target Name="ValidateTestingFrameworkIsSet"
+          BeforeTargets="CoreCompile;Build"
+          Condition="('$(IsTestsProject)'=='True' OR '$(IsTestsLibProject)'=='True')
+                      AND '$(DASDK_TestingFramework)'==''">
+    <Error Code="DASDKTEST025" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest025"
+           File="$(MSBuildProjectFullPath)"
+           Text="Project '$(MSBuildProjectName)' is a test project but DASDK_TestingFramework is not set.%0AFix: add to Directory.Build.props:%0A  &lt;DASDK_TestingFramework&gt;xunit.v3&lt;/DASDK_TestingFramework&gt;" />
+  </Target>
+
+</Project>

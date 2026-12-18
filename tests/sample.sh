@@ -1,5 +1,5 @@
 # The sample's version scheme, build, tests and packed nuspec, for one delivery of the kit.
-# Sourced by tests/run.sh and tests/sdk.sh: uses their pass, bad, $out, $run_tests, $clean_env and $ci_env.
+# Sourced by tests/suite.sh: uses its pass, bad, $out, $run_tests, $clean_env, $ci_env and $sample_tfms.
 # sample_suite <sample-dir> <label> [env-assignment...]: <label> prefixes every result line ("" for none);
 # the assignments are added to the environment of every dotnet call.
 
@@ -25,11 +25,11 @@ sample_suite() {
 
   if $sc_env $ci_env GITHUB_EVENT_NAME=release GITHUB_REF_TYPE=tag GITHUB_REF_NAME=release-x GITHUB_REF=refs/tags/release-x \
       dotnet restore "$sc_lib" -nologo > "$sc_out/invalid-tag.log" 2>&1; then
-    bad "${sc_p}tag release-x: restore succeeded, expected MSKITVER006"
-  elif grep -q "MSKITVER006" "$sc_out/invalid-tag.log"; then
-    pass "${sc_p}tag release-x -> restore fails with MSKITVER006"
+    bad "${sc_p}tag release-x: restore succeeded, expected DASDKVER006"
+  elif grep -q "DASDKVER006" "$sc_out/invalid-tag.log"; then
+    pass "${sc_p}tag release-x -> restore fails with DASDKVER006"
   else
-    bad "${sc_p}tag release-x: restore failed without MSKITVER006 (see $sc_out/invalid-tag.log)"
+    bad "${sc_p}tag release-x: restore failed without DASDKVER006 (see $sc_out/invalid-tag.log)"
   fi
 
   $sc_env dotnet build "$sc_dir/MinimalLibrary.slnx" -c Release -nologo > "$sc_out/build.log" 2>&1 && pass "${sc_p}sample builds" || { bad "${sc_p}sample build (see $sc_out/build.log)"; tail -n 30 "$sc_out/build.log"; }
@@ -41,7 +41,7 @@ sample_suite() {
     else
       bad "${sc_p}sample tests (see $sc_out/test.log)"; tail -n 30 "$sc_out/test.log"
     fi
-    for sc_tfm in net8.0 net10.0 net11.0; do
+    for sc_tfm in $sample_tfms; do
       grep -q "($sc_tfm|[^)]*) passed" "$sc_out/test.log" && pass "${sc_p}sample tests ran and passed on $sc_tfm" || bad "${sc_p}no passing $sc_tfm test run in $sc_out/test.log"
     done
     ls "$sc_out/TestResults"/*.trx > /dev/null 2>&1 && pass "${sc_p}TRX written" || bad "${sc_p}no TRX in $sc_out/TestResults"
@@ -63,7 +63,7 @@ sample_suite() {
       grep -qF "$needle" "$sc_out/sample.nuspec" && pass "${sc_p}nuspec has $needle" || bad "${sc_p}nuspec lacks $needle"
     done
     for f in icon.png readme.md; do grep -qx "$f" "$sc_out/sample.files" && pass "${sc_p}nupkg contains $f" || bad "${sc_p}nupkg lacks $f"; done
-    for sc_tfm in net8.0 net10.0 net11.0; do
+    for sc_tfm in $sample_tfms; do
       grep -qx "lib/$sc_tfm/DragoAnt.Samples.MinimalLibrary.dll" "$sc_out/sample.files" && pass "${sc_p}nupkg carries lib/$sc_tfm" || bad "${sc_p}nupkg lacks lib/$sc_tfm"
     done
     grep -q '^lib/[^/]*/DragoAnt\.Samples\.MinimalLibrary\.xml$' "$sc_out/sample.files" && pass "${sc_p}nupkg contains the XML documentation" || bad "${sc_p}nupkg lacks the XML documentation"

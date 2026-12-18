@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The kit as an MSBuild SDK package: kit/.toolkit/msbuild and res are packed as they are, so one
-       source tree serves both deliveries. Build it with tools/pack-sdk.sh. -->
+  <!-- The kit as an MSBuild SDK package: kit/msbuild and kit/res are packed as they are.
+       Build it with tools/pack-sdk.sh. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>DragoAnt.MSBuildKit.Sdk</PackageId>
@@ -22,7 +22,7 @@
     <PackageIcon>package.icon.png</PackageIcon>
     <!-- NU5107, NU5110, NU5111: the EF part's scripts are run by its targets, not by NuGet. -->
     <NoWarn>$(NoWarn);NU5128;NU5107;NU5110;NU5111</NoWarn>
-    <KitDir>$(MSBuildThisFileDirectory)../kit/.toolkit/</KitDir>
+    <KitDir>$(MSBuildThisFileDirectory)../kit/</KitDir>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,0 +1,63 @@
+<Project>
+
+  <!-- The codes this part reports, one item each, for tools that read a build's diagnostics. -->
+  <ItemGroup>
+    <BuildDiagnosticDescriptor Include="DASDKCORE001"
+                               Title="Project name matches several project types"
+                               MessageFormat="Project '{0}' auto-detected as MULTIPLE project types: {1}.%0AA project can be exactly ONE type.%0AFix ONE of:%0A  1. Rename the project so its name matches only ONE auto-detect regex%0A  2. Override the conflicting DASDK_*ProjectNameRegex in Directory.Build.props to exclude this project name%0A  3. Set the corresponding DASDK_Disable*AutoDetect=true in the csproj and import the explicit endpoint instead (e.g. DASDK_DisableCodeAnalyzerAutoDetect=true + Import &quot;{2}&quot;)"
+                               Description="The project name matches more than one detection regex (analyzer, code fix, source generator)."
+                               Category="Project types"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore001" />
+    <BuildDiagnosticDescriptor Include="DASDKCORE002"
+                               Title="A required part is switched off"
+                               MessageFormat="{0} is set to a value other than true, but this part cannot be switched off: Core and Trunk carry the version engine and the repository settings every other part reads. Remove the setting from Directory.Build.props or the command line."
+                               Description="DASDK_Part_Core or DASDK_Part_Trunk is set to something other than true."
+                               Category="Parts"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore002" />
+    <BuildDiagnosticDescriptor Include="DASDKCORE003"
+                               Title="Local files are in the old folder"
+                               MessageFormat="Local-file templates are in '{0}', but the kit reads them from '{1}' now.%0AFix: move that folder to the new place, or set DASDK_Templates in Directory.Build.props, above the Sdk.props import, to keep it where it is."
+                               Description="The repository keeps local-file templates in the folder of a release before 11.0 and has no .msbuild/.local/."
+                               Category="Local files"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore003" />
+    <BuildDiagnosticDescriptor Include="DASDKCORE004"
+                               Title="The .NET SDK is older than the kit supports"
+                               MessageFormat="The kit needs the .NET SDK {0} or later; this build runs on the .NET SDK {1}.%0AFix: install the .NET SDK {0} or later and set it as the 'sdk' version in global.json, or pin the kit release made for the SDK you use."
+                               Description="The build runs on a .NET SDK older than the oldest SDK line the kit supports."
+                               Category=".NET SDK"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore004" />
+    <BuildDiagnosticDescriptor Include="DASDKCORE005"
+                               Title="A property is set under a name this SDK does not read"
+                               MessageFormat="Set under names this SDK does not read, renamed in an earlier version or used by the SDK it was made from: {0}.%0AFix: rename each where it is set: a project file, Directory.Build.props or .targets, a -p: argument or an environment variable. The kit's tools/rename-consumer.sh renames a whole repository."
+                               Description="A public property or item is set under a name this SDK does not read: its name from an earlier version, or, in a copy with prefixes of its own, the kit's name."
+                               Category="Renamed names"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore005" />
+    <BuildDiagnosticDescriptor Include="DASDKROSLYN001"
+                               Title="Project.CodeAnalyzer part is off"
+                               MessageFormat="Project '{0}' name matches the CodeAnalyzer auto-detect regex '{1}' but the kit part 'DragoAnt.MSBuildKit.Project.CodeAnalyzer' is off.%0AFix: {2}%0AOr, if this project is not a Roslyn analyzer, rename it or set DASDK_DisableCodeAnalyzerAutoDetect=true in the csproj."
+                               Description="The name matches the analyzer regex, but the Project.CodeAnalyzer part is off."
+                               Category="Project types"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkroslyn001" />
+    <BuildDiagnosticDescriptor Include="DASDKROSLYN002"
+                               Title="Project.CodeFixer part is off"
+                               MessageFormat="Project '{0}' name matches the CodeFixer auto-detect regex '{1}' but the kit part 'DragoAnt.MSBuildKit.Project.CodeFixer' is off.%0AFix: {2}%0AOr, if this project is not a Roslyn code-fix provider, rename it or set DASDK_DisableCodeFixerAutoDetect=true in the csproj."
+                               Description="The name matches the code-fix regex, but Project.CodeFixer is off."
+                               Category="Project types"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkroslyn002" />
+    <BuildDiagnosticDescriptor Include="DASDKROSLYN003"
+                               Title="Project.SourceGenerator part is off"
+                               MessageFormat="Project '{0}' name matches the SourceGenerator auto-detect regex '{1}' but the kit part 'DragoAnt.MSBuildKit.Project.SourceGenerator' is off.%0AFix: {2}%0AOr, if this project is not a Roslyn source generator, rename it or set DASDK_DisableSourceGeneratorAutoDetect=true in the csproj."
+                               Description="The name matches the source-generator regex, but Project.SourceGenerator is off."
+                               Category="Project types"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkroslyn003" />
+  </ItemGroup>
+
+</Project>

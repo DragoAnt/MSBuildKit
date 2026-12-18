@@ -1,0 +1,43 @@
+<Project>
+
+  <!-- Lets a csproj switch between TargetFramework and TargetFrameworks against a shared value in
+       Directory.Build.props. It runs in props because the SDK locks IsCrossTargetingBuild before
+       the targets phase. The DBP text is read directly, because Pack re-evaluates each inner build
+       with TargetFramework as a global property, which looks exactly like a DBP declaration. -->
+  <PropertyGroup>
+    <!-- The kit runs from the package cache, so the search starts at the repository root. -->
+    <_DASDK_DbpFilePath>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(DASDK_SlnFileDirectory)'))</_DASDK_DbpFilePath>
+    <_DASDK_DbpText Condition="'$(_DASDK_DbpFilePath)' != '' AND Exists('$(_DASDK_DbpFilePath)')">$([System.IO.File]::ReadAllText('$(_DASDK_DbpFilePath)'))</_DASDK_DbpText>
+
+    <_DASDK_DbpHasTargetFramework Condition="'$(_DASDK_DbpText)' != '' AND ($(_DASDK_DbpText.Contains('&lt;TargetFramework&gt;')) OR $(_DASDK_DbpText.Contains('&lt;TargetFramework ')))">True</_DASDK_DbpHasTargetFramework>
+    <_DASDK_DbpHasTargetFrameworks Condition="'$(_DASDK_DbpText)' != '' AND ($(_DASDK_DbpText.Contains('&lt;TargetFrameworks&gt;')) OR $(_DASDK_DbpText.Contains('&lt;TargetFrameworks ')))">True</_DASDK_DbpHasTargetFrameworks>
+
+    <DASDK_TargetFramework_Shared Condition="'$(_DASDK_DbpHasTargetFramework)' == 'True'">$([System.Text.RegularExpressions.Regex]::Match($(_DASDK_DbpText), '&lt;TargetFramework[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFramework&gt;').Groups[1].Value)</DASDK_TargetFramework_Shared>
+    <DASDK_TargetFrameworks_Shared Condition="'$(_DASDK_DbpHasTargetFrameworks)' == 'True'">$([System.Text.RegularExpressions.Regex]::Match($(_DASDK_DbpText), '&lt;TargetFrameworks[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFrameworks&gt;').Groups[1].Value)</DASDK_TargetFrameworks_Shared>
+  </PropertyGroup>
+
+  <!-- A text precheck keeps the regex off projects that declare neither element.
+       DASDK_GuardXmlPeekRoutine=False disables it. -->
+  <PropertyGroup>
+    <_DASDK_GuardXmlPeekRoutine Condition="'$(DASDK_GuardXmlPeekRoutine)'!='False'">True</_DASDK_GuardXmlPeekRoutine>
+    <_DASDK_CsprojText Condition="'$(_DASDK_GuardXmlPeekRoutine)'=='True' AND '$(_DASDK_CsprojText)'==''">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</_DASDK_CsprojText>
+    <_DASDK_RoutineHasTargetFramework Condition="'$(_DASDK_GuardXmlPeekRoutine)'!='True'">True</_DASDK_RoutineHasTargetFramework>
+    <_DASDK_RoutineHasTargetFramework Condition="'$(_DASDK_GuardXmlPeekRoutine)'=='True' AND ($(_DASDK_CsprojText.Contains('&lt;TargetFramework&gt;')) OR $(_DASDK_CsprojText.Contains('&lt;TargetFramework ')))">True</_DASDK_RoutineHasTargetFramework>
+    <_DASDK_RoutineHasTargetFrameworks Condition="'$(_DASDK_GuardXmlPeekRoutine)'!='True'">True</_DASDK_RoutineHasTargetFrameworks>
+    <_DASDK_RoutineHasTargetFrameworks Condition="'$(_DASDK_GuardXmlPeekRoutine)'=='True' AND ($(_DASDK_CsprojText.Contains('&lt;TargetFrameworks&gt;')) OR $(_DASDK_CsprojText.Contains('&lt;TargetFrameworks ')))">True</_DASDK_RoutineHasTargetFrameworks>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DASDK_TargetFramework_Proj Condition="'$(_DASDK_RoutineHasTargetFramework)'=='True'">$([System.Text.RegularExpressions.Regex]::Match($(_DASDK_CsprojText), '&lt;TargetFramework[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFramework&gt;').Groups[1].Value)</DASDK_TargetFramework_Proj>
+    <DASDK_TargetFrameworks_Proj Condition="'$(_DASDK_RoutineHasTargetFrameworks)'=='True'">$([System.Text.RegularExpressions.Regex]::Match($(_DASDK_CsprojText), '&lt;TargetFrameworks[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFrameworks&gt;').Groups[1].Value)</DASDK_TargetFrameworks_Proj>
+  </PropertyGroup>
+
+  <!-- The csproj declares only one shape: clear the shared value of the other shape. -->
+  <PropertyGroup Condition="'$(DASDK_TargetFrameworks_Proj)'!='' AND '$(DASDK_TargetFramework_Proj)'=='' AND '$(DASDK_TargetFramework_Shared)'!=''">
+    <TargetFramework></TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DASDK_TargetFramework_Proj)'!='' AND '$(DASDK_TargetFrameworks_Proj)'=='' AND '$(DASDK_TargetFrameworks_Shared)'!=''">
+    <TargetFrameworks></TargetFrameworks>
+  </PropertyGroup>
+
+</Project>

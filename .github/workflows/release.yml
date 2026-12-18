@@ -6,19 +6,15 @@ on:
       - published
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 jobs:
-  release:
-    name: Publish the kit zip and the SDK package
+  preflight:
+    name: Check the tag and the publishing user
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
       - name: Validate the tag
         id: version
         shell: bash
@@ -32,24 +28,49 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Check the trusted-publishing user
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          if [ -z "$NUGET_USER" ]; then
+            echo "::error::The repository variable NUGET_USER is not set. Set it to the nuget.org account that owns DragoAnt.MSBuildKit.Sdk (Settings > Secrets and variables > Actions > Variables), and add a trusted-publishing policy for this repository and release.yml on nuget.org, then re-run this workflow."
+            exit 1
+          fi
+
+  self-test:
+    name: Self-test
+    needs: preflight
+    permissions:
+      contents: read
+      checks: write
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publish the SDK package
+    needs:
+      - preflight
+      - self-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Newest supported SDK line
+        id: newest
+        run: echo "version=$(sh tools/sdk-lines.sh --newest).0.x" >> "$GITHUB_OUTPUT"
+
       - name: Install .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-            11.0.x
-
-      - name: Self-test the kit
-        env:
-          MSBUILDKIT_TESTS_SDK_MAJOR: 11
-        run: sh tests/run.sh
-
-      - name: Pack the kit
-        run: sh tools/pack-kit.sh "${{ steps.version.outputs.version }}" dist/release
+          dotnet-version: ${{ steps.newest.outputs.version }}
 
       - name: Pack the SDK package
-        run: sh tools/pack-sdk.sh "${{ steps.version.outputs.version }}" dist/sdk
+        run: sh tools/pack-sdk.sh "${{ needs.preflight.outputs.version }}" dist/sdk
 
       - name: Log in to nuget.org
         id: nuget
@@ -61,12 +82,17 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
         run: |
-          dotnet nuget push "dist/sdk/DragoAnt.MSBuildKit.Sdk.${{ steps.version.outputs.version }}.nupkg" \
+          dotnet nuget push "dist/sdk/DragoAnt.MSBuildKit.Sdk.${{ needs.preflight.outputs.version }}.nupkg" \
             --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
-      - name: Upload release assets
+      - name: Release notes from the changelog
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.preflight.outputs.version }}
         run: |
-          cp kit/.toolkit/update.sh kit/.toolkit/update.ps1 dist/release/
-          gh release upload "${GITHUB_REF_NAME}" dist/release/* --clobber
+          body=$(gh release view "${GITHUB_REF_NAME}" --json body --jq .body)
+          if [ -n "$body" ]; then echo "The release already has notes; left as they are."; exit 0; fi
+          awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md > dist/release-notes.md
+          if [ ! -s dist/release-notes.md ]; then echo "::error::CHANGELOG.md has no '## [$VERSION]' section."; exit 1; fi
+          printf '\nPackage: https://www.nuget.org/packages/DragoAnt.MSBuildKit.Sdk/%s\n' "$VERSION" >> dist/release-notes.md
+          gh release edit "${GITHUB_REF_NAME}" --notes-file dist/release-notes.md

@@ -1,13 +1,13 @@
 # Zip readers: tools/zip.sh reads with unzip, or else with a tar that reads zip. Where both are installed,
 # the sample's package must list, print and unpack the same through either.
-# Sourced by tests/run.sh after the sample suite: uses its pass, bad, $out and tools/zip.sh.
+# Sourced by tests/suite.sh after the sample suite: uses its pass, bad, $out and tools/zip.sh.
 
 zr_pkg="$out/packages/DragoAnt.Samples.MinimalLibrary.0.1.0.nupkg"
 zr_bsd=$(zip_bsdtar || true)
 if [ ! -f "$zr_pkg" ]; then
   bad "zip readers: no sample package at $zr_pkg"
 elif ! command -v unzip > /dev/null 2>&1 || [ -z "$zr_bsd" ]; then
-  echo "SKIP  zip readers: unzip and a tar that reads zip are not both installed; the reader here is $(zip_reader)"
+  na "zip readers: unzip and a tar that reads zip are not both installed; the reader here is $(zip_reader)"
 else
   zr_out="$out/zip-readers"; rm -rf "$zr_out"; mkdir -p "$zr_out"
   zr_saved=${zip_tool:-}

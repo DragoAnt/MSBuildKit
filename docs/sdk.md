@@ -2,22 +2,7 @@
 
 The kit ships as [`DragoAnt.MSBuildKit.Sdk`](https://www.nuget.org/packages/DragoAnt.MSBuildKit.Sdk), an [MSBuild project SDK](https://learn.microsoft.com/visualstudio/msbuild/how-to-use-project-sdk): a NuGet package that MSBuild downloads and imports while it loads your projects. One entry in `global.json` pins it, two import lines load it, and nothing of the kit is committed to your repository. This page covers how the SDK is found, pinned and updated, and where its files and yours live. The first build is in [Getting started](./getting-started.md).
 
-## SDK or plain files
-
-The same kit, built from one source tree, comes two ways:
-
-| | SDK (default) | Plain files (vendored) |
-| --- | --- | --- |
-| In your repository | one `global.json` entry and two imports | `.toolkit/` with every kit file, reviewed in pull requests |
-| Version pin | the exact version in `global.json` | `.toolkit/kit.json`, with the release zip's SHA-256 |
-| Update | change one version and reload | run `update.sh` / `update.ps1` ([Install and update](./install-and-update.md#plain-files)) |
-| Optional parts | `MSKit_Part_<Name>` properties ([Parts](./parts.md#choosing-parts)) | `update.sh --add` / `--remove` |
-| A build on a clean machine | downloads the SDK from your NuGet feed while projects load | reads only the repository |
-| A company layer | a company SDK that imports this one ([Company SDK](./company-sdk.md)) | a fork of the kit ([Customizing](./customizing.md#the-owner-layer)) |
-
-**The trade-off:** with the SDK, the kit's MSBuild files are not in your repository, and loading a project needs the package. On a machine or CI runner that has never restored it, the feed in your `nuget.config` (nuget.org by default) must be reachable before the first build can even evaluate a project. Pick plain files when every kit change must go through your own review, or when builds run without access to a feed.
-
-`MSKit_Delivery` tells a build which one loaded the kit: `Sdk` or `Files`.
+**What it needs:** the kit's MSBuild files are not in your repository, and loading a project needs the package. On a machine or CI runner that has never restored it, the feed in your `nuget.config` (nuget.org by default) must be reachable before the first build can even evaluate a project. A company layer goes into a company SDK that imports this one ([Company SDK](./company-sdk.md)).
 
 ## Setup
 
@@ -47,7 +32,7 @@ Three files at the repository root, next to the `.slnx`:
 
 A `Directory.Packages.props` with [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management) is recommended but not required: the kit gives its test and Roslyn packages their versions either way, as central `PackageVersion` items or on the references themselves.
 
-Your own settings go into the same two `Directory.Build.*` files: repository-wide choices **above** the `Sdk.props` import, so they win over the kit's defaults ([Customizing](./customizing.md#overriding-a-default)). There is no `.toolkit/msbuild/` folder in the repository; `.toolkit/.local/` holds your local-file templates, as before ([Local files](./local-files.md)).
+Your own settings go into the same two `Directory.Build.*` files: repository-wide choices **above** the `Sdk.props` import, so they win over the kit's defaults ([Customizing](./customizing.md#overriding-a-default)). No kit file lives in the repository; `.msbuild/.local/` holds your local-file templates ([Local files](./local-files.md)).
 
 ## How MSBuild finds the SDK
 
@@ -76,53 +61,56 @@ The version in `global.json` is the whole pin. To update:
 
 ### Which version to pin
 
-**From 11.0.0 on, the kit's major and minor version follow the .NET SDK it is built and tested for: kit 11.0.x is for the .NET 11 SDK, and its patch number counts the kit's own releases on that line, not the SDK's patches or feature bands.** Pin the kit line that matches the `sdk` version in the same `global.json`. A line keeps the target frameworks its predecessors supported: kit 11.0 builds, tests and packs `net8.0` to `net11.0`. Releases before 11.0.0 (0.1.0 to 0.4.0) were numbered on their own and shipped plain files only.
+**From 11.0.0 on, the kit's major and minor version follow the newest .NET SDK it is built and tested for: kit 11.0.x is made for the .NET 11 SDK, and its patch number counts the kit's own releases on that line, not the SDK's patches or feature bands.** Pin the newest kit line for the `sdk` version in the same `global.json`; a kit line also supports the SDK line before its own (below). Releases before 11.0.0 (0.1.0 to 0.4.0) were numbered on their own and shipped plain files only ([Migrating to the SDK](./migrating-to-sdk.md)).
+
+### Supported .NET SDKs
+
+A kit line `N.0.x` supports repositories on the .NET SDK `N` and the line before it, `N-1`, so a repository can update the kit first and move to a new SDK later, or the other way round. Every change to the kit runs its whole self-test on each supported SDK line, on Linux and Windows. Kit 11.0:
+
+| .NET SDK | Target frameworks |
+| --- | --- |
+| `11` | `net8.0` to `net11.0` |
+| `10` | `net8.0` to `net10.0` |
+
+- **An older SDK** (9 or earlier) stops the build before restore with [`DASDKCORE004`](./reference/codes.md#dasdkcore004). `DASDK_MinimumNetSdk` holds the oldest supported line; setting it lower builds at your own risk, untested.
+- **A newer SDK** than the kit line's own is not tested: pin the kit line made for it once it is released.
+- **Target frameworks** are whatever the SDK can build; the kit's own frameworks floor is `net8.0` for xUnit v3 test projects ([`DASDKTEST005`](./reference/codes.md#dasdktest005)).
+
+When a new .NET SDK ships, the next kit line adds it and keeps the one before: kit 12.0 will support the .NET SDK 12 and 11, and a repository on SDK 11 can move to kit 12.0 before it moves to SDK 12.
 
 To see which version a project loaded and from where:
 
 ```sh
-dotnet msbuild src/MyLibrary/MyLibrary.csproj -getProperty:MSKit_Delivery -getProperty:MSKit_ToolkitDir
+dotnet msbuild src/MyLibrary/MyLibrary.csproj -getProperty:DASDK_ToolkitDir
 ```
 
-In SDK delivery `MSKit_ToolkitDir` is the package's `Sdk/` folder in the NuGet packages folder, for example `~/.nuget/packages/dragoant.msbuildkit.sdk/<version>/Sdk/`, and `MSKit_ToolkitMSBuildDir` its `Sdk/msbuild/`; the version is part of the path.
+`DASDK_ToolkitDir` is the package's `Sdk/` folder in the NuGet packages folder, for example `~/.nuget/packages/dragoant.msbuildkit.sdk/<version>/Sdk/`, and `DASDK_ToolkitMSBuildDir` its `Sdk/msbuild/`; the version is part of the path.
 
 ## The repository root
 
-In plain-files delivery the kit knows the root from where `.toolkit/` sits. In SDK delivery the kit's files sit in the package cache, so the root, `MSKit_SlnFileDirectory`, is:
+The kit's files sit in the package cache, so the kit finds the repository root, `DASDK_SlnFileDirectory`, from the project:
 
-1. the value you set for `MSKit_SlnFileDirectory` before the `Sdk.props` import, if any;
+1. the value you set for `DASDK_SlnFileDirectory` before the `Sdk.props` import, if any;
 2. else the folder of the **nearest `global.json`** above the project;
 3. else the folder of the nearest `Directory.Build.props`.
 
-The folder of the `.slnx` being built does not count in SDK delivery, unlike with plain files. Everything root-relative follows the root:
+The folder of the `.slnx` being built does not count. Everything root-relative follows the root:
 
 | What | Where |
 | --- | --- |
 | Extension files: `Directory.Version.props`, `Directory.GlobalUsings.props`, … | the root ([Customizing](./customizing.md#extension-files)) |
-| Local-file templates (`MSKit_Templates`) | `<root>/.toolkit/.local/` ([Local files](./local-files.md)) |
-| Test projects for `InternalsVisibleTo` (`MSKit_TestsDir`) | the root ([Testing](./testing.md#internalsvisibleto)) |
+| Local-file templates (`DASDK_Templates`) | `<root>/.msbuild/.local/` ([Local files](./local-files.md)) |
+| Test projects for `InternalsVisibleTo` (`DASDK_TestsDir`) | the root ([Testing](./testing.md#internalsvisibleto)) |
 
 A repository with a second `global.json` below its root (a tool folder with another .NET SDK, for example) makes that folder the root for the projects under it. Set the root yourself in that case, in `Directory.Build.props` above the `Sdk.props` import:
 
 ```xml
 <PropertyGroup>
-  <MSKit_SlnFileDirectory>$(MSBuildThisFileDirectory)</MSKit_SlnFileDirectory>
+  <DASDK_SlnFileDirectory>$(MSBuildThisFileDirectory)</DASDK_SlnFileDirectory>
 </PropertyGroup>
 ```
 
 Give the nested `global.json` the same `msbuild-sdks` entry as well: the resolver reads only the nearest one, and without the entry evaluation stops with `MSB4236` and "no version specified in the project or global.json".
-
-## What changes against plain files
-
-| Plain files | SDK |
-| --- | --- |
-| `.toolkit/msbuild/`, `.toolkit/res/`, `.toolkit/kit.parts`, the update scripts | in the package, under `Sdk/msbuild/` and `Sdk/res/` |
-| `.toolkit/kit.json` | the `global.json` entry; optional parts are properties |
-| `.toolkit/.local/` | unchanged |
-| The package icon, `PackageIconPath` | the package's `Sdk/res/package.icon.png` |
-| The root: the `.slnx` folder, else the folder holding `.toolkit/` | the nearest `global.json` folder, else the nearest `Directory.Build.props` folder |
-| The EF scripts under `.toolkit/msbuild/DragoAnt.MSBuildKit.EF/scripts/` | the same folder inside the package; `MSKit_EFScriptsDir` holds its path; run from inside the repository, the scripts find `ef-scripts-init.ps1` in its root ([EF](./optional-parts.md#ef)) |
-| A local build of the kit: `update.sh --source` | a locally packed SDK on a local feed ([Testing a local build](#testing-a-local-build)) |
 
 ## Testing a local build
 
@@ -149,4 +137,4 @@ Set `"DragoAnt.MSBuildKit.Sdk": "0.0.0-local.1"` in the consumer's `global.json`
 
 - [Parts](./parts.md#choosing-parts): switch optional parts on, default parts off.
 - [Company SDK](./company-sdk.md): your owner, icon and defaults in a package of your own.
-- [Migrating to the SDK](./migrating-to-sdk.md): a repository that installed plain files.
+- [Migrating to the SDK](./migrating-to-sdk.md): a repository that installed the plain files of 0.4.0 or earlier.

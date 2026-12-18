@@ -2,7 +2,7 @@
 # every option used. The copy must carry no trace of the kit's names, come out byte-identical from a
 # second run, keep what an organisation adds in local/, refuse to overwrite an edit inside gen/, and pass
 # a subset of the Sdk-delivery checks under its own names.
-# Sourced by tests/run.sh after tests/sdk.sh: uses its sdk_* helpers, $sdk_feed, $sdk_version and $sdk_env.
+# Sourced by tests/suite.sh after tests/sdk.sh: uses its sdk_* helpers, $sdk_feed, $sdk_version and $sdk_env.
 
 rb_out="$out/rebrand"
 rb_icon="$here/tests/fixtures/Rebrand/icon.png"
@@ -16,14 +16,17 @@ rb_run() {
     --full-manufacturer "Northwind Traders" --property-prefix NWB_ --code-prefix NWB \
     --help-url https://build.northwind.example/codes.md --without Vcs.GitHub --icon "$rb_icon" "$@"
 }
-# rb_scan <dir> [strict]: every path, and every file holding, any case of the kit's names; the licence
-# notice aside, unless strict. A missing directory is reported, so it never reads as a clean scan.
+# rb_scan <dir> [strict]: every path, and every file holding, any case of the kit's names and prefixes; the
+# licence notice aside, unless strict, and the retired prefix in the guard that reports it. A missing
+# directory is reported, so it never reads as a clean scan.
 rb_scan() {
   rs_keep='^\./gen/THIRD-PARTY-NOTICES\.txt$'; [ "${2:-}" != strict ] || rs_keep='^$'
   [ -d "$1" ] || { echo "rb_scan: no such directory: $1"; return 0; }
   # Under set -e a subshell stops at the first failing command, so a file-name search with no match must not end it.
-  (cd "$1" && { find . | LC_ALL=C grep -Ei 'dragoant|msbuildkit|mskit' || :
-    LC_ALL=C grep -raEil 'dragoant|msbuildkit|mskit' . | grep -v "$rs_keep" || :; }) | LC_ALL=C sort -u
+  rs_names="dragoant|msbuildkit|${kit_code_prefix}|${kit_property_prefix%_}" rs_old=${retired_property_prefix%_}
+  (cd "$1" && { find . | LC_ALL=C grep -Ei "$rs_names|$rs_old" || :
+    LC_ALL=C grep -raEil "$rs_names" . | grep -v "$rs_keep" || :
+    LC_ALL=C grep -raEil "$rs_old" . | grep -v "$rs_keep" | grep -v '/Northwind\.Build\.Core/renamed\.properties\.targets$' || :; }) | LC_ALL=C sort -u
 }
 
 rb_a="$rb_out/a"; rb_b="$rb_out/b"
@@ -37,7 +40,7 @@ diff -r "$rb_a" "$rb_b" > "$rb_out/determinism.diff" 2>&1 && pass "rebrand: two 
   || { bad "rebrand: two runs differ (see $rb_out/determinism.diff)"; head -n 10 "$rb_out/determinism.diff"; }
 
 rb_left=$(rb_scan "$rb_a")
-[ -z "$rb_left" ] && pass "rebrand: no file name or file content holds dragoant, msbuildkit or mskit in any case" \
+[ -z "$rb_left" ] && pass "rebrand: no file name or file content holds dragoant, msbuildkit, $kit_property_prefix or $kit_code_prefix in any case, nor the retired prefix outside its guard" \
   || bad "rebrand: the old names are left in: $(echo $rb_left)"
 cmp -s "$rb_a/gen/THIRD-PARTY-NOTICES.txt" "$here/LICENSE" && pass "rebrand: the licence notice ships verbatim" \
   || bad "rebrand: gen/THIRD-PARTY-NOTICES.txt is not the kit's LICENSE"
@@ -51,14 +54,18 @@ rb_left=$(rb_scan "$rb_bad")
 : > "$rb_bad/local/notes.DRAGOANT.txt"
 [ "$(rb_scan "$rb_bad" | tr '\n' ' ')" = "./gen/README.md ./local/notes.DRAGOANT.txt " ] \
   && pass "rebrand: the scan reports a planted MsBuildKit and DRAGOANT" || bad "rebrand: the scan missed a planted name: $(rb_scan "$rb_bad" | tr '\n' ' ')"
+printf '# %sX\n' "$(printf '%s' "$kit_property_prefix" | tr '[:upper:]' '[:lower:]')" >> "$rb_bad/gen/Sdk/kit.parts"
+printf '# %sBranch\n' "$retired_property_prefix" >> "$rb_bad/gen/pack.sh"
+[ "$(rb_scan "$rb_bad" | tr '\n' ' ')" = "./gen/README.md ./gen/Sdk/kit.parts ./gen/pack.sh ./local/notes.DRAGOANT.txt " ] \
+  && pass "rebrand: the scan reports the kit's prefix in any case and the retired one outside its guard" || bad "rebrand: the scan missed a planted prefix: $(rb_scan "$rb_bad" | tr '\n' ' ')"
 rm -rf "$rb_bad"
 
 # The tool refuses what it cannot rename: a link to the upstream project, and a stray name.
 rb_src="$rb_out/src"
-mkdir -p "$rb_src/tools" "$rb_src/kit/.toolkit" "$rb_src/sdk"
-cp "$here/tools/rebrand-sdk.sh" "$rb_src/tools/"; cp "$here/LICENSE" "$rb_src/"; cp -R "$here/sdk/." "$rb_src/sdk/"
-cp -R "$here/kit/.toolkit/msbuild" "$here/kit/.toolkit/res" "$here/kit/.toolkit/kit.parts" "$rb_src/kit/.toolkit/"
-rb_core="$rb_src/kit/.toolkit/msbuild/DragoAnt.MSBuildKit.Core/core.common.props"
+mkdir -p "$rb_src/tools" "$rb_src/kit" "$rb_src/sdk"
+cp "$here/tools/rebrand-sdk.sh" "$here/tools/kit-names" "$rb_src/tools/"; cp "$here/LICENSE" "$rb_src/"; cp -R "$here/sdk/." "$rb_src/sdk/"
+cp -R "$here/kit/msbuild" "$here/kit/res" "$here/kit/kit.parts" "$rb_src/kit/"
+rb_core="$rb_src/kit/msbuild/DragoAnt.MSBuildKit.Core/core.common.props"
 cp "$rb_core" "$rb_out/core.common.props"
 rb_plant() { awk -v c="$1" '{ print } NR == 1 { print c }' "$rb_out/core.common.props" > "$rb_core"; }
 rb_plant '  <!-- Issues: https://github.com/DragoAnt/MSBuildKit/issues -->'
@@ -71,6 +78,11 @@ rb_run "$rb_src/tools/rebrand-sdk.sh" "$rb_out/refused-name" > "$rb_out/refused-
 [ "$rb_rc" -eq 2 ] && grep -q 'core.common.props:2:MSBuildKit' "$rb_out/refused-name.log" && [ ! -d "$rb_out/refused-name/gen" ] \
   && pass "rebrand: a name it cannot rename fails the run (exit 2), naming the file and line" \
   || bad "rebrand: a planted MSBuildKit: exit $rb_rc (see $rb_out/refused-name.log)"
+rb_plant '  <!-- Templates used to live in .mskit/.local/. -->'
+rb_run "$rb_src/tools/rebrand-sdk.sh" "$rb_out/refused-legacy" > "$rb_out/refused-legacy.log" 2>&1 && rb_rc=0 || rb_rc=$?
+[ "$rb_rc" -eq 2 ] && grep -q 'core.common.props:2: the folder name .mskit/ is on disk' "$rb_out/refused-legacy.log" && [ ! -d "$rb_out/refused-legacy/gen" ] \
+  && pass "rebrand: a literal legacy folder name fails the run (exit 2) instead of being renamed" \
+  || bad "rebrand: a planted .mskit/.local/: exit $rb_rc (see $rb_out/refused-legacy.log)"
 cp "$rb_out/core.common.props" "$rb_core"
 printf 'x\n' > "$(dirname "$rb_core")/notes.dragoant.txt"
 rb_run "$rb_src/tools/rebrand-sdk.sh" "$rb_out/refused-file" > "$rb_out/refused-file.log" 2>&1 && rb_rc=0 || rb_rc=$?
@@ -109,3 +121,5 @@ rm -rf "$rb_b" "$rb_out/local.saved"
 
 . "$here/tests/rebrand-omit-notice.sh"
 . "$here/tests/rebrand-sdk-checks.sh"
+. "$here/tests/rebrand-legacy-folders.sh"
+. "$here/tests/rebrand-kit-names.sh"

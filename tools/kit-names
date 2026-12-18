@@ -1,0 +1,13 @@
+# The kit's names: the one place they are set. Sourced by the tools and tests (POSIX sh).
+# To change a prefix, edit its value here and run `sh tools/rename-kit.sh`, which renames the kit to it.
+
+# Public properties are <property prefix><Name>, the kit's own state _<property prefix><Name>, and a
+# target or function with the prefix inside its name carries it without the trailing '_'.
+kit_property_prefix=DASDK_
+# Codes are <code prefix><FAMILY><nnn>, help anchors the same in lower case.
+kit_code_prefix=DASDK
+
+# The names of the releases before 11.0.0. Only the Core part's guard, which reports them by their new
+# names, and the history spell them; tools/rename-consumer.sh renames them in a repository.
+retired_property_prefix=MSKit_
+retired_code_prefix=MSKIT

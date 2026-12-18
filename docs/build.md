@@ -19,33 +19,32 @@ The owner layer adds `IsPackable=True`, `TreatWarningsAsErrors=True`, `NoWarn` `
 
 ## Developer machine or CI
 
-`MSKit_IsDevEnv` is `True` unless the Vcs.GitHub part sees `GITHUB_RUN_ID`, which GitHub Actions sets for every job, the Vcs.GitLab part sees `CI_PIPELINE_ID`, or `MSKit_DeferredVersion=true` ([deferred versions](./versioning.md#deferred-versions)). It decides:
+`DASDK_IsDevEnv` is `True` unless the Vcs.GitHub part sees `GITHUB_RUN_ID`, which GitHub Actions sets for every job, the Vcs.GitLab part sees `CI_PIPELINE_ID`, or `DASDK_DeferredVersion=true` ([deferred versions](./versioning.md#deferred-versions)). It decides:
 
 | | Developer machine | CI |
 | --- | --- | --- |
 | Version | `9999.0.0` | from the tag, pull request or run ([Versioning](./versioning.md)) |
-| `MSKITPKG` checks | warnings | errors ([Packaging](./packaging.md)) |
+| `DASDKPKG` checks | warnings | errors ([Packaging](./packaging.md)) |
 | [`ContinuousIntegrationBuild`](https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#continuousintegrationbuild) | unset (PDBs keep real paths) | `true` |
 | Local secrets | created from templates | deleted ([Local files](./local-files.md)) |
 | `TreatWarningsAsErrors` drift check | on | off: CI passes its own `-p:TreatWarningsAsErrors` |
 
-Set `MSKit_IsDevEnv` yourself to build "as CI" locally (`-p:MSKit_IsDevEnv=False`).
+Set `DASDK_IsDevEnv` yourself to build "as CI" locally (`-p:DASDK_IsDevEnv=False`).
 
 ## Roots, branch and commit
 
 | Property | Value |
 | --- | --- |
-| `MSKit_SlnFileDirectory` | the repository root, ending with `/`. Plain files: the folder of the `.slnx` being built (`SlnxFilePath`), else the folder that holds `.toolkit/`. SDK: the folder of the nearest `global.json`, else of the nearest `Directory.Build.props` ([SDK](./sdk.md#the-repository-root)). A value you set before the kit import wins in both |
-| `MSKit_Delivery` | `Sdk` or `Files`: which entry point loaded the kit |
-| `MSKit_SlnFileName` | the solution name without extension, when building a `.slnx` |
-| `MSKit_GitRoot` | the nearest folder above the project with a `.git` (worktrees included) |
-| `MSKit_ToolkitDir`, `MSKit_ToolkitMSBuildDir` | plain files: `.toolkit/` and `.toolkit/msbuild/`; SDK: the package's `Sdk/` and `Sdk/msbuild/` in the NuGet packages folder; absolute, ending with `/` |
-| `MSKit_ProjectObjDir` | the project's `obj` folder, absolute |
-| `MSKit_Branch` | on GitHub Actions `GITHUB_HEAD_REF` (pull requests) or `GITHUB_REF_NAME`; on GitLab CI with Vcs.GitLab on `CI_COMMIT_REF_NAME`; else read from `.git/HEAD`; else `unknown-branch` |
-| `MSKit_IsStableBranch` | `true` when `MSKit_Branch` matches `MSKit_IsStableBranchRegex` (case-insensitive): the owner layer's `^(main\|release/.+)$`, the kit's own default `^(main\|master\|release/.+)$` |
-| `MSKit_CommitSha` | `GITHUB_SHA` on CI, empty on a developer machine |
+| `DASDK_SlnFileDirectory` | the repository root, ending with `/`: the folder of the nearest `global.json`, else of the nearest `Directory.Build.props` ([SDK](./sdk.md#the-repository-root)). A value you set before the kit import wins |
+| `DASDK_SlnFileName` | the solution name without extension, when building a `.slnx` |
+| `DASDK_GitRoot` | the nearest folder above the project with a `.git` (worktrees included) |
+| `DASDK_ToolkitDir`, `DASDK_ToolkitMSBuildDir` | the SDK package's `Sdk/` and `Sdk/msbuild/` in the NuGet packages folder; absolute, ending with `/` |
+| `DASDK_ProjectObjDir` | the project's `obj` folder, absolute |
+| `DASDK_Branch` | on GitHub Actions `GITHUB_HEAD_REF` (pull requests) or `GITHUB_REF_NAME`; on GitLab CI with Vcs.GitLab on `CI_COMMIT_REF_NAME`; else read from `.git/HEAD`; else `unknown-branch` |
+| `DASDK_IsStableBranch` | `true` when `DASDK_Branch` matches `DASDK_IsStableBranchRegex` (case-insensitive): the owner layer's `^(main\|release/.+)$`, the kit's own default `^(main\|master\|release/.+)$` |
+| `DASDK_CommitSha` | `GITHUB_SHA` on CI, empty on a developer machine |
 
-The kit imports these files from `MSKit_SlnFileDirectory` when they exist: `Directory.Version.props`, `Directory.GlobalUsings.props` / `.targets`, `Directory.Packages.Metadata.targets`, `Directory.PackageAsProj.targets` ([Customizing](./customizing.md#extension-files)).
+The kit imports these files from `DASDK_SlnFileDirectory` when they exist: `Directory.Version.props`, `Directory.GlobalUsings.props` / `.targets`, `Directory.Packages.Metadata.targets`, `Directory.PackageAsProj.targets` ([Customizing](./customizing.md#extension-files)).
 
 ## Target frameworks declared once
 
@@ -53,11 +52,11 @@ Declare `TargetFramework` or `TargetFrameworks` once, in `Directory.Build.props`
 
 | Code | When |
 | --- | --- |
-| [`MSKITSHARED006`](./reference/codes.md#mskitshared006), [`MSKITSHARED007`](./reference/codes.md#mskitshared007) | error: the csproj repeats the shared `TargetFramework` / `TargetFrameworks` value |
-| [`MSKITSHARED008`](./reference/codes.md#mskitshared008), [`MSKITSHARED009`](./reference/codes.md#mskitshared009) | warning: the csproj sets a different value of the same shape; `MSKit_SkipAudit_TargetFrameworkOverride=True` accepts it |
-| [`MSKITSHARED010`](./reference/codes.md#mskitshared010) | error: the csproj declares both shapes |
+| [`DASDKSHARED006`](./reference/codes.md#dasdkshared006), [`DASDKSHARED007`](./reference/codes.md#dasdkshared007) | error: the csproj repeats the shared `TargetFramework` / `TargetFrameworks` value |
+| [`DASDKSHARED008`](./reference/codes.md#dasdkshared008), [`DASDKSHARED009`](./reference/codes.md#dasdkshared009) | warning: the csproj sets a different value of the same shape; `DASDK_SkipAudit_TargetFrameworkOverride=True` accepts it |
+| [`DASDKSHARED010`](./reference/codes.md#dasdkshared010) | error: the csproj declares both shapes |
 
-`MSKit_GuardXmlPeekRoutine=False` and `MSKit_GuardXmlPeekAudit=False` turn off a cheap text pre-check and always parse the csproj; leave them alone unless a declaration is missed.
+`DASDK_GuardXmlPeekRoutine=False` and `DASDK_GuardXmlPeekAudit=False` turn off a cheap text pre-check and always parse the csproj; leave them alone unless a declaration is missed.
 
 ## Target framework constants
 
@@ -81,35 +80,35 @@ The TfmConstants part sets these to `True` for conditions in items, targets and 
 
 ## Global usings
 
-Every project except analyzers and source generators gets `global using` for `System.Diagnostics.CodeAnalysis` and `System.Runtime.CompilerServices`, and `global using static` for `System.Runtime.CompilerServices.MethodImplOptions` and (not on `netstandard2.0`) `System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes`. `MSKit_IncludeCodeAnalysisGlobalUsings=False` turns them off. Add your own in `Directory.GlobalUsings.props` / `.targets` next to the solution.
+Every project except analyzers and source generators gets `global using` for `System.Diagnostics.CodeAnalysis` and `System.Runtime.CompilerServices`, and `global using static` for `System.Runtime.CompilerServices.MethodImplOptions` and (not on `netstandard2.0`) `System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes`. `DASDK_IncludeCodeAnalysisGlobalUsings=False` turns them off. Add your own in `Directory.GlobalUsings.props` / `.targets` next to the solution.
 
 A project with `ExcludeFromCodeCoverage=true` gets the [`[ExcludeFromCodeCoverage]`](https://learn.microsoft.com/dotnet/api/system.diagnostics.codeanalysis.excludefromcodecoverageattribute) assembly attribute; test projects set it by default.
 
 ## Central package versions
 
-The parts that add package references also provide their versions: as `PackageVersion` items with [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management), else on the `PackageReference` itself when it has no version. Each version is a property you can override, `MSKit_PackageVersion_<Package>` (lists: [Testing](./testing.md#package-versions), [Roslyn](./roslyn.md#package-versions)); `MSKit_ImplicitPackageVersions=False` turns them all off. One set of versions serves every supported .NET SDK and target framework: each package listed resolves for `net8.0` to `net11.0`, so nothing switches by SDK or framework. Source Link is not among them: the .NET SDK brings it for GitHub and GitLab. A `PackageVersion` of yours for the same id fails restore with [`MSKITDUP001`](./reference/codes.md#mskitdup001) (bypass: `MSKit_SkipAudit_ImplicitPackageDuplicates=True`).
+The parts that add package references also provide their versions: as `PackageVersion` items with [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management), else on the `PackageReference` itself when it has no version. Each version is a property you can override, `DASDK_PackageVersion_<Package>` (lists: [Testing](./testing.md#package-versions), [Roslyn](./roslyn.md#package-versions)); `DASDK_ImplicitPackageVersions=False` turns them all off. One set of versions serves every supported .NET SDK and target framework: the self-test restores, builds and runs them on each supported SDK line for `net8.0` to that line's framework, so nothing switches by SDK or framework. Source Link is not among them: the .NET SDK brings it for GitHub and GitLab. A `PackageVersion` of yours for the same id fails restore with [`DASDKDUP001`](./reference/codes.md#dasdkdup001) (bypass: `DASDK_SkipAudit_ImplicitPackageDuplicates=True`).
 
 `PrivateAssets=all` is set on references to `Fody`, `ConfigureAwait.Fody`, `IgnoresAccessChecksToGenerator`, `Grpc.Tools`, `Microsoft.EntityFrameworkCore.Design` and `Microsoft.EntityFrameworkCore.Tools`, so these build-time tools never become package dependencies. Add your own `Update` items in `Directory.Packages.Metadata.targets`.
 
 ## Reference checks
 
-**Banned and discouraged packages.** Each `MSKit_RestrictPackageReference` item names a package:
+**Banned and discouraged packages.** Each `DASDK_RestrictPackageReference` item names a package:
 
 ```xml
 <ItemGroup>
-  <MSKit_RestrictPackageReference Include="Moq" Type="Error" Message="Use NSubstitute for test doubles." />
-  <MSKit_RestrictPackageReference Include="Newtonsoft.Json" Type="Warning" Message="Prefer System.Text.Json." />
+  <DASDK_RestrictPackageReference Include="Moq" Type="Error" Message="Use NSubstitute for test doubles." />
+  <DASDK_RestrictPackageReference Include="Newtonsoft.Json" Type="Warning" Message="Prefer System.Text.Json." />
 </ItemGroup>
 ```
 
-A reference to a `Type="Error"` package fails with [`MSKITRES001`](./reference/codes.md#mskitres001), a `Type="Warning"` one warns with [`MSKITRES002`](./reference/codes.md#mskitres002). `SkipGlobalRestriction="True"` on one `PackageReference` allows it (an error becomes a warning). The owner layer bans `Moq`.
+A reference to a `Type="Error"` package fails with [`DASDKRES001`](./reference/codes.md#dasdkres001), a `Type="Warning"` one warns with [`DASDKRES002`](./reference/codes.md#dasdkres002). `SkipGlobalRestriction="True"` on one `PackageReference` allows it (an error becomes a warning). The owner layer bans `Moq`.
 
-**Allow-list mode.** With `MSKit_RestrictProjectReferences=True` (or `MSKit_RestrictPackageReferences`, or `MSKit_RestrictReferences` for both) every reference must carry `Allowed="True"`, else [`MSKITRES003`](./reference/codes.md#mskitres003) / [`MSKITRES004`](./reference/codes.md#mskitres004). Off by default.
+**Allow-list mode.** With `DASDK_RestrictProjectReferences=True` (or `DASDK_RestrictPackageReferences`, or `DASDK_RestrictReferences` for both) every reference must carry `Allowed="True"`, else [`DASDKRES003`](./reference/codes.md#dasdkres003) / [`DASDKRES004`](./reference/codes.md#dasdkres004). Off by default.
 
-**Prerelease dependencies on a stable branch.** On a stable branch a reference to a prerelease version of a package whose id starts with `MSKit_PrereleasePackagePrefix` (owner layer: `DragoAnt.`) warns with [`MSKITPRE001`](./reference/codes.md#mskitpre001); `MSKit_PrereleasePackageCheckAsWarning=false` makes it an error.
+**Prerelease dependencies on a stable branch.** On a stable branch a reference to a prerelease version of a package whose id starts with `DASDK_PrereleasePackagePrefix` (owner layer: `DragoAnt.`) warns with [`DASDKPRE001`](./reference/codes.md#dasdkpre001); `DASDK_PrereleasePackageCheckAsWarning=false` makes it an error.
 
-**`TreatWarningsAsErrors` drift.** On a developer machine a csproj that changes the shared `TreatWarningsAsErrors` fails with [`MSKITSHARED020`](./reference/codes.md#mskitshared020); `MSKit_SkipAudit_TreatWarningsAsErrors=True` allows it.
+**`TreatWarningsAsErrors` drift.** On a developer machine a csproj that changes the shared `TreatWarningsAsErrors` fails with [`DASDKSHARED020`](./reference/codes.md#dasdkshared020); `DASDK_SkipAudit_TreatWarningsAsErrors=True` allows it.
 
 ## Private references
 
-The PrivateAssets part sets `PrivateAssets="All"` on every `ProjectReference` of a project with `MSKit_ProjectReferenceAsPrivateAssets=True`, and on every `PackageReference` with `MSKit_PackageReferenceAsPrivateAssets=True`, so they do not flow to projects and packages that depend on it.
+The PrivateAssets part sets `PrivateAssets="All"` on every `ProjectReference` of a project with `DASDK_ProjectReferenceAsPrivateAssets=True`, and on every `PackageReference` with `DASDK_PackageReferenceAsPrivateAssets=True`, so they do not flow to projects and packages that depend on it.

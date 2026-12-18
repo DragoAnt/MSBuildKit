@@ -1,15 +1,15 @@
-# Package readme generated from the repository README (MSKit_PackageReadmeFrom).
-# Sourced by tests/run.sh: uses its pass, bad, $out, $here, $clean_env and $readme_fixture.
+# Package readme generated from the repository README (DASDK_PackageReadmeFrom).
+# Sourced by tests/suite.sh: uses its pass, bad, $out, $here, $clean_env and $readme_fixture.
 
 sha=0123456789abcdef0123456789abcdef01234567
-rel=tests/fixtures/PackageReadme
+rel=${readme_fixture#"$here"/}
 rm -rf "$readme_fixture"/*/bin "$readme_fixture"/*/obj
 
 rf_pack() {
   name="$1"; proj="$2"; shift 2
   rm -rf "$out/readme-$name"
   if $clean_env dotnet pack "$readme_fixture/$proj/$proj.csproj" -c Release -nologo -o "$out/readme-$name" \
-      -p:MSKit_PackageChecksAsErrors=False "$@" > "$out/readme-$name.log" 2>&1; then
+      -p:DASDK_PackageChecksAsErrors=False "$@" > "$out/readme-$name.log" 2>&1; then
     nupkg=$(ls "$out/readme-$name"/*.nupkg | grep -v '\.snupkg$' | head -n 1)
     zip_cat "$nupkg" readme.md | tr -d '\r' > "$out/readme-$name.md"
   else
@@ -60,7 +60,7 @@ rf_has github "[fenced](./fenced.md)"
 rf_has github "<!-- nuget:skip -->"
 awk '/^## /{exit} /\[Release notes\]/{found=1} END{exit !found}' "$out/readme-github.md" \
   && pass "readme github: the release-notes link is in the overview" || bad "readme github: the release-notes link is not in the overview"
-for code in MSKITPKG009 MSKITPKG012 MSKITPKG016 MSKITPKG017 MSKITPKG020 MSKITPKG021 MSKITPKG022; do rf_quiet github $code; done
+for code in DASDKPKG009 DASDKPKG012 DASDKPKG016 DASDKPKG017 DASDKPKG020 DASDKPKG021 DASDKPKG022; do rf_quiet github $code; done
 rf_notes github "https://github.com/DragoAnt/Fixture/releases"
 
 # Incremental: the same inputs leave the generated file alone; a new commit regenerates it.
@@ -97,17 +97,17 @@ rf_has gitlab "[the docs folder](https://gitlab.com/dragoant/sub/fixture/-/tree/
 rf_has gitlab "![diagram](https://gitlab.com/dragoant/sub/fixture/-/raw/$sha/$rel/docs/diagram.png)"
 rf_has gitlab "[Release notes](https://gitlab.com/dragoant/sub/fixture/-/releases)"
 rf_has gitlab "[Issues](https://gitlab.com/dragoant/sub/fixture/-/issues)"
-rf_quiet gitlab MSKITPKG021
-rf_quiet gitlab MSKITPKG017
-rf_quiet gitlab MSKITPKG016
+rf_quiet gitlab DASDKPKG021
+rf_quiet gitlab DASDKPKG017
+rf_quiet gitlab DASDKPKG016
 rf_notes gitlab "https://gitlab.com/dragoant/sub/fixture/-/releases"
 rf_pack gitlab-again Observer $gl
-rf_quiet gitlab-again MSKITPKG016
+rf_quiet gitlab-again DASDKPKG016
 rf_notes gitlab-again "https://gitlab.com/dragoant/sub/fixture/-/releases"
-rf_pack gitlab-no-releases Observer $gl -p:MSKit_ReleasesUrl=
-rf_warns gitlab-no-releases MSKITPKG016
-rf_pack gitlab-no-default Observer $gl -p:MSKit_DefaultReleaseNotes=False
-rf_warns gitlab-no-default MSKITPKG016
+rf_pack gitlab-no-releases Observer $gl -p:DASDK_ReleasesUrl=
+rf_warns gitlab-no-releases DASDKPKG016
+rf_pack gitlab-no-default Observer $gl -p:DASDK_DefaultReleaseNotes=False
+rf_warns gitlab-no-default DASDKPKG016
 rf_pack gitlab-notes Observer $gl "-p:PackageReleaseNotes=See the changelog."
 rf_notes gitlab-notes "See the changelog."
 
@@ -116,43 +116,43 @@ rf_pack gitlab-self Observer -p:RepositoryUrl=https://git.example.org/team/fixtu
 rf_has gitlab-self "[the guide](https://git.example.org/team/fixture/-/blob/$sha/$rel/docs/guide.md)"
 rf_has gitlab-self "![diagram](https://git.example.org/team/fixture/-/raw/$sha/$rel/docs/diagram.png)"
 rf_has gitlab-self "[Issues](https://git.example.org/team/fixture/-/issues)"
-rf_quiet gitlab-self MSKITPKG016
+rf_quiet gitlab-self DASDKPKG016
 rf_notes gitlab-self "https://git.example.org/team/fixture/-/releases"
-rf_warns gitlab-self MSKITPKG021
-grep "warning MSKITPKG021" "$out/readme-gitlab-self.log" | grep -q "line 11" \
-  && pass "readme gitlab-self: MSKITPKG021 names the README line" || bad "readme gitlab-self: MSKITPKG021 does not name line 11"
-grep "warning MSKITPKG021" "$out/readme-gitlab-self.log" | grep -q "img.shields.io" \
+rf_warns gitlab-self DASDKPKG021
+grep "warning DASDKPKG021" "$out/readme-gitlab-self.log" | grep -q "line 11" \
+  && pass "readme gitlab-self: DASDKPKG021 names the README line" || bad "readme gitlab-self: DASDKPKG021 does not name line 11"
+grep "warning DASDKPKG021" "$out/readme-gitlab-self.log" | grep -q "img.shields.io" \
   && bad "readme gitlab-self: an allowed image host was warned" || pass "readme gitlab-self: allowed image hosts are not warned"
 
 # An unknown host: links stay relative, and the render checks on the generated file catch them.
 rf_pack unknown Observer -p:RepositoryUrl=https://code.example.net/team/fixture -p:RepositoryCommit=$sha
-rf_warns unknown MSKITPKG020
-rf_warns unknown MSKITPKG017
-rf_warns unknown MSKITPKG016
+rf_warns unknown DASDKPKG020
+rf_warns unknown DASDKPKG017
+rf_warns unknown DASDKPKG016
 rf_has unknown "[the guide](./docs/guide.md)"
 rf_pack unknown-releases Observer -p:RepositoryUrl=https://code.example.net/team/fixture -p:RepositoryCommit=$sha \
-  "-p:MSKit_ReleasesUrl=https://code.example.net/team/fixture/changes"
-rf_quiet unknown-releases MSKITPKG016
+  "-p:DASDK_ReleasesUrl=https://code.example.net/team/fixture/changes"
+rf_quiet unknown-releases DASDKPKG016
 rf_notes unknown-releases "https://code.example.net/team/fixture/changes"
 
 # Overrides: provider, templates, an empty releases URL (link omitted), a custom issues URL.
-rf_pack provider Observer -p:RepositoryUrl=https://code.example.net/team/fixture -p:RepositoryCommit=$sha -p:MSKit_RepoProvider=GitLab
+rf_pack provider Observer -p:RepositoryUrl=https://code.example.net/team/fixture -p:RepositoryCommit=$sha -p:DASDK_RepoProvider=GitLab
 rf_has provider "[the guide](https://code.example.net/team/fixture/-/blob/$sha/$rel/docs/guide.md)"
-rf_quiet provider MSKITPKG020
+rf_quiet provider DASDKPKG020
 rf_pack override Observer $gh \
-  "-p:MSKit_RepoBlobUrlTemplate=https://src.example.net/{repoPath}/view/{commit}/{path}" \
-  "-p:MSKit_RepoRawUrlTemplate=https://raw.githubusercontent.com/mirror/{repo}/{commit}/{path}" \
-  "-p:MSKit_ReleasesUrl=" "-p:MSKit_IssuesUrl=https://tracker.example.net/fixture"
+  "-p:DASDK_RepoBlobUrlTemplate=https://src.example.net/{repoPath}/view/{commit}/{path}" \
+  "-p:DASDK_RepoRawUrlTemplate=https://raw.githubusercontent.com/mirror/{repo}/{commit}/{path}" \
+  "-p:DASDK_ReleasesUrl=" "-p:DASDK_IssuesUrl=https://tracker.example.net/fixture"
 rf_has override "[the guide](https://src.example.net/DragoAnt/Fixture/view/$sha/$rel/docs/guide.md)"
 rf_has override "![diagram](https://raw.githubusercontent.com/mirror/Fixture/$sha/$rel/docs/diagram.png)"
 rf_hasnt override "[Release notes]"
 rf_has override "[Issues](https://tracker.example.net/fixture)"
 
 # A private repository: the links will not open for package readers.
-rf_pack private Observer $gh -p:MSKit_RepositoryVisibility=private
-rf_warns private MSKITPKG022
+rf_pack private Observer $gh -p:DASDK_RepositoryVisibility=private
+rf_warns private DASDKPKG022
 
-# Title (MSKit_PackageReadmeTitle): the first level-1 heading becomes the package id, per package.
+# Title (DASDK_PackageReadmeTitle): the first level-1 heading becomes the package id, per package.
 rf_first() {
   actual=$(head -n 1 "$out/readme-$1.md")
   [ "$actual" = "$2" ] && pass "readme $1 opens with $2" || bad "readme $1 opens with '$actual', expected '$2'"
@@ -165,35 +165,35 @@ rf_first github "# DragoAnt.Fixture.Observer"
 rf_first http "# DragoAnt.Fixture.Observer.Http"
 rf_lines http "# DragoAnt.Fixture.Observer" 0
 rf_first single "# DragoAnt.Fixture.Single"
-rf_pack title-keep Observer.Http $gh -p:MSKit_PackageReadmeTitle=
+rf_pack title-keep Observer.Http $gh -p:DASDK_PackageReadmeTitle=
 rf_first title-keep "# DragoAnt.Fixture.Observer"
-rf_pack title-custom Observer.Http $gh "-p:MSKit_PackageReadmeTitle=Observer for HTTP"
+rf_pack title-custom Observer.Http $gh "-p:DASDK_PackageReadmeTitle=Observer for HTTP"
 rf_first title-custom "# Observer for HTTP"
 rf_lines title-custom "# DragoAnt.Fixture.Observer" 0
 
-rf_pack title-no-h1 Observer $gh -p:MSKit_PackageReadmeFrom=$rel/titles/no-h1.md
+rf_pack title-no-h1 Observer $gh -p:DASDK_PackageReadmeFrom=$rel/titles/no-h1.md
 rf_first title-no-h1 "# DragoAnt.Fixture.Observer"
 rf_has title-no-h1 "A README without a level-1 heading."
 rf_has title-no-h1 "NO-H1-BODY"
 
-rf_pack title-fenced Observer $gh -p:MSKit_PackageReadmeFrom=$rel/titles/fenced.md
+rf_pack title-fenced Observer $gh -p:DASDK_PackageReadmeFrom=$rel/titles/fenced.md
 rf_first title-fenced "An intro paragraph before any heading."
 rf_lines title-fenced "# Fenced Heading" 1
 rf_lines title-fenced "# Real Heading" 0
 rf_lines title-fenced "# DragoAnt.Fixture.Observer" 1
 
-rf_pack title-setext Observer $gh -p:MSKit_PackageReadmeFrom=$rel/titles/setext.md
+rf_pack title-setext Observer $gh -p:DASDK_PackageReadmeFrom=$rel/titles/setext.md
 rf_first title-setext "# DragoAnt.Fixture.Observer"
 rf_hasnt title-setext "Setext Heading"
 rf_hasnt title-setext "====="
 rf_has title-setext "SETEXT-BODY"
 
-rf_pack title-scoped Observer $gh -p:MSKit_PackageReadmeFrom=$rel/titles/scoped.md
+rf_pack title-scoped Observer $gh -p:DASDK_PackageReadmeFrom=$rel/titles/scoped.md
 rf_first title-scoped "# DragoAnt.Fixture.Observer"
 rf_lines title-scoped "# Shared Heading" 0
 rf_hasnt title-scoped "GitHub Heading"
 rf_hasnt title-scoped "Http Heading"
-rf_pack title-scoped-http Observer.Http $gh -p:MSKit_PackageReadmeFrom=$rel/titles/scoped.md
+rf_pack title-scoped-http Observer.Http $gh -p:DASDK_PackageReadmeFrom=$rel/titles/scoped.md
 rf_first title-scoped-http "# DragoAnt.Fixture.Observer.Http"
 rf_lines title-scoped-http "# Shared Heading" 1
 

@@ -1,0 +1,141 @@
+<Project>
+
+  <!-- DASDK_PackageReadmeFrom: the package readme is generated from the repository README on pack,
+       never on build. Relative links and images become absolute URLs pinned to the commit,
+       nuget:skip / nuget:only blocks are applied, release and issue links are added to the overview.
+       The DASDKPKG checks then read the generated file. Full description: docs/package-readme.md. -->
+
+  <PropertyGroup>
+    <DASDK_PackageReadmeAllowedImageHostsFile Condition="'$(DASDK_PackageReadmeAllowedImageHostsFile)'==''">$(MSBuildThisFileDirectory)nuget.allowed-image-hosts.txt</DASDK_PackageReadmeAllowedImageHostsFile>
+    <_DASDK_ReadmeStampPath>$(DASDK_GeneratedPackageReadmePath).inputs</_DASDK_ReadmeStampPath>
+    <_DASDK_ReadmeFindingsBase>$(DASDK_GeneratedPackageReadmePath).findings</_DASDK_ReadmeFindingsBase>
+    <_DASDK_ReadmeReleasesUrlPath>$(DASDK_GeneratedPackageReadmePath).releases</_DASDK_ReadmeReleasesUrlPath>
+  </PropertyGroup>
+
+  <Target Name="_DASDK_ResolveAllowedImageHosts">
+    <ReadLinesFromFile Condition="'$(DASDK_PackageReadmeAllowedImageHosts)'=='' AND Exists('$(DASDK_PackageReadmeAllowedImageHostsFile)')"
+                       File="$(DASDK_PackageReadmeAllowedImageHostsFile)">
+      <Output TaskParameter="Lines" ItemName="_DASDK_AllowedImageHostLine" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_DASDK_AllowedImageHost Include="@(_DASDK_AllowedImageHostLine)" Condition="!$([System.String]::Copy('%(_DASDK_AllowedImageHostLine.Identity)').StartsWith('#'))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_DASDK_AllowedImageHosts>$(DASDK_PackageReadmeAllowedImageHosts)</_DASDK_AllowedImageHosts>
+      <_DASDK_AllowedImageHosts Condition="'$(_DASDK_AllowedImageHosts)'==''">@(_DASDK_AllowedImageHost)</_DASDK_AllowedImageHosts>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="DASDK_GeneratePackageReadme"
+          BeforeTargets="GenerateNuspec"
+          Condition="'$(_DASDK_GeneratesReadme)'=='True'"
+          DependsOnTargets="_DASDK_PackageReadmeInputs;_DASDK_WritePackageReadme;_DASDK_ReportPackageReadmeFindings;_DASDK_DefaultReleaseNotesFromReadme" />
+
+  <Target Name="_DASDK_PackageReadmeFromMissing"
+          BeforeTargets="GenerateNuspec"
+          Condition="'$(DASDK_PackageReadmeFrom)'!='' AND '$(_DASDK_GeneratesReadme)'!='True' AND '$(DASDK_SkipPackageChecks)'!='All'">
+    <Warning Code="DASDKPKG020" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkpkg020" File="$(MSBuildProjectFullPath)"
+             Text="DASDK_PackageReadmeFrom names '$(DASDK_PackageReadmeFrom)', but $(_DASDK_ReadmeFromPath) does not exist, so no readme is generated for '$(PackageId)'. The path is relative to the git root ($(DASDK_GitRoot))." />
+  </Target>
+
+  <!-- Everything that changes the generated text goes into a stamp written only when it differs,
+       so an unchanged README and unchanged settings skip the generator entirely. -->
+  <Target Name="_DASDK_PackageReadmeInputs"
+          DependsOnTargets="DASDK_ResolvePackageUrls;_InitializeNuspecRepositoryInformationProperties;_DASDK_ResolveAllowedImageHosts">
+    <PropertyGroup>
+      <_DASDK_ReadmeCommit>$(RepositoryCommit)</_DASDK_ReadmeCommit>
+      <_DASDK_ReadmeCommit Condition="'$(_DASDK_ReadmeCommit)'==''">$(SourceRevisionId)</_DASDK_ReadmeCommit>
+      <_DASDK_ReadmeCommit Condition="'$(_DASDK_ReadmeCommit)'==''">$(DASDK_CommitSha)</_DASDK_ReadmeCommit>
+      <_DASDK_ReadmeRepoRoot>$(DASDK_GitRoot)</_DASDK_ReadmeRepoRoot>
+      <_DASDK_ReadmeRepoRoot Condition="'$(_DASDK_ReadmeRepoRoot)'==''">$([System.IO.Path]::GetDirectoryName('$(_DASDK_ReadmeFromPath)'))</_DASDK_ReadmeRepoRoot>
+      <_DASDK_RepositoryVisibility>$(DASDK_RepositoryVisibility)</_DASDK_RepositoryVisibility>
+      <_DASDK_RepositoryVisibility Condition="'$(_DASDK_RepositoryVisibility)'==''">$(CI_PROJECT_VISIBILITY)</_DASDK_RepositoryVisibility>
+    </PropertyGroup>
+    <ItemGroup>
+      <_DASDK_ReadmeStampLine Include="package=$(PackageId)" />
+      <_DASDK_ReadmeStampLine Include="source=$(_DASDK_ReadmeFromPath)" />
+      <_DASDK_ReadmeStampLine Include="root=$(_DASDK_ReadmeRepoRoot)" />
+      <_DASDK_ReadmeStampLine Include="url=$(_DASDK_RepoUrl)" />
+      <_DASDK_ReadmeStampLine Include="commit=$(_DASDK_ReadmeCommit)" />
+      <_DASDK_ReadmeStampLine Include="provider=$(DASDK_RepoProvider)" />
+      <_DASDK_ReadmeStampLine Include="blob=$(DASDK_RepoBlobUrlTemplate)" />
+      <_DASDK_ReadmeStampLine Include="raw=$(DASDK_RepoRawUrlTemplate)" />
+      <_DASDK_ReadmeStampLine Include="releases=$(DASDK_ReleasesUrl)" />
+      <_DASDK_ReadmeStampLine Include="issues=$(DASDK_IssuesUrl)" />
+      <_DASDK_ReadmeStampLine Include="title=$(DASDK_PackageReadmeTitle)" />
+      <_DASDK_ReadmeStampLine Include="visibility=$(_DASDK_RepositoryVisibility)" />
+      <_DASDK_ReadmeStampLine Include="hosts=$(_DASDK_AllowedImageHosts)" />
+      <_DASDK_ReadmeStampLine Include="@(SourceLinkGitHubHost->'github=%(Identity)')" />
+      <_DASDK_ReadmeStampLine Include="@(SourceLinkGitLabHost->'gitlab=%(Identity)')" />
+      <_DASDK_ReadmeStampLine Include="@(SourceLinkAzureReposHost->'azure=%(Identity)')" />
+      <_DASDK_ReadmeStampLine Include="@(SourceLinkBitbucketGitHost->'bitbucket=%(Identity)')" />
+      <_DASDK_ReadmeStampLine Include="@(SourceLinkGiteaHost->'gitea=%(Identity)')" />
+    </ItemGroup>
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(DASDK_GeneratedPackageReadmePath)'))" />
+    <WriteLinesToFile File="$(_DASDK_ReadmeStampPath)" Lines="@(_DASDK_ReadmeStampLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="_DASDK_WritePackageReadme"
+          Inputs="$(_DASDK_ReadmeFromPath);$(_DASDK_ReadmeStampPath);$(DASDK_PackageReadmeAllowedImageHostsFile);$(MSBuildThisFileFullPath);$(MSBuildThisFileDirectory)package.tasks.cs.txt"
+          Outputs="$(DASDK_GeneratedPackageReadmePath)">
+    <DASDK_PackageAssets Mode="GenerateReadme"
+                         ReadmePath="$(_DASDK_ReadmeFromPath)"
+                                 OutputPath="$(DASDK_GeneratedPackageReadmePath)"
+                                 FindingsBase="$(_DASDK_ReadmeFindingsBase)"
+                                 ReleasesUrlPath="$(_DASDK_ReadmeReleasesUrlPath)"
+                                 RepoRoot="$(_DASDK_ReadmeRepoRoot)"
+                                 PackageId="$(PackageId)"
+                                 RepositoryUrl="$(_DASDK_RepoUrl)"
+                                 Commit="$(_DASDK_ReadmeCommit)"
+                                 Provider="$(DASDK_RepoProvider)"
+                                 BlobTemplate="$(DASDK_RepoBlobUrlTemplate)"
+                                 RawTemplate="$(DASDK_RepoRawUrlTemplate)"
+                                 ReleasesUrl="$(DASDK_ReleasesUrl)"
+                                 IssuesUrl="$(DASDK_IssuesUrl)"
+                                 ReadmeTitle="$(DASDK_PackageReadmeTitle)"
+                                 Visibility="$(_DASDK_RepositoryVisibility)"
+                                 AllowedImageHosts="$(_DASDK_AllowedImageHosts)"
+                                 GitHubHosts="@(SourceLinkGitHubHost)"
+                                 GitLabHosts="@(SourceLinkGitLabHost)"
+                                 AzureReposHosts="@(SourceLinkAzureReposHost)"
+                                 BitbucketHosts="@(SourceLinkBitbucketGitHost)"
+                                 GiteaHosts="@(SourceLinkGiteaHost)" />
+  </Target>
+
+  <!-- Off GitHub, DASDK_ResolvePackageUrls has no release-notes default: use the releases page the
+       generator resolved, kept beside the generated file like the findings. -->
+  <Target Name="_DASDK_DefaultReleaseNotesFromReadme"
+          Condition="'$(PackageReleaseNotes)'=='' AND '$(DASDK_DefaultReleaseNotes)'!='False' AND Exists('$(_DASDK_ReadmeReleasesUrlPath)')">
+    <ReadLinesFromFile File="$(_DASDK_ReadmeReleasesUrlPath)">
+      <Output TaskParameter="Lines" PropertyName="_DASDK_ReadmeReleasesUrl" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <PackageReleaseNotes Condition="'$(_DASDK_ReadmeReleasesUrl)'!=''">$(_DASDK_ReadmeReleasesUrl)</PackageReleaseNotes>
+    </PropertyGroup>
+  </Target>
+
+  <!-- The findings are kept beside the generated file, so an incremental pack still reports them. -->
+  <Target Name="_DASDK_ReportPackageReadmeFindings" Condition="'$(DASDK_SkipPackageChecks)'!='All' AND '$(DASDK_SkipPackageChecks)'!='True'">
+    <ItemGroup>
+      <_DASDK_ReadmeCode Include="DASDKPKG020;DASDKPKG021;DASDKPKG022" />
+      <_DASDK_ReadmeSkip Include="$(DASDK_SkipPackageChecks);$(NoWarn)" />
+      <_DASDK_ReadmeCode Remove="@(_DASDK_ReadmeSkip)" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_DASDK_ReadmeCodes>;@(_DASDK_ReadmeCode);</_DASDK_ReadmeCodes>
+    </PropertyGroup>
+    <ReadLinesFromFile Condition="Exists('$(_DASDK_ReadmeFindingsBase).DASDKPKG020.txt') AND $(_DASDK_ReadmeCodes.Contains(';DASDKPKG020;'))" File="$(_DASDK_ReadmeFindingsBase).DASDKPKG020.txt">
+      <Output TaskParameter="Lines" ItemName="_DASDK_ReadmeFinding020" />
+    </ReadLinesFromFile>
+    <ReadLinesFromFile Condition="Exists('$(_DASDK_ReadmeFindingsBase).DASDKPKG021.txt') AND $(_DASDK_ReadmeCodes.Contains(';DASDKPKG021;'))" File="$(_DASDK_ReadmeFindingsBase).DASDKPKG021.txt">
+      <Output TaskParameter="Lines" ItemName="_DASDK_ReadmeFinding021" />
+    </ReadLinesFromFile>
+    <ReadLinesFromFile Condition="Exists('$(_DASDK_ReadmeFindingsBase).DASDKPKG022.txt') AND $(_DASDK_ReadmeCodes.Contains(';DASDKPKG022;'))" File="$(_DASDK_ReadmeFindingsBase).DASDKPKG022.txt">
+      <Output TaskParameter="Lines" ItemName="_DASDK_ReadmeFinding022" />
+    </ReadLinesFromFile>
+    <Warning Condition="'@(_DASDK_ReadmeFinding020)'!=''" Code="DASDKPKG020" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkpkg020" File="$(_DASDK_ReadmeFromPath)" Text="%(_DASDK_ReadmeFinding020.Identity) (to skip: DASDK_SkipPackageChecks=DASDKPKG020)" />
+    <Warning Condition="'@(_DASDK_ReadmeFinding021)'!=''" Code="DASDKPKG021" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkpkg021" File="$(_DASDK_ReadmeFromPath)" Text="%(_DASDK_ReadmeFinding021.Identity) (to skip: DASDK_SkipPackageChecks=DASDKPKG021)" />
+    <Warning Condition="'@(_DASDK_ReadmeFinding022)'!=''" Code="DASDKPKG022" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkpkg022" File="$(_DASDK_ReadmeFromPath)" Text="%(_DASDK_ReadmeFinding022.Identity) (to skip: DASDK_SkipPackageChecks=DASDKPKG022)" />
+  </Target>
+
+</Project>

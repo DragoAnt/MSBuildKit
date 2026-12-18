@@ -1,0 +1,128 @@
+<Project>
+
+  <!-- nuget.org package checks, DASDKPKG001..019, run by `dotnet pack`. They are warnings on a
+       developer machine and errors on CI (DASDK_PackageChecksAsErrors). Turn single checks off with
+       DASDK_SkipPackageChecks=DASDKPKG004;DASDKPKG016 (or by listing the code in NoWarn), or all
+       of them with DASDK_SkipPackageChecks=All. -->
+
+  <PropertyGroup>
+    <DASDK_PackageChecksAsErrors Condition="'$(DASDK_PackageChecksAsErrors)'=='' AND '$(DASDK_IsDevEnv)'!='True'">True</DASDK_PackageChecksAsErrors>
+    <DASDK_PackageDescriptionMinLength Condition="'$(DASDK_PackageDescriptionMinLength)'==''">30</DASDK_PackageDescriptionMinLength>
+    <DASDK_SemVerRegex Condition="'$(DASDK_SemVerRegex)'==''">^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$</DASDK_SemVerRegex>
+    <DASDK_PackageIconSize Condition="'$(DASDK_PackageIconSize)'==''">128</DASDK_PackageIconSize>
+    <_DASDK_PkgRules>https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices</_DASDK_PkgRules>
+    <_DASDK_PkgReadmeRules>https://learn.microsoft.com/nuget/nuget-org/package-readme-on-nuget-org</_DASDK_PkgReadmeRules>
+  </PropertyGroup>
+
+  <Target Name="DASDK_PackageChecks"
+          BeforeTargets="GenerateNuspec"
+          DependsOnTargets="DASDK_ResolvePackageUrls;DASDK_GeneratePackageReadme;_DASDK_ResolveAllowedImageHosts"
+          Condition="'$(IsPackable)'=='True' AND '$(DASDK_SkipPackageChecks)'!='All' AND '$(DASDK_SkipPackageChecks)'!='True'">
+
+    <DASDK_PackageAssets Mode="Inspect"
+                         ReadmePath="$(DASDK_PackageReadmeSourcePath)"
+                                IconPath="$(DASDK_PackageIconSourcePath)"
+                                AllowedImageHosts="$(_DASDK_AllowedImageHosts)">
+      <Output TaskParameter="RelativeImages" PropertyName="_DASDK_RelativeImages" />
+      <Output TaskParameter="DisallowedImages" PropertyName="_DASDK_DisallowedImages" />
+      <Output TaskParameter="RelativeLinks" PropertyName="_DASDK_RelativeLinks" />
+      <Output TaskParameter="HtmlTags" PropertyName="_DASDK_HtmlTags" />
+      <Output TaskParameter="Alerts" PropertyName="_DASDK_Alerts" />
+      <Output TaskParameter="HasMermaid" PropertyName="_DASDK_HasMermaid" />
+      <Output TaskParameter="IconFormat" PropertyName="_DASDK_IconFormat" />
+      <Output TaskParameter="IconWidth" PropertyName="_DASDK_IconWidth" />
+      <Output TaskParameter="IconHeight" PropertyName="_DASDK_IconHeight" />
+    </DASDK_PackageAssets>
+
+    <PropertyGroup>
+      <_DASDK_Description>$(PackageDescription)</_DASDK_Description>
+      <_DASDK_Description Condition="'$(_DASDK_Description)'==''">$(Description)</_DASDK_Description>
+      <_DASDK_Description>$(_DASDK_Description.Trim())</_DASDK_Description>
+      <_DASDK_DescriptionIsPlaceholder Condition="'$(_DASDK_Description)'=='' OR '$(_DASDK_Description)'=='Package Description' OR '$(_DASDK_Description)'=='$(PackageId)' OR '$(_DASDK_Description)'=='$(MSBuildProjectName)'">True</_DASDK_DescriptionIsPlaceholder>
+      <_DASDK_PkgVersion>$(PackageVersion)</_DASDK_PkgVersion>
+      <_DASDK_PkgVersion Condition="'$(_DASDK_PkgVersion)'==''">$(Version)</_DASDK_PkgVersion>
+      <_DASDK_RepoUrlFinal>$(RepositoryUrl)</_DASDK_RepoUrlFinal>
+      <_DASDK_RepoUrlFinal Condition="'$(_DASDK_RepoUrlFinal)'==''">$(PrivateRepositoryUrl)</_DASDK_RepoUrlFinal>
+      <_DASDK_LicenseIsOpen Condition="'$(PackageLicenseExpression)'!=''">True</_DASDK_LicenseIsOpen>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_DASDK_PkgFinding Include="DASDKPKG001" Condition="'$(_DASDK_DescriptionIsPlaceholder)'=='True'"
+                         Text="Package '$(PackageId)' has no real Description ('$(_DASDK_Description)'). nuget.org search shows it first: say what the package does and what sets it apart, in one or two sentences."
+                         Rule="$(_DASDK_PkgRules)#description" />
+      <_DASDK_PkgFinding Include="DASDKPKG002" Condition="'$(_DASDK_DescriptionIsPlaceholder)'!='True' AND $(_DASDK_Description.Length) &lt; $(DASDK_PackageDescriptionMinLength)"
+                         Text="Package '$(PackageId)' Description is $(_DASDK_Description.Length) characters ('$(_DASDK_Description)'); write at least $(DASDK_PackageDescriptionMinLength): what it does and for whom (DASDK_PackageDescriptionMinLength sets the bar)."
+                         Rule="$(_DASDK_PkgRules)#description" />
+      <_DASDK_PkgFinding Include="DASDKPKG003" Condition="'$(PackageReadmeFile)'==''"
+                         Text="Package '$(PackageId)' ships no README. Add package.readme.md next to the csproj: what it is, how to start, a short example, where to give feedback."
+                         Rule="$(_DASDK_PkgRules)#readme" />
+      <_DASDK_PkgFinding Include="DASDKPKG004" Condition="'$(PackageTags)'==''"
+                         Text="Package '$(PackageId)' has no PackageTags. Add a few search terms that are not already in the package id."
+                         Rule="$(_DASDK_PkgRules)#tags" />
+      <_DASDK_PkgFinding Include="DASDKPKG005" Condition="'$(PackageIcon)'==''"
+                         Text="Package '$(PackageId)' has no icon. Set PackageIconPath to a 128x128 PNG or JPEG (the company layer of the kit sets one for every package)."
+                         Rule="$(_DASDK_PkgRules)#icon" />
+      <_DASDK_PkgFinding Include="DASDKPKG006" Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''"
+                         Text="Package '$(PackageId)' has no licence. Without one nobody may use it. Set PackageLicenseExpression to an SPDX id (for example MIT)."
+                         Rule="$(_DASDK_PkgRules)#licensing" />
+      <_DASDK_PkgFinding Include="DASDKPKG007" Condition="'$(PackageLicenseUrl)'!=''"
+                         Text="Package '$(PackageId)' uses the deprecated PackageLicenseUrl. Replace it with PackageLicenseExpression (an SPDX id) or PackageLicenseFile."
+                         Rule="$(_DASDK_PkgRules)#licensing" />
+      <_DASDK_PkgFinding Include="DASDKPKG008" Condition="'$(PackageIconUrl)'!='' AND '$(_DASDK_SetsIconUrl)'!='True'"
+                         Text="Package '$(PackageId)' uses the deprecated PackageIconUrl. Pack the image and point PackageIcon (or the kit's PackageIconPath) at it; for older clients, set DASDK_DefaultPackageIconUrl to write the URL next to the kit's icon."
+                         Rule="$(_DASDK_PkgRules)#icon" />
+      <_DASDK_PkgFinding Include="DASDKPKG009" Condition="'$(_DASDK_RelativeImages)'!=''"
+                         Text="The package README of '$(PackageId)' has relative images, which nuget.org does not render: $(_DASDK_RelativeImages). Use absolute https URLs from an allowed host."
+                         Rule="$(_DASDK_PkgReadmeRules)#allowed-domains-for-images-and-badges" />
+      <_DASDK_PkgFinding Include="DASDKPKG010" Condition="'$(_DASDK_HtmlTags)'!=''"
+                         Text="The package README of '$(PackageId)' contains HTML, which nuget.org does not render: $(_DASDK_HtmlTags). Use Markdown instead."
+                         Rule="$(_DASDK_PkgReadmeRules)#supported-markdown-features" />
+      <_DASDK_PkgFinding Include="DASDKPKG011" Condition="'$(_DASDK_Alerts)'!=''"
+                         Text="The package README of '$(PackageId)' uses GitHub alert blocks, which nuget.org shows as plain quotes: $(_DASDK_Alerts). Use a bold lead-in such as **Note:** instead."
+                         Rule="$(_DASDK_PkgReadmeRules)#supported-markdown-features" />
+      <_DASDK_PkgFinding Include="DASDKPKG012" Condition="'$(_DASDK_DisallowedImages)'!=''"
+                         Text="The package README of '$(PackageId)' loads images from hosts nuget.org blocks: $(_DASDK_DisallowedImages). Host them on an allowed domain (img.shields.io, raw.githubusercontent.com, ...)."
+                         Rule="$(_DASDK_PkgReadmeRules)#allowed-domains-for-images-and-badges" />
+      <_DASDK_PkgFinding Include="DASDKPKG013" Condition="'$(_DASDK_PkgVersion)'!='' AND !$([System.Text.RegularExpressions.Regex]::IsMatch('$(_DASDK_PkgVersion)', '$(DASDK_SemVerRegex)'))"
+                         Text="Package '$(PackageId)' version '$(_DASDK_PkgVersion)' is not SemVer 2.0 (MAJOR.MINOR.PATCH[-prerelease][+metadata])."
+                         Rule="$(_DASDK_PkgRules)#package-version" />
+      <_DASDK_PkgFinding Include="DASDKPKG014" Condition="'$(_DASDK_RepoUrlFinal)'=='' OR '$(PackageProjectUrl)'==''"
+                         Text="Package '$(PackageId)' has no repository or project URL. Set RepositoryUrl, or build from a git clone whose origin remote Source Link can read."
+                         Rule="$(_DASDK_PkgRules)#repository-type-and-url" />
+      <_DASDK_PkgFinding Include="DASDKPKG015" Condition="'$(DASDK_PackageIconSourcePath)'!='' AND Exists('$(DASDK_PackageIconSourcePath)') AND (('$(_DASDK_IconFormat)'!='PNG' AND '$(_DASDK_IconFormat)'!='JPEG') OR '$(_DASDK_IconWidth)'!='$(DASDK_PackageIconSize)' OR '$(_DASDK_IconHeight)'!='$(DASDK_PackageIconSize)')"
+                         Text="Package '$(PackageId)' icon is not a $(DASDK_PackageIconSize)x$(DASDK_PackageIconSize) PNG or JPEG (format: $(_DASDK_IconFormat), size: $(_DASDK_IconWidth)x$(_DASDK_IconHeight))."
+                         Rule="$(_DASDK_PkgRules)#icon" />
+      <_DASDK_PkgFinding Include="DASDKPKG016" Condition="'$(PackageReleaseNotes)'==''"
+                         Text="Package '$(PackageId)' has no PackageReleaseNotes. Set them, or a link to the changelog (the kit links the releases page by default on GitHub, and on any host the generated readme knows with DASDK_PackageReadmeFrom)."
+                         Rule="$(_DASDK_PkgRules)#release-notes" />
+      <_DASDK_PkgFinding Include="DASDKPKG017" Condition="'$(_DASDK_RelativeLinks)'!=''"
+                         Text="The package README of '$(PackageId)' has relative links, which break on nuget.org: $(_DASDK_RelativeLinks). Use absolute URLs."
+                         Rule="$(_DASDK_PkgReadmeRules)" />
+      <_DASDK_PkgFinding Include="DASDKPKG018" Condition="'$(_DASDK_LicenseIsOpen)'=='True' AND $(Copyright.ToLowerInvariant().Contains('all rights reserved'))"
+                         Text="Package '$(PackageId)' is licensed '$(PackageLicenseExpression)' but its Copyright says 'all rights reserved' ('$(Copyright)'). Use 'Copyright (c) YEAR OWNER'."
+                         Rule="$(_DASDK_PkgRules)#copyright" />
+      <_DASDK_PkgFinding Include="DASDKPKG019" Condition="'$(_DASDK_HasMermaid)'=='True'"
+                         Text="The package README of '$(PackageId)' contains a Mermaid diagram, which nuget.org shows as code. Link to the diagram on GitHub instead."
+                         Rule="$(_DASDK_PkgReadmeRules)#supported-markdown-features" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <_DASDK_PkgSkip Include="$(DASDK_SkipPackageChecks)" />
+      <_DASDK_PkgSkip Include="$(NoWarn)" />
+      <_DASDK_PkgFinding Remove="@(_DASDK_PkgSkip)" />
+    </ItemGroup>
+
+    <Warning Condition="'@(_DASDK_PkgFinding)'!='' AND '$(DASDK_PackageChecksAsErrors)'!='True'"
+             Code="%(_DASDK_PkgFinding.Identity)"
+             HelpLink="$(DASDK_CodesHelpBaseUrl)#$([System.String]::Copy('%(_DASDK_PkgFinding.Identity)').ToLowerInvariant())"
+             Text="%(_DASDK_PkgFinding.Text) Rule: %(_DASDK_PkgFinding.Rule) (to skip: DASDK_SkipPackageChecks=%(_DASDK_PkgFinding.Identity))"
+             File="$(MSBuildProjectFullPath)" />
+    <Error Condition="'@(_DASDK_PkgFinding)'!='' AND '$(DASDK_PackageChecksAsErrors)'=='True'"
+           ContinueOnError="ErrorAndContinue"
+           Code="%(_DASDK_PkgFinding.Identity)"
+           HelpLink="$(DASDK_CodesHelpBaseUrl)#$([System.String]::Copy('%(_DASDK_PkgFinding.Identity)').ToLowerInvariant())"
+           Text="%(_DASDK_PkgFinding.Text) Rule: %(_DASDK_PkgFinding.Rule) (to skip: DASDK_SkipPackageChecks=%(_DASDK_PkgFinding.Identity))"
+           File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+</Project>

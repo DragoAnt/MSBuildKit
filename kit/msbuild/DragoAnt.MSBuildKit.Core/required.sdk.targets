@@ -1,0 +1,16 @@
+<Project InitialTargets="_DASDK_ValidateNetSdk">
+
+  <!-- DASDKCORE004: the build runs on a .NET SDK older than the oldest line the kit supports. init.targets
+       imports this file whatever the parts say. -->
+  <PropertyGroup>
+    <DASDK_MinimumNetSdk Condition="'$(DASDK_MinimumNetSdk)'==''">10</DASDK_MinimumNetSdk>
+    <_DASDK_NetSdkMajor Condition="'$(NETCoreSdkVersion)'!=''">$([System.Text.RegularExpressions.Regex]::Match('$(NETCoreSdkVersion)', '^[0-9]+').Value)</_DASDK_NetSdkMajor>
+  </PropertyGroup>
+
+  <Target Name="_DASDK_ValidateNetSdk" Condition="'$(_DASDK_NetSdkMajor)'!='' and $(_DASDK_NetSdkMajor) &lt; $(DASDK_MinimumNetSdk)">
+    <Error Code="DASDKCORE004" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore004"
+           File="$(MSBuildProjectFullPath)"
+           Text="The kit needs the .NET SDK $(DASDK_MinimumNetSdk) or later; this build runs on the .NET SDK $(NETCoreSdkVersion).%0AFix: install the .NET SDK $(DASDK_MinimumNetSdk) or later and set it as the 'sdk' version in global.json, or pin the kit release made for the SDK you use." />
+  </Target>
+
+</Project>

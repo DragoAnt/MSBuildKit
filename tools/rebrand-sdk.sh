@@ -29,10 +29,12 @@ die() { echo "rebrand-sdk: $*" >&2; exit 1; }
 cannot() { echo "rebrand-sdk: cannot rename mechanically: $*" >&2; exit 2; }
 
 here=$(cd "$(dirname "$0")/.." && pwd)
+[ -f "$here/tools/kit-names" ] || die "run the copy of this script inside a kit checkout"
+. "$here/tools/kit-names"
 old_ns=DragoAnt.MSBuildKit
 old_owner=DragoAnt
-old_pp=MSKit_
-old_cp=MSKIT
+old_pp=$kit_property_prefix
+old_cp=$kit_code_prefix
 out="" id="" prefix="" mfr="" fullmfr="" pp=$old_pp cp=$old_cp helpurl="" icon="" without="" force=0 omit_notice=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -67,14 +69,19 @@ matches '^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$' "$prefix" || die "--prefix 
 for v in "$mfr" "$fullmfr"; do
   matches '^[A-Za-z0-9][A-Za-z0-9 .,()-]*$' "$v" || die "manufacturer '$v': letters, digits, spaces and . , ( ) - only"
 done
-matches '^[A-Za-z][A-Za-z0-9]*_$' "$pp" || die "--property-prefix '$pp': a letter, letters or digits, then '_'"
+matches '^[A-Za-z][A-Za-z0-9_]*_$' "$pp" || die "--property-prefix '$pp': a letter, then letters, digits or '_', ending with '_'"
 matches '^[A-Z][A-Z0-9]*$' "$cp" || die "--code-prefix '$cp': upper-case letters and digits, starting with a letter"
 [ -z "$helpurl" ] || matches '^https?://[^ "<>&#'"'"']+$' "$helpurl" || die "--help-url '$helpurl': an http(s) URL without spaces, quotes, '&', '<', '>' or '#'"
 printf '%s\n' "$id" "$prefix" "$mfr" "$fullmfr" "$helpurl" | grep -Eiq 'dragoant|msbuildkit' && die "the new names must not contain the old ones"
-[ "$pp" = "$old_pp" ] || ! matches '[Mm][Ss][Kk][Ii][Tt]' "$pp" || die "--property-prefix must not contain the old prefix"
-[ "$cp" = "$old_cp" ] || ! matches 'MSKIT' "$cp" || die "--code-prefix must not contain the old prefix"
+# holds <text> <name>...: <text> contains one of the names, in any case.
+holds() { h_t=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]'); shift
+  for h_n in "$@"; do case "$h_t" in *"$(printf '%s' "$h_n" | tr '[:upper:]' '[:lower:]')"*) return 0 ;; esac; done; return 1; }
+! holds "$pp" "${retired_property_prefix%_}" || die "--property-prefix must not contain the retired prefix ${retired_property_prefix%_}"
+! holds "$cp" "$retired_code_prefix" || die "--code-prefix must not contain the retired prefix $retired_code_prefix"
+[ "$pp" = "$old_pp" ] || ! holds "$pp" "${old_pp%_}" || die "--property-prefix must not contain the kit's prefix ${old_pp%_}"
+[ "$cp" = "$old_cp" ] || ! holds "$cp" "$old_cp" || die "--code-prefix must not contain the kit's prefix $old_cp"
 
-kit="$here/kit/.toolkit"
+kit="$here/kit"
 [ -f "$kit/kit.parts" ] && [ -f "$here/sdk/Sdk/Sdk.props" ] && [ -f "$here/LICENSE" ] || die "run the copy of this script inside a kit checkout"
 
 if command -v sha256sum > /dev/null 2>&1; then hashall=sha256sum; else hashall="shasum -a 256"; fi
@@ -165,17 +172,17 @@ done > "$work/drops"
 
 # Source -> destination map (paths relative to the checkout), and the files to transform.
 rm -rf "$stage"; mkdir -p "$stage/Sdk"
-(cd "$here" && find kit/.toolkit/msbuild kit/.toolkit/res -type f | LC_ALL=C sort) > "$work/files"
+(cd "$here" && find kit/msbuild kit/res -type f | LC_ALL=C sort) > "$work/files"
 for w in $without; do
-  grep -v "^kit/\.toolkit/msbuild/$(printf '%s' "$old_ns.$w" | sed 's/\./\\./g')/" "$work/files" > "$work/files.new" || true
+  grep -v "^kit/msbuild/$(printf '%s' "$old_ns.$w" | sed 's/\./\\./g')/" "$work/files" > "$work/files.new" || true
   mv "$work/files.new" "$work/files"
 done
 {
-  sed -e "s#^kit/\.toolkit/msbuild/$esc_old#msbuild/$prefix#" -e 's#^kit/\.toolkit/##' "$work/files" | paste "$work/files" - | while IFS='	' read -r m_src m_rel; do
+  sed -e "s#^kit/msbuild/$esc_old#msbuild/$prefix#" -e 's#^kit/##' "$work/files" | paste "$work/files" - | while IFS='	' read -r m_src m_rel; do
     case "$m_rel" in res/package.icon.png) k=icon ;; *.png|*.jpg|*.ico) k=binary ;; *) k=text ;; esac
     printf '%s\t%s\t%s\n' "$m_src" "$stage/Sdk/$m_rel" "$k"
   done
-  printf '%s\t%s\ttext\n' "kit/.toolkit/kit.parts" "$stage/Sdk/kit.parts"
+  printf '%s\t%s\ttext\n' "kit/kit.parts" "$stage/Sdk/kit.parts"
   printf '%s\t%s\tprops\n' "sdk/Sdk/Sdk.props" "$stage/Sdk/Sdk.props"
   printf '%s\t%s\ttargets\n' "sdk/Sdk/Sdk.targets" "$stage/Sdk/Sdk.targets"
 } > "$work/map"
@@ -191,14 +198,15 @@ for f in local.props after.props before.targets after.targets; do
   printf '  <Import Project="$(MSBuildThisFileDirectory)local/%s" Condition="Exists(\047$(MSBuildThisFileDirectory)local/%s\047)" />\n' "$f" "$f"
 done > "$work/inserts"
 
-(cd "$here" && awk -v table="$work/table" -v map="$work/map" -v drops="$work/drops" -v inserts="$work/inserts" -v list="$work/text" '
+legacy=".$(printf '%s' "$retired_code_prefix" | tr '[:upper:]' '[:lower:]')/"
+(cd "$here" && awk -v legacy="$legacy" -v table="$work/table" -v map="$work/map" -v drops="$work/drops" -v inserts="$work/inserts" -v list="$work/text" '
   function rep(s, a, b,    o, i) { if (a == "") return s; o = ""; while ((i = index(s, a)) > 0) { o = o substr(s, 1, i - 1) b; s = substr(s, i + length(a)) } return o s }
   function token(s, t,    i, c) {
     while ((i = index(s, t)) > 0) { c = substr(s, i + length(t), 1); if (c !~ /[A-Za-z0-9_]/) return 1; s = substr(s, i + length(t)) }
     return 0 }
   function dropped(f, l,    i, w) {
-    if (f == "kit/.toolkit/kit.parts") { split(l, w, /[ \t]+/); for (i = 1; i <= nd; i++) if (w[1] == dpart[i]) return 1; return 0 }
-    if (f !~ /^kit\/\.toolkit\/msbuild\/init\.(props|targets|parts\.props)$/) return 0
+    if (f == "kit/kit.parts") { split(l, w, /[ \t]+/); for (i = 1; i <= nd; i++) if (w[1] == dpart[i]) return 1; return 0 }
+    if (f !~ /^kit\/msbuild\/init\.(props|targets|parts\.props)$/) return 0
     for (i = 1; i <= nd; i++) if (index(l, ddir[i] "/") || index(l, ddir[i] "\047") || token(l, dprop[i])) return 1
     return 0 }
   BEGIN {
@@ -212,6 +220,7 @@ done > "$work/inserts"
   {
     sub(/\r$/, "")
     if (dropped(FILENAME, $0)) next
+    if (index(tolower($0), legacy)) err = err FILENAME ":" FNR ": the folder name " legacy " is on disk in repositories of old releases; a rename would name a folder that never existed: " $0 "\n"
     l = $0
     for (i = 1; i <= n; i++) if (st[i] == "A") l = rep(l, from[i], to[i])
     if (tolower(l) ~ /dragoant/ && l ~ /:\/\//) err = err FILENAME ":" FNR ": a link to the upstream project: " $0 "\n"
@@ -355,11 +364,15 @@ exempt='^\./THIRD-PARTY-NOTICES\.txt:'
 [ "$omit_notice" -eq 0 ] || exempt='^$'
 (cd "$stage" && LC_ALL=C grep -raEino 'dragoant|msbuildkit' . | grep -v "$exempt") > "$work/left" || true
 (cd "$stage" && find . | LC_ALL=C grep -Ei 'dragoant|msbuildkit') >> "$work/left" || true
-allowed=" MSKit MSKIT mskit "
-[ "$pp" = "$old_pp" ] || allowed=$(printf '%s' "$allowed" | sed 's/ MSKit / /')
-[ "$cp" = "$old_cp" ] || allowed=$(printf '%s' "$allowed" | sed 's/ MSKIT / /; s/ mskit / /')
-(cd "$stage" && LC_ALL=C grep -raEino '[Mm][Ss][Kk][Ii][Tt]' . | grep -v "$exempt") |
-  awk -F: -v ok="$allowed" 'index(ok, " " $3 " ") == 0' >> "$work/left" || true
+# The retired names only in the Core part's guard, which reports them under the copy's names; the kit's
+# own prefixes only where they were kept.
+{ printf '%s\n' "${retired_property_prefix%_}" "$retired_code_prefix"
+  [ "$pp" = "$old_pp" ] || printf '%s\n' "${old_pp%_}"
+  [ "$cp" = "$old_cp" ] || printf '%s\n' "$old_cp"; } > "$work/names"
+(cd "$stage" && LC_ALL=C grep -raFino -f "$work/names" . | grep -v "$exempt") | awk -F: -v names="$(head -n 2 "$work/names")" '
+  BEGIN { split(tolower(names), r, "\n") }
+  !($1 ~ /^\.\/Sdk\/msbuild\/[^\/]*\.Core\/renamed\.properties\.targets$/ && (tolower($3) == r[1] || tolower($3) == r[2]))' >> "$work/left" || true
+(cd "$stage" && find . | LC_ALL=C grep -iF -f "$work/names") >> "$work/left" || true
 if [ -s "$work/left" ]; then sed 's/^/  /' "$work/left" >&2; cannot "the old names above are left in the output"; fi
 for w in $without; do
   wp="${pp}Part_$(printf '%s' "$w" | tr . _)"

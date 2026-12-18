@@ -28,12 +28,15 @@ if [ -n "$rb_nupkg" ]; then
 fi
 
 rb_sample="$rb_out/sample"
-sdk_convert "$sample" "$rb_sample" "$rb_id" && pass "rebrand: the sample converts to $rb_id" || bad "rebrand: the sample did not convert to $rb_id"
+sdk_convert "$sample_src" "$rb_sample" "$rb_id" && pass "rebrand: the sample converts to $rb_id" || bad "rebrand: the sample did not convert to $rb_id"
 rb_lib="$rb_sample/src/DragoAnt.Samples.MinimalLibrary/DragoAnt.Samples.MinimalLibrary.csproj"
-sdk_props "$rb_lib" NWB_Delivery ManufacturerName Authors NWB_FixtureLocalPart NWB_Trace NWB_Part_Vcs_GitHub MSKit_Delivery > "$rb_out/sample.props"
-grep -qx 'NWB_Delivery=Sdk' "$rb_out/sample.props" && grep -qx 'ManufacturerName=Northwind' "$rb_out/sample.props" && grep -qx 'Authors=Northwind' "$rb_out/sample.props" \
-  && grep -qx 'NWB_Part_Vcs_GitHub=' "$rb_out/sample.props" && grep -qx 'MSKit_Delivery=' "$rb_out/sample.props" \
-  && pass "rebrand: the sample loads the kit as NWB_*, owned by Northwind, with no GitHub part and no MSKit_ property" \
+# The copy stops on the kit's names, so the sample moves to the copy's prefixes, as a repository would.
+sh "$here/tools/rename-consumer.sh" --repo "$rb_sample" --from-property-prefix "$kit_property_prefix" --from-code-prefix "$kit_code_prefix" \
+  --to-property-prefix NWB_ --to-code-prefix NWB > "$rb_out/sample-rename.log" 2>&1 || bad "rebrand: renaming the sample (see $rb_out/sample-rename.log)"
+sdk_props "$rb_lib" NWB_Part_Core ManufacturerName Authors NWB_FixtureLocalPart NWB_Trace NWB_Part_Vcs_GitHub DASDK_Part_Core > "$rb_out/sample.props"
+grep -qx 'NWB_Part_Core=true' "$rb_out/sample.props" && grep -qx 'ManufacturerName=Northwind' "$rb_out/sample.props" && grep -qx 'Authors=Northwind' "$rb_out/sample.props" \
+  && grep -qx 'NWB_Part_Vcs_GitHub=' "$rb_out/sample.props" && grep -qx 'DASDK_Part_Core=' "$rb_out/sample.props" \
+  && pass "rebrand: the sample loads the kit as NWB_*, owned by Northwind, with no GitHub part and no DASDK_ property" \
   || bad "rebrand: sample properties: $(tr '\n' ' ' < "$rb_out/sample.props") (see $sdk_out/props.err)"
 grep -qx 'NWB_FixtureLocalPart=on' "$rb_out/sample.props" && grep -qx 'NWB_Trace=;org-before-props;org-after-props;org-before-targets;org-after-targets' "$rb_out/sample.props" \
   && pass "rebrand: local/local.props, the part it imports, after.props, before.targets and after.targets load from the package, in order" \
@@ -62,12 +65,12 @@ else
 fi
 
 rb_checks="$rb_out/checks"
-sdk_convert "$fixtures" "$rb_checks" "$rb_id" || bad "rebrand: the package-check fixtures did not convert"
-sed 's/MSKit_/NWB_/g' "$rb_checks/BadPackage/BadPackage.csproj" > "$rb_checks/BadPackage/BadPackage.csproj.new" && mv "$rb_checks/BadPackage/BadPackage.csproj.new" "$rb_checks/BadPackage/BadPackage.csproj"
+sdk_convert "$fixtures_src" "$rb_checks" "$rb_id" || bad "rebrand: the package-check fixtures did not convert"
+sed 's/DASDK_/NWB_/g' "$rb_checks/BadPackage/BadPackage.csproj" > "$rb_checks/BadPackage/BadPackage.csproj.new" && mv "$rb_checks/BadPackage/BadPackage.csproj.new" "$rb_checks/BadPackage/BadPackage.csproj"
 $clean_env $sdk_env dotnet pack "$rb_checks/BadPackage/BadPackage.csproj" -c Release -nologo -tl:on -o "$rb_out/checks-packages" \
   -p:NWB_PackageChecksAsErrors=False > "$rb_out/checks.log" 2>&1 || true
 grep -qF "]8;;https://build.northwind.example/codes.md#nwbpkg001" "$rb_out/checks.log" && grep -q "NWBPKG001.*Package .BadPackage. has no real Description" "$rb_out/checks.log" \
-  && ! grep -q 'MSKITPKG' "$rb_out/checks.log" \
+  && ! grep -q 'DASDKPKG' "$rb_out/checks.log" \
   && pass "rebrand: a package check fires as NWBPKG001, linked to --help-url#nwbpkg001" || bad "rebrand: package checks under NWB (see $rb_out/checks.log)"
 
 rb_ef=$(sdk_prop "$rb_lib" NWB_EFScriptsDir -p:NWB_Part_EF=true)

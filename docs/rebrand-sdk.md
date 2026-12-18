@@ -9,7 +9,9 @@ Some organisations cannot build on a third-party SDK package: every package thei
 | What you publish | a few lines of your defaults | the whole kit under your names |
 | What your builds load | your package and this one | your package only |
 | A fix in the kit | change one version and republish | regenerate from the new release, review the diff, republish |
-| Names in builds | `MSKit_*` properties, `MSKIT*` codes | your prefixes, or the kit's if you keep them |
+| Names in builds | `DASDK_*` properties, `DASDK*` codes | your prefixes, or the kit's if you keep them |
+
+**Keep the prefixes.** A copy that keeps `DASDK_` and `DASDK` (no `--property-prefix`, no `--code-prefix`) needs no rename in any repository, now or when you switch back, and this documentation stays yours. Which mode to choose, and the steps to switch either way: [Company modes](./company-modes.md).
 
 **The trade-off:** a copy is yours to carry. It receives no fix until you regenerate it from a later release, and a change you make to the generated files is lost on the next regeneration unless it lives in `local/` (below). Pick the company SDK unless the third-party package itself is the problem.
 
@@ -22,7 +24,6 @@ git clone https://github.com/DragoAnt/MSBuildKit.git kit && git -C kit checkout 
 sh kit/tools/rebrand-sdk.sh --out contoso-build-sdk \
   --package-id Contoso.Build.Sdk --prefix Contoso.Build \
   --manufacturer Contoso --full-manufacturer "Contoso Ltd" \
-  --property-prefix Contoso_ --code-prefix CTB \
   --help-url https://build.contoso.example/codes.md \
   --without Vcs.GitHub --icon contoso.png
 sh contoso-build-sdk/gen/pack.sh 1.0.0 contoso-build-sdk/dist
@@ -32,11 +33,11 @@ sh contoso-build-sdk/gen/pack.sh 1.0.0 contoso-build-sdk/dist
 | --- | --- |
 | `--out <dir>` (required) | the folder of your package project; the script writes `<dir>/gen/` and creates `<dir>/local/local.props` |
 | `--package-id <Id>` (required) | the package id `DragoAnt.MSBuildKit.Sdk` |
-| `--prefix <Prefix>` (required) | the part-folder prefix `DragoAnt.MSBuildKit`: `Contoso.Build.Core`, `Contoso.Build.Packaging`, … Its first segment, `Contoso.`, becomes the default prerelease-check prefix (`MSKit_PrereleasePackagePrefix`) |
+| `--prefix <Prefix>` (required) | the part-folder prefix `DragoAnt.MSBuildKit`: `Contoso.Build.Core`, `Contoso.Build.Packaging`, … Its first segment, `Contoso.`, becomes the default prerelease-check prefix (`DASDK_PrereleasePackagePrefix`) |
 | `--manufacturer`, `--full-manufacturer` (required) | the owner-layer defaults `ManufacturerName` and `FullManufacturerName`, which give `Authors`, `Company` and `Copyright` ([owner layer](./customizing.md#the-owner-layer)) |
-| `--property-prefix <Name_>` | the property prefix `MSKit_` (and `MSKit` inside target names); default: kept |
-| `--code-prefix <CODE>` | the code prefix `MSKIT` (`CTBPKG001`, `CTBCORE002`, and the `#ctbpkg001` help anchors); default: kept |
-| `--help-url <url>` | the code reference the help links point at (`MSKit_CodesHelpBaseUrl`); default: none, so a link is only `#<code>` until you set the property |
+| `--property-prefix <Name_>` | the property prefix `DASDK_` (and `DASDK` inside target names); default: kept, which is the simple choice. A new prefix ends with `_` and must not contain `DASDK` or the prefix before 11.0.0, `MSKit_` |
+| `--code-prefix <CODE>` | the code prefix `DASDK` (with `CTB`: `CTBPKG001`, `CTBCORE002`, and the `#ctbpkg001` help anchors); default: kept |
+| `--help-url <url>` | the code reference the help links point at (`DASDK_CodesHelpBaseUrl`); default: none, so a link is only `#<code>` until you set the property |
 | `--without <Part>` | leaves a part out (repeat it for more); a part that another part requires, `Core` and `Trunk` are refused |
 | `--icon <file.png>` | the default package icon; default: the kit's |
 | `--omit-notice` | leaves the licence notice out ([The licence](#the-licence)) |
@@ -49,9 +50,18 @@ Every other mention of the kit's owner name becomes the first segment of `--pref
 The script fails with exit code 2, names the file and line, and writes nothing, when the output would still carry the kit's names:
 
 - **a link to the kit's own project** (a URL with the owner name in it) other than the code reference, which `--help-url` replaces: renaming it would point the link at a project that does not exist;
-- **a remaining `MSBuildKit`, owner name or old prefix** in any case, in a file name or a file's content, the icon's bytes included.
+- **a remaining `MSBuildKit`, owner name or replaced prefix** in any case, in a file name or a file's content, the icon's bytes included; the prefix before 11.0.0, `MSKit_`, appears only in the Core part's `renamed.properties.targets`, which reports it as [`DASDKCORE005`](./reference/codes.md#dasdkcore005) under the copy's names. With a prefix of your own, the same file also stops a build that sets a public property under the kit's prefix and names your spelling, for example `NWBCORE005: Set under names this SDK does not read, renamed in an earlier version or used by the SDK it was made from: DASDK_Part_EF is now NWB_Part_EF.`; it writes the kit's prefix with a character reference (`&#68;ASDK_`), so the copy holds it nowhere;
+- **the literal folder name `.mskit/`**, which a rename would turn into a folder no repository ever had ([Folder names that stay](#folder-names-that-stay)).
 
 A release of the kit that adds such a mention needs a newer script; the failure is the signal. One file keeps the owner's name on purpose: the licence notice (below).
+
+## Folder names that stay
+
+Before 11.0 the local-file templates lived in `.toolkit/.local/` or `.mskit/.local/`, and a repository that still has one of them fails with [`DASDKCORE003`](./reference/codes.md#dasdkcore003) until they move. These names are folders on disk, not the kit's brand, so every copy keeps them as they are: a copy with `--code-prefix CTB` still looks for `.mskit/.local/`, never for a `.ctb/.local/` that no repository ever had, and names the folder it found in its `CTBCORE003`.
+
+The kit puts the second name together from two pieces when a project loads (in the Core part's `core.locals.props`), so the copy holds the old name nowhere and the check above stays strict for everything else.
+
+The copy keeps this check because an organisation that generates one has often used this kit before. If your repositories kept templates in a folder of another toolkit, add a check of your own for it in `local/before.targets`: it is imported before the kit's targets, so its `InitialTargets` run before any `Locals` part writes a file.
 
 ## Output and regeneration
 
@@ -85,7 +95,7 @@ Four file names in `local/` are the organisation's hooks. Each is imported when 
 | `local/before.targets` | by `Sdk/Sdk.targets`, before the kit's targets, so ahead of the packaging and test parts |
 | `local/after.targets` | by `Sdk/Sdk.targets`, after the kit's targets |
 
-They do not use the kit's public hooks, `MSKit_BeforeInitProps`, `MSKit_AfterInitProps`, `MSKit_BeforeInitTargets` and `MSKit_AfterInitTargets` (under your property prefix in the copy): those stay free for the repositories that use your SDK. Setting one of them from `local/` would take it from those repositories, and a repository that set it itself would silently switch your file off. With both in use, a build imports, in each phase:
+They do not use the kit's public hooks, `DASDK_BeforeInitProps`, `DASDK_AfterInitProps`, `DASDK_BeforeInitTargets` and `DASDK_AfterInitTargets` (under your property prefix in the copy): those stay free for the repositories that use your SDK. Setting one of them from `local/` would take it from those repositories, and a repository that set it itself would silently switch your file off. With both in use, a build imports, in each phase:
 
 1. your `local/local.props` (props) or `local/before.targets` (targets);
 2. the repository's before hook;

@@ -1,0 +1,27 @@
+<Project>
+
+  <!-- Maps the GitHub Actions environment onto the kit's CI properties. Actions sets
+       GITHUB_RUN_ID for every job, so its presence is what marks a CI build. -->
+  <PropertyGroup>
+    <DASDK_IsGitHubCI Condition="'$(GITHUB_ACTIONS)'=='true' OR '$(GITHUB_RUN_ID)'!=''">True</DASDK_IsGitHubCI>
+    <DASDK_IsDevEnv Condition="'$(GITHUB_RUN_ID)'!=''">False</DASDK_IsDevEnv>
+
+    <DASDK_CIPipelineId Condition="'$(DASDK_CIPipelineId)'==''">$(GITHUB_RUN_ID)</DASDK_CIPipelineId>
+    <!-- The run number, not the run id: run ids are ~11 digits and overflow version parts. -->
+    <DASDK_BuildNumber Condition="'$(DASDK_BuildNumber)'==''">$(GITHUB_RUN_NUMBER)</DASDK_BuildNumber>
+    <DASDK_CommitSha Condition="'$(DASDK_IsDevEnv)'!='True' AND '$(DASDK_CommitSha)'==''">$(GITHUB_SHA)</DASDK_CommitSha>
+
+    <DASDK_IsReleaseTag Condition="'$(DASDK_IsReleaseTag)'=='' AND '$(GITHUB_REF_TYPE)'=='tag'">True</DASDK_IsReleaseTag>
+    <DASDK_ReleaseTagRaw Condition="'$(DASDK_IsReleaseTag)'=='True' AND '$(DASDK_ReleaseTagRaw)'==''">$(GITHUB_REF_NAME)</DASDK_ReleaseTagRaw>
+    <DASDK_ReleaseTag Condition="'$(DASDK_IsReleaseTag)'=='True' AND '$(DASDK_ReleaseTag)'==''">$([System.Text.RegularExpressions.Regex]::Replace('$(DASDK_ReleaseTagRaw)', '^[vV]', ''))</DASDK_ReleaseTag>
+
+    <DASDK_PullRequestNumber Condition="'$(DASDK_PullRequestNumber)'=='' AND ('$(GITHUB_EVENT_NAME)'=='pull_request' OR '$(GITHUB_EVENT_NAME)'=='pull_request_target')">$([System.Text.RegularExpressions.Regex]::Match('$(GITHUB_REF)', 'refs/pull/(\d+)/').Groups[1].Value)</DASDK_PullRequestNumber>
+    <DASDK_PullRequestNumber Condition="'$(DASDK_PullRequestNumber)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch('$(GITHUB_REF_NAME)', '^\d+/merge$'))">$([System.Text.RegularExpressions.Regex]::Match('$(GITHUB_REF_NAME)', '^\d+').Value)</DASDK_PullRequestNumber>
+
+    <RepositoryUrl Condition="'$(RepositoryUrl)'=='' AND '$(GITHUB_REPOSITORY)'!=''">$(GITHUB_SERVER_URL)/$(GITHUB_REPOSITORY)</RepositoryUrl>
+    <RepositoryUrl Condition="'$(RepositoryUrl)'=='/$(GITHUB_REPOSITORY)'">https://github.com/$(GITHUB_REPOSITORY)</RepositoryUrl>
+
+    <DASDK_VcsProvider>GitHub</DASDK_VcsProvider>
+  </PropertyGroup>
+
+</Project>
