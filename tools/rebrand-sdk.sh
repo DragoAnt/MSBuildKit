@@ -78,8 +78,8 @@ holds() { h_t=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]'); shift
   for h_n in "$@"; do case "$h_t" in *"$(printf '%s' "$h_n" | tr '[:upper:]' '[:lower:]')"*) return 0 ;; esac; done; return 1; }
 ! holds "$pp" "${retired_property_prefix%_}" || die "--property-prefix must not contain the retired prefix ${retired_property_prefix%_}"
 ! holds "$cp" "$retired_code_prefix" || die "--code-prefix must not contain the retired prefix $retired_code_prefix"
-[ "$pp" = "$old_pp" ] || ! holds "$pp" "${old_pp%_}" || die "--property-prefix must not contain the kit's prefix ${old_pp%_}"
-[ "$cp" = "$old_cp" ] || ! holds "$cp" "$old_cp" || die "--code-prefix must not contain the kit's prefix $old_cp"
+[ "$pp" = "$old_pp" ] || ! holds "$pp" "${old_pp%_}" "$old_cp" || die "--property-prefix must not contain the kit's prefixes ${old_pp%_}, $old_cp"
+[ "$cp" = "$old_cp" ] || ! holds "$cp" "${old_pp%_}" "$old_cp" || die "--code-prefix must not contain the kit's prefixes ${old_pp%_}, $old_cp"
 
 kit="$here/kit"
 [ -f "$kit/kit.parts" ] && [ -f "$here/sdk/Sdk/Sdk.props" ] && [ -f "$here/LICENSE" ] || die "run the copy of this script inside a kit checkout"
@@ -160,10 +160,31 @@ old_codes_url="https://github.com/$old_owner/MSBuildKit/blob/main/docs/reference
   printf 'A\t%s\t%s\n' ">$old_owner</FullManufacturerName>" ">$fullmfr</FullManufacturerName>"
   printf 'A\t%s\t%s\n' ">$old_owner.</${old_pp}PrereleasePackagePrefix>" ">$root.</${old_pp}PrereleasePackagePrefix>"
   printf 'B\t%s\t%s\n' "$old_owner" "$root"
-  printf 'B\t%s\t%s\n' "$old_pp" "$pp"
-  [ "$pp" = "$old_pp" ] || printf 'B\t%s\t%s\n' "${old_pp%_}" "$stem"
-  [ "$cp" = "$old_cp" ] || { printf 'B\t%s\t%s\n' "$old_cp" "$cp"; printf 'B\t%s\t%s\n' "$(printf '%s' "$old_cp" | tr '[:upper:]' '[:lower:]')" "$lcp"; }
 } > "$work/table"
+
+# The kit's names after stage B: <stem>_<Name> properties, <stem> inside a target name, <CODE><FAMILY><nnn> codes
+# and <code><family><nnn> help anchors. The stem and the code prefix may be one string, so each occurrence is
+# classified first: nkind() returns c, p, a or s (or "" for none) and sets klen to the length it covers.
+names_awk='
+  function nkind(s, i,   m) {
+    if (substr(s, i, length(ocp)) == ocp) { m = substr(s, i + length(ocp))
+      if (match(m, /^[A-Z]+/) && substr(m, RLENGTH + 1, 1) !~ /[a-z]/) { klen = length(ocp) + RLENGTH; return "c" } }
+    if (substr(s, i, length(ostem) + 1) == ostem "_") { klen = length(ostem) + 1; return "p" }
+    if (substr(s, i, length(locp)) == locp) { m = substr(s, i + length(locp))
+      if (match(m, /^[a-z]+[0-9][0-9][0-9]/)) { klen = length(locp) + RLENGTH; return "a" } }
+    if (substr(s, i, length(ostem)) == ostem) { klen = length(ostem); return "s" }
+    klen = 1; return "" }
+  function names(s,   o, i, k) {
+    if (!index(s, ostem) && !index(s, ocp) && !index(s, locp)) return s
+    for (i = 1; i <= length(s); i += klen) {
+      k = nkind(s, i)
+      if (k == "c") o = o ncp substr(s, i + length(ocp), klen - length(ocp))
+      else if (k == "p") o = o nstem "_"
+      else if (k == "a") o = o lncp substr(s, i + length(locp), klen - length(locp))
+      else if (k == "s") o = o nstem
+      else o = o substr(s, i, 1) }
+    return o }'
+names_vars="-v ostem=${old_pp%_} -v ocp=$old_cp -v locp=$(printf '%s' "$old_cp" | tr '[:upper:]' '[:lower:]') -v nstem=$stem -v ncp=$cp -v lncp=$lcp"
 
 # Lines of the entry points and kit.parts that name a part left out.
 for w in $without; do
@@ -199,7 +220,7 @@ for f in local.props after.props before.targets after.targets; do
 done > "$work/inserts"
 
 legacy=".$(printf '%s' "$retired_code_prefix" | tr '[:upper:]' '[:lower:]')/"
-(cd "$here" && awk -v legacy="$legacy" -v table="$work/table" -v map="$work/map" -v drops="$work/drops" -v inserts="$work/inserts" -v list="$work/text" '
+(cd "$here" && awk $names_vars -v legacy="$legacy" -v table="$work/table" -v map="$work/map" -v drops="$work/drops" -v inserts="$work/inserts" -v list="$work/text" "$names_awk"'
   function rep(s, a, b,    o, i) { if (a == "") return s; o = ""; while ((i = index(s, a)) > 0) { o = o substr(s, 1, i - 1) b; s = substr(s, i + length(a)) } return o s }
   function token(s, t,    i, c) {
     while ((i = index(s, t)) > 0) { c = substr(s, i + length(t), 1); if (c !~ /[A-Za-z0-9_]/) return 1; s = substr(s, i + length(t)) }
@@ -225,6 +246,7 @@ legacy=".$(printf '%s' "$retired_code_prefix" | tr '[:upper:]' '[:lower:]')/"
     for (i = 1; i <= n; i++) if (st[i] == "A") l = rep(l, from[i], to[i])
     if (tolower(l) ~ /dragoant/ && l ~ /:\/\//) err = err FILENAME ":" FNR ": a link to the upstream project: " $0 "\n"
     for (i = 1; i <= n; i++) if (st[i] == "B") l = rep(l, from[i], to[i])
+    l = names(l)
     if (k == "props" && index($0, "msbuild/init.props\" />")) { print props_before > cur; print l > cur; print props_after > cur; seenp = 1; next }
     if (k == "targets" && index($0, "msbuild/init.targets\" />")) { print targets_before > cur; print l > cur; print targets_after > cur; seent = 1; next }
     print l > cur
@@ -365,14 +387,23 @@ exempt='^\./THIRD-PARTY-NOTICES\.txt:'
 (cd "$stage" && LC_ALL=C grep -raEino 'dragoant|msbuildkit' . | grep -v "$exempt") > "$work/left" || true
 (cd "$stage" && find . | LC_ALL=C grep -Ei 'dragoant|msbuildkit') >> "$work/left" || true
 # The retired names only in the Core part's guard, which reports them under the copy's names; the kit's
-# own prefixes only where they were kept.
-{ printf '%s\n' "${retired_property_prefix%_}" "$retired_code_prefix"
-  [ "$pp" = "$old_pp" ] || printf '%s\n' "${old_pp%_}"
-  [ "$cp" = "$old_cp" ] || printf '%s\n' "$old_cp"; } > "$work/names"
+# own names only as the kinds that were kept: properties and target names, or codes and help anchors.
+printf '%s\n' "${retired_property_prefix%_}" "$retired_code_prefix" > "$work/names"
 (cd "$stage" && LC_ALL=C grep -raFino -f "$work/names" . | grep -v "$exempt") | awk -F: -v names="$(head -n 2 "$work/names")" '
   BEGIN { split(tolower(names), r, "\n") }
   !($1 ~ /^\.\/Sdk\/msbuild\/[^\/]*\.Core\/renamed\.properties\.targets$/ && (tolower($3) == r[1] || tolower($3) == r[2]))' >> "$work/left" || true
 (cd "$stage" && find . | LC_ALL=C grep -iF -f "$work/names") >> "$work/left" || true
+(cd "$stage" && find . > "$work/paths" && { LC_ALL=C grep -rIil -e "${old_pp%_}" -e "$old_cp" . || :; } > "$work/kitnames" \
+  && LC_ALL=C awk $names_vars -v pchg="$([ "$pp" = "$old_pp" ] && echo 0 || echo 1)" -v cchg="$([ "$cp" = "$old_cp" ] && echo 0 || echo 1)" \
+    -v list="$work/kitnames" -v paths="$work/paths" -v notice="$([ "$omit_notice" -eq 1 ] || echo ./THIRD-PARTY-NOTICES.txt)" "$names_awk"'
+  BEGIN { lo = tolower(ostem); lc = tolower(ocp); while ((getline l < list) > 0) ARGV[ARGC++] = l; ARGV[ARGC++] = paths }
+  FILENAME == notice || FILENAME == "./REBRAND.json" { next }
+  { s = $0; t = tolower(s)
+    for (i = 1; (a = index(substr(t, i), lo)) + (b = index(substr(t, i), lc)) > 0; i = j + klen) {
+      j = i - 1 + (a && (!b || a < b) ? a : b); k = nkind(s, j)
+      if (k == "" || (pchg && (k == "p" || k == "s")) || (cchg && (k == "c" || k == "a")))
+        print (FILENAME == paths ? s : FILENAME ":" FNR ":" substr(s, j, k == "" ? length(lo) : klen))
+    } }' < /dev/null) >> "$work/left"
 if [ -s "$work/left" ]; then sed 's/^/  /' "$work/left" >&2; cannot "the old names above are left in the output"; fi
 for w in $without; do
   wp="${pp}Part_$(printf '%s' "$w" | tr . _)"

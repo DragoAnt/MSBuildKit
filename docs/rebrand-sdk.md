@@ -35,8 +35,8 @@ sh contoso-build-sdk/gen/pack.sh 1.0.0 contoso-build-sdk/dist
 | `--package-id <Id>` (required) | the package id `DragoAnt.MSBuildKit.Sdk` |
 | `--prefix <Prefix>` (required) | the part-folder prefix `DragoAnt.MSBuildKit`: `Contoso.Build.Core`, `Contoso.Build.Packaging`, … Its first segment, `Contoso.`, becomes the default prerelease-check prefix (`DASDK_PrereleasePackagePrefix`) |
 | `--manufacturer`, `--full-manufacturer` (required) | the owner-layer defaults `ManufacturerName` and `FullManufacturerName`, which give `Authors`, `Company` and `Copyright` ([owner layer](./customizing.md#the-owner-layer)) |
-| `--property-prefix <Name_>` | the property prefix `DASDK_` (and `DASDK` inside target names); default: kept, which is the simple choice. A new prefix ends with `_` and must not contain `DASDK` or the prefix before 11.0.0, `MSKit_` |
-| `--code-prefix <CODE>` | the code prefix `DASDK` (with `CTB`: `CTBPKG001`, `CTBCORE002`, and the `#ctbpkg001` help anchors); default: kept |
+| `--property-prefix <Name_>` | the property prefix `DASDK_` (and `DASDK` inside target names); default: kept, which is the simple choice. A new prefix ends with `_` and must not contain `DASDK` or the prefix before 11.0.0, `MSKit_`. Independent of `--code-prefix`: either can change alone |
+| `--code-prefix <CODE>` | the code prefix `DASDK` (with `CTB`: `CTBPKG001`, `CTBCORE002`, and the `#ctbpkg001` help anchors); default: kept. Independent of `--property-prefix`; must not contain `DASDK` or `MSKIT` |
 | `--help-url <url>` | the code reference the help links point at (`DASDK_CodesHelpBaseUrl`); default: none, so a link is only `#<code>` until you set the property |
 | `--without <Part>` | leaves a part out (repeat it for more); a part that another part requires, `Core` and `Trunk` are refused |
 | `--icon <file.png>` | the default package icon; default: the kit's |
