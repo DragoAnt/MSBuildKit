@@ -81,6 +81,7 @@ grep -q "DASDKPKG" "$out/checks-skip.log" && bad "DASDK_SkipPackageChecks=All di
 . "$here/tests/local-files.sh"
 . "$here/tests/retired-names.sh"
 . "$here/tests/rename-consumer.sh"
+. "$here/tests/rename-batches.sh"
 . "$here/tests/rebrand.sh"
 . "$here/tests/company-modes.sh"
 . "$here/tests/ef-init.sh"

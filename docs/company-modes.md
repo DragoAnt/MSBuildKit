@@ -17,7 +17,7 @@ Your defaults are the same file in both modes: what a company SDK sets in `Sdk/S
 
 ## Renaming a repository
 
-`tools/rename-consumer.sh`, in a clone of the kit, renames the kit's properties, items, codes and help anchors in a repository, and an SDK id in `global.json` and the imports:
+`tools/rename-consumer.sh`, in a clone of the kit, renames the kit's properties, items, codes and help anchors in a repository, and an SDK id in `global.json` and where a project names an SDK (`Sdk="..."`, `<Sdk Name="..." />`); the id in prose and changelogs stays:
 
 ```sh
 sh kit/tools/rename-consumer.sh --repo <repo> --dry-run     # list every change, write nothing

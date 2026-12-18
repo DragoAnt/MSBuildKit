@@ -15,7 +15,7 @@ usage: sh tools/rename-consumer.sh --repo <path> [--dry-run]
   --dry-run     print every change and write nothing
   --from-*      the prefixes to rename (default: the names before 11.0.0, in tools/kit-names)
   --to-*        the prefixes to rename to (default: the kit's, in tools/kit-names)
-  --from-sdk, --to-sdk   an SDK package id to replace in global.json and Sdk="..." imports
+  --from-sdk, --to-sdk   an SDK package id to replace in global.json, Sdk="..." and <Sdk Name="...">
 
 Prints each change as file:line: old -> new. A file that ships inside a package (under build/,
 buildTransitive/ or buildMultiTargeting/, or packed there by a project) is reported and left alone.
@@ -103,8 +103,9 @@ LC_ALL=C sort -u -o "$work/review" "$work/review"
 
 if [ -s "$work/files" ]; then
   mkdir "$work/out"
-  tr '\n' '\0' < "$work/files" | xargs -0 awk -v fp="$fp" -v tp="$tp" -v fc="$fc" -v tc="$tc" -v fsdk="$fsdk" -v tsdk="$tsdk" \
-    -v bare="$work/bare" -v review="$work/review" -v out="$work/out" -f "$here/tools/rename.awk" > "$work/result"
+  tr '\n' '\0' < "$work/files" | xargs -0 wc -c > "$work/sizes"
+  LC_ALL=C awk -v BINMODE=3 -v fp="$fp" -v tp="$tp" -v fc="$fc" -v tc="$tc" -v fsdk="$fsdk" -v tsdk="$tsdk" -v bare="$work/bare" -v review="$work/review" \
+    -v list="$work/files" -v sizes="$work/sizes" -v out="$work/out" -f "$here/tools/rename.awk" < /dev/null > "$work/result"
 else
   : > "$work/result"
 fi

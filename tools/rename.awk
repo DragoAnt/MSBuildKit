@@ -2,15 +2,21 @@
 # tools/rename-consumer.sh and tools/rename-kit.sh. Arguments (awk -v):
 #   fp, tp   property prefix from / to (each ends with '_'; empty fp: properties are left alone)
 #   fc, tc   code prefix from / to (empty fc: codes are left alone)
-#   fsdk, tsdk  an SDK package id from / to (optional)
+#   fsdk, tsdk  an SDK package id from / to (optional): replaced in global.json and in Sdk="..." / <Sdk Name="...">
 #   bare     a file of "<before>\t<after>" pairs: names that carry the property prefix without its '_'
 #            inside them, <before><stem><after> (consumer mode)
 #   kit      1: the kit's own sources, where every spelling is renamed except the history (see below)
 #   review   a file listing paths whose changes are reported but never written
+#   list     the file listing the paths to read, one per line; all of them are read by this one process
+#   sizes    `wc -c` output for those paths: a file without a final newline is written without one
 #   out      a folder; the new content of file number N goes to out/N
-# Prints "W\t<N>\t<path>" for each file to write and "C\t<path>:<line>: <old> -> <new>[\treview]" per change.
+# Run with LC_ALL=C, BINMODE=3 (Windows awk keeps CR) and no file operands. Prints "W\t<N>\t<path>" for each
+# file to write and "C\t<path>:<line>: <old> -> <new>[\treview]" per change.
 function word(c) { return c ~ /[A-Za-z0-9_]/ }
-function note(a, b) { if (a != b) changes = changes "C\t" FILENAME ":" FNR ": " a " -> " b (isreview ? "\treview" : "") "\n" }
+function note(a, b) { if (a != b) changes = changes "C\t" path ":" FNR ": " a " -> " b (isreview ? "\treview" : "") "\n" }
+function insdk(pre) {
+  return pre ~ /(^|[^A-Za-z0-9_])Sdk[ \t]*=[ \t]*["'][^"']*$/ || pre ~ /<Sdk[ \t][^>]*Name[ \t]*=[ \t]*["'][^"']*$/
+}
 function conv(s,   o, i, n, p, q, m, w, k, pre, suf) {
   o = ""; i = 1; n = length(s)
   while (i <= n) {
@@ -51,7 +57,8 @@ function conv(s,   o, i, n, p, q, m, w, k, pre, suf) {
       }
       if (k == -1) continue
     }
-    if (fsdk != "" && substr(s, i, length(fsdk)) == fsdk && p !~ /[A-Za-z0-9_.]/ && substr(s, i + length(fsdk), 1) !~ /[A-Za-z0-9_.]/) {
+    if (fsdk != "" && substr(s, i, length(fsdk)) == fsdk && p !~ /[A-Za-z0-9_.]/ && substr(s, i + length(fsdk), 1) !~ /[A-Za-z0-9_.]/ \
+        && (isglobal || insdk(substr(s, 1, i - 1)))) {
       note(fsdk, tsdk); o = o tsdk; i += length(fsdk); continue
     }
     o = o substr(s, i, 1); i++
@@ -71,15 +78,19 @@ BEGIN {
   lfc = tolower(fc); ltc = tolower(tc)
   if (bare != "") while ((getline l < bare) > 0) { split(l, a, "\t"); nbare++; bpre[nbare] = a[1]; bsuf[nbare] = a[2] }
   if (review != "") while ((getline l < review) > 0) inreview[l] = 1
+  if (sizes != "") while ((getline l < sizes) > 0) { n = l; sub(/^[ \t]*[0-9]+ /, "", l); if (!(l in size)) size[l] = n + 0 }
+  while ((getline l < list) > 0) ARGV[ARGC++] = "./" l
 }
 FNR == 1 {
-  flush(); nfile++; isreview = (FILENAME in inreview); body = ""; changed = 0; history = 0; changes = ""
+  flush(); nfile++; path = substr(FILENAME, 3); isreview = (path in inreview); isglobal = (path ~ /(^|\/)global\.json$/)
+  body = ""; changed = 0; history = 0; changes = ""; nbytes = 0
 }
 {
+  nbytes += length($0) + 1
   line = $0; cr = sub(/\r$/, "", line)
-  if (kit && FILENAME == "CHANGELOG.md" && line ~ /^## \[[0-9]/) history = 1
+  if (kit && path == "CHANGELOG.md" && line ~ /^## \[[0-9]/) history = 1
   if (history) new = line
-  else if (kit && FILENAME == "docs/reference/codes.md" && line ~ /^`[A-Z0-9]+` /) new = lead(line)
+  else if (kit && path == "docs/reference/codes.md" && line ~ /^`[A-Z0-9]+` /) new = lead(line)
   else new = conv(line)
   if (new != line) changed = 1
   body = body new (cr ? "\r" : "") "\n"
@@ -87,7 +98,8 @@ FNR == 1 {
 function flush() {
   if (nfile == 0) return
   printf "%s", changes
+  if (prev in size && size[prev] == nbytes - 1) body = substr(body, 1, length(body) - 1)
   if (changed && !isreview) { printf "%s", body > (out "/" nfile); close(out "/" nfile); print "W\t" nfile "\t" prev }
 }
-FNR == 1 { prev = FILENAME }
+FNR == 1 { prev = path }
 END { flush() }

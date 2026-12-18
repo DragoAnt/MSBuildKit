@@ -38,8 +38,9 @@ trap 'rm -rf "$work"' EXIT INT TERM
 git ls-files -co --exclude-standard | grep -v '^tools/kit-names$' | tr '\n' '\0' | xargs -0 grep -IlF -f "$work/needles" > "$work/files" 2> /dev/null || true
 [ -s "$work/files" ] || { echo "rename-kit: nothing to rename"; exit 0; }
 mkdir "$work/out"
-tr '\n' '\0' < "$work/files" | xargs -0 awk -v kit=1 -v fp="$fp" -v tp="$tp" -v fc="$fc" -v tc="$tc" -v out="$work/out" \
-  -f "$here/tools/rename.awk" > "$work/result"
+tr '\n' '\0' < "$work/files" | xargs -0 wc -c > "$work/sizes"
+LC_ALL=C awk -v BINMODE=3 -v kit=1 -v fp="$fp" -v tp="$tp" -v fc="$fc" -v tc="$tc" -v list="$work/files" -v sizes="$work/sizes" -v out="$work/out" \
+  -f "$here/tools/rename.awk" < /dev/null > "$work/result"
 grep '^C	' "$work/result" | cut -f2-
 echo "rename-kit: $(grep -c '^C	' "$work/result" || true) change(s) in $(grep -c '^W	' "$work/result" || true) file(s): ${fp:-$now_pp} -> ${tp:-$now_pp}, ${fc:-$now_cp} -> ${tc:-$now_cp}"
 [ "$dry" -eq 0 ] || exit 0

@@ -28,11 +28,14 @@ EOF
     <${rw_p}RestrictPackageReference Include="Newtonsoft.Json" Type="Error" />
     <None Include="../../pack/shipped.props" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>
+  <Sdk Name="Fixture.Sdk" />
   <Target Name="Mine" BeforeTargets="Validate${rw_s}TestsDirSet" />
 </Project>
 EOF
   printf 'build:\n  script: dotnet build -p:%sBranch=main\n  variables:\n    %sDeferredVersion: "true"\n' "$rw_p" "$rw_p" > "$1/.github/workflows/ci.yml"
-  printf 'See [%sPKG001](https://example.test/codes.md#%spkg001).\n' "$rw_c" "$rw_l" > "$1/docs/README.md"
+  printf 'See [%sPKG001](https://example.test/codes.md#%spkg001).\nUses Fixture.Sdk for builds.\n' "$rw_c" "$rw_l" > "$1/docs/README.md"
+  printf 'No final newline: %sBranch' "$rw_p" > "$1/docs/no-eol.txt"
+  printf 'CRLF: %sBranch\r\nNo final newline: %sPKG001' "$rw_p" "$rw_c" > "$1/docs/crlf-no-eol.txt"
   printf '{\n  "msbuild-sdks": { "Fixture.Sdk": "1.0.0" }\n}\n' > "$1/global.json"
   for rw_f in build/Pkg.targets pack/shipped.props bin/Out.props obj/Out.props .git/config; do
     printf '<Project><PropertyGroup><A>$(%sBranch)</A></PropertyGroup></Project>\n' "$rw_rp" > "$1/$rw_f"
@@ -74,11 +77,12 @@ sh "$rc_tool" --repo "$rc_in" --from-property-prefix "$kit_property_prefix" --fr
 rc_copy_ok=0
 grep -q '<NWB_VersionStrategy>' "$rc_in/Directory.Build.props" && grep -q 'NWBPKG001;NWBVER006' "$rc_in/Directory.Build.props" \
   && grep -q 'BeforeTargets="ValidateNWBTestsDirSet"' "$rc_in/src/Lib/Lib.csproj" && grep -q '"Northwind.Build.Sdk"' "$rc_in/global.json" \
-  && grep -q 'Sdk="Northwind.Build.Sdk"' "$rc_in/Directory.Build.props" && rc_copy_ok=1
+  && grep -q 'Sdk="Northwind.Build.Sdk"' "$rc_in/Directory.Build.props" \
+  && grep -q '<Sdk Name="Northwind.Build.Sdk" />' "$rc_in/src/Lib/Lib.csproj" && grep -q '^Uses Fixture.Sdk for builds.$' "$rc_in/docs/README.md" && rc_copy_ok=1
 sh "$rc_tool" --repo "$rc_in" --from-property-prefix NWB_ --from-code-prefix NWB --to-property-prefix "$kit_property_prefix" \
   --to-code-prefix "$kit_code_prefix" --from-sdk Northwind.Build.Sdk --to-sdk Fixture.Sdk > "$rc_dir/to-kit.log" 2>&1 || :
 [ "$rc_copy_ok" -eq 1 ] && diff -r "$rc_dir/kit-mode" "$rc_in" > /dev/null \
-  && pass "rename-consumer: kit prefixes -> a copy's (NWB_, NWB) -> back gives the same files" \
+  && pass "rename-consumer: kit prefixes -> a copy's (NWB_, NWB) -> back gives the same files; the SDK id changes only where an SDK is referenced" \
   || bad "rename-consumer: round trip through a copy's prefixes (see $rc_dir/to-copy.log, $rc_dir/to-kit.log)"
 
 for rc_args in "--to-property-prefix $retired_property_prefix --to-code-prefix $retired_code_prefix" "--to-property-prefix ${retired_property_prefix}X_" \
