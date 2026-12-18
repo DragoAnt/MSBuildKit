@@ -148,6 +148,7 @@ jobs:
           done
           zip_cat "$nupkg" DragoAnt.MSBuildKit.Sdk.nuspec | tr -d '\r' | grep -q '<packageType name="MSBuildSdk"' \
             || { echo "the package type is not MSBuildSdk"; exit 1; }
+          ! zip_cat "$nupkg" README.md | grep -q '](\./' || { echo "the package README has relative links"; exit 1; }
 
       - name: Upload artifacts
         if: always()

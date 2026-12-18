@@ -87,7 +87,18 @@ if [ -f "$sdk_nupkg" ]; then
     && pass "sdk: the package has Sdk/Sdk.props and Sdk/Sdk.targets" || bad "sdk: the package lacks Sdk/Sdk.props or Sdk/Sdk.targets"
   zip_cat "$sdk_nupkg" DragoAnt.MSBuildKit.Sdk.nuspec | grep -q '<packageType name="MSBuildSdk"' \
     && pass "sdk: the package type is MSBuildSdk" || bad "sdk: the nuspec has no MSBuildSdk package type"
+  zip_cat "$sdk_nupkg" README.md > "$sdk_out/sdk.readme"
+  ! grep -q '](\./' "$sdk_out/sdk.readme" && grep -q '](https://github.com/DragoAnt/MSBuildKit/blob/' "$sdk_out/sdk.readme" \
+    && pass "sdk: the package README links into the repository by absolute URLs, so they work on nuget.org" \
+    || bad "sdk: the package README has relative links, or none into the repository (see $sdk_out/sdk.readme)"
 fi
+if sdk_meta=$(sh "$here/tools/pack-sdk.sh" "$sdk_version+build.7" "$sdk_out/meta" 2> "$sdk_out/pack-meta.log") \
+    && [ "$sdk_meta" = "$sdk_out/meta/DragoAnt.MSBuildKit.Sdk.$sdk_version.nupkg" ] && [ -f "$sdk_meta" ]; then
+  pass "sdk: tools/pack-sdk.sh names a version with build metadata the way NuGet writes it (without +...)"
+else
+  bad "sdk: tools/pack-sdk.sh $sdk_version+build.7 gave '${sdk_meta:-}' (see $sdk_out/pack-meta.log)"
+fi
+rm -rf "$sdk_out/meta"
 
 sdk_convert "$sample_src" "$sdk_out/sample" && pass "sdk: the sample pins the SDK built by this run in global.json" || bad "sdk: the sample did not convert"
 for sdk_f in checks:fixtures readme:readme_fixture tfm:tfm_fixture icon:icon_fixture apphost:apphost_fixture; do
