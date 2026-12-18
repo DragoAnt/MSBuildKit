@@ -25,6 +25,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- A relative `-initFile` of the EF scripts is resolved against the folder you run them in, no longer against the scripts folder, which is now inside the package cache ([EF](./docs/optional-parts.md#ef)).
 - The kit is numbered after the .NET SDK it is built and tested for: this release is 11.0.0, for the .NET 11 SDK, and follows 0.4.0. From now on the major and minor version follow the .NET SDK line and the patch number counts the kit's releases on it. See [Which version to pin](./docs/sdk.md#which-version-to-pin).
 - Supports the .NET SDK 11 (`net8.0` to `net11.0`) and 10 (`net8.0` to `net10.0`): a kit line supports its own SDK line and the one before it, and the whole self-test runs on each, in one CI job per OS and SDK line. See [Supported .NET SDKs](./docs/sdk.md#supported-net-sdks).
 - Default test package versions, one set for every supported SDK and target framework: `xunit.v3` and its packages 4.0.2 → 4.0.4, `xunit.runner.visualstudio` 4.0.1 → 4.0.2, `Microsoft.NET.Test.Sdk` 18.11.0 → 18.13.0, `Microsoft.Testing.Extensions.TrxReport` 2.5.2 → 2.5.3; `Microsoft.Testing.Extensions.CodeCoverage` stays at 18.12.0. Each `DASDK_PackageVersion_*` property still overrides its default. The Roslyn packages stay at 4.14.0, which the .NET 11 SDK compiler loads too ([Testing](./docs/testing.md#package-versions), [Roslyn](./docs/roslyn.md#package-versions)).

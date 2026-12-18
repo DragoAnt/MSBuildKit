@@ -17,7 +17,7 @@ ef_case() {
 }
 
 if ! command -v pwsh > /dev/null 2>&1; then
-  pass "ef-init skipped: no pwsh"
+  na "ef-init: no pwsh to run the EF scripts"
 elif [ ! -f "${sdk_nupkg:-}" ]; then
   bad "ef-init: no SDK package to unpack"
 else
@@ -39,5 +39,6 @@ else
   unset DASDK_SlnFileDirectory
   ef_case sdk-absolute-initFile other-root "$ef_sdk_scripts" "$ef_out/repo/src/app" -initFile "$(sdk_native "$ef_out/other/ef-scripts-init.ps1")"
   ef_init "$ef_out/package/Sdk/msbuild/DragoAnt.MSBuildKit.EF" scripts-relative
-  ef_case sdk-relative-initFile scripts-relative "$ef_sdk_scripts" "$ef_out/repo/src/app" -initFile ../ef-scripts-init.ps1
+  ef_init "$ef_out/repo/src" cwd-relative
+  ef_case sdk-relative-initFile cwd-relative "$ef_sdk_scripts" "$ef_out/repo/src/app" -initFile ../ef-scripts-init.ps1
 fi

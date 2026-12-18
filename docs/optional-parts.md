@@ -78,4 +78,4 @@ pwsh <that folder>/remove-migration.ps1
 | `apply-migrations.ps1` | `dotnet ef database update` |
 | `remove-migration.ps1` | `dotnet ef migrations remove` |
 
-Each script first builds the context project (`--no-restore`) and runs `dotnet tool update --global dotnet-ef`, which installs or updates the **global** `dotnet-ef` tool. `-initFile <path>` uses another init file (absolute, or relative to the scripts folder). `DASDK_EFScriptsDir` holds the scripts folder for your own MSBuild targets.
+Each script first builds the context project (`--no-restore`) and runs `dotnet tool update --global dotnet-ef`, which installs or updates the **global** `dotnet-ef` tool. `-initFile <path>` uses another init file (absolute, or relative to the folder you run the script in). `DASDK_EFScriptsDir` holds the scripts folder for your own MSBuild targets.

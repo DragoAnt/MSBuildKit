@@ -3,7 +3,7 @@ param (
 )
 
 . "$PSScriptRoot/resolve-init-file.ps1"
-$initFilePath = Resolve-DASDKEFInitFile $initFile $PSScriptRoot
+$initFilePath = Resolve-DASDKEFInitFile $initFile
 
 if (-not (Test-Path $initFilePath)) {
     Write-Error "Initialization file not found at: $initFilePath"
