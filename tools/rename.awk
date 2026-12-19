@@ -1,5 +1,5 @@
 # Renames the kit's names in text files from one pair of prefixes to another; the engine of
-# tools/rename-consumer.sh and tools/rename-kit.sh. Arguments (awk -v):
+# tools/rename-consumer.sh. Arguments (awk -v):
 #   fp, tp   property prefix from / to (each ends with '_'; empty fp: properties are left alone)
 #   fc, tc   code prefix from / to (empty fc: codes are left alone)
 #   fsdk, tsdk  an SDK package id from / to (optional): replaced in global.json and in Sdk="..." / <Sdk Name="...">

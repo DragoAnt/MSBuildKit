@@ -1,5 +1,4 @@
 # The kit's names: the one place they are set. Sourced by the tools and tests (POSIX sh).
-# To change a prefix, edit its value here and run `sh tools/rename-kit.sh`, which renames the kit to it.
 
 # Public properties are <property prefix><Name>, the kit's own state _<property prefix><Name>, and a
 # target or function with the prefix inside its name carries it without the trailing '_'.

@@ -1,4 +1,4 @@
-# tools/rename-consumer.sh and tools/rename-kit.sh on a repository whose file list is too long for one command
+# tools/rename-consumer.sh on a repository whose file list is too long for one command
 # line: every file must get its own renamed content, compared byte for byte with the expected tree.
 # Sourced by tests/suite.sh: uses pass, bad, $out and $here.
 
@@ -33,21 +33,4 @@ else
   bad "rename batches: rename-consumer: $(grep -c '^diff ' "$rbt_dir/consumer.diff" 2> /dev/null || echo ?) of 1200 files wrong (see $rbt_dir/consumer.diff)"
 fi
 
-# A stand-in for the kit's checkout: the tools, the Core file rename-kit reads the prefixes from, and the tree.
-rbt_kit="$rbt_dir/kit"; rbt_probe=kit/msbuild/DragoAnt.MSBuildKit.Core/required.sdk.targets
-mkdir -p "$rbt_kit/tools" "$rbt_kit/$(dirname "$rbt_probe")"
-cp "$here/tools/rename-kit.sh" "$here/tools/rename.awk" "$rbt_kit/tools/"
-sed -e "s/^kit_property_prefix=.*/kit_property_prefix=NWB_/" -e "s/^kit_code_prefix=.*/kit_code_prefix=NWB/" "$here/tools/kit-names" > "$rbt_kit/tools/kit-names"
-rbt_core() { printf '<Project>\n  <%sMinimumNetSdk Condition="x">10</%sMinimumNetSdk>\n  <Error Code="%sCORE004" />\n</Project>\n' "$2" "$2" "$3" > "$1"; }
-rbt_core "$rbt_kit/$rbt_probe" "$kit_property_prefix" "$kit_code_prefix"
-rbt_tree "$rbt_kit" "$kit_property_prefix" "$kit_code_prefix"
-rbt_tree "$rbt_dir/kit-want" NWB_ NWB
-mkdir -p "$rbt_dir/kit-want/$(dirname "$rbt_probe")"; rbt_core "$rbt_dir/kit-want/$rbt_probe" NWB_ NWB
-git -C "$rbt_kit" init -q
-if sh "$rbt_kit/tools/rename-kit.sh" > "$rbt_dir/kit.log" 2>&1 && diff -r "$rbt_dir/kit-want/src" "$rbt_kit/src" > "$rbt_dir/kit.diff" 2>&1 \
-    && diff "$rbt_dir/kit-want/$rbt_probe" "$rbt_kit/$rbt_probe" >> "$rbt_dir/kit.diff" 2>&1; then
-  pass "rename batches: rename-kit renames 1200 files ($(rbt_batches "$rbt_kit") xargs runs) each to its own content"
-else
-  bad "rename batches: rename-kit: $(grep -c '^diff ' "$rbt_dir/kit.diff" 2> /dev/null || echo ?) files wrong (see $rbt_dir/kit.log, $rbt_dir/kit.diff)"
-fi
 rm -rf "$rbt_dir"
