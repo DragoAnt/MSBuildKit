@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Copied below a nested global.json by tests/sdk.sh: that folder becomes this project's root. -->
+  <PropertyGroup>
+    <IsPackable>False</IsPackable>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,15 @@
+<Project>
+
+  <PropertyGroup>
+    <DASDK_LocalSecretsBaseDirectory Condition="'$(DASDK_LocalSecretsBaseDirectory)'=='' AND $([MSBuild]::IsOsPlatform('Windows'))">$([System.Environment]::GetFolderPath(SpecialFolder.ApplicationData))\Microsoft\UserSecrets\</DASDK_LocalSecretsBaseDirectory>
+    <DASDK_LocalSecretsBaseDirectory Condition="'$(DASDK_LocalSecretsBaseDirectory)'=='' AND ($([MSBuild]::IsOsPlatform('Linux')) OR $([MSBuild]::IsOsPlatform('OSX')))">$([System.Environment]::GetFolderPath(SpecialFolder.UserProfile))/.microsoft/usersecrets/</DASDK_LocalSecretsBaseDirectory>
+  </PropertyGroup>
+
+  <!-- Folders of local-file templates before 11.0: names on disk, not the kit's brand, so split for a renamed copy to keep. -->
+  <PropertyGroup>
+    <_DASDK_LegacyKitDirStem>ms</_DASDK_LegacyKitDirStem>
+    <_DASDK_OldToolkitTemplatesDir>.toolkit/.local/</_DASDK_OldToolkitTemplatesDir>
+    <_DASDK_OldKitTemplatesDir>.$(_DASDK_LegacyKitDirStem)kit/.local/</_DASDK_OldKitTemplatesDir>
+  </PropertyGroup>
+
+</Project>

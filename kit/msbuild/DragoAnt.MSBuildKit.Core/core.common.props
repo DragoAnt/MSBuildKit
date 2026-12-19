@@ -1,0 +1,30 @@
+<Project>
+
+  <PropertyGroup>
+    <DASDK_Diagnostic Condition="'$(DASDK_Diagnostic)'==''">false</DASDK_Diagnostic>
+    <DASDK_CodesHelpBaseUrl Condition="'$(DASDK_CodesHelpBaseUrl)'==''">https://github.com/DragoAnt/MSBuildKit/blob/main/docs/reference/codes.md</DASDK_CodesHelpBaseUrl>
+    <!-- True on a developer machine; the Vcs.GitHub part flips it to False on GitHub Actions. -->
+    <DASDK_IsDevEnv Condition="'$(DASDK_IsDevEnv)'=='' AND '$(DASDK_DeferredVersion)'=='true'">False</DASDK_IsDevEnv>
+    <DASDK_IsDevEnv Condition="'$(DASDK_IsDevEnv)'==''">True</DASDK_IsDevEnv>
+
+    <!-- A Version that exists before the kit loads (-p:Version=... or Directory.Build.props
+         above the import) is the caller's decision: the version engine then renders nothing. -->
+    <DASDK_ExplicitVersion Condition="'$(DASDK_ExplicitVersion)'==''">$(Version)</DASDK_ExplicitVersion>
+
+    <DASDK_ImplicitPackageVersions Condition="'$(DASDK_ImplicitPackageVersions)'==''">True</DASDK_ImplicitPackageVersions>
+
+    <DASDK_SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(DASDK_SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</DASDK_SlnFileDirectory>
+
+    <DASDK_SlnFileName Condition="'$(DASDK_SlnFileName)'=='' AND '$(SlnxFilePath)'!=''">$([System.IO.Path]::GetFileNameWithoutExtension('$(SlnxFilePath)'))</DASDK_SlnFileName>
+
+    <DASDK_ToolkitMSBuildDir Condition="'$(DASDK_ToolkitMSBuildDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../').Replace('\', '/').TrimEnd('/'))/</DASDK_ToolkitMSBuildDir>
+    <DASDK_ToolkitDir Condition="'$(DASDK_ToolkitDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../').Replace('\', '/').TrimEnd('/'))/</DASDK_ToolkitDir>
+
+    <_ProjectObjDir>$(BaseIntermediateOutputPath)</_ProjectObjDir>
+    <_ProjectObjDir Condition="'$(_ProjectObjDir)'==''">obj</_ProjectObjDir>
+    <DASDK_ProjectObjDir Condition="$([System.IO.Path]::IsPathRooted('$(_ProjectObjDir)'))">$(_ProjectObjDir)</DASDK_ProjectObjDir>
+    <DASDK_ProjectObjDir Condition="'$(DASDK_ProjectObjDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/$(_ProjectObjDir)'))</DASDK_ProjectObjDir>
+    <DASDK_ProjectObjDir>$([System.IO.Path]::GetFullPath('$(DASDK_ProjectObjDir)').TrimEnd('/').Replace('\', '/'))</DASDK_ProjectObjDir>
+  </PropertyGroup>
+
+</Project>

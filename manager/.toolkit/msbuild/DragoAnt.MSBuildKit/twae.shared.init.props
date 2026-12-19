@@ -1,8 +1,0 @@
-<Project>
-
-  <!-- Captured before the csproj body so MSKITSHARED020 can compare against the shared value. -->
-  <PropertyGroup>
-    <MSKit_TreatWarningsAsErrors_Shared>$(TreatWarningsAsErrors)</MSKit_TreatWarningsAsErrors_Shared>
-  </PropertyGroup>
-
-</Project>

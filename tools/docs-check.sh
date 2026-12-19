@@ -3,8 +3,9 @@
 # in docs/reference/properties.md, every code it reports a section headed by the code id in
 # docs/reference/codes.md, every <Warning>/<Error> a HelpLink to that section, every code exactly one
 # BuildDiagnosticDescriptor item in the part that reports it, with the title, description, family
-# and severity of its section and the text of its task, every MSKit_ name and code the docs mention
-# exists in the kit, no file spells a code the old way, and every link resolves.
+# and severity of its section and the text of its task, every name and code with the kit's prefixes
+# (tools/kit-names) the docs mention exists in the kit, no file spells a retired name outside the history,
+# and every link resolves.
 # Usage: sh tools/docs-check.sh [--root DIR] [--list properties|items|codes|diagnostics|descriptors]
 set -eu
 
@@ -20,7 +21,9 @@ while [ $# -gt 0 ]; do
 done
 case "$list" in ""|properties|items|codes|diagnostics|descriptors) ;; *) echo "docs-check: --list takes properties, items, codes, diagnostics or descriptors" >&2; exit 2 ;; esac
 
-[ -d "$root/kit/.toolkit/msbuild" ] || { echo "docs-check: no kit at $root/kit/.toolkit/msbuild" >&2; exit 2; }
+[ -d "$root/kit/msbuild" ] || { echo "docs-check: no kit at $root/kit/msbuild" >&2; exit 2; }
+. "$root/tools/kit-names"
+pp=$kit_property_prefix cp=$kit_code_prefix
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT INT TERM
 cd "$root"
@@ -33,12 +36,12 @@ cd "$root"
 # BuildDiagnosticDescriptor item, "F <where> <item> <code> <metadata> <value>" an item named after a
 # code (what a task with a computed Code reports), "X <where> <Project>" an import and
 # "Q <file> <name> <value>" a one-line private property (a task text kept in one).
-find kit/.toolkit/msbuild -type f \( -name '*.props' -o -name '*.targets' -o -name '*.cs.txt' \) -exec awk '
+find kit/msbuild -type f \( -name '*.props' -o -name '*.targets' -o -name '*.cs.txt' \) -exec awk -v pp="$pp" -v cp="$cp" '
   FNR == 1 { incomment = 0; pg = 0; ig = 0; inel = 0 }
   { sub(/\r$/, "") }
   FILENAME ~ /\.cs\.txt$/ {
     rest = $0
-    while (match(rest, /"MSKIT[A-Z]+[0-9][0-9][0-9]"/)) { print "C", substr(rest, RSTART + 1, RLENGTH - 2), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
+    while (match(rest, "\"" cp "[A-Z]+[0-9][0-9][0-9]\"")) { print "C", substr(rest, RSTART + 1, RLENGTH - 2), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
     next
   }
   {
@@ -55,13 +58,13 @@ find kit/.toolkit/msbuild -type f \( -name '*.props' -o -name '*.targets' -o -na
       else if (tag == "ItemGroup") ig++
       else if (tag == "/ItemGroup") ig--
       else if (substr(tag, 1, 1) != "/" && pg > 0) print "P", tag, FILENAME ":" FNR
-      else if (substr(tag, 1, 1) != "/" && ig > 0 && (tag ~ /^MSKit_/ || tag == "BuildDiagnosticDescriptor")) print "I", tag, FILENAME ":" FNR
+      else if (substr(tag, 1, 1) != "/" && ig > 0 && (index(tag, pp) == 1 || tag == "BuildDiagnosticDescriptor")) print "I", tag, FILENAME ":" FNR
     }
     rest = out
-    while (match(rest, /\$\(MSKit_[A-Za-z0-9_]+/)) { print "R", substr(rest, RSTART + 2, RLENGTH - 2), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
+    while (match(rest, "\\$\\(" pp "[A-Za-z0-9_]+")) { print "R", substr(rest, RSTART + 2, RLENGTH - 2), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
     rest = out
-    while (FILENAME !~ /diagnostic\.descriptors\.props$/ && match(rest, /MSKIT[A-Z]+[0-9][0-9][0-9]/)) { print "C", substr(rest, RSTART, RLENGTH), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
-    if (match(out, /<_MSKit_[A-Za-z0-9_]+>[^<]+<\/_MSKit_[A-Za-z0-9_]+>/)) {
+    while (FILENAME !~ /diagnostic\.descriptors\.props$/ && match(rest, cp "[A-Z]+[0-9][0-9][0-9]")) { print "C", substr(rest, RSTART, RLENGTH), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
+    if (match(out, "<_" pp "[A-Za-z0-9_]+>[^<]+</_" pp "[A-Za-z0-9_]+>")) {
       q = substr(out, RSTART + 1, RLENGTH - 1); name = substr(q, 1, index(q, ">") - 1); q = substr(q, index(q, ">") + 1); sub(/<\/.*$/, "", q)
       print "Q	" FILENAME "	" name "	" q
     }
@@ -82,7 +85,7 @@ find kit/.toolkit/msbuild -type f \( -name '*.props' -o -name '*.targets' -o -na
     else if (tag == "BuildDiagnosticDescriptor")
       print "B	" at "	" code "	" attr(el, "Title") "	" attr(el, "MessageFormat") "	" attr(el, "Description") "	" attr(el, "Category") "	" attr(el, "DefaultSeverity") "	" attr(el, "HelpLink")
     else if (tag == "Import") print "X	" at "	" attr(el, "Project")
-    else if (code ~ /^MSKIT[A-Z]+[0-9][0-9][0-9]$/)
+    else if (code ~ ("^" cp "[A-Z]+[0-9][0-9][0-9]$"))
       while (match(el, /[[:space:]][A-Za-z_][A-Za-z0-9_]*="[^"]*"/)) {
         a = substr(el, RSTART + 1, RLENGTH - 2); el = substr(el, RSTART + RLENGTH); name = substr(a, 1, index(a, "=") - 1)
         print "F	" at "	" tag "	" code "	" name "	" substr(a, index(a, "=") + 2)
@@ -104,9 +107,9 @@ find kit/.toolkit/msbuild -type f \( -name '*.props' -o -name '*.targets' -o -na
     return v == "" ? "-" : v
   }' {} + > "$work/raw"
 
-# Public names: MSKit_* (set or read) and Is* (set); never the kit's own _-prefixed state.
+# Public names: <property prefix>* (set or read) and Is* (set); never the kit's own _-prefixed state.
 # Each is listed with the first place that sets it, else the first place that reads it.
-awk -v dir="$work" '
+awk -v dir="$work" -v pp="$pp" '
   function better(a, b,   fa, fb, la, lb) {
     if (b == "") return 1
     fa = a; sub(/:[0-9]+$/, "", fa); fb = b; sub(/:[0-9]+$/, "", fb)
@@ -117,7 +120,7 @@ awk -v dir="$work" '
   $1 == "W" { print $2 "\t" $3 "\t" $4 > (dir "/diagnostics"); next }
   $1 == "C" { if (better($3, c[$2])) c[$2] = $3; next }
   $1 == "I" { if (better($3, i[$2])) i[$2] = $3; next }
-  $1 == "P" && ($2 ~ /^MSKit_/ || $2 ~ /^Is[A-Z]/) { if (better($3, set[$2])) set[$2] = $3; next }
+  $1 == "P" && (index($2, pp) == 1 || $2 ~ /^Is[A-Z]/) { if (better($3, set[$2])) set[$2] = $3; next }
   $1 == "R" { if (better($3, read[$2])) read[$2] = $3 }
   END {
     for (n in c) print n "\t" c[n] > (dir "/codes")
@@ -126,23 +129,34 @@ awk -v dir="$work" '
     for (n in read) if (!(n in set)) print n "\t" read[n] "\tread" > (dir "/properties")
   }' "$work/raw"
 touch "$work/elements"
-awk -F'\t' '$1 == "B" { part = $2; sub(/^kit\/\.toolkit\/msbuild\//, "", part); if (!sub(/\/.*$/, "", part)) part = "-"; print $3 "\t" part "\t" $2 }' "$work/elements" > "$work/descriptors"
+awk -F'\t' '$1 == "B" { part = $2; sub(/^kit\/msbuild\//, "", part); if (!sub(/\/.*$/, "", part)) part = "-"; print $3 "\t" part "\t" $2 }' "$work/elements" > "$work/descriptors"
 for k in properties items codes diagnostics descriptors; do touch "$work/$k"; sort -o "$work/$k" "$work/$k"; done
 
 if [ -n "$list" ]; then cat "$work/$list"; exit 0; fi
 
-# Codes are spelled MSKIT<FAMILY><nnn>. The old spelling, an underscore after the prefix (a code or a
-# family), may appear only as "formerly `...`" in the code reference and in released changelog sections.
+# Retired names (retired_* in tools/kit-names: the names of the releases before 11.0.0) and a code spelled
+# with an underscore after a prefix appear only in the history: released changelog sections, the
+# "(formerly ...)" list of a code-reference section, the bare retired prefixes in Markdown, the Core
+# part's guard that reports them, and, on the migration page, names the kit has under no prefix any more.
 if [ -e .git ]; then git ls-files -co --exclude-standard
-else find . \( -name .git -o -name bin -o -name obj -o -name dist -o -name .claude -o -name node_modules -o -name .toolkit -o -name .mskit \) -prune \
-  -o -type f -print | sed 's|^\./||'; find kit/.toolkit -type f; fi > "$work/files"
+else find . \( -name .git -o -name bin -o -name obj -o -name dist -o -name .claude -o -name node_modules \) -prune \
+  -o -type f -print | sed 's|^\./||'; fi | grep -v '^tools/kit-names$' > "$work/files"
 released=$(grep -n '^## \[[0-9]' CHANGELOG.md 2>/dev/null | head -n 1 | cut -d: -f1)
-tr '\n' '\0' < "$work/files" | xargs -0 grep -nI 'MSKIT[_]' /dev/null 2>/dev/null \
-  | awk -v released="${released:-0}" '
+rstem=${retired_property_prefix%_}
+lrcp=$(printf '%s' "$retired_code_prefix" | tr '[:upper:]' '[:lower:]')
+tr '\n' '\0' < "$work/files" | xargs -0 grep -nIF -e "$rstem" -e "$retired_code_prefix" -e "$lrcp" -e "${cp}_" /dev/null 2>/dev/null \
+  | awk -v released="${released:-0}" -v rpp="$retired_property_prefix" -v rcp="$retired_code_prefix" -v cp="$cp" '
       { sub(/\r$/, ""); p = index($0, ":"); f = substr($0, 1, p - 1); rest = substr($0, p + 1); p = index(rest, ":"); ln = substr(rest, 1, p - 1); text = substr(rest, p + 1) }
       f == "CHANGELOG.md" && released > 0 && ln + 0 >= released { next }
-      f == "docs/reference/codes.md" { gsub(/formerly `MSKIT[_][A-Z]+[0-9][0-9][0-9]`/, "", text) }
-      { while (match(text, /MSKIT[_][A-Z]*[0-9]*/)) { print f ":" ln "\t" substr(text, RSTART, RLENGTH); text = substr(text, RSTART + RLENGTH) } }' > "$work/oldspelling" || true
+      f ~ /\/DragoAnt\.MSBuildKit\.Core\/renamed\.properties\.targets$/ { next }
+      f == "docs/reference/codes.md" { gsub(/\(formerly [^)]*\)/, "", text) }
+      f ~ /\.md$/ { gsub(rpp "[^A-Za-z0-9_]", "", text); gsub(rcp "[^A-Za-z0-9_]", "", text) }
+      { lc = tolower(rcp); rstem = rpp; sub(/_$/, "", rstem)
+        while (match(text, "_?" rstem "[A-Za-z0-9_]*|" rcp "[A-Za-z0-9_]*|" lc "[a-z]+[0-9][0-9][0-9]|" cp "_[A-Z]+[0-9]*")) {
+          t = substr(text, RSTART, RLENGTH); text = substr(text, RSTART + RLENGTH)
+          # A code or family after an underscore, not a property that starts with the same letters.
+          if (index(t, cp "_") == 1 && substr(text, 1, 1) ~ /[A-Za-z0-9_]/) continue
+          print f ":" ln "\t" t "\t" f } }' > "$work/oldspelling" || true
 
 # Every Markdown file a reader sees, and every path in the repository for the link check.
 { for f in README.md CONTRIBUTING.md SECURITY.md; do [ -f "$f" ] && echo "$f"; done
@@ -151,7 +165,7 @@ find . \( -name .git -o -name bin -o -name obj -o -name dist -o -name .claude -o
   | sed 's|^\./||' > "$work/paths"
 
 # One pass over the docs: reference rows, mentions, headings and links.
-awk -v dir="$work" '
+awk -v dir="$work" -v pp="$pp" -v cp="$cp" '
   FNR == 1 { fence = 0; f = FILENAME; d = f; if (!sub(/\/[^\/]*$/, "", d)) d = "" }
   { sub(/\r$/, "") }
   /^[[:space:]]*(```|~~~)/ { fence = !fence; mention(); next }
@@ -163,9 +177,9 @@ awk -v dir="$work" '
     while (match(c, /`[^`]+`/)) { print "D\t" f "\t" substr(c, RSTART + 1, RLENGTH - 2); c = substr(c, RSTART + RLENGTH) }
   }
   f == "docs/reference/codes.md" && /^##[[:space:]]/ { family = $0; sub(/^##[[:space:]]+/, "", family); section = "" }
-  f == "docs/reference/codes.md" && /^#+[[:space:]]+`?MSKIT[_]?[A-Z]+[0-9][0-9][0-9]/ {
-    match($0, /MSKIT[_]?[A-Z]+[0-9][0-9][0-9]/); c = substr($0, RSTART, RLENGTH)
-    print (c ~ /^MSKIT[_]/ ? "U\t" f ":" FNR "\t" c : "D\t" f "\t" c)
+  f == "docs/reference/codes.md" && $0 ~ ("^#+[[:space:]]+`?" cp "_?[A-Z]+[0-9][0-9][0-9]") {
+    match($0, cp "_?[A-Z]+[0-9][0-9][0-9]"); c = substr($0, RSTART, RLENGTH)
+    print (index(c, cp "_") == 1 ? "U\t" f ":" FNR "\t" c : "D\t" f "\t" c)
     section = c; print "K\t" c "\tfamily\t" family
   }
   f == "docs/reference/codes.md" && section != "" && /^\*\*.*\*\*$/ && !((section, "title") in sectionhas) {
@@ -179,12 +193,37 @@ awk -v dir="$work" '
   function mention(   rest, t) {
     if (f == "CHANGELOG.md") return
     rest = $0
-    while (match(rest, /MSKit_[A-Za-z0-9_]+[*<]?/)) { t = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); if (t !~ /[*<]$/) print "N\t" f ":" FNR "\t" t }
+    # The migration page names properties of the plain-files releases that 11.0 dropped.
+    while (f != "docs/migrating-to-sdk.md" && match(rest, pp "[A-Za-z0-9_]+[*<]?")) { t = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); if (t !~ /[*<]$/) print "N\t" f ":" FNR "\t" t }
     rest = $0
-    while (match(rest, /MSKIT[A-Z]+[0-9][0-9][0-9]/)) { t = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); print "M\t" f ":" FNR "\t" t }
+    while (match(rest, cp "[A-Z]+[0-9][0-9][0-9]")) { t = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); print "M\t" f ":" FNR "\t" t }
   }' $(cat "$work/docs.lst") > "$work/docs.tsv"
 
-awk -v dir="$work" -F'\t' '
+# The supported .NET SDK lines (tools/sdk-lines): the table under "Supported .NET SDKs" in docs/sdk.md lists
+# exactly them, newest first, each from the sample's oldest framework to its own; the README names them, and
+# the kit's <property prefix>MinimumNetSdk defaults to the oldest.
+sdk_problems=0
+sdk_problem() { echo "docs-check: $*"; sdk_problems=$((sdk_problems + 1)); }
+if [ -f tools/sdk-lines ]; then
+  sdk_desc=$(sed -e 's/#.*//' -e 's/[[:space:]]//g' tools/sdk-lines | grep -v '^$' | sort -rn | tr '\n' ' ')
+  sdk_floor=$(sed -n 's#.*<TargetFrameworks>\(.*\)</TargetFrameworks>.*#\1#p' samples/MinimalLibrary/Directory.Build.props | tr ';' '\n' | sort -t. -k1.4n | head -n 1)
+  sdk_rows=$(tr -d '\r' < docs/sdk.md | awk '/^### Supported \.NET SDKs$/ { on = 1; next } on && /^#/ { exit }
+    on && /^\| `[0-9]+` \|/ { v = $2; gsub(/[`| ]/, "", v); printf "%s ", v; print v "\t" $0 > "/dev/stderr" }' 2> "$work/sdk-rows")
+  [ "$sdk_rows" = "$sdk_desc" ] \
+    || sdk_problem "docs/sdk.md: the Supported .NET SDKs table lists '${sdk_rows% }'; tools/sdk-lines, newest first, is '${sdk_desc% }'"
+  while IFS="$(printf '\t')" read -r sdk_v sdk_row; do
+    [ "$sdk_row" = "| \`$sdk_v\` | \`$sdk_floor\` to \`net$sdk_v.0\` |" ] \
+      || sdk_problem "docs/sdk.md: the row of SDK $sdk_v should read '| \`$sdk_v\` | \`$sdk_floor\` to \`net$sdk_v.0\` |'"
+  done < "$work/sdk-rows"
+  sdk_named=$(printf '%s\n' $sdk_desc | awk '{ a[NR] = $0 } END { for (i = 1; i <= NR; i++) s = s (i == 1 ? "" : i == NR ? " and " : ", ") a[i]; print s }')
+  grep -qF "supports the .NET SDK $sdk_named " README.md || sdk_problem "README.md: no line says the kit 'supports the .NET SDK $sdk_named'"
+  sdk_min=$(sed -n "s#.*<${pp}MinimumNetSdk Condition=[^>]*>\\([0-9]*\\)</${pp}MinimumNetSdk>.*#\\1#p" kit/msbuild/DragoAnt.MSBuildKit.Core/required.sdk.targets 2> /dev/null)
+  sdk_oldest=$(printf '%s\n' $sdk_desc | tail -n 1)
+  [ "$sdk_min" = "$sdk_oldest" ] \
+    || sdk_problem "kit/msbuild/DragoAnt.MSBuildKit.Core/required.sdk.targets: ${pp}MinimumNetSdk defaults to '$sdk_min'; the oldest line of tools/sdk-lines is $sdk_oldest"
+fi
+
+awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$retired_property_prefix" -F'\t' '
   function norm(p,   n, a, i, out, k, s) {
     n = split(p, a, "/"); k = 0
     for (i = 1; i <= n; i++) {
@@ -196,7 +235,7 @@ awk -v dir="$work" -F'\t' '
   }
   function problem(m) { print "docs-check: " m; problems++ }
   function fileof(w) { sub(/:[0-9]+$/, "", w); return w }
-  function partof(w) { sub(/^kit\/\.toolkit\/msbuild\//, "", w); return sub(/\/.*$/, "", w) ? w : "" }
+  function partof(w) { sub(/^kit\/msbuild\//, "", w); return sub(/\/.*$/, "", w) ? w : "" }
   function unxml(t) { gsub(/&lt;/, "<", t); gsub(/&gt;/, ">", t); gsub(/&quot;/, "\"", t); gsub(/&apos;/, "\047", t); gsub(/&amp;/, "\\&", t); return t }
   function squeeze(t) { gsub(/[[:space:]]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t); return t }
   # A task text with every MSBuild expression as {}, and a message format with every {n} as {}.
@@ -221,7 +260,7 @@ awk -v dir="$work" -F'\t' '
     f = fileof(w)
     if (!(code in rpart)) { rcode[++nr] = code; rwhere[code] = w }
     rpart[code] = rpart[code] "|" partof(f) "|"; rkind[code] = rkind[code] "|" kind "|"
-    if (text ~ /^\$\(_MSKit_[A-Za-z0-9_]+\)$/ && ((f, substr(text, 3, length(text) - 3)) in private)) text = private[f, substr(text, 3, length(text) - 3)]
+    if (text ~ ("^\\$\\(_" pp "[A-Za-z0-9_]+\\)$") && ((f, substr(text, 3, length(text) - 3)) in private)) text = private[f, substr(text, 3, length(text) - 3)]
     rtext[code, ++rtexts[code]] = skeleton(text)
   }
   FILENAME == dir "/elements" {
@@ -235,7 +274,7 @@ awk -v dir="$work" -F'\t' '
   FILENAME == dir "/properties" || FILENAME == dir "/items" { known[$1] = $2; what[$1] = (FILENAME == dir "/items" ? "item" : "property"); order[++n] = $1; next }
   FILENAME == dir "/codes" { code[$1] = $2; corder[++nc] = $1; next }
   FILENAME == dir "/diagnostics" { dwhere[++nd] = $1; dcode[nd] = $2; dlink[nd] = $3; next }
-  FILENAME == dir "/oldspelling" { o = $2; sub(/_/, "", o); problem($1 ": " $2 " is the old spelling of " o); next }
+  FILENAME == dir "/oldspelling" { old[++nold] = $0; next }
   FILENAME == dir "/paths" { exists[$0] = 1; next }
   $1 == "S" { slug[$2 "#" $3] = 1; next }
   $1 == "D" { if ($2 == "docs/reference/properties.md") documented[$3] = 1; else documentedCode[$3] = 1; next }
@@ -246,13 +285,18 @@ awk -v dir="$work" -F'\t' '
   $1 == "L" { links[++nl] = $0; next }
   $1 == "K" { doc[$2, $3] = $4; next }
   END {
+    for (i = 1; i <= nold; i++) {
+      split(old[i], o, "\t")
+      if ((o[3] == "docs/migrating-to-sdk.md" || o[3] == "CHANGELOG.md") && index(o[2], rpp) == 1 && !((pp substr(o[2], length(rpp) + 1)) in known)) continue
+      problem(o[1] ": " o[2] " is a retired or old spelling; use the kit'"'"'s names (tools/kit-names)")
+    }
     for (i = 1; i <= n; i++) if (!(order[i] in documented)) problem(what[order[i]] " " order[i] " (" known[order[i]] ") has no row in docs/reference/properties.md")
     for (i = 1; i <= nc; i++) if (!(corder[i] in documentedCode)) problem("code " corder[i] " (" code[corder[i]] ") has no section in docs/reference/codes.md")
     for (i = 1; i <= nd; i++) {
       c = dcode[i]; h = dlink[i]
       if (c == "-") { problem(dwhere[i] ": a <Warning>/<Error> without a Code"); continue }
-      if (c ~ /^MSKIT[A-Z]+[0-9][0-9][0-9]$/) { want = "$(MSKit_CodesHelpBaseUrl)#" tolower(c); anchor = tolower(c) }
-      else if (c ~ /^%\([A-Za-z_][A-Za-z0-9_.]*\)$/) { want = "$(MSKit_CodesHelpBaseUrl)#$([System.String]::Copy(\047" c "\047).ToLowerInvariant())"; anchor = "" }
+      if (c ~ ("^" cp "[A-Z]+[0-9][0-9][0-9]$")) { want = "$(" pp "CodesHelpBaseUrl)#" tolower(c); anchor = tolower(c) }
+      else if (c ~ /^%\([A-Za-z_][A-Za-z0-9_.]*\)$/) { want = "$(" pp "CodesHelpBaseUrl)#$([System.String]::Copy(\047" c "\047).ToLowerInvariant())"; anchor = "" }
       else continue
       if (h == "-") problem(dwhere[i] ": " c " has no HelpLink; set HelpLink=\"" want "\"")
       else if (h != want) problem(dwhere[i] ": " c " has HelpLink=\"" h "\"; expected \"" want "\"")
@@ -261,10 +305,10 @@ awk -v dir="$work" -F'\t' '
     # The diagnostic catalog: one BuildDiagnosticDescriptor per code, in the part that reports it.
     for (i = 1; i <= nt; i++) {
       c = tcode[i]; src = fileof(twhere[i])
-      if (c ~ /^MSKIT[A-Z]+[0-9][0-9][0-9]$/) reports(c, twhere[i], tkind[i], ttext[i])
+      if (c ~ ("^" cp "[A-Z]+[0-9][0-9][0-9]$")) reports(c, twhere[i], tkind[i], ttext[i])
       else if (c ~ /^%\([A-Za-z_][A-Za-z0-9_]*\.Identity\)$/) {
         item = substr(c, 3, length(c) - 12)
-        if (!((src, item) in findingcodes)) { problem(twhere[i] ": cannot tell which codes " c " reports; declare each as <" item " Include=\"MSKIT...\"> in the same file"); continue }
+        if (!((src, item) in findingcodes)) { problem(twhere[i] ": cannot tell which codes " c " reports; declare each as <" item " Include=\"" cp "...\"> in the same file"); continue }
         nf = split(findingcodes[src, item], fc, " ")
         for (k = 1; k <= nf; k++) {
           text = ttext[i]
@@ -278,7 +322,7 @@ awk -v dir="$work" -F'\t' '
     }
     for (i = 1; i <= nb; i++) {
       c = bcode[i]; w = bwhere[i]; src = fileof(w); p = partof(src)
-      if (c !~ /^MSKIT[A-Z]+[0-9][0-9][0-9]$/) { problem(w ": a BuildDiagnosticDescriptor needs Include=\"MSKIT<FAMILY><nnn>\", not \"" c "\""); continue }
+      if (c !~ ("^" cp "[A-Z]+[0-9][0-9][0-9]$")) { problem(w ": a BuildDiagnosticDescriptor needs Include=\"" cp "<FAMILY><nnn>\", not \"" c "\""); continue }
       if (src !~ /\/diagnostic\.descriptors\.props$/ || p == "") problem(w ": declare " c " in its part folder, in diagnostic.descriptors.props")
       if (c in described) { problem(w ": " c " already has a BuildDiagnosticDescriptor at " described[c]); continue }
       described[c] = w; descriptorpart[p] = src
@@ -287,9 +331,9 @@ awk -v dir="$work" -F'\t' '
       if (bseverity[i] != "Warning" && bseverity[i] != "Error") problem(w ": " c " has DefaultSeverity=\"" bseverity[i] "\"; use Warning or Error")
       else if (!index(rkind[c], "|" bseverity[i] "|")) problem(w ": " c " has DefaultSeverity=\"" bseverity[i] "\", but no <" bseverity[i] "> reports it")
       lead = doc[c, "lead"]
-      if (!match(lead, /\) \((warning|error)[,)]/)) problem("docs/reference/codes.md: the " c " section does not open with `" c "` (formerly ...) (warning) or (error)")
+      if (!match(lead, /[`)] \((warning|error)[,)]/)) problem("docs/reference/codes.md: the " c " section does not open with `" c "` (formerly ...) (warning) or (error)")
       else if (tolower(bseverity[i]) != substr(lead, RSTART + 3, RLENGTH - 4)) problem(w ": " c " has DefaultSeverity=\"" bseverity[i] "\", but its section in docs/reference/codes.md says (" substr(lead, RSTART + 3, RLENGTH - 4) ")")
-      if (blink[i] != "$(MSKit_CodesHelpBaseUrl)#" tolower(c)) problem(w ": " c " has HelpLink=\"" blink[i] "\"; expected \"$(MSKit_CodesHelpBaseUrl)#" tolower(c) "\", as its task sets")
+      if (blink[i] != "$(" pp "CodesHelpBaseUrl)#" tolower(c)) problem(w ": " c " has HelpLink=\"" blink[i] "\"; expected \"$(" pp "CodesHelpBaseUrl)#" tolower(c) "\", as its task sets")
       title = unescape(unxml(btitle[i]))
       if (btitle[i] == "-") problem(w ": " c " has no Title")
       else if (!((c, "title") in doc)) problem("docs/reference/codes.md: the " c " section has no **title** line; the descriptor says \"" title "\"")
@@ -307,11 +351,11 @@ awk -v dir="$work" -F'\t' '
     }
     for (i = 1; i <= nr; i++) if (!(rcode[i] in described)) {
       p = partof(fileof(rwhere[rcode[i]]))
-      problem("code " rcode[i] " (" rwhere[rcode[i]] ") has no BuildDiagnosticDescriptor item; add one to kit/.toolkit/msbuild/" p "/diagnostic.descriptors.props")
+      problem("code " rcode[i] " (" rwhere[rcode[i]] ") has no BuildDiagnosticDescriptor item; add one to kit/msbuild/" p "/diagnostic.descriptors.props")
     }
     for (p in descriptorpart) {
-      if (!index(imports["kit/.toolkit/msbuild/" p "/init.props"], "diagnostic.descriptors.props|")) problem(descriptorpart[p] " is not imported by kit/.toolkit/msbuild/" p "/init.props")
-      if (!index(imports["kit/.toolkit/msbuild/init.props"], ")" p "/init.props|")) problem("kit/.toolkit/msbuild/init.props does not import " p "/init.props, so the descriptors of " p " never load")
+      if (!index(imports["kit/msbuild/" p "/init.props"], "diagnostic.descriptors.props|")) problem(descriptorpart[p] " is not imported by kit/msbuild/" p "/init.props")
+      if (!index(imports["kit/msbuild/init.props"], ")" p "/init.props|")) problem("kit/msbuild/init.props does not import " p "/init.props, so the descriptors of " p " never load")
     }
     relative = 0
     for (i = 1; i <= nl; i++) {

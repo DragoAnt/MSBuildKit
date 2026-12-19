@@ -2,7 +2,8 @@
 # packages from a shared fallback folder the tests own, and at its end moves the packages it downloaded
 # from an https feed into that folder. A package built here never reaches the machine's global-packages
 # folder, nor the shared folder.
-# Sourced by tests/run.sh, tests/manager.sh and tests/nuget-isolation.test.sh: uses their pass, bad and $here.
+# Sourced by tests/suite.sh and tests/nuget-isolation.test.sh: uses their pass, bad and $here, and zip_cat
+# (tools/zip.sh) where a run is checked.
 #   MSBUILDKIT_TESTS_NUGET_SHARED_DIR      the shared folder (default dist/nuget-shared)
 #   MSBUILDKIT_TESTS_KIT_PACKAGE_PREFIXES  ';'-separated id prefixes never put into it (default below)
 
@@ -193,7 +194,7 @@ ni_snapshot() {
 # ni_packed <dir>...: "<id>/<version> <sha256>" for every package file under the directories.
 ni_packed() {
   find "$@" -name '*.nupkg' 2> /dev/null | while IFS= read -r ni_file; do
-    unzip -p "$ni_file" '*.nuspec' | tr -d '\r' | awk -v hash="$(ni_hash "$ni_file")" '
+    zip_cat "$ni_file" '*.nuspec' | tr -d '\r' | awk -v hash="$(ni_hash "$ni_file")" '
       match($0, /<id>[^<]*<\/id>/) && id == "" { id = substr($0, RSTART + 4, RLENGTH - 9) }
       match($0, /<version>[^<]*<\/version>/) && version == "" { version = substr($0, RSTART + 9, RLENGTH - 19) }
       END { sub(/\+.*/, "", version); print tolower(id) "/" tolower(version), hash }'
@@ -231,7 +232,7 @@ ni_guard() {
 ni_hardcoded() {
   ni_m=$1; shift
   ni_mb=$(printf '%s' "$ni_m" | tr '/' '\\')
-  grep -rnIiE --exclude-dir=bin --exclude-dir=obj --exclude-dir=dist --exclude-dir=.toolkit --exclude-dir=.mskit --exclude-dir=TestResults \
+  grep -rnIiE --exclude-dir=bin --exclude-dir=obj --exclude-dir=dist --exclude-dir=TestResults \
     --exclude=nuget-isolation.sh --exclude=nuget-isolation.test.sh \
     -e '\.nuget[/\\]+packages' -e '\$\{?NUGET_PACKAGES' -e '"NUGET_PACKAGES"' -e 'NuGetPackageRoot' \
     -e "$(printf '%s' "$ni_m" | sed 's/[][\\.*^$+?(){}|]/\\&/g')" -e "$(printf '%s' "$ni_mb" | sed 's/[][\\.*^$+?(){}|]/\\&/g')" \
@@ -287,7 +288,7 @@ ni_verify() {
     *) bad "nuget isolation: the stand-in resolved the machine's folder to '$ni_fake'" ;;
   esac
 
-  ni_found=$(ni_hardcoded "$ni_machine" "$here/tests" "$here/manager/tests" "$here/samples")
+  ni_found=$(ni_hardcoded "$ni_machine" "$here/tests" "$here/samples")
   [ -z "$ni_found" ] && pass "nuget isolation: every test reads restored packages through ni_packages_dir" \
     || bad "nuget isolation: tests name a packages folder themselves: $(echo $ni_found)"
 }

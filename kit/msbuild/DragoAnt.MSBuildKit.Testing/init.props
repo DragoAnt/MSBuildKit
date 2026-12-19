@@ -1,0 +1,17 @@
+<Project>
+
+  <!-- Explicit endpoints for test projects whose names the auto-detect regex does not match:
+         <Import Project="$(TestsProjectCommonPropsPath)" />      runnable tests
+         <Import Project="$(TestsLibProjectCommonPropsPath)" />   test helper libraries -->
+  <PropertyGroup>
+    <TestsProjectCommonPropsPath>$(MSBuildThisFileDirectory)tests.project.common.props</TestsProjectCommonPropsPath>
+    <TestsLibProjectCommonPropsPath>$(MSBuildThisFileDirectory)tests.lib.project.common.props</TestsLibProjectCommonPropsPath>
+    <DASDK_TestsAssertions Condition="'$(DASDK_TestsAssertions)'==''">AwesomeAssertions</DASDK_TestsAssertions>
+    <DASDK_TestsMocking Condition="'$(DASDK_TestsMocking)'==''">NSubstitute</DASDK_TestsMocking>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)tests.project.props" />
+
+  <Import Project="$(MSBuildThisFileDirectory)diagnostic.descriptors.props" />
+
+</Project>

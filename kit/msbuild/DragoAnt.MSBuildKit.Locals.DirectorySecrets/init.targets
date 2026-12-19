@@ -1,0 +1,10 @@
+<Project>
+
+  <Import Condition="'$(DASDK_SlnSecretsCleanUp)'=='True'"
+          Project="$(MSBuildThisFileDirectory)local.directory.secrets.cleanup.targets" />
+
+  <ImportGroup Condition="'$(DASDK_IsDevEnv)'=='True'">
+    <Import Project="$(MSBuildThisFileDirectory)local.directory.secrets.targets" />
+  </ImportGroup>
+
+</Project>

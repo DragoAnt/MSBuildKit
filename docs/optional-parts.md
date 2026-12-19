@@ -1,6 +1,6 @@
 # Optional parts
 
-Three parts that are not installed by default. Add one with `sh .mskit/update.sh --add <Part>` ([Install and update](./install-and-update.md)); the Roslyn parts have [their own page](./roslyn.md).
+Three parts that are off by default. Switch one on with `DASDK_Part_<Name>=true` above the `Sdk.props` import ([Choosing parts](./parts.md#choosing-parts)); the Roslyn parts have [their own page](./roslyn.md).
 
 ## PackageAsProj
 
@@ -19,8 +19,8 @@ The kit imports `Directory.PackageAsProj.targets` from the solution folder when 
 
 | Code | When |
 | --- | --- |
-| [`MSKITPAP001`](./reference/codes.md#mskitpap001) | a package switched to a project is still resolved from the package: restore with `--force` |
-| [`MSKITPAP002`](./reference/codes.md#mskitpap002) | a package switched back is not restored yet: restore with `--force`, or set `PackageAsProj_SkipChecks=True` |
+| [`DASDKPAP001`](./reference/codes.md#dasdkpap001) | a package switched to a project is still resolved from the package: restore with `--force` |
+| [`DASDKPAP002`](./reference/codes.md#dasdkpap002) | a package switched back is not restored yet: restore with `--force`, or set `PackageAsProj_SkipChecks=True` |
 
 Keep `Directory.PackageAsProj.targets` out of git if the paths point at your own checkouts.
 
@@ -61,11 +61,16 @@ $dbContext = 'OrdersDbContext'
 $dbContextProj = "$PSScriptRoot/src/Acme.Orders.Data/Acme.Orders.Data.csproj"
 ```
 
+The scripts are in the package; ask a project for their folder and run them from there:
+
 ```sh
-pwsh .mskit/msbuild/DragoAnt.MSBuildKit.EF/scripts/add-migration.ps1 -migrationName AddShippingAddress
-pwsh .mskit/msbuild/DragoAnt.MSBuildKit.EF/scripts/apply-migrations.ps1
-pwsh .mskit/msbuild/DragoAnt.MSBuildKit.EF/scripts/remove-migration.ps1
+dotnet msbuild src/Acme.Orders.Data/Acme.Orders.Data.csproj -getProperty:DASDK_EFScriptsDir
+pwsh <that folder>/add-migration.ps1 -migrationName AddShippingAddress
+pwsh <that folder>/apply-migrations.ps1
+pwsh <that folder>/remove-migration.ps1
 ```
+
+`DASDK_EFScriptsDir` is the `DragoAnt.MSBuildKit.EF/scripts/` folder inside the package (it is empty unless `DASDK_Part_EF` is on). Without `-initFile` the scripts find `ef-scripts-init.ps1` in the repository root by the [repository-root rule](./sdk.md#the-repository-root), from the folder you run them in, so run them inside the repository: the `DASDK_SlnFileDirectory` environment variable when set, else the nearest folder above with a `global.json`, else with a `Directory.Build.props`.
 
 | Script | Runs |
 | --- | --- |
@@ -73,4 +78,4 @@ pwsh .mskit/msbuild/DragoAnt.MSBuildKit.EF/scripts/remove-migration.ps1
 | `apply-migrations.ps1` | `dotnet ef database update` |
 | `remove-migration.ps1` | `dotnet ef migrations remove` |
 
-Each script first builds the context project (`--no-restore`) and runs `dotnet tool update --global dotnet-ef`, which installs or updates the **global** `dotnet-ef` tool. `-initFile <path>` uses another init file (absolute, or relative to the scripts folder). `MSKit_EFScriptsDir` holds the scripts folder for your own MSBuild targets.
+Each script first builds the context project (`--no-restore`) and runs `dotnet tool update --global dotnet-ef`, which installs or updates the **global** `dotnet-ef` tool. `-initFile <path>` uses another init file (absolute, or relative to the folder you run the script in). `DASDK_EFScriptsDir` holds the scripts folder for your own MSBuild targets.

@@ -4,34 +4,30 @@ Issues and pull requests are welcome.
 
 ## Layout
 
-- `kit/.toolkit/` is exactly what a release zip contains (under `.toolkit/`, the layout the 0.2.1 updater reads) and what `update.sh` / `update.ps1` install into a consumer's kit folder, `.mskit/` by default: `msbuild/` (one folder per part plus the `init.props` / `init.targets` entry points), `res/`, `kit.parts` and the update scripts.
-- `samples/MinimalLibrary` is a consumer with a library and a test project; its `.mskit/` is installed by the self-test, starting from a v0.2.1 `.toolkit/` install that the new `update.sh` moves, and not committed. `tests/fixtures/TfmConstants` keeps its kit in `.toolkit/` through `--kit-dir`, so a non-default folder builds too.
-- `tests/run.sh` is the self-test; `tests/fixtures/PackageChecks` breaks every package rule on purpose. `tests/fixtures/AppHost` is a `net8.0;net9.0;net10.0` xUnit v3 test project restored against an empty packs folder: restore must download the apphost pack for every framework, or the build would miss it. `tests/update-dir.test.sh` checks the kit folder of both update scripts (fresh install, `--kit-dir`, the move from `.toolkit/`, the two-run upgrade from the real v0.2.1 scripts) without `dotnet`. `tests/manager.sh` builds, tests, packs and installs the tool.
-- `tools/pack-kit.sh` builds the release zip and its SHA-256.
-- `manager/` is the `mskit-manager` .NET tool: its own solution, central package versions and `global.json`, built against `manager/.toolkit/` — the working-tree kit installed with `sh kit/.toolkit/update.sh --source kit --root manager` and committed.
+- `kit/` is the kit's source tree: `msbuild/` (one folder per part plus the `init.props` / `init.targets` entry points), `res/` and `kit.parts`, the list of parts.
+- `sdk/` is the `DragoAnt.MSBuildKit.Sdk` package: `sdk/DragoAnt.MSBuildKit.Sdk.csproj` (`PackageType=MSBuildSdk`) and the entry points `sdk/Sdk/Sdk.props` / `Sdk.targets`, which set the repository root and the local-files folder and import the kit's `init.props` / `init.targets`. The package takes `kit/msbuild/**` as `Sdk/msbuild/`, `kit/res/**` as `Sdk/res/` and `kit/kit.parts` as `Sdk/kit.parts`.
+- `samples/MinimalLibrary` is a consumer with a library and a test project, set up as the docs describe: `global.json` pins `DragoAnt.MSBuildKit.Sdk` and `Directory.Build.props` / `.targets` import it. The fixtures under `tests/fixtures/` import it the same way.
+- `tests/run.sh` is the self-test; `tests/fixtures/PackageChecks` breaks every package rule on purpose. `tests/fixtures/AppHost` is a `net8.0;net9.0;net10.0` xUnit v3 test project restored against an empty packs folder: restore must download the apphost pack for every framework, or the build would miss it.
+- `tools/kit-names` holds the kit's property and code prefixes (`DASDK_`, `DASDK`) and those of the releases before 11.0.0. Only `kit/msbuild/DragoAnt.MSBuildKit.Core/renamed.properties.targets` (`DASDKCORE005`) and the history spell the old names; `tools/docs-check.sh` fails on any other. `tools/rename-consumer.sh` renames a repository that uses the kit ([Company modes](./docs/company-modes.md)); `tests/rename-consumer.sh`, `tests/rename-batches.sh` (a repository whose file list spans several command lines), `tests/retired-names.sh` and `tests/company-modes.sh` check the tool and the switch between an extension SDK and a copy.
+- `tools/pack-sdk.sh <version> [out-dir]` builds the SDK package. `tools/rebrand-sdk.sh` writes a renamed, independent copy of the SDK package project ([docs/rebrand-sdk.md](./docs/rebrand-sdk.md)); `tests/rebrand.sh` checks it, and `tests/rebrand-prefixes.sh` each prefix changed alone.
 - `docs/` holds the user documentation, read in the order of [docs/README.md](./docs/README.md); `docs/reference/` lists every property and code. `tools/docs-check.sh` keeps them honest against the kit.
 
 ## Build and test
 
-You need the .NET 10 SDK and the .NET 8 runtime, plus `sh` (Git Bash on Windows). The `net11.0` checks in `tests/net11.sh` also need the .NET 11 SDK: they run when the SDK selected at the repository root is 11 or later and print `SKIP` otherwise. `MSBUILDKIT_TESTS_SDK_MAJOR=<major>` fails a run on any other SDK; CI sets it.
+You need a .NET SDK of every line in `tools/sdk-lines` (today 10 and 11), the .NET 8 runtime, plus `sh` (Git Bash on Windows) and `unzip` or a `tar` that reads zip (macOS' `tar`, Windows' own `tar.exe`); `tools/zip.sh` picks one for every test that reads a package. With the .NET SDK below the oldest line (9) installed as well, the run also checks that such an SDK stops with `DASDKCORE004`. The sample pins the newest line in its `global.json` and targets `net8.0`, `net10.0` and `net11.0`.
 
 ```sh
-sh tests/run.sh
+sh tests/run.sh               # every supported SDK line
+sh tests/run.sh --sdk 11      # only the lines named
 ```
 
-It installs the working-tree kit into the sample and the fixtures with `update.sh`, then checks the computed versions for local, branch, pull-request and tag builds, runs the sample's tests with coverage, inspects the packed nuspec, asserts that every `MSKITPKG` check fires on the fixtures, and runs `sh tools/docs-check.sh`. CI runs the same script on Linux and Windows, on SDK 10 and SDK 11.
+`tools/sdk-lines` is the one list of the .NET SDK lines the kit supports. `tests/run.sh` runs the whole suite, `tests/suite.sh`, once per line, each in `dist/selftest/sdk<major>/` with a `global.json` that selects that SDK, and fails when a listed SDK is not installed unless `--sdk` names the lines to run. It ends with the totals of each line, its passed, failed and not-applicable checks and its time, and lists every check that does not apply on a line with the reason (an `N/A` line); nothing is skipped silently.
 
-The tool has its own script:
-
-```sh
-sh tests/manager.sh
-```
-
-It builds and tests the tool from `manager/`, so its `global.json` selects Microsoft.Testing.Platform, then packs it, installs the packed tool into a tool path and runs `mskit-manager --help` and `status --json`. CI's `manager` job runs the same script. For the tests alone, `cd manager && dotnet test --solution DragoAnt.MSBuildKit.Manager.slnx`.
+Each suite starts with `tests/sdk.sh`, which packs the SDK from the working tree with `tools/pack-sdk.sh` into a local feed and copies the sample and the fixtures under `dist/selftest/sdk<major>/sdk/`, each pinned to that build and to the line's SDK in its `global.json`, with a `nuget.config` for the feed; every `<TargetFrameworks>` of a copy loses the frameworks above the line (`net11.0` on SDK 10), and every later check builds those copies. It then checks the computed versions for local, branch, pull-request and tag builds, runs the sample's tests with coverage, inspects the packed nuspec, asserts that every `DASDKPKG` check fires on the fixtures, and runs `sh tools/docs-check.sh`. `tests/parts.sh` checks that every part in `kit.parts` has its switch, `tests/sdk-parts.sh` the switches themselves, a company SDK on top of this one (`tests/fixtures/SdkDelivery/CompanySdk`) and a nested `global.json`, `tests/local-files.sh` the local-files folder and `DASDKCORE003`, and `tests/sdk-line-checks.sh` the SDK the run uses, a consumer on the line's newest framework alone, `DASDK_MinimumNetSdk` against the oldest line and `DASDKCORE004`. CI runs one cell per operating system (Linux, Windows) and SDK line.
 
 ### NuGet packages during a run
 
-Both scripts restore into folders of their own and share third-party packages between runs. A run never restores from or writes to the machine's global-packages folder (`dotnet nuget locals global-packages --list`), so a package built by a test cannot reach it, where any other build on the machine would resolve it instead of the published one.
+The self-test restores into folders of its own and shares third-party packages between runs. A run never restores from or writes to the machine's global-packages folder (`dotnet nuget locals global-packages --list`), so a package built by a test cannot reach it, where any other build on the machine would resolve it instead of the published one.
 
 | Folder | What | Lifetime |
 | --- | --- | --- |
@@ -50,15 +46,30 @@ Both scripts restore into folders of their own and share third-party packages be
 
 ## Changing the kit
 
+- A new public property or item also gets two lines in `renamed.properties.targets`, one under the retired prefix and one under the kit's prefix written with a character reference (what a copy with prefixes of its own reads); `tests/retired-names.sh` fails until it has both, and when `tools/kit-names` changes the kit's prefix, until that reference names the new one.
 - A new property defaults with `Condition="'$(Name)'==''"`, so a consumer's value always wins, and gets a row in [docs/reference/properties.md](./docs/reference/properties.md) plus a mention on its topic page.
-- A new check gets an `MSKIT<AREA><nnn>` code with no separator (a shipped code is never renumbered or reused), a `HelpLink="$(MSKit_CodesHelpBaseUrl)#<code, lower case>"`, a message that says how to fix it, a section in [docs/reference/codes.md](./docs/reference/codes.md) headed by the code, a `BuildDiagnosticDescriptor` item in its part's `diagnostic.descriptors.props` ([diagnostic catalog](./docs/reference/diagnostic-catalog.md)), a fixture that triggers it and a line in `tests/run.sh`.
+- A new check gets a `DASDK<AREA><nnn>` code with no separator (a shipped code is never renumbered or reused), a `HelpLink="$(DASDK_CodesHelpBaseUrl)#<code, lower case>"`, a message that says how to fix it, a section in [docs/reference/codes.md](./docs/reference/codes.md) headed by the code, a `BuildDiagnosticDescriptor` item in its part's `diagnostic.descriptors.props` ([diagnostic catalog](./docs/reference/diagnostic-catalog.md)), a fixture that triggers it and a check in the self-test (`tests/suite.sh` or a script it sources).
 - `sh tools/docs-check.sh` fails on a property, item or code without its reference entry, on a name the docs mention that the kit lacks, and on a broken relative link; `--list properties|items|codes` prints the kit's inventory with the file and line of each.
 - The README stays short: key features, install, links. Detail goes to the topic page in `docs/`.
-- A new part needs a line in `kit/.toolkit/kit.parts` and its `init.props` / `init.targets` imports in the entry points.
-- Keep scripts POSIX `sh` and PowerShell 7 equivalent; `update.sh` and `update.ps1` must produce the same kit folder.
-- A test that restores a package built in this repository runs from `tests/run.sh` or `tests/manager.sh`, which keep it out of the machine's global-packages folder and out of the shared folder.
+- A new part needs a line in `kit/kit.parts`, its `init.props` / `init.targets` imports in the entry points, its `DASDK_Part_<Name>` switch, and a row for that switch in [docs/reference/properties.md](./docs/reference/properties.md#parts).
+- A path the kit derives from its own location points into the package cache: the kit's files are not inside the repository, so a `GetPathOfFileAbove` / `GetDirectoryNameOfFileAbove` lookup for a repository file starts from `$(MSBuildProjectDirectory)`, never from the kit's own folder.
+- Keep scripts POSIX `sh`; the EF scripts are PowerShell 7.
+- A test that restores a package built in this repository, the SDK package included, runs from `tests/run.sh`, which keeps it out of the machine's global-packages folder and out of the shared folder.
 - Add a line to `CHANGELOG.md` under `Unreleased`.
+
+## A new .NET SDK line
+
+When a .NET SDK ships (12, say), the next kit line supports it and the line before it:
+
+1. `tools/sdk-lines`: add `12` and remove `10`; CI and the release workflow pick the new cells up from it.
+2. `DASDK_MinimumNetSdk` in `kit/msbuild/DragoAnt.MSBuildKit.Core/required.sdk.targets`: the new oldest line, `11`.
+3. The sample's `global.json` and `TargetFrameworks` (`net12.0`), a `tests/fixtures/TfmConstants/Net12.Tests` fixture, and `net12.0` in `TfmConstants` if it is not there yet.
+4. The table under [Supported .NET SDKs](./docs/sdk.md#supported-net-sdks), the README line, and the `global.json` examples in the docs.
+
+`sh tools/docs-check.sh` fails until the docs, the README and `DASDK_MinimumNetSdk` agree with `tools/sdk-lines`; the self-test fails when an SDK of the list is not installed.
 
 ## Releasing
 
-Publish a GitHub release with a SemVer tag such as `v0.2.0`. The release workflow runs the self-test and uploads `msbuildkit-<version>.zip`, its `.sha256` and the update scripts to the release.
+Publish a GitHub release with a SemVer tag such as `v11.0.0`. The major and minor version follow the newest .NET SDK the release is built and tested for, the patch number counts the kit's releases on that line ([Which version to pin](./docs/sdk.md#which-version-to-pin)); every line in `tools/sdk-lines` is supported and tested. Before tagging, replace the changelog's `## [Unreleased]` heading with the release's version and date, such as `## [11.0.0] - <date>`. The release workflow runs the CI workflow, every cell of it, and only when all pass publishes `DragoAnt.MSBuildKit.Sdk` of the same version to nuget.org, and, when the release was published without notes, writes the changelog section of that version into them.
+
+Publishing uses [nuget.org trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): the repository variable `NUGET_USER` names the nuget.org account that owns the package, and that account holds a trusted-publishing policy for this repository and `release.yml`. Without the variable the workflow stops before the self-test and says what to set.

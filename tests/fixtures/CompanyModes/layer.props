@@ -1,0 +1,13 @@
+<Project>
+
+  <!-- The company layer: packed into the extension SDK as it is, and renamed into a copy's local/local.props. -->
+  <PropertyGroup>
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">Switchco</ManufacturerName>
+    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">Switchco Ltd</FullManufacturerName>
+    <DASDK_Part_EF Condition="'$(DASDK_Part_EF)'==''">true</DASDK_Part_EF>
+    <DASDK_PrereleasePackagePrefix Condition="'$(DASDK_PrereleasePackagePrefix)'==''">Switchco.</DASDK_PrereleasePackagePrefix>
+    <DASDK_IsStableBranchRegex Condition="'$(DASDK_IsStableBranchRegex)'==''">^(main|release/.+)$</DASDK_IsStableBranchRegex>
+    <DASDK_SkipPackageChecks Condition="'$(DASDK_SkipPackageChecks)'==''">DASDKPKG005</DASDK_SkipPackageChecks>
+  </PropertyGroup>
+
+</Project>

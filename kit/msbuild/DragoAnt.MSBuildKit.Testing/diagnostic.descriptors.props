@@ -1,0 +1,91 @@
+<Project>
+
+  <!-- The codes this part reports, one item each, for tools that read a build's diagnostics. -->
+  <ItemGroup>
+    <BuildDiagnosticDescriptor Include="DASDKTEST010"
+                               Title="Test project props imported before DASDK_TestingFramework is set"
+                               MessageFormat="DASDK_TestingFramework was not set when {0} was imported.%0AFix: set it BEFORE the Import:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_TestingFramework&gt;xunit.v3&lt;/DASDK_TestingFramework&gt;%0A  &lt;/PropertyGroup&gt;%0A  &lt;Import Project=&quot;{0}&quot; /&gt;"
+                               Description="%24(TestsProjectCommonPropsPath) was imported before DASDK_TestingFramework was set."
+                               Category="Testing"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest010" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST011"
+                               Title="DASDK_TestingFramework changed after the test project props import"
+                               MessageFormat="DASDK_TestingFramework changed after {0} was imported (at import: '{1}', final: '{2}').%0AFix: move the framework PropertyGroup above the Import."
+                               Description="DASDK_TestingFramework changed after %24(TestsProjectCommonPropsPath) was imported."
+                               Category="Testing"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest011" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST012"
+                               Title="No wiring for the testing framework"
+                               MessageFormat="No framework wiring found for DASDK_TestingFramework='{0}'.%0AFix: use a framework the kit ships (xunit.v3), or point DASDK_TestingFramework_CommonPropsPath at your own props file."
+                               Description="No wiring exists for the DASDK_TestingFramework of an explicit test project."
+                               Category="Testing"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest012" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST013"
+                               Title="IsTestsProject is set in the project"
+                               MessageFormat="csproj '{0}' declares &lt;IsTestsProject&gt; directly. That is set too late for the Microsoft.Testing.Platform wiring, which happens in the props phase.%0AFix: rename the project to match DASDK_TestsProjectNameRegex (default: names ending in .Tests), or replace the property with the explicit endpoint:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_TestingFramework&gt;xunit.v3&lt;/DASDK_TestingFramework&gt;%0A  &lt;/PropertyGroup&gt;%0A  &lt;Import Project=&quot;{1}&quot; /&gt;"
+                               Description="The csproj sets IsTestsProject directly, too late for the props-phase wiring."
+                               Category="Testing"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest013" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST014"
+                               Title="Test project is marked as a test helper library"
+                               MessageFormat="Project name '{0}' matches the tests auto-detect regex '{1}' but the project is marked as a test helper library. A project cannot be both.%0AFix one of:%0A  1. Rename the project so it no longer matches (e.g. 'Foo.Tests' to 'Foo.TestUtils')%0A  2. Override DASDK_TestsProjectNameRegex in Directory.Build.props%0A  3. Drop the IsTestsLibProject flag if this is a runnable test project"
+                               Description="The name matches the test-project regex, but the project is marked as a test helper library."
+                               Category="Testing"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest014" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST020"
+                               Title="Test library props imported before DASDK_TestingFramework is set"
+                               MessageFormat="DASDK_TestingFramework was not set when {0} was imported.%0AFix: set the framework PropertyGroup BEFORE the Import:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_TestingFramework&gt;xunit.v3&lt;/DASDK_TestingFramework&gt;%0A  &lt;/PropertyGroup&gt;%0A  &lt;Import Project=&quot;{0}&quot; /&gt;"
+                               Description="%24(TestsLibProjectCommonPropsPath) was imported before DASDK_TestingFramework was set."
+                               Category="Testing"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest020" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST021"
+                               Title="DASDK_TestingFramework changed after the test library props import"
+                               MessageFormat="DASDK_TestingFramework changed after {0} was imported.%0AAt import: '{1}'   csproj-final: '{2}'.%0AFix: move the framework PropertyGroup ABOVE the Import."
+                               Description="DASDK_TestingFramework changed after %24(TestsLibProjectCommonPropsPath) was imported."
+                               Category="Testing"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest021" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST022"
+                               Title="No helper-library wiring for the testing framework"
+                               MessageFormat="No LibCommonProps path resolved for DASDK_TestingFramework='{0}'.%0AFix: use a framework the kit ships (xunit.v3) or set DASDK_TestingFramework_LibCommonPropsPath to a custom file."
+                               Description="No helper-library wiring exists for DASDK_TestingFramework."
+                               Category="Testing"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest022" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST025"
+                               Title="DASDK_TestingFramework is not set"
+                               MessageFormat="Project '{0}' is a test project but DASDK_TestingFramework is not set.%0AFix: add to Directory.Build.props:%0A  &lt;DASDK_TestingFramework&gt;xunit.v3&lt;/DASDK_TestingFramework&gt;"
+                               Description="A test project or helper library has no DASDK_TestingFramework."
+                               Category="Testing"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest025" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST026"
+                               Title="No part that is on wires the testing framework"
+                               MessageFormat="Project '{0}' has DASDK_TestingFramework='{1}' but no kit part that is on wires that framework.%0AFix: use xunit.v3 (part DragoAnt.MSBuildKit.Testing.XUnit.v3), or set DASDK_TestingFramework_CommonPropsPath to your own wiring."
+                               Description="No part that is on wires the DASDK_TestingFramework value."
+                               Category="Testing"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest026" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST030"
+                               Title="DASDK_TestsDir is empty"
+                               MessageFormat="DASDK_TestsDir is empty — cannot auto-emit InternalsVisibleTo for sibling .Tests projects.%0AFix: set DASDK_TestsDir in Directory.Build.props:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_TestsDir&gt;{0}tests&lt;/DASDK_TestsDir&gt;%0A  &lt;/PropertyGroup&gt;%0ATo disable auto InternalsVisibleTo, add to csproj:%0A  &lt;PropertyGroup&gt;%0A    &lt;InternalsVisibleToAllTestsProjects&gt;False&lt;/InternalsVisibleToAllTestsProjects&gt;%0A  &lt;/PropertyGroup&gt;"
+                               Description="DASDK_TestsDir is empty, so InternalsVisibleTo cannot be added."
+                               Category="Testing"
+                               DefaultSeverity="Warning"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest030" />
+    <BuildDiagnosticDescriptor Include="DASDKTEST031"
+                               Title="DASDK_TestsDir does not exist"
+                               MessageFormat="DASDK_TestsDir='{0}' does not exist.%0AFix: point DASDK_TestsDir to an existing directory in Directory.Build.props:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_TestsDir&gt;{1}tests&lt;/DASDK_TestsDir&gt;%0A  &lt;/PropertyGroup&gt;%0ATo disable auto InternalsVisibleTo, add to csproj:%0A  &lt;PropertyGroup&gt;%0A    &lt;InternalsVisibleToAllTestsProjects&gt;False&lt;/InternalsVisibleToAllTestsProjects&gt;%0A  &lt;/PropertyGroup&gt;"
+                               Description="DASDK_TestsDir points at a folder that does not exist."
+                               Category="Testing"
+                               DefaultSeverity="Warning"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest031" />
+  </ItemGroup>
+
+</Project>

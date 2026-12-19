@@ -1,0 +1,7 @@
+<Project>
+
+  <PropertyGroup>
+    <LocalCompileTemplateDir Condition="'$(LocalCompileTemplateDir)'==''">$(DASDK_Templates)LocalCompile/</LocalCompileTemplateDir>
+  </PropertyGroup>
+
+</Project>

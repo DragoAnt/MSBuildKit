@@ -1,0 +1,26 @@
+<Project>
+
+  <PropertyGroup>
+    <DASDK_PackageVersion_XunitV3 Condition="'$(DASDK_PackageVersion_XunitV3)'==''">4.0.4</DASDK_PackageVersion_XunitV3>
+    <DASDK_PackageVersion_XunitV3Assert Condition="'$(DASDK_PackageVersion_XunitV3Assert)'==''">$(DASDK_PackageVersion_XunitV3)</DASDK_PackageVersion_XunitV3Assert>
+    <DASDK_PackageVersion_XunitV3ExtensibilityCore Condition="'$(DASDK_PackageVersion_XunitV3ExtensibilityCore)'==''">$(DASDK_PackageVersion_XunitV3)</DASDK_PackageVersion_XunitV3ExtensibilityCore>
+    <DASDK_PackageVersion_XunitRunnerVisualStudio Condition="'$(DASDK_PackageVersion_XunitRunnerVisualStudio)'==''">4.0.2</DASDK_PackageVersion_XunitRunnerVisualStudio>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(DASDK_ImplicitPackageVersions)'=='True' AND '$(ManagePackageVersionsCentrally)'=='true'">
+    <PackageVersion Include="xunit.v3" Version="$(DASDK_PackageVersion_XunitV3)" ControlledBy="DragoAnt.MSBuildKit.Testing.XUnit.v3" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="$(DASDK_PackageVersion_XunitV3)" ControlledBy="DragoAnt.MSBuildKit.Testing.XUnit.v3" />
+    <PackageVersion Include="xunit.v3.assert" Version="$(DASDK_PackageVersion_XunitV3Assert)" ControlledBy="DragoAnt.MSBuildKit.Testing.XUnit.v3" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="$(DASDK_PackageVersion_XunitV3ExtensibilityCore)" ControlledBy="DragoAnt.MSBuildKit.Testing.XUnit.v3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="$(DASDK_PackageVersion_XunitRunnerVisualStudio)" ControlledBy="DragoAnt.MSBuildKit.Testing.XUnit.v3" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(DASDK_ImplicitPackageVersions)'=='True' AND '$(ManagePackageVersionsCentrally)'!='true'">
+    <PackageReference Update="xunit.v3"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_XunitV3)</Version></PackageReference>
+    <PackageReference Update="xunit.v3.mtp-v2"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_XunitV3)</Version></PackageReference>
+    <PackageReference Update="xunit.v3.assert"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_XunitV3Assert)</Version></PackageReference>
+    <PackageReference Update="xunit.v3.extensibility.core"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_XunitV3ExtensibilityCore)</Version></PackageReference>
+    <PackageReference Update="xunit.runner.visualstudio"><Version Condition="'%(Version)'==''">$(DASDK_PackageVersion_XunitRunnerVisualStudio)</Version></PackageReference>
+  </ItemGroup>
+
+</Project>

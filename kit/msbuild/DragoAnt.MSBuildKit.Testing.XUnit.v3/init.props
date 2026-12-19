@@ -1,0 +1,14 @@
+<Project>
+
+  <PropertyGroup>
+    <DASDK_TestingFrameworkAttached Condition="'$(DASDK_TestingFramework)'=='xunit.v3'">true</DASDK_TestingFrameworkAttached>
+    <_DASDK_TestingFramework_xunit_v3_CommonPropsPath>$(MSBuildThisFileDirectory)tests.project.xunit.v3.common.props</_DASDK_TestingFramework_xunit_v3_CommonPropsPath>
+    <_DASDK_TestingFramework_xunit_v3_LibCommonPropsPath>$(MSBuildThisFileDirectory)tests.lib.project.xunit.v3.common.props</_DASDK_TestingFramework_xunit_v3_LibCommonPropsPath>
+  </PropertyGroup>
+
+  <Import Condition="('$(IsTestsProject)'=='True' Or '$(IsTestsLibProject)'=='True') AND '$(DASDK_TestingFramework)'=='xunit.v3'"
+          Project="$(MSBuildThisFileDirectory)tests.project.xunit.v3.routine.props" />
+
+  <Import Project="$(MSBuildThisFileDirectory)diagnostic.descriptors.props" />
+
+</Project>

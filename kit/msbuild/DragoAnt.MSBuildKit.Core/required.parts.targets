@@ -1,0 +1,17 @@
+<Project InitialTargets="_DASDK_ValidateRequiredParts">
+
+  <!-- DASDKCORE002: Sdk delivery with Core or Trunk switched off. init.targets imports this file
+       whatever DASDK_Part_Core says, because without Core nothing else would report it. -->
+  <PropertyGroup>
+    <_DASDK_RequiredPartsOff Condition="'$(DASDK_Part_Core)'!='true'">DASDK_Part_Core</_DASDK_RequiredPartsOff>
+    <_DASDK_RequiredPartsOff Condition="'$(DASDK_Part_Trunk)'!='true'">$(_DASDK_RequiredPartsOff) DASDK_Part_Trunk</_DASDK_RequiredPartsOff>
+    <_DASDK_RequiredPartsOff>$(_DASDK_RequiredPartsOff.Trim().Replace(' ', ', '))</_DASDK_RequiredPartsOff>
+  </PropertyGroup>
+
+  <Target Name="_DASDK_ValidateRequiredParts" Condition="'$(_DASDK_RequiredPartsOff)'!=''">
+    <Error Code="DASDKCORE002" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore002"
+           File="$(MSBuildProjectFullPath)"
+           Text="$(_DASDK_RequiredPartsOff) is set to a value other than true, but this part cannot be switched off: Core and Trunk carry the version engine and the repository settings every other part reads. Remove the setting from Directory.Build.props or the command line." />
+  </Target>
+
+</Project>

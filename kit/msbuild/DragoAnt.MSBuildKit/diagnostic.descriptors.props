@@ -1,0 +1,133 @@
+<Project>
+
+  <!-- The codes this part reports, one item each, for tools that read a build's diagnostics. -->
+  <ItemGroup>
+    <BuildDiagnosticDescriptor Include="DASDKDUP001"
+                               Title="PackageVersion repeats one the kit provides"
+                               MessageFormat="Directory.Packages.props declares &lt;PackageVersion&gt; entries the kit already provides:%0A%0A{0}%0A%0AFix: remove those &lt;PackageVersion Include=&quot;...&quot; /&gt; lines. To pin another version, set the kit's version property instead (for example &lt;DASDK_PackageVersion_XunitV3&gt;), or turn the kit's versions off with &lt;DASDK_ImplicitPackageVersions&gt;False&lt;/DASDK_ImplicitPackageVersions&gt;.%0ATo bypass this check: &lt;DASDK_SkipAudit_ImplicitPackageDuplicates&gt;True&lt;/DASDK_SkipAudit_ImplicitPackageDuplicates&gt;"
+                               Description="Directory.Packages.props declares a PackageVersion the kit already provides."
+                               Category="References"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkdup001" />
+    <BuildDiagnosticDescriptor Include="DASDKPRE001"
+                               Title="Prerelease package on a stable branch"
+                               MessageFormat="Prerelease {0}* packages referenced on stable branch '{1}':%0A{2}%0AFix: replace them with stable versions in Directory.Packages.props or the csproj."
+                               Description="A stable-branch build references a prerelease version of a package whose id starts with DASDK_PrereleasePackagePrefix."
+                               Category="References"
+                               DefaultSeverity="Warning"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkpre001" />
+    <BuildDiagnosticDescriptor Include="DASDKRES001"
+                               Title="Package reference is prohibited"
+                               MessageFormat="Package '{0}' is prohibited. {1}%0AFix: remove the PackageReference or use the suggested alternative. To allow this one reference, add SkipGlobalRestriction=&quot;True&quot; to it."
+                               Description="A referenced package is banned by an DASDK_RestrictPackageReference item with Type=&quot;Error&quot;."
+                               Category="References"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkres001" />
+    <BuildDiagnosticDescriptor Include="DASDKRES002"
+                               Title="Package reference is discouraged"
+                               MessageFormat="Package '{0}' is discouraged. {1}%0ATo silence this for one reference, add SkipGlobalRestriction=&quot;True&quot; to it."
+                               Description="A referenced package is discouraged by an DASDK_RestrictPackageReference item with Type=&quot;Warning&quot;."
+                               Category="References"
+                               DefaultSeverity="Warning"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkres002" />
+    <BuildDiagnosticDescriptor Include="DASDKRES003"
+                               Title="Project reference is not allowed"
+                               MessageFormat="ProjectReference '{0}' is not allowed in this project.%0AFix: remove it, or mark it allowed: &lt;ProjectReference Include=&quot;{0}&quot; Allowed=&quot;True&quot; /&gt;"
+                               Description="With DASDK_RestrictProjectReferences=True (or DASDK_RestrictReferences=True), a ProjectReference lacks Allowed=&quot;True&quot;."
+                               Category="References"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkres003" />
+    <BuildDiagnosticDescriptor Include="DASDKRES004"
+                               Title="Package reference is not allowed"
+                               MessageFormat="PackageReference '{0}' is not allowed in this project.%0AFix: remove it, or mark it allowed: &lt;PackageReference Include=&quot;{0}&quot; Allowed=&quot;True&quot; /&gt;"
+                               Description="With DASDK_RestrictPackageReferences=True (or DASDK_RestrictReferences=True), a PackageReference lacks Allowed=&quot;True&quot;."
+                               Category="References"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkres004" />
+    <BuildDiagnosticDescriptor Include="DASDKSHARED006"
+                               Title="TargetFramework repeats the shared value"
+                               MessageFormat="csproj '{0}' declares &lt;TargetFramework&gt;{1}&lt;/TargetFramework&gt; which equals Directory.Build.props's &lt;TargetFramework&gt;{2}&lt;/TargetFramework&gt; - the csproj declaration is redundant.%0AFix: remove this from the csproj &lt;PropertyGroup&gt;:%0A  &lt;TargetFramework&gt;{1}&lt;/TargetFramework&gt;%0ADirectory.Build.props is the single source of truth.%0AThis check is not bypassable; pure literal duplication is always a code smell."
+                               Description="The csproj declares the same TargetFramework as Directory.Build.props."
+                               Category="Shared properties"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkshared006" />
+    <BuildDiagnosticDescriptor Include="DASDKSHARED007"
+                               Title="TargetFrameworks repeats the shared value"
+                               MessageFormat="csproj '{0}' declares &lt;TargetFrameworks&gt;{1}&lt;/TargetFrameworks&gt; which equals Directory.Build.props's &lt;TargetFrameworks&gt;{2}&lt;/TargetFrameworks&gt; - the csproj declaration is redundant.%0AFix: remove this from the csproj &lt;PropertyGroup&gt;:%0A  &lt;TargetFrameworks&gt;{1}&lt;/TargetFrameworks&gt;%0ADirectory.Build.props is the single source of truth.%0AThis check is not bypassable; pure literal duplication is always a code smell."
+                               Description="The csproj declares the same TargetFrameworks as Directory.Build.props."
+                               Category="Shared properties"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkshared007" />
+    <BuildDiagnosticDescriptor Include="DASDKSHARED008"
+                               Title="TargetFramework overrides the shared value"
+                               MessageFormat="csproj '{0}' declares &lt;TargetFramework&gt;{1}&lt;/TargetFramework&gt; but Directory.Build.props centralizes &lt;TargetFramework&gt;{2}&lt;/TargetFramework&gt; as the default.%0ARecommended: remove the csproj-level &lt;TargetFramework&gt; declaration (DBP is the single source of truth).%0ATo override intentionally, add to the csproj &lt;PropertyGroup&gt;:%0A  &lt;DASDK_SkipAudit_TargetFrameworkOverride&gt;True&lt;/DASDK_SkipAudit_TargetFrameworkOverride&gt;"
+                               Description="The csproj overrides the shared TargetFramework with another value."
+                               Category="Shared properties"
+                               DefaultSeverity="Warning"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkshared008" />
+    <BuildDiagnosticDescriptor Include="DASDKSHARED009"
+                               Title="TargetFrameworks overrides the shared value"
+                               MessageFormat="csproj '{0}' declares &lt;TargetFrameworks&gt;{1}&lt;/TargetFrameworks&gt; but Directory.Build.props centralizes &lt;TargetFrameworks&gt;{2}&lt;/TargetFrameworks&gt; as the default.%0ARecommended: remove the csproj-level &lt;TargetFrameworks&gt; declaration (DBP is the single source of truth).%0ATo override intentionally, add to the csproj &lt;PropertyGroup&gt;:%0A  &lt;DASDK_SkipAudit_TargetFrameworkOverride&gt;True&lt;/DASDK_SkipAudit_TargetFrameworkOverride&gt;"
+                               Description="The csproj overrides the shared TargetFrameworks with another value."
+                               Category="Shared properties"
+                               DefaultSeverity="Warning"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkshared009" />
+    <BuildDiagnosticDescriptor Include="DASDKSHARED010"
+                               Title="Both TargetFramework and TargetFrameworks are declared"
+                               MessageFormat="csproj '{0}' declares BOTH &lt;TargetFramework&gt; AND &lt;TargetFrameworks&gt; in the same project. SDK silently ignores &lt;TargetFramework&gt; when &lt;TargetFrameworks&gt; is non-empty.%0AFix: remove one of these from the csproj &lt;PropertyGroup&gt; - pick the shape you actually want:%0A  &lt;TargetFramework&gt;{1}&lt;/TargetFramework&gt;%0A    -- OR --%0A  &lt;TargetFrameworks&gt;{2}&lt;/TargetFrameworks&gt;%0AThis check is not bypassable; declaring both is always wrong."
+                               Description="The csproj declares both TargetFramework and TargetFrameworks (an empty &lt;TargetFramework&gt;&lt;/TargetFramework&gt; counts)."
+                               Category="Shared properties"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkshared010" />
+    <BuildDiagnosticDescriptor Include="DASDKSHARED020"
+                               Title="TreatWarningsAsErrors differs from the shared value"
+                               MessageFormat="Expected &lt;TreatWarningsAsErrors&gt;{0}&lt;/TreatWarningsAsErrors&gt; (from shared config / Directory.Build.props). Actual csproj-final value: '{1}'.%0AFix: align the csproj value with the shared one, or remove the csproj override.%0ATo bypass this audit, add to csproj or Directory.Build.props:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_SkipAudit_TreatWarningsAsErrors&gt;True&lt;/DASDK_SkipAudit_TreatWarningsAsErrors&gt;%0A  &lt;/PropertyGroup&gt;"
+                               Description="The csproj's final TreatWarningsAsErrors differs from the shared value."
+                               Category="Shared properties"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkshared020" />
+    <BuildDiagnosticDescriptor Include="DASDKVER001"
+                               Title="Version is declared in the project"
+                               MessageFormat="&lt;Version&gt; is declared in the project but DASDK_VersionStrategy='{0}' renders the version from a template, so the declared value is ignored.%0AFix: remove &lt;Version&gt; from the csproj (declare the next version as &lt;VersionPrefix&gt; in Directory.Version.props), or switch to manual versioning in Directory.Build.props:%0A  &lt;DASDK_VersionStrategy&gt;Manual&lt;/DASDK_VersionStrategy&gt;"
+                               Description="The csproj declares &lt;Version&gt; while a template strategy renders the version, so the value would be ignored."
+                               Category="Versioning"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver001" />
+    <BuildDiagnosticDescriptor Include="DASDKVER002"
+                               Title="Version template has an unknown placeholder"
+                               MessageFormat="A version template contains unknown placeholder(s): {0}.%0ATemplates: DASDK_VersionTemplate='{1}', DASDK_StableVersionTemplate='{2}', DASDK_ReleaseVersionTemplate='{3}', DASDK_PullRequestVersionTemplate='{4}'.%0A{5}"
+                               Description="A version template uses an unknown placeholder."
+                               Category="Versioning"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver002" />
+    <BuildDiagnosticDescriptor Include="DASDKVER004"
+                               Title="VersionTag is empty"
+                               MessageFormat="DASDK_VersionStrategy='VersionTag' but VersionTag is empty.%0AFix: pass it on the command line (-p:VersionTag=1.2.3) or use DASDK_VersionStrategy=ReleaseTag, which reads the version from the release tag."
+                               Description="DASDK_VersionStrategy=VersionTag but VersionTag is empty."
+                               Category="Versioning"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver004" />
+    <BuildDiagnosticDescriptor Include="DASDKVER006"
+                               Title="Release tag is not SemVer 2.0"
+                               MessageFormat="Release tag '{0}' is not a valid version. After removing a leading 'v' it must be SemVer 2.0: MAJOR.MINOR.PATCH with an optional -prerelease and +metadata (for example v2.1.0 or 2.1.0-beta.1).%0AFix: delete the tag and its release (GitHub or GitLab), then create a release whose tag is a version."
+                               Description="A tag build whose tag, after removing a leading v, is not SemVer 2.0 (DASDK_ReleaseTagRegex)."
+                               Category="Versioning"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver006" />
+    <BuildDiagnosticDescriptor Include="DASDKVER007"
+                               Title="Release tag differs from VersionPrefix"
+                               MessageFormat="Release tag '{0}' has version core {1}, but the repository declares VersionPrefix {2}.%0AFix: bump &lt;VersionPrefix&gt; in Directory.Version.props after the release so branch and pull-request builds sort above it. Set DASDK_SkipAudit_ReleaseTagPrefix=True to silence this."
+                               Description="The tag's MAJOR.MINOR.PATCH differs from the VersionPrefix the repository declares."
+                               Category="Versioning"
+                               DefaultSeverity="Warning"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver007" />
+    <BuildDiagnosticDescriptor Include="DASDKVER008"
+                               Title="Deferred version packed without a run number"
+                               MessageFormat="DASDK_DeferredVersion=true, but no run number reached the pack of '{0}', so its version {1} is a placeholder.%0AFix: pass the number to this step (DASDK_BuildNumber, or the CI run variables such as CI_PIPELINE_IID or GITHUB_RUN_NUMBER), or an explicit -p:Version."
+                               Description="DASDK_DeferredVersion is true and the pack has no run number, so the version is only a placeholder."
+                               Category="Versioning"
+                               DefaultSeverity="Error"
+                               HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkver008" />
+  </ItemGroup>
+
+</Project>

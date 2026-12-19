@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- Explicit endpoint for a test helper library. Set DASDK_TestingFramework before the import
+       (DASDKTEST020 checks it). -->
+  <PropertyGroup>
+    <_DASDK_TestingFrameworkAtLibCommonPropsImport>$(DASDK_TestingFramework)</_DASDK_TestingFrameworkAtLibCommonPropsImport>
+    <_DASDK_TestsLibProjectCommonPropsImported>True</_DASDK_TestsLibProjectCommonPropsImported>
+    <IsTestsLibProject>True</IsTestsLibProject>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)tests.project.props"
+          Condition="'$(_DASDK_TestsProjectPropsImported)'!='True'" />
+
+  <PropertyGroup Condition="'$(DASDK_TestingFramework_LibCommonPropsPath)'==''">
+    <DASDK_TestingFramework_LibCommonPropsPath Condition="'$(DASDK_TestingFramework)'=='xunit.v3'">$(_DASDK_TestingFramework_xunit_v3_LibCommonPropsPath)</DASDK_TestingFramework_LibCommonPropsPath>
+  </PropertyGroup>
+
+  <Import Project="$(DASDK_TestingFramework_LibCommonPropsPath)"
+          Condition="'$(DASDK_TestingFramework_LibCommonPropsPath)'!=''" />
+
+</Project>

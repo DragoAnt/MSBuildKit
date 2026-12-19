@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Extension mode: the company layer, then DragoAnt.MSBuildKit.Sdk at a fixed version. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageType>MSBuildSdk</PackageType>
+    <Authors>Fixture</Authors>
+    <Description>Test fixture: a company layer as an extension SDK on top of DragoAnt.MSBuildKit.Sdk.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Sdk/Sdk.props;Sdk/Sdk.targets;../layer.props" Pack="true" PackagePath="Sdk/" />
+  </ItemGroup>
+
+</Project>

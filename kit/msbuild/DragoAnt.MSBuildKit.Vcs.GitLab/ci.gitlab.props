@@ -1,0 +1,38 @@
+<Project>
+
+  <!-- Maps GitLab CI's predefined variables onto the kit's CI properties. GitLab sets
+       CI_PIPELINE_ID for every job, so its presence is what marks a CI build. -->
+  <PropertyGroup>
+    <DASDK_IsGitLabCI Condition="'$(GITLAB_CI)'=='true' OR '$(CI_PIPELINE_ID)'!=''">True</DASDK_IsGitLabCI>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(CI_PIPELINE_ID)'!=''">
+    <DASDK_IsDevEnv>False</DASDK_IsDevEnv>
+
+    <DASDK_CIPipelineId Condition="'$(DASDK_CIPipelineId)'==''">$(CI_PIPELINE_ID)</DASDK_CIPipelineId>
+    <!-- The project's pipeline IID, not the instance-wide id: ids outgrow a version part. -->
+    <DASDK_BuildNumber Condition="'$(DASDK_BuildNumber)'==''">$(CI_PIPELINE_IID)</DASDK_BuildNumber>
+    <DASDK_CommitSha Condition="'$(DASDK_CommitSha)'==''">$(CI_COMMIT_SHA)</DASDK_CommitSha>
+
+    <DASDK_IsReleaseTag Condition="'$(DASDK_IsReleaseTag)'=='' AND '$(CI_COMMIT_TAG)'!=''">True</DASDK_IsReleaseTag>
+    <DASDK_ReleaseTagRaw Condition="'$(DASDK_IsReleaseTag)'=='True' AND '$(DASDK_ReleaseTagRaw)'==''">$(CI_COMMIT_TAG)</DASDK_ReleaseTagRaw>
+    <DASDK_ReleaseTag Condition="'$(DASDK_IsReleaseTag)'=='True' AND '$(DASDK_ReleaseTag)'==''">$([System.Text.RegularExpressions.Regex]::Replace('$(DASDK_ReleaseTagRaw)', '^[vV]', ''))</DASDK_ReleaseTag>
+
+    <DASDK_PullRequestNumber Condition="'$(DASDK_PullRequestNumber)'==''">$(CI_MERGE_REQUEST_IID)</DASDK_PullRequestNumber>
+
+    <RepositoryUrl Condition="'$(RepositoryUrl)'=='' AND '$(CI_PROJECT_URL)'!=''">$(CI_PROJECT_URL)</RepositoryUrl>
+    <DASDK_GitLabHost Condition="'$(DASDK_GitLabHost)'==''">$(CI_SERVER_HOST)</DASDK_GitLabHost>
+    <DASDK_GitLabHost Condition="'$(DASDK_GitLabHost)'==''">$([System.Text.RegularExpressions.Regex]::Match('$(CI_PROJECT_URL)', '^[A-Za-z][A-Za-z0-9+.-]*://([^/:@]+)').Groups[1].Value)</DASDK_GitLabHost>
+
+    <DASDK_VcsProvider>GitLab</DASDK_VcsProvider>
+  </PropertyGroup>
+
+  <!-- Source Link knows gitlab.com; a self-hosted instance is registered by its host. -->
+  <ItemGroup Condition="'$(DASDK_GitLabHost)'!='' AND '$(DASDK_GitLabHost)'!='gitlab.com' AND '$(CI_SERVER_URL)'!=''">
+    <SourceLinkGitLabHost Include="$(DASDK_GitLabHost)" ContentUrl="$(CI_SERVER_URL)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(DASDK_GitLabHost)'!='' AND '$(DASDK_GitLabHost)'!='gitlab.com' AND '$(CI_SERVER_URL)'==''">
+    <SourceLinkGitLabHost Include="$(DASDK_GitLabHost)" />
+  </ItemGroup>
+
+</Project>

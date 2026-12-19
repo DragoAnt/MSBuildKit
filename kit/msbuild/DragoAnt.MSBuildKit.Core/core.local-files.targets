@@ -1,0 +1,20 @@
+<Project InitialTargets="_DASDK_ValidateLocalFilesFolder">
+
+  <!-- DASDKCORE003: the repository keeps local-file templates where the plain-files releases before 11.0 had them.
+       Decided at evaluation, before any target of a Locals part can create DASDK_Templates. -->
+  <PropertyGroup>
+    <_DASDK_OldTemplatesDir Condition="Exists('$(DASDK_SlnFileDirectory)$(_DASDK_OldToolkitTemplatesDir)')">$(DASDK_SlnFileDirectory)$(_DASDK_OldToolkitTemplatesDir)</_DASDK_OldTemplatesDir>
+    <_DASDK_OldTemplatesDir Condition="'$(_DASDK_OldTemplatesDir)'=='' AND Exists('$(DASDK_SlnFileDirectory)$(_DASDK_OldKitTemplatesDir)')">$(DASDK_SlnFileDirectory)$(_DASDK_OldKitTemplatesDir)</_DASDK_OldTemplatesDir>
+    <_DASDK_LocalFilesFolderMoved Condition="'$(_DASDK_TemplatesDefaulted)'=='true'
+                      AND ('$(_DASDK_Part_Locals_Compile)'=='true' OR '$(_DASDK_Part_Locals_Secrets)'=='true' OR '$(_DASDK_Part_Locals_DirectorySecrets)'=='true')
+                      AND '$(_DASDK_OldTemplatesDir)'!=''
+                      AND !Exists('$(DASDK_Templates)')">true</_DASDK_LocalFilesFolderMoved>
+  </PropertyGroup>
+
+  <Target Name="_DASDK_ValidateLocalFilesFolder" Condition="'$(_DASDK_LocalFilesFolderMoved)'=='true'">
+    <Error Code="DASDKCORE003" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore003"
+           File="$(MSBuildProjectFullPath)"
+           Text="Local-file templates are in '$(_DASDK_OldTemplatesDir)', but the kit reads them from '$(DASDK_Templates)' now.%0AFix: move that folder to the new place, or set DASDK_Templates in Directory.Build.props, above the Sdk.props import, to keep it where it is." />
+  </Target>
+
+</Project>

@@ -1,0 +1,37 @@
+<Project>
+
+  <!-- Test helper library checks, DASDKTEST020..022. A test helper library may also set IsTestsLibProject directly: everything it needs is wired in the targets phase. -->
+
+  <!-- DASDKTEST020: DASDK_TestingFramework must be set BEFORE LibCommonProps Import -->
+  <Target Name="ValidateTestingFrameworkSetBeforeLibCommonPropsImport"
+          BeforeTargets="CoreCompile;Build"
+          Condition="'$(_DASDK_TestsLibProjectCommonPropsImported)'=='True'
+                      AND '$(_DASDK_TestingFrameworkAtLibCommonPropsImport)'==''">
+    <Error Code="DASDKTEST020" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest020"
+           File="$(MSBuildProjectFullPath)"
+           Text="DASDK_TestingFramework was not set when $(TestsLibProjectCommonPropsPath) was imported.%0AFix: set the framework PropertyGroup BEFORE the Import:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_TestingFramework&gt;xunit.v3&lt;/DASDK_TestingFramework&gt;%0A  &lt;/PropertyGroup&gt;%0A  &lt;Import Project=&quot;$(TestsLibProjectCommonPropsPath)&quot; /&gt;" />
+  </Target>
+
+  <!-- DASDKTEST021: framework changed after the Lib Import -->
+  <Target Name="ValidateTestingFrameworkUnchangedSinceLibImport"
+          BeforeTargets="CoreCompile;Build"
+          Condition="'$(_DASDK_TestsLibProjectCommonPropsImported)'=='True'
+                      AND '$(_DASDK_TestingFrameworkAtLibCommonPropsImport)'!=''
+                      AND '$(_DASDK_TestingFrameworkAtLibCommonPropsImport)'!='$(DASDK_TestingFramework)'">
+    <Error Code="DASDKTEST021" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest021"
+           File="$(MSBuildProjectFullPath)"
+           Text="DASDK_TestingFramework changed after $(TestsLibProjectCommonPropsPath) was imported.%0AAt import: '$(_DASDK_TestingFrameworkAtLibCommonPropsImport)'   csproj-final: '$(DASDK_TestingFramework)'.%0AFix: move the framework PropertyGroup ABOVE the Import." />
+  </Target>
+
+  <!-- DASDKTEST022: no satellite or custom LibCommonProps path resolved -->
+  <Target Name="ValidateTestingFrameworkLibCommonPropsPathResolved"
+          BeforeTargets="CoreCompile;Build"
+          Condition="'$(_DASDK_TestsLibProjectCommonPropsImported)'=='True'
+                      AND '$(DASDK_TestingFramework_LibCommonPropsPath)'==''
+                      AND '$(DASDK_TestingFramework)'!=''">
+    <Error Code="DASDKTEST022" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest022"
+           File="$(MSBuildProjectFullPath)"
+           Text="No LibCommonProps path resolved for DASDK_TestingFramework='$(DASDK_TestingFramework)'.%0AFix: use a framework the kit ships (xunit.v3) or set DASDK_TestingFramework_LibCommonPropsPath to a custom file." />
+  </Target>
+
+</Project>

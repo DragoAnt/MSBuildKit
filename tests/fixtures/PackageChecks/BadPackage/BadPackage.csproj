@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Breaks one package rule on purpose per check: tests/run.sh expects every listed MSKITPKG code. -->
+  <!-- Breaks one package rule on purpose per check: tests/run.sh expects every listed DASDKPKG code. -->
   <PropertyGroup>
     <PackageIconPath>missing.png</PackageIconPath>
     <PackageIconUrl>https://example.com/icon.png</PackageIconUrl>
-    <MSKit_DefaultReleaseNotes>False</MSKit_DefaultReleaseNotes>
+    <DASDK_DefaultReleaseNotes>False</DASDK_DefaultReleaseNotes>
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <PublishRepositoryUrl>false</PublishRepositoryUrl>
     <Copyright>Copyright (c) 2026 Example. All rights reserved.</Copyright>

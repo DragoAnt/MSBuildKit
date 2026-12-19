@@ -1,0 +1,19 @@
+<Project>
+
+  <PropertyGroup>
+    <Nullable Condition="'$(Nullable)'==''">enable</Nullable>
+    <ImplicitUsings Condition="'$(ImplicitUsings)'==''">enable</ImplicitUsings>
+    <LangVersion Condition="'$(LangVersion)'==''">latest</LangVersion>
+    <EnforceCodeStyleInBuild Condition="'$(EnforceCodeStyleInBuild)'==''">True</EnforceCodeStyleInBuild>
+    <GeneratePackageOnBuild Condition="'$(GeneratePackageOnBuild)'==''">False</GeneratePackageOnBuild>
+    <DASDK_IncludeCodeAnalysisGlobalUsings Condition="'$(DASDK_IncludeCodeAnalysisGlobalUsings)'==''">True</DASDK_IncludeCodeAnalysisGlobalUsings>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)product.props" />
+
+  <Import Condition="Exists('$(DASDK_SlnFileDirectory)Directory.Version.props')"
+          Project="$(DASDK_SlnFileDirectory)Directory.Version.props" />
+
+  <Import Project="$(MSBuildThisFileDirectory)diagnostic.descriptors.props" />
+
+</Project>

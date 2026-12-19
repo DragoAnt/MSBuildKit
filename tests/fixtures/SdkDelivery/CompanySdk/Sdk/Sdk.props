@@ -1,0 +1,10 @@
+<Project>
+
+  <PropertyGroup>
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">FixtureCompany</ManufacturerName>
+    <DASDK_Part_EF Condition="'$(DASDK_Part_EF)'==''">true</DASDK_Part_EF>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="DragoAnt.MSBuildKit.Sdk" Version="@KIT_SDK_VERSION@" />
+
+</Project>

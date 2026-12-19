@@ -1,0 +1,13 @@
+<Project>
+
+  <!-- Mode="Inspect" reads the package README and icon for the DASDKPKG checks; Mode="GenerateReadme"
+       writes the readme generated from DASDK_PackageReadmeFrom. The code is in package.tasks.cs.txt. -->
+  <UsingTask TaskName="DASDK_PackageAssets"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)package.tasks.cs.txt" />
+    </Task>
+  </UsingTask>
+
+</Project>

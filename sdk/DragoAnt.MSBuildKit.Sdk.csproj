@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The kit as an MSBuild SDK package: kit/msbuild and kit/res are packed as they are.
+       Build it with tools/pack-sdk.sh. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>DragoAnt.MSBuildKit.Sdk</PackageId>
+    <PackageType>MSBuildSdk</PackageType>
+    <Version Condition="'$(Version)'==''">0.0.0-local</Version>
+    <Authors>DragoAnt</Authors>
+    <Description>MSBuild SDK that loads DragoAnt.MSBuildKit: versioning, packaging checks, testing defaults and local files for every project of a repository.</Description>
+    <PackageTags>msbuild sdk nuget packaging versioning</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/DragoAnt/MSBuildKit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/DragoAnt/MSBuildKit</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>package.icon.png</PackageIcon>
+    <!-- NU5107, NU5110, NU5111: the EF part's scripts are run by its targets, not by NuGet. -->
+    <NoWarn>$(NoWarn);NU5128;NU5107;NU5110;NU5111</NoWarn>
+    <KitDir>$(MSBuildThisFileDirectory)../kit/</KitDir>
+    <SdkPackageReadme Condition="'$(SdkPackageReadme)'==''">../README.md</SdkPackageReadme>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Sdk/Sdk.props;Sdk/Sdk.targets" Pack="true" PackagePath="Sdk/" />
+    <None Include="$(KitDir)msbuild/**" Pack="true" PackagePath="Sdk/msbuild/" />
+    <None Include="$(KitDir)res/**" Pack="true" PackagePath="Sdk/res/" />
+    <None Include="$(KitDir)kit.parts" Pack="true" PackagePath="Sdk/" />
+    <None Include="$(SdkPackageReadme);$(KitDir)res/package.icon.png" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

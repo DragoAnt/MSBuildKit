@@ -1,0 +1,34 @@
+<Project>
+
+  <!-- GitHub Actions checks out tags and pull requests detached, so .git/HEAD holds a SHA there:
+       the CI ref name wins over the local HEAD whenever Actions is running. -->
+  <PropertyGroup Condition="'$(DASDK_Branch)'=='' AND '$(GITHUB_ACTIONS)'=='true' AND '$(GITHUB_HEAD_REF)'!=''">
+    <DASDK_Branch>$(GITHUB_HEAD_REF)</DASDK_Branch>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DASDK_Branch)'=='' AND '$(GITHUB_ACTIONS)'=='true' AND '$(GITHUB_REF_NAME)'!=''">
+    <DASDK_Branch>$(GITHUB_REF_NAME)</DASDK_Branch>
+  </PropertyGroup>
+  <!-- GitLab CI checks out detached too; its ref name (the source branch of a merge request) wins
+       when the Vcs.GitLab part is on. -->
+  <PropertyGroup Condition="'$(DASDK_Branch)'=='' AND '$(_DASDK_Part_Vcs_GitLab)'=='true' AND '$(CI_PIPELINE_ID)'!='' AND '$(CI_COMMIT_REF_NAME)'!=''">
+    <DASDK_Branch>$(CI_COMMIT_REF_NAME)</DASDK_Branch>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DASDK_GitRoot Condition="'$(DASDK_GitRoot)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', '.git'))</DASDK_GitRoot>
+    <DASDK_GitRoot Condition="'$(DASDK_GitRoot)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', '.git/HEAD'))</DASDK_GitRoot>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(DASDK_GitRoot)'!=''">
+    <_DASDK_GitHeadFile Condition="Exists('$(DASDK_GitRoot)/.git/HEAD')">$(DASDK_GitRoot)/.git/HEAD</_DASDK_GitHeadFile>
+    <!-- In a git worktree .git is a file pointing at the worktree's own git dir. -->
+    <_DASDK_GitDirPointer Condition="'$(_DASDK_GitHeadFile)'=='' AND Exists('$(DASDK_GitRoot)/.git')">$([System.IO.File]::ReadAllText('$(DASDK_GitRoot)/.git').Trim().Replace('gitdir: ', ''))</_DASDK_GitDirPointer>
+    <_DASDK_GitDirPointer Condition="'$(_DASDK_GitDirPointer)'!='' AND !$([System.IO.Path]::IsPathRooted('$(_DASDK_GitDirPointer)'))">$(DASDK_GitRoot)/$(_DASDK_GitDirPointer)</_DASDK_GitDirPointer>
+    <_DASDK_GitHeadFile Condition="'$(_DASDK_GitDirPointer)'!='' AND Exists('$(_DASDK_GitDirPointer)/HEAD')">$(_DASDK_GitDirPointer)/HEAD</_DASDK_GitHeadFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(DASDK_Branch)'=='' AND '$(_DASDK_GitHeadFile)'!=''">
+    <DASDK_Branch>$([System.IO.File]::ReadAllText('$(_DASDK_GitHeadFile)').Trim().Replace('ref: refs/heads/', ''))</DASDK_Branch>
+  </PropertyGroup>
+
+</Project>

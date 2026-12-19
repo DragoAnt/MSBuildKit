@@ -1,0 +1,16 @@
+<Project>
+
+  <!-- DragoAnt.MSBuildKit.Sdk props: Directory.Build.props imports it with
+       <Import Project="Sdk.props" Sdk="DragoAnt.MSBuildKit.Sdk" />. The repository root is the folder of the
+       nearest global.json above the project unless DASDK_SlnFileDirectory says otherwise. -->
+  <PropertyGroup>
+    <DASDK_SlnFileDirectory Condition="'$(DASDK_SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</DASDK_SlnFileDirectory>
+    <DASDK_SlnFileDirectory Condition="'$(DASDK_SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'Directory.Build.props'))</DASDK_SlnFileDirectory>
+    <DASDK_SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(DASDK_SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</DASDK_SlnFileDirectory>
+    <_DASDK_TemplatesDefaulted Condition="'$(DASDK_Templates)'==''">true</_DASDK_TemplatesDefaulted>
+    <DASDK_Templates Condition="'$(DASDK_Templates)'==''">$(DASDK_SlnFileDirectory).msbuild/.local/</DASDK_Templates>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)msbuild/init.props" />
+
+</Project>

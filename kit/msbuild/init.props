@@ -1,0 +1,29 @@
+<Project>
+
+  <!-- DragoAnt.MSBuildKit props entry point; the DragoAnt.MSBuildKit.Sdk package imports it. Parts load in
+       this fixed order and only when on (init.parts.props). DASDK_BeforeInitProps / DASDK_AfterInitProps name
+       your own files to import before or after the kit. -->
+  <Import Project="$(DASDK_BeforeInitProps)" Condition="'$(DASDK_BeforeInitProps)' != '' and Exists('$(DASDK_BeforeInitProps)')" />
+  <Import Project="$(MSBuildThisFileDirectory)init.company.props" Condition="Exists('$(MSBuildThisFileDirectory)init.company.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)init.parts.props" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core/init.props" Condition="'$(_DASDK_Part_Core)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Vcs.GitHub/init.props" Condition="'$(_DASDK_Part_Vcs_GitHub)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Vcs.GitHub/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Vcs.GitLab/init.props" Condition="'$(_DASDK_Part_Vcs_GitLab)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Vcs.GitLab/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.Compile/init.props" Condition="'$(_DASDK_Part_Locals_Compile)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.Compile/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.DirectorySecrets/init.props" Condition="'$(_DASDK_Part_Locals_DirectorySecrets)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.DirectorySecrets/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.Secrets/init.props" Condition="'$(_DASDK_Part_Locals_Secrets)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.Secrets/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.RoslynComponent/init.props" Condition="'$(_DASDK_Part_Project_RoslynComponent)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.RoslynComponent/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.CodeFixer/init.props" Condition="'$(_DASDK_Part_Project_CodeFixer)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.CodeFixer/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.CodeAnalyzer/init.props" Condition="'$(_DASDK_Part_Project_CodeAnalyzer)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.CodeAnalyzer/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.SourceGenerator/init.props" Condition="'$(_DASDK_Part_Project_SourceGenerator)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.SourceGenerator/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.TfmConstants/init.props" Condition="'$(_DASDK_Part_TfmConstants)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.TfmConstants/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit/init.props" Condition="'$(_DASDK_Part_Trunk)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Packaging/init.props" Condition="'$(_DASDK_Part_Packaging)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Packaging/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing/init.props" Condition="'$(_DASDK_Part_Testing)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing.XUnit.v3/init.props" Condition="'$(_DASDK_Part_Testing_XUnit_v3)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing.XUnit.v3/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.EF/init.props" Condition="'$(_DASDK_Part_EF)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.EF/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.PackageAsProj/init.props" Condition="'$(_DASDK_Part_PackageAsProj)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.PackageAsProj/init.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit/init.last.props" Condition="'$(_DASDK_Part_Trunk)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit/init.last.props')" />
+  <Import Project="$(DASDK_AfterInitProps)" Condition="'$(DASDK_AfterInitProps)' != '' and Exists('$(DASDK_AfterInitProps)')" />
+
+</Project>

@@ -1,0 +1,8 @@
+<Project>
+
+  <Import Condition="Exists('$(DASDK_SlnFileDirectory)Directory.PackageAsProj.targets')"
+          Project="$(DASDK_SlnFileDirectory)Directory.PackageAsProj.targets" />
+
+  <Import Project="$(MSBuildThisFileDirectory)packageAsProj.targets" />
+
+</Project>

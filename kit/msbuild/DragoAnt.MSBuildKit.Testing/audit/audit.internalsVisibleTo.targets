@@ -1,0 +1,20 @@
+<Project>
+
+  <!-- InternalsVisibleTo configuration warnings. -->
+
+  <!-- Gated like test.project.internalsVisibleTo.targets: only non-test projects emit InternalsVisibleTo. -->
+  <Target Name="ValidateDASDKTestsDirSet" BeforeTargets="BeforeCompile" Condition="'$(InternalsVisibleToAllTestsProjects)'=='True'">
+    <Warning Code="DASDKTEST030" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest030" Condition="'$(DASDK_TestsDir)'==''"
+             Text="DASDK_TestsDir is empty — cannot auto-emit InternalsVisibleTo for sibling .Tests projects.%0AFix: set DASDK_TestsDir in Directory.Build.props:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_TestsDir&gt;$(MSBuildThisFileDirectory)tests&lt;/DASDK_TestsDir&gt;%0A  &lt;/PropertyGroup&gt;%0ATo disable auto InternalsVisibleTo, add to csproj:%0A  &lt;PropertyGroup&gt;%0A    &lt;InternalsVisibleToAllTestsProjects&gt;False&lt;/InternalsVisibleToAllTestsProjects&gt;%0A  &lt;/PropertyGroup&gt;"
+             File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+  <!-- Warn when DASDK_TestsDir points to a non-existent directory.
+       Gate: InternalsVisibleToAllTestsProjects==True — see ValidateDASDKTestsDirSet for rationale. -->
+  <Target Name="ValidateDASDKTestsDirExists" BeforeTargets="BeforeCompile" Condition="'$(InternalsVisibleToAllTestsProjects)'=='True'">
+    <Warning Code="DASDKTEST031" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdktest031" Condition="'$(DASDK_TestsDir)'!='' And !Exists('$(DASDK_TestsDir)')"
+             Text="DASDK_TestsDir='$(DASDK_TestsDir)' does not exist.%0AFix: point DASDK_TestsDir to an existing directory in Directory.Build.props:%0A  &lt;PropertyGroup&gt;%0A    &lt;DASDK_TestsDir&gt;$(MSBuildThisFileDirectory)tests&lt;/DASDK_TestsDir&gt;%0A  &lt;/PropertyGroup&gt;%0ATo disable auto InternalsVisibleTo, add to csproj:%0A  &lt;PropertyGroup&gt;%0A    &lt;InternalsVisibleToAllTestsProjects&gt;False&lt;/InternalsVisibleToAllTestsProjects&gt;%0A  &lt;/PropertyGroup&gt;"
+             File="$(MSBuildProjectFullPath)" />
+  </Target>
+
+</Project>

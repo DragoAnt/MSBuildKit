@@ -1,5 +1,5 @@
 <Project>
 
-  <Import Project="$(MSBuildThisFileDirectory).mskit/msbuild/init.targets" />
+  <Import Project="Sdk.targets" Sdk="DragoAnt.MSBuildKit.Sdk" />
 
 </Project>

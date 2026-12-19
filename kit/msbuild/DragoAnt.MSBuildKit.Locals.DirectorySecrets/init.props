@@ -1,0 +1,9 @@
+<Project>
+
+  <PropertyGroup>
+    <DASDK_SlnSecretsCleanUp Condition="'$(DASDK_SlnSecretsCleanUp)'=='' AND '$(DASDK_IsDevEnv)'!='True'">True</DASDK_SlnSecretsCleanUp>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)local.directory.secrets.props" />
+
+</Project>

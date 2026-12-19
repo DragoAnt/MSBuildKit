@@ -1,0 +1,7 @@
+<Project>
+
+  <PropertyGroup>
+    <DASDK_SecretsCleanUp Condition="'$(DASDK_SecretsCleanUp)'=='' AND '$(DASDK_IsDevEnv)'!='True'">True</DASDK_SecretsCleanUp>
+  </PropertyGroup>
+
+</Project>

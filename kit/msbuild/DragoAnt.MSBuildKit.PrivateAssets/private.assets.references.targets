@@ -1,0 +1,14 @@
+<Project>
+
+  <!-- DASDK_ProjectReferenceAsPrivateAssets=True / DASDK_PackageReferenceAsPrivateAssets=True keep
+       a project's references from flowing to the projects and packages that depend on it. -->
+
+  <ItemGroup Condition="'$(DASDK_ProjectReferenceAsPrivateAssets)'=='True'">
+    <ProjectReference Update="@(ProjectReference)" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(DASDK_PackageReferenceAsPrivateAssets)'=='True'">
+    <PackageReference Update="@(PackageReference)" PrivateAssets="All" />
+  </ItemGroup>
+
+</Project>

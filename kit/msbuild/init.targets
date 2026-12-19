@@ -1,0 +1,36 @@
+<Project>
+
+  <!-- DragoAnt.MSBuildKit targets entry point; Directory.Build.targets imports it. Every
+       loaded part's audit/*.targets is imported last. -->
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core/required.parts.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core/required.sdk.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core/renamed.properties.targets" />
+  <Import Project="$(DASDK_BeforeInitTargets)" Condition="'$(DASDK_BeforeInitTargets)' != '' and Exists('$(DASDK_BeforeInitTargets)')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.TfmConstants/init.targets" Condition="'$(_DASDK_Part_TfmConstants)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.TfmConstants/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)init.company.targets" Condition="Exists('$(MSBuildThisFileDirectory)init.company.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core/init.targets" Condition="'$(_DASDK_Part_Core)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.Compile/init.targets" Condition="'$(_DASDK_Part_Locals_Compile)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.Compile/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.DirectorySecrets/init.targets" Condition="'$(_DASDK_Part_Locals_DirectorySecrets)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.DirectorySecrets/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.Secrets/init.targets" Condition="'$(_DASDK_Part_Locals_Secrets)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Locals.Secrets/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.CodeAnalyzer/init.targets" Condition="'$(_DASDK_Part_Project_CodeAnalyzer)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.CodeAnalyzer/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.SourceGenerator/init.targets" Condition="'$(_DASDK_Part_Project_SourceGenerator)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.SourceGenerator/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit/init.targets" Condition="'$(_DASDK_Part_Trunk)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Packaging/init.targets" Condition="'$(_DASDK_Part_Packaging)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Packaging/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing/init.targets" Condition="'$(_DASDK_Part_Testing)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing.XUnit.v3/init.targets" Condition="'$(_DASDK_Part_Testing_XUnit_v3)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing.XUnit.v3/init.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit/init.last.targets" Condition="'$(_DASDK_Part_Trunk)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit/init.last.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.RoslynComponent/init.last.targets" Condition="'$(_DASDK_Part_Project_RoslynComponent)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.RoslynComponent/init.last.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing.XUnit.v3/init.last.targets" Condition="'$(_DASDK_Part_Testing_XUnit_v3)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing.XUnit.v3/init.last.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing/init.last.targets" Condition="'$(_DASDK_Part_Testing)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing/init.last.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.CodeAnalyzer/init.last.targets" Condition="'$(_DASDK_Part_Project_CodeAnalyzer)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Project.CodeAnalyzer/init.last.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.PrivateAssets/init.last.targets" Condition="'$(_DASDK_Part_PrivateAssets)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.PrivateAssets/init.last.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.PackageAsProj/init.last.targets" Condition="'$(_DASDK_Part_PackageAsProj)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.PackageAsProj/init.last.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.ProjMetadata/init.last.targets" Condition="'$(_DASDK_Part_ProjMetadata)'=='true' and Exists('$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.ProjMetadata/init.last.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit/audit/*.targets" Condition="'$(_DASDK_Part_Trunk)'=='true'" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Core/audit/*.targets" Condition="'$(_DASDK_Part_Core)'=='true'" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Packaging/audit/*.targets" Condition="'$(_DASDK_Part_Packaging)'=='true'" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing/audit/*.targets" Condition="'$(_DASDK_Part_Testing)'=='true'" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MSBuildKit.Testing.XUnit.v3/audit/*.targets" Condition="'$(_DASDK_Part_Testing_XUnit_v3)'=='true'" />
+  <Import Project="$(DASDK_AfterInitTargets)" Condition="'$(DASDK_AfterInitTargets)' != '' and Exists('$(DASDK_AfterInitTargets)')" />
+
+</Project>
