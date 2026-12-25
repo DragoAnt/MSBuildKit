@@ -15,6 +15,7 @@ internal static class Pack
         var config = Config.Load(configPath, checkFiles: false);
         var project = Path.Combine(config.GeneratedPath, config.PackageId + ".csproj");
         if (!File.Exists(project)) throw new ConfigException($"{Config.Normal(project)}: no generated copy; run da-sdk generate {configPath} first");
+        _ = Layout.PackageFiles(config).Count();
         version ??= VersionOf(config.Directory);
         version = version.TrimStart('v');
         if (!Regex.IsMatch(version, @"^(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}(-(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$")) throw new ConfigException($"da-sdk pack: '{version}' is not a SemVer 2.0 version");

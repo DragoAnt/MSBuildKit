@@ -21,7 +21,7 @@ internal static class Layout
     public static IEnumerable<(string Source, string PackagePath)> CompanyFiles(Config config)
     {
         if (Directory.Exists(config.CompanyFolder))
-            foreach (var f in Directory.EnumerateFiles(config.CompanyFolder, "*", SearchOption.AllDirectories).Select(f => Config.Normal(Path.GetRelativePath(config.Directory, f))).Order(StringComparer.Ordinal))
+            foreach (var f in Tree.Files(config.CompanyFolder).Select(f => Config.Normal(Path.GetRelativePath(config.Directory, f))).Order(StringComparer.Ordinal))
                 yield return (f, "Sdk/custom/" + f);
         if (config.Icon != null) yield return (Config.Normal(config.Icon), "Sdk/res/" + Path.GetFileName(config.Icon));
     }
@@ -31,7 +31,7 @@ internal static class Layout
 
     /// <summary>Every file of the package's Sdk/, at its path there: the generated copy and the company's files.</summary>
     public static IEnumerable<(string PackagePath, string File)> PackageFiles(Config config) =>
-        Directory.EnumerateFiles(config.GeneratedPath, "*", SearchOption.AllDirectories).Select(f => (Path: PackagePath(config, Config.Normal(Path.GetRelativePath(config.GeneratedPath, f))), File: f))
+        Tree.Files(config.GeneratedPath).Select(f => (Path: PackagePath(config, Config.Normal(Path.GetRelativePath(config.GeneratedPath, f))), File: f))
             .Where(f => f.Path != null).Select(f => (f.Path!, f.File)).Concat(CompanyFiles(config).Select(f => (f.PackagePath, config.FullPath(f.Source))));
 
     /// <summary>A staged copy in the package's layout (stage/Sdk/...) moved to gen/'s flat one.</summary>

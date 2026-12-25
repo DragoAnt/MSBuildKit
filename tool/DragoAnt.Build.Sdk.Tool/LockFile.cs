@@ -39,7 +39,7 @@ internal sealed record LockFile(string Tool, SortedDictionary<string, string> Fi
     {
         var result = new SortedDictionary<string, string>(StringComparer.Ordinal);
         if (!Directory.Exists(dir)) return result;
-        foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+        foreach (var file in Tree.Files(dir))
         {
             var rel = Config.Normal(System.IO.Path.GetRelativePath(dir, file));
             if (rel.StartsWith("bin/", StringComparison.Ordinal) || rel.StartsWith("obj/", StringComparison.Ordinal)) continue;

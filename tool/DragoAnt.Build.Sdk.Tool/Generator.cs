@@ -357,7 +357,7 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
 
     static readonly Regex AnyMarker = new(@"__(P|C|c|N|MANUFACTURER|FULL_MANUFACTURER|LICENSE|HELP_URL|COPYRIGHT|CI_HOST|LOCAL_FOLDER|DOCS_URL)__|<!--\s*generator:|<!--#(if|else|elseif|endif)");
 
-    /// <summary>The output holds no marker, no module left out, no other CI vendor and (a copy) no name of the kit.</summary>
+    /// <summary>The output holds no marker, no module left out, no other CI vendor and (a copy) no name of the kit, nor do the company's files in the package.</summary>
     static void CheckOutput(Kit kit, Config config, Selection selection, string stage, bool own)
     {
         var problems = new List<string>();
@@ -394,9 +394,12 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
         if (problems.Count > 0) throw new CannotException(string.Join(Environment.NewLine, problems));
         if (!own)
         {
-            var found = Scan.Find(stage, kit.OwnNames(), strict: !config.KeepNotice).ToList();
+            var packed = files.Select(f => ($"{config.GeneratedFolder}/" + Config.Normal(Path.GetRelativePath(stage, f)), f))
+                .Concat(Layout.CompanyFiles(config).Select(f => f.Source).Where(f => config.Icon == null || f != Config.Normal(config.Icon))
+                    .Concat(new[] { config.Readme, config.PackageProps, config.LocalFolderReadme }.OfType<string>().Select(Config.Normal)).Select(f => (f, config.FullPath(f))));
+            var found = Scan.Find(packed, kit.OwnNames(), strict: !config.KeepNotice).ToList();
             if (found.Count > 0)
-                throw new CannotException("the kit's names are left in the output:" + Environment.NewLine + string.Join(Environment.NewLine, found.Select(f => $"  {config.GeneratedFolder}/{f}")));
+                throw new CannotException("the kit's names are left in the package:" + Environment.NewLine + string.Join(Environment.NewLine, found.Select(f => "  " + f)));
         }
     }
 }

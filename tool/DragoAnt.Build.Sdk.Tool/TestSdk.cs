@@ -58,7 +58,7 @@ internal static class TestSdk
 
             var consumer = new Consumer(kit, config, scratch, package, id, packageVersion);
             var tests = Directory.Exists(Path.Combine(config.Directory, "tests"))
-                ? Directory.EnumerateFiles(Path.Combine(config.Directory, "tests"), "*.csproj", SearchOption.AllDirectories).Where(f => !Regex.IsMatch(Config.Normal(f), "/(bin|obj)/")).Order(StringComparer.Ordinal).ToList() : [];
+                ? Tree.Entries(Path.Combine(config.Directory, "tests")).Where(e => e.Extension == ".csproj" && !Tree.IsLink(e)).Select(e => e.FullName).Where(f => !Regex.IsMatch(Config.Normal(f), "/(bin|obj)/")).Order(StringComparer.Ordinal).ToList() : [];
             // Independent of each other: each works in a folder of its own.
             Func<IEnumerable<Outcome>>[] checks =
             [

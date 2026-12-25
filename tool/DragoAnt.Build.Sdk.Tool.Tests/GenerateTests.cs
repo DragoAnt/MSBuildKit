@@ -8,6 +8,48 @@ public sealed class GenerateTests : IDisposable
 
     public void Dispose() => scratch.Dispose();
 
+    /// <summary>What the package carries names no kit: the generated files, company/ and the files the configuration names.</summary>
+    [Theory]
+    [InlineData("company/a/b.targets")]
+    [InlineData("company/note.txt")]
+    [InlineData("pkg/README.md")]
+    [InlineData("pkg/package.props")]
+    [InlineData("pkg/folder.md")]
+    public void A_kit_name_in_a_file_of_the_company_stops_the_run(string file)
+    {
+        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "readme pkg/README.md", "package-props pkg/package.props", "local-folder-readme pkg/folder.md"]);
+        var dir = Path.GetDirectoryName(c)!;
+        foreach (var f in new[] { "pkg/README.md", "pkg/package.props", "pkg/folder.md", file })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dir, f))!);
+            File.WriteAllText(Path.Combine(dir, f), "<Project />\n");
+        }
+        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+        File.WriteAllText(Path.Combine(dir, file), "<Project />\n<!-- from MSBuildKit -->\n");
+        var r = TestKit.DaSdk("generate", c, "--force");
+        Assert.True(r.Code == 2, r.All);
+        Assert.Contains($"{file}:2: <!-- from MSBuildKit -->", r.Error);
+    }
+
+    [Theory]
+    [InlineData("company")]
+    [InlineData("gen")]
+    public void A_link_among_the_packed_files_stops_the_run(string folder)
+    {
+        var outside = scratch.Dir("outside");
+        File.WriteAllText(Path.Combine(outside, "far.txt"), "far\n");
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("a.txt", "a\n"));
+        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+        Directory.CreateSymbolicLink(Path.Combine(Path.GetDirectoryName(c)!, folder, "far"), outside);
+        foreach (var command in new[] { new[] { "generate", c, "--force" }, ["pack", c, "1.0.0"] })
+        {
+            var r = TestKit.DaSdk(command);
+            Assert.True(r.Code == 1, r.All);
+            Assert.Contains($"{folder}/far is a link", r.Error);
+        }
+        Assert.True(File.Exists(Path.Combine(outside, "far.txt")));
+    }
+
     [Fact]
     public void Sample_is_written_the_same_twice_and_says_it_is_the_first_generation()
     {
@@ -44,7 +86,7 @@ public sealed class GenerateTests : IDisposable
         var gen = TestKit.Gen(c);
         foreach (var f in TestKit.Files(gen).Where(f => !f.EndsWith(".png")))
             Assert.DoesNotMatch(@"__(P|C|c|N|MANUFACTURER|FULL_MANUFACTURER|LICENSE|HELP_URL)__|<!--#|<!-- generator:", File.ReadAllText(Path.Combine(gen, f)));
-        Assert.Empty(Scan.Find(gen, TestKit.Kit.OwnNames(), strict: false));
+        Assert.Empty(Scan.Find(TestKit.Files(gen).Select(f => (f, Path.Combine(gen, f))), TestKit.Kit.OwnNames(), strict: false));
     }
 
     [Fact]

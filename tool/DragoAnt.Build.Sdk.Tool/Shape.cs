@@ -17,7 +17,7 @@ internal static class Shape
     {
         var problems = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var file in Directory.EnumerateFiles(config.GeneratedPath, "*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f) is ".props" or ".targets").Order(StringComparer.Ordinal)
+        foreach (var file in Tree.Files(config.GeneratedPath).Where(f => Path.GetExtension(f) is ".props" or ".targets").Order(StringComparer.Ordinal)
             .Concat(CustomFiles.Files(config).Select(config.FullPath)))
         {
             var text = Inventory.StripComments(File.ReadAllText(file));

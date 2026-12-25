@@ -10,7 +10,7 @@ internal static class CustomFiles
 {
     /// <summary>The company's MSBuild files, relative to the configuration.</summary>
     public static IReadOnlyList<string> Files(Config config) => !Directory.Exists(config.CompanyFolder) ? []
-        : Directory.EnumerateFiles(config.CompanyFolder, "*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f) is ".props" or ".targets")
+        : Tree.Files(config.CompanyFolder).Where(f => Path.GetExtension(f) is ".props" or ".targets")
             .Select(f => Config.Normal(Path.GetRelativePath(config.Directory, f))).Order(StringComparer.Ordinal).ToList();
 
     /// <summary>MSBuild lets a later file replace a target in silence, so a company file that defines one of the SDK's stops the run.</summary>

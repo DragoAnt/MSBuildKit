@@ -106,6 +106,7 @@ They import whatever else you keep in the folder, in your own order:
 </Project>
 ```
 
+- `company/` holds files, no links: `generate` and `pack` stop at one.
 - The files stay where you keep them: the package project includes them by link, so an edit needs no generate; the next pack carries it. The icon and the readme are named by their keys and stay outside `company/`, or the package holds them twice.
 - **Add, never replace.** A company file may not redefine a target of the SDK (hook into it with `BeforeTargets` / `AfterTargets`); the run fails with the file and line. Give private names a word of your own, `_CTSDK_Co_Refused`: the SDK's own are `_CTSDK_…`.
 - A repository's own `<prefix>BeforeInitProps` and friends (the feature `Core.InitHooks`) load just inside your hooks.
@@ -205,7 +206,7 @@ A company file documents itself with comments: `<!-- CTSDKVER001: ... -->` (or `
 
 ## No name of the kit
 
-A copy carries no name of the kit: not in a file name, not in a file, not in your custom files. The generator stops when one is left; `test` looks at the reference pages too. The licence notice is exempt.
+A copy carries no name of the kit, in a file name or in a file: not in the generated files, not in `company/`, not in the readme, the package props and the folder readme the configuration names. The generator stops when one is left; `test` looks at the reference pages too. The licence notice is exempt.
 
 ## Folder names that stay
 
