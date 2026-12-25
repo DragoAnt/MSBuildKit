@@ -31,9 +31,9 @@ public sealed class Round9Tests : IDisposable
         Assert.True(r.Code == 0, r.All);
         var gen = TestKit.Gen(c);
         var top = Directory.EnumerateFileSystemEntries(gen).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
-        Assert.Equal([".features", ".manifest", "Contoso.Build.Catalog", "Contoso.Build.CiMetadata", "Contoso.Build.Core", "Contoso.Build.EF", "Contoso.Build.Families", "Contoso.Build.GitLab",
-            "Contoso.Build.Locals", "Contoso.Build.Microsoft", "Contoso.Build.Packaging", "Contoso.Build.Roslyn", "Contoso.Build.Sdk.csproj", "Contoso.Build.Testing", "GENERATED.json",
-            "README.md", "Sdk.props", "Sdk.targets", "THIRD-PARTY-NOTICES.txt", "changes.md", "ci", "modules.txt", "pack.sh", "res"], top);
+        Assert.Equal(["Contoso.Build.Catalog", "Contoso.Build.CiMetadata", "Contoso.Build.Core", "Contoso.Build.EF", "Contoso.Build.Families", "Contoso.Build.GitLab",
+            "Contoso.Build.Locals", "Contoso.Build.Microsoft", "Contoso.Build.Packaging", "Contoso.Build.Roslyn", "Contoso.Build.Sdk.csproj", "Contoso.Build.Testing",
+            "README.md", "Sdk.props", "Sdk.targets", "THIRD-PARTY-NOTICES.txt", "ci", "pack.sh", "res"], top);
         Assert.DoesNotContain(TestKit.Files(gen), f => f.Contains("company/") || f.Contains("custom/") || f.StartsWith("Sdk/") || f.Contains("msbuild/"));
 
         var p = TestKit.Dasdk("pack", c, "1.2.3");
@@ -168,7 +168,6 @@ public sealed class Round9Tests : IDisposable
         var c = TestKit.Config(scratch, "c", TestKit.Minimal);
         Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
         Assert.EndsWith($"config-version {ConfigHistory.Current}\n", File.ReadAllText(c).Replace("\r\n", "\n"));
-        Assert.Contains($"\"version\": {ConfigHistory.Current}", TestKit.Read(c, "GENERATED.json"));
         var before = File.ReadAllText(c);
         Assert.Equal(0, TestKit.Dasdk("generate", c, "--check").Code);
         Assert.Equal(before, File.ReadAllText(c));
@@ -194,39 +193,12 @@ public sealed class Round9Tests : IDisposable
     }
 
     [Fact]
-    public void A_regenerate_that_changes_names_writes_what_changed_for_repositories_into_the_docs_site()
+    public void Check_names_a_hand_edited_generated_file_and_the_lock_records_the_tool()
     {
         var c = TestKit.Sample(scratch, "c");
         Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        Assert.Contains("The first generation of Contoso.Build.Sdk", TestKit.Read(c, "changes.md"));
-        var kit = TestKit.KitCopy(scratch, "kit");
-        TestKit.Edit(Path.Combine(kit, "kit/msbuild/__N__.Packaging/Packaging.props"), "    <!--#if (Feature_Packaging_NuGetAudit) -->\n",
-            "    <!--#if (Feature_Packaging_NuGetAudit) -->\n    <__P__NewSwitch Condition=\"'$(__P__NewSwitch)'==''\">true</__P__NewSwitch>\n");
-        var r = TestKit.Dasdk("generate", c, "--kit", kit);
-        Assert.True(r.Code == 0, r.All);
-        var changes = TestKit.Read(c, "changes.md");
-        Assert.Contains("| Packaging | `CTSDK_NewSwitch` | property added (feature Packaging.NuGetAudit) | new: see the properties page |", changes);
-        Assert.Equal(0, TestKit.Dasdk("generate", c, "--kit", kit).Code);
-        Assert.Equal(changes, TestKit.Read(c, "changes.md"));
-        Assert.Equal(0, TestKit.Dasdk("generate", c, "--kit", kit, "--check").Code);
-
-        var site = Path.Combine(Path.GetDirectoryName(c)!, "site");
-        TemplateRunner.CopyTree(Path.Combine(TestKit.Root, "docs"), Path.Combine(kit, "docs"));
-        var d = TestKit.Dasdk("docs", c, "--out", site, "--kit", kit);
-        Assert.True(d.Code == 0, d.All);
-        var html = File.ReadAllText(Path.Combine(site, "changes.html"));
-        Assert.Contains("<code>CTSDK_NewSwitch</code>", html);
-        Assert.Contains("href=\"changes.html\"", File.ReadAllText(Path.Combine(site, "index.html")));
-    }
-
-    [Fact]
-    public void Check_names_a_hand_edited_generated_file_and_GENERATED_records_the_tool()
-    {
-        var c = TestKit.Sample(scratch, "c");
-        Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        var json = TestKit.Read(c, "GENERATED.json");
-        Assert.Matches("\"sha256\": \"[0-9a-f]{64}\",\\s*\"build\"", json);
-        Assert.Contains($"\"version\": \"{Kit.ToolVersion}\"", json);
+        Assert.Matches("\ntool-sha256: [0-9a-f]{64}\n", TestKit.Lock(c));
+        Assert.Contains($"\ntool: {Kit.ToolVersion}\n", TestKit.Lock(c));
         TestKit.Edit(Path.Combine(TestKit.Gen(c), "Contoso.Build.Core", "Core.props"), "</Project>", "<!-- edit -->\n</Project>");
         File.Delete(Path.Combine(TestKit.Gen(c), "pack.sh"));
         var check = TestKit.Dasdk("generate", c, "--check");
@@ -249,7 +221,8 @@ public sealed class Round9Tests : IDisposable
         Directory.Move(Path.Combine(gen, "res"), Path.Combine(sdk, "res"));
         Directory.CreateDirectory(Path.Combine(sdk, "custom", "company"));
         File.Copy(Path.Combine(Path.GetDirectoryName(c)!, "company", "defaults.props"), Path.Combine(sdk, "custom", "company", "defaults.props"));
-        Manifest.Write(gen);
+        var config = DragoAnt.Build.Sdk.Gen.Config.Load(c);
+        LockFile.Write(TestKit.Kit, config, Selection.Of(TestKit.Kit, config), LockFile.Hashes(gen));
         Assert.True(Layout.IsNested(gen));
 
         var r = TestKit.Dasdk("generate", c);
@@ -258,7 +231,6 @@ public sealed class Round9Tests : IDisposable
         Assert.Contains("added    Sdk.props", r.Output);
         Assert.DoesNotContain("DECIDE", r.Output);
         Assert.False(Directory.Exists(sdk));
-        Assert.Contains("changes no property, item or check code", TestKit.Read(c, "changes.md"));
     }
 
     [Fact]
@@ -268,7 +240,8 @@ public sealed class Round9Tests : IDisposable
         Assert.Equal(0, TestKit.Dasdk("generate", a).Code);
         foreach (var f in TestKit.Files(TestKit.Gen(a)).Where(f => !f.EndsWith(".png")))
             Assert.DoesNotContain((byte)'\r', File.ReadAllBytes(Path.Combine(TestKit.Gen(a), f)));
-        var manifest = File.ReadAllLines(Path.Combine(TestKit.Gen(a), ".manifest")).Select(l => l[(l.IndexOf("  ", StringComparison.Ordinal) + 2)..]).ToList();
+        string[] Files(string conf) => [.. TestKit.Lock(conf).Split("\nfiles:\n")[1].Split('\n', StringSplitOptions.RemoveEmptyEntries)];
+        var manifest = Files(a).Select(l => l.Split(':')[0].Trim()).ToList();
         Assert.Equal(manifest.Order(StringComparer.Ordinal), manifest);
 
         var kit = TestKit.KitCopy(scratch, "kit");
@@ -277,6 +250,6 @@ public sealed class Round9Tests : IDisposable
         var b = TestKit.Sample(scratch, "b");
         var r = TestKit.Dasdk("generate", b, "--kit", kit);
         Assert.True(r.Code == 0, r.All);
-        Assert.Equal(File.ReadAllText(Path.Combine(TestKit.Gen(a), ".manifest")), File.ReadAllText(Path.Combine(TestKit.Gen(b), ".manifest")));
+        Assert.Equal(Files(a), Files(b));
     }
 }

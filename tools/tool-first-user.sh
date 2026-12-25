@@ -47,8 +47,8 @@ awk '/^  script:/ { on = 1; next } on && !/^    - / { exit } on { sub(/^    - /,
 CI_PIPELINE_IID=1 sh -eu "$work/job.sh" || fail "the generated CI job fails on a fresh copy"
 
 case "$version" in 0.0.0*) exit 0 ;; esac
-sed '/"tool"/,/}/s/"sha256": "[0-9a-f]*"/"sha256": "0000000000000000000000000000000000000000000000000000000000000000"/' gen/GENERATED.json > "$work/generated.json"
-cp "$work/generated.json" gen/GENERATED.json
+sed 's/^tool-sha256: .*/tool-sha256: 0000000000000000000000000000000000000000000000000000000000000000/' sdk.lock > "$work/other.lock"
+cp "$work/other.lock" sdk.lock
 ! "$work/tools/da-sdk-gen" generate sdk.conf --check > "$work/check.log" 2>&1 || fail "--check accepts a gen/ written by another build of the tool's version"
 grep "whose content differs from this one" "$work/check.log" > /dev/null || { cat "$work/check.log"; fail "--check does not name the tool mismatch"; }
 echo "tool-first-user: the released paths hold at $version: manifest written, generated job green, tool mismatch refused"

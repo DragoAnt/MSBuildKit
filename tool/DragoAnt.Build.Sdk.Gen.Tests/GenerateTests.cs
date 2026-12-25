@@ -106,10 +106,10 @@ public sealed class GenerateTests : IDisposable
         Assert.DoesNotContain("CTSDK_PrereleasePackagePrefix", all);
         Assert.DoesNotContain("CreateLocalSecrets", all);
         Assert.DoesNotContain("CTSDK_ScaffoldTestConfig", all);
-        var modules = TestKit.Read(c, "modules.txt");
+        var modules = TestKit.Lock(c);
         Assert.DoesNotContain("CiMetadata", modules);
-        Assert.Contains("feature Locals.Compile", modules);
-        Assert.DoesNotContain("feature Locals.Secrets", modules);
+        Assert.Contains("- Locals.Compile\n", modules);
+        Assert.DoesNotContain("- Locals.Secrets\n", modules);
     }
 
     [Theory]
@@ -126,7 +126,7 @@ public sealed class GenerateTests : IDisposable
         var c = TestKit.Sample(scratch, "c", $"feature {feature} out");
         var r = TestKit.Dasdk("generate", c);
         Assert.True(r.Code == 0, r.All);
-        Assert.Contains(feature, TestKit.Read(c, "GENERATED.json"));
+        Assert.DoesNotContain($"- {feature}\n", TestKit.Lock(c));
     }
 
     [Fact]

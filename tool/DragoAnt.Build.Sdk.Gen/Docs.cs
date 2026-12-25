@@ -37,8 +37,7 @@ internal static class Docs
         Writer docs;
         try
         {
-            var changes = Path.Combine(gen, Upgrade.ChangesFile);
-            docs = new Docs.Writer(kit, config, selection, Path.Combine(view, "Sdk"), own) { Changes = File.Exists(changes) ? File.ReadAllText(changes) : null };
+            docs = new Docs.Writer(kit, config, selection, Path.Combine(view, "Sdk"), own);
             foreach (var (name, html) in docs.Pages()) WriteFile(site, name, html);
             problems = Check(kit, config, own, site, docs);
         }
@@ -91,9 +90,6 @@ internal static class Docs
             .ToDictionary(f => Config.Normal(Path.GetRelativePath(Path.GetDirectoryName(sdk)!, f)), File.ReadAllText);
         readonly string pp = config.PropertyPrefix;
 
-        /// <summary>gen/'s page of what changed for the repositories, or null.</summary>
-        public string? Changes { get; init; }
-
         readonly IReadOnlyList<string> companyFiles = CustomFiles.Files(config, []);
 
         List<(string File, string Title)> CompanyPages() => own
@@ -110,7 +106,6 @@ internal static class Docs
             yield return ("properties.html", Page("", "Properties and items", Properties()));
             yield return ("codes.html", Page("", "Check codes", Codes()));
             if (companyFiles.Count > 0) yield return ("custom.html", Page("", "Company files", Custom()));
-            if (Changes != null) yield return ("changes.html", Page("", "What changed for repositories", Markdown.ToHtml(Regex.Replace(Changes, @"\A(\[//\]: # [^\n]*\n+)?# [^\n]*\n", ""), t => Link(t, ""))));
             foreach (var (file, title) in CompanyPages())
                 yield return (PageName(file), Page("../", title, Markdown.ToHtml(Sub(File.ReadAllText(file)), t => Link(t, "../"))));
         }
@@ -119,7 +114,6 @@ internal static class Docs
         {
             var nav = new StringBuilder($"<a href=\"{up}index.html\">{WebUtility.HtmlEncode(config.PackageId)}</a> · <a href=\"{up}properties.html\">Properties</a> · <a href=\"{up}codes.html\">Codes</a>");
             if (companyFiles.Count > 0) nav.Append($" · <a href=\"{up}custom.html\">Company files</a>");
-            if (Changes != null) nav.Append($" · <a href=\"{up}changes.html\">What changed</a>");
             foreach (var (file, t) in CompanyPages()) nav.Append($" · <a href=\"{up}{PageName(file)}\">{WebUtility.HtmlEncode(t)}</a>");
             return $"""
 <!DOCTYPE html>

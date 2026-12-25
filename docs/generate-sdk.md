@@ -45,6 +45,7 @@ Exit codes of `generate`: `0` written or unchanged, `1` a configuration error, `
 
 ```text
 sdk.conf            the configuration: everything the generator needs
+sdk.lock            written by generate: what gen/ was generated with, and the hash of each of its files
 company/            your custom files, resources and docs pages; every file here is listed in sdk.conf
 gen/                the generated package project: never edited by hand, and no copy of a company file
   Sdk.props         the SDK's entry points, one flat list of imports each
@@ -61,6 +62,21 @@ This page and the others write `gen/` for the generated folder; [`generated-fold
 ## The configuration
 
 One `<key> <value>` per line; `#` starts a comment. Paths are relative to the configuration's folder and stay inside it.
+
+**As YAML.** A configuration named `*.yml` holds the same keys as YAML, and its lock takes its name: `modules.yml` and `modules.lock`. A key with one value is `key: value`; a key that repeats is a list, a map or a map of lists, two spaces a level:
+
+```yaml
+prefix: Contoso.Build
+docs-page:
+  - docs/start.md
+module:                       # module EF out
+  EF: out
+microsoft:                    # microsoft framework <package id>
+  framework:
+    - Microsoft.EntityFrameworkCore
+```
+
+Nothing else of YAML is read: a value that starts with a YAML sign or holds `: ` goes in single quotes, and anchors, `[...]` lists and folded text are refused with their line.
 
 | Key | Value | Required |
 | --- | --- | --- |
@@ -186,7 +202,7 @@ The package carries the whole folder, so adding or reordering a file needs no to
 
 ### Modules and features
 
-Every module and feature of the kit is in the copy unless the configuration says otherwise; `gen/modules.txt` lists what the copy has (it is not packed). The features are named on each module's page, for example `Core.TfmRoutine` on [Build](./build.md). A feature left out leaves no line, file, property, code or startup target behind.
+Every module and feature of the kit is in the copy unless the configuration says otherwise; `sdk.lock` lists what the copy has. The features are named on each module's page, for example `Core.TfmRoutine` on [Build](./build.md). A feature left out leaves no line, file, property, code or startup target behind.
 
 ## The name of the generated folder
 
@@ -201,7 +217,7 @@ The value is one plain folder name. The run refuses a path, `..`, `.git` and the
 - Until you run it, `generate --check` fails and says that the copy is still in the old folder.
 - Change what names the old folder yourself: the `include` or `uses` line of your CI file, `.gitignore`, your scripts and readme.
 
-**A name that looks like sources.** People edit a folder called `src`. So in a folder with a name of its own, every text file but the licence notice says at its top that it is generated, `GENERATED.json` says so in `generated` and names the `folder`, and `generate --check` also reports an edit of `GENERATED.json`, `changes.md` and `.features`. The files in `gen/` stay as they were; there the folder's name says it, and `--check` does not look at those three.
+**A name that looks like sources.** People edit a folder called `src`. So in a folder with a name of its own, every text file but the licence notice says at its top that it is generated. The files in `gen/` say nothing of it; there the folder's name does.
 
 ## Regenerating and the upgrade report
 
@@ -221,9 +237,7 @@ da-sdk-gen generate: upgrade report, kit v11.0.0 -> v11.1.0:
 
 A removed or renamed name that your configuration, a custom file or `package-props` still uses needs **your decision**; an item that only lists the name to refuse it (`Include="CTSDK_X"`, a guard of your own) and a `retired` line do not count as a use. So does a **default that changed** (`TreatWarningsAsErrors`, `IsPackable`, the stable branches, the version strategy) while neither the configuration nor a custom file says which one you want. The run writes nothing and exits with `4`. Change your files, or pass `--accept-upgrade` to write anyway.
 
-`gen/GENERATED.json` records the tool version and the SHA-256 of its content (and whether it was a release or a local build, which cannot be reproduced from a release), the kit version and commit the copy came from, the configuration's version and hash, and which modules and features it has; `gen/.manifest` holds a hash of every generated file, sorted by path, with LF line ends on every OS. `generate --check` names a generated file edited by hand.
-
-When a generation changes a public name, `gen/changes.md` lists for the repositories that use the SDK every property, item and check code added, removed or renamed and every default that changed, with what to do about it; the docs site shows it as "What changed". A generation that changes nothing keeps the page of the one before.
+**The lock.** `generate` writes one file beside the configuration, named after it (`sdk.conf`: `sdk.lock`; `modules.yml`: `modules.lock`): the kit version and commit the copy came from, the tool version with the SHA-256 of its content and whether it was a release or a local build (which cannot be reproduced from a release), each module with its version, the features, and the SHA-256 of every generated file, sorted by path. Commit it with the generated folder; `gen/` holds nothing but the package project. `generate --check` names a generated file edited by hand.
 
 ### The configuration's version
 

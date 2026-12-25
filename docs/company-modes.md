@@ -46,7 +46,7 @@ da-sdk-gen rename --repo <repo> \
    ```
 
    Add any property your company SDK or the repository sets. Check: `before.json` lists every name with a value.
-2. **Write the configuration.** Rename your company SDK's `Sdk.props` to your prefixes (`da-sdk-gen rename --repo <folder> --to-property-prefix CTSDK_ --to-code-prefix CTSDK`), list it in `sdk.conf` as `custom props-before <file>`, list the kit's own defaults you rely on (its [`company/owner.props`](../company/owner.props), renamed the same way) after it, and set the modules your company SDK switched on as `module <Name> on`. Generate, pack and publish from the kit release your company SDK imports ([Your own copy of the SDK](./generate-sdk.md)). Check: `gen/GENERATED.json` names that release.
+2. **Write the configuration.** Rename your company SDK's `Sdk.props` to your prefixes (`da-sdk-gen rename --repo <folder> --to-property-prefix CTSDK_ --to-code-prefix CTSDK`), list it in `sdk.conf` as `custom props-before <file>`, list the kit's own defaults you rely on (its [`company/owner.props`](../company/owner.props), renamed the same way) after it, and set the modules your company SDK switched on as `module <Name> on`. Generate, pack and publish from the kit release your company SDK imports ([Your own copy of the SDK](./generate-sdk.md)). Check: `sdk.lock` names that release.
 3. **Point the repository at the copy:**
 
    ```sh
@@ -61,7 +61,7 @@ da-sdk-gen rename --repo <repo> \
 ## Switching from copy to extension
 
 1. **Record the values** as in step 1 above, with the copy's prefix in the names.
-2. **Publish a company SDK** from the copy's custom files ([Company SDK](./company-sdk.md)), importing the kit release the copy was generated from (`gen/GENERATED.json`). Rename those files to the kit's names first: `da-sdk-gen rename --repo <copy>/company --from-property-prefix CTSDK_ --from-code-prefix CTSDK`. Check: your SDK's `Sdk.props` holds no `CTSDK_` name.
+2. **Publish a company SDK** from the copy's custom files ([Company SDK](./company-sdk.md)), importing the kit release the copy was generated from (`kit` in `sdk.lock`). Rename those files to the kit's names first: `da-sdk-gen rename --repo <copy>/company --from-property-prefix CTSDK_ --from-code-prefix CTSDK`. Check: your SDK's `Sdk.props` holds no `CTSDK_` name.
 3. **Point the repository at it:**
 
    ```sh

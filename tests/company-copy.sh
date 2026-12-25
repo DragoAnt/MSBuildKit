@@ -47,8 +47,8 @@ if [ -n "$gn_nupkg" ]; then
     && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|da-sdk-gen' "$gn_out/nuspec" "$gn_out/nupkg.files" \
     && pass "company copy: the nuspec is an MSBuildSdk by Contoso, and no entry or nuspec field names the kit" \
     || bad "company copy: the nuspec or the file list (see $gn_out/nuspec, $gn_out/nupkg.files)"
-  ! grep -Eq '(^|/)(modules\.txt|\.features|\.manifest|GENERATED\.json)$' "$gn_out/nupkg.files" \
-    && pass "company copy: the package carries nothing a consumer does not read (modules.txt, .features, .manifest)" \
+  ! grep -Eq '(^|/)[^/]*\.lock$' "$gn_out/nupkg.files" \
+    && pass "company copy: the package carries nothing a consumer does not read (the lock)" \
     || bad "company copy: the package carries generator files (see $gn_out/nupkg.files)"
 fi
 

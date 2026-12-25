@@ -1,7 +1,4 @@
-using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace DragoAnt.Build.Sdk.Gen;
@@ -54,33 +51,35 @@ internal static class Generator
 
         var gen = config.GeneratedPath;
         var folder = config.GeneratedFolder;
-        var previous = GeneratedFolder.Previous(config);
-        var previousName = Path.GetFileName(previous);
+        // A deleted folder is generated anew; a lock that names another folder means the copy moves.
+        var locked = LockFile.Read(config) is { } l && Directory.Exists(Path.Combine(config.Directory, l.Folder)) ? l : null;
+        var previousName = locked != null && locked.Folder != folder ? locked.Folder : null;
+        var previous = previousName != null ? Path.Combine(config.Directory, previousName) : null;
         if (o.Check && previous != null)
         {
             output.WriteLine($"da-sdk-gen generate: --check: the generated copy is still in {previousName}/, but the configuration's folder is {folder}/; run da-sdk-gen generate {o.Config}, which moves it");
             return 1;
         }
-        if (o.Check && File.Exists(Path.Combine(gen, ".manifest")))
+        if (o.Check && locked != null)
         {
-            var edits = GeneratedFolder.Edits(gen);
+            var edits = GeneratedFolder.Edits(locked, gen);
             foreach (var e in edits) output.WriteLine($"da-sdk-gen generate: --check: {folder}/{e.Path} was {e.Kind} by hand since it was generated");
             if (edits.Count > 0)
             {
                 output.WriteLine($"da-sdk-gen generate: --check: {folder}/ is rewritten on every run; move the change into the configuration or a company file, then generate");
                 return 1;
             }
-            if (ToolMismatch(gen, folder) is { } tool)
+            if (ToolMismatch(locked, folder) is { } tool)
             {
                 output.WriteLine("da-sdk-gen generate: --check: " + tool);
                 return 1;
             }
         }
-        if (!o.Check) GeneratedFolder.CheckOwner(config, previous, o.Force);
-        if (!o.Force && !o.Check && (previous != null || File.Exists(Path.Combine(gen, ".manifest"))))
+        if (!o.Check) GeneratedFolder.CheckOwner(config, locked, o.Force);
+        if (!o.Force && !o.Check && locked != null)
         {
             // A move deletes only what the generator wrote, so an added or a missing file does not stop it.
-            var edits = GeneratedFolder.Edits(previous ?? gen).Where(e => previous == null || e.Kind == "changed").ToList();
+            var edits = GeneratedFolder.Edits(locked, previous ?? gen).Where(e => previous == null || e.Kind == "changed").ToList();
             if (edits.Count > 0)
             {
                 var edited = previousName ?? folder;
@@ -101,17 +100,12 @@ internal static class Generator
             Checks.Fill(kit.Checks, kit, config, selection, sdk);
             var features = FeatureMap(kit, config);
             Write(kit, config, selection, stage);
-            var present = string.Concat(MsBuildFilePaths(sdk).Select(File.ReadAllText));
-            File.WriteAllText(Path.Combine(stage, ".features"), string.Concat(features.Where(f => Regex.IsMatch(present, $@"(?<![A-Za-z0-9_]){Regex.Escape(f.Key)}(?![A-Za-z0-9_])"))
-                .OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => $"{f.Key} {f.Value}\n")));
             Layout.Flatten(stage);
             Layout.NormalizeLineEnds(stage);
             GeneratedFolder.Mark(config, stage);
             CheckOutput(kit, config, selection, stage, own);
-            WriteGenerated(kit, config, selection, stage);
-            Manifest.Write(stage);
 
-            var rc = Upgrade.Report(kit, config, previous ?? gen, stage, features, o.Check, output, out var changes);
+            var rc = Upgrade.Report(kit, config, locked, previous ?? gen, stage, features, output);
             if (o.Check)
             {
                 switch (rc)
@@ -132,27 +126,20 @@ internal static class Generator
                 error.WriteLine("da-sdk-gen generate: nothing was written: change the configuration or the custom files above, or pass --accept-upgrade");
                 return 4;
             }
-            var changesFile = Path.Combine(stage, Upgrade.ChangesFile);
-            if (rc == Upgrade.NoChange && File.Exists(Path.Combine(gen, Upgrade.ChangesFile))) File.Copy(Path.Combine(gen, Upgrade.ChangesFile), changesFile, true);
-            else File.WriteAllText(changesFile, Upgrade.ChangesPage(config, changes, rc == Upgrade.First));
-            if (folder != GeneratedFolder.Default)
-            {
-                GeneratedFolder.Mark(config, stage, Upgrade.ChangesFile);
-                GeneratedFolder.Seal(stage);
-            }
+            var files = LockFile.Hashes(stage);
             if (Directory.Exists(gen)) Directory.Delete(gen, recursive: true);
             TemplateRunner.CopyTree(stage, gen);
+            LockFile.Write(kit, config, selection, files);
             ToolManifest.Update(kit, config, output);
-            var count = File.ReadAllLines(Path.Combine(gen, ".manifest")).Length;
             output.WriteLine(rc switch
             {
                 Upgrade.NoChange => $"da-sdk-gen generate: rewrote {gen} from {kit.Describe}: no generated file changed",
-                Upgrade.First => $"da-sdk-gen generate: wrote {gen} ({count} files) from {kit.Describe}, its first generation",
-                _ => $"da-sdk-gen generate: wrote {gen} ({count} files) from {kit.Describe}",
+                Upgrade.First => $"da-sdk-gen generate: wrote {gen} ({files.Count} files) from {kit.Describe}, its first generation",
+                _ => $"da-sdk-gen generate: wrote {gen} ({files.Count} files) from {kit.Describe}",
             });
             if (previous != null)
             {
-                var kept = GeneratedFolder.Remove(previous);
+                var kept = GeneratedFolder.Remove(locked!, previous);
                 output.WriteLine($"da-sdk-gen generate: moved the generated copy from {previousName}/ to {folder}/; change what still names {previousName}/: the CI file that includes it, .gitignore, your scripts and readme");
                 if (kept.Count > 0)
                     output.WriteLine($"da-sdk-gen generate: {previousName}/ keeps {kept.Count} file(s) the generator did not write: {string.Join(", ", kept.Take(10))}{(kept.Count > 10 ? ", ..." : "")}; move them out (your own MSBuild goes into a company file) and delete the folder");
@@ -361,16 +348,9 @@ internal static class Generator
     }
 
     /// <summary>A generated folder that a released tool wrote, checked by a different build of that version (its content hash), or null.</summary>
-    static string? ToolMismatch(string gen, string folder)
-    {
-        var file = Path.Combine(gen, "GENERATED.json");
-        if (!Kit.ToolIsRelease || !File.Exists(file)) return null;
-        var tool = JsonNode.Parse(File.ReadAllText(file))?["tool"];
-        var version = tool?["version"]?.GetValue<string>();
-        var hash = tool?["sha256"]?.GetValue<string>();
-        if (version != Kit.ToolVersion || hash == null || hash == Kit.ToolHash) return null;
-        return $"{folder}/ was generated by a tool {version} whose content differs from this one (sha256 {hash[..12]}..., this one {Kit.ToolHash[..12]}...): restore the released tool from .config/dotnet-tools.json";
-    }
+    static string? ToolMismatch(LockFile locked, string folder) =>
+        !Kit.ToolIsRelease || locked.ToolVersion != Kit.ToolVersion || locked.ToolHash == Kit.ToolHash ? null
+            : $"{folder}/ was generated by a tool {locked.ToolVersion} whose content differs from this one (sha256 {locked.ToolHash}, this one {Kit.ToolHash}): restore the released tool from .config/dotnet-tools.json";
 
     /// <summary>The defaults the configuration names for every repository; a value set above the import, or by a company file, wins.</summary>
     static string ConfiguredDefaults(Config config)
@@ -792,14 +772,6 @@ internal static class Generator
         var readmeName = config.Readme != null ? Path.GetFileName(config.Readme) : "README.md";
         var root = new List<string> { config.Readme != null ? "../" + Config.Normal(config.Readme) : "README.md" };
         if (config.KeepNotice) root.Add("THIRD-PARTY-NOTICES.txt");
-        using (var w = new StreamWriter(Path.Combine(stage, "modules.txt")) { NewLine = "\n" })
-        {
-            w.WriteLine($"# The modules of {id}: <name> <required|default|optional>; the switch is {config.PropertyPrefix}Module_<name>.");
-            foreach (var m in selection.Kept)
-                w.WriteLine($"{m.Name} {selection.Modules[m.Name] switch { "on" => "default", "off" => "optional", var s => s }}");
-            w.WriteLine("# Its features: feature <Module>.<Feature>.");
-            foreach (var f in kit.Features.Where(f => selection.FeaturesIn.Contains(f.Name))) w.WriteLine($"feature {f.Name}");
-        }
         var packageProps = config.PackageProps != null ? $"\n  <Import Project=\"../{Config.Normal(config.PackageProps)}\" />\n" : "";
         var license = config.License.Length > 0 ? $"    <PackageLicenseExpression>{config.License}</PackageLicenseExpression>\n" : "";
         var tfm = "net10.0";
@@ -954,30 +926,5 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
             if (found.Count > 0)
                 throw new CannotException("the kit's names are left in the output:" + Environment.NewLine + string.Join(Environment.NewLine, found.Select(f => $"  {config.GeneratedFolder}/{f}")));
         }
-    }
-
-    static void WriteGenerated(Kit kit, Config config, Selection selection, string stage)
-    {
-        JsonArray Arr(IEnumerable<string> xs) => new(xs.Select(x => (JsonNode?)x).ToArray());
-        var json = new JsonObject
-        {
-            ["format"] = 4,
-            ["tool"] = new JsonObject { ["version"] = Kit.ToolVersion, ["sha256"] = Kit.ToolHash, ["build"] = Kit.ToolIsRelease ? "release" : "local: not a released tool, so this output cannot be reproduced from a release" },
-            ["kit"] = new JsonObject { ["version"] = kit.Version, ["describe"] = kit.Describe, ["commit"] = kit.Commit, ["dirty"] = kit.Dirty },
-            ["configuration"] = new JsonObject { ["file"] = Path.GetFileName(config.File), ["version"] = config.ConfigVersion, ["sha256"] = Convert.ToHexStringLower(SHA256.HashData(config.Bytes)) },
-            ["packageId"] = config.PackageId,
-            ["notice"] = config.KeepNotice ? "keep" : "omit",
-            ["ci"] = Arr(config.Ci),
-            ["modules"] = new JsonObject
-            {
-                ["on"] = Arr(kit.Modules.Where(m => selection.Modules[m.Name] is "on" or "required").Select(m => m.Name)),
-                ["off"] = Arr(kit.Modules.Where(m => selection.Modules[m.Name] == "off").Select(m => m.Name)),
-                ["out"] = Arr(kit.Modules.Where(m => selection.Modules[m.Name] == "out" && !Selection.Vendors.Contains(m.Name)).Select(m => m.Name)),
-            },
-            ["featuresOut"] = Arr(kit.Features.Where(f => !selection.FeaturesIn.Contains(f.Name) && selection.Has(f.Module)).Select(f => f.Name)),
-            ["families"] = Arr(config.Families.Select(f => f.Name)),
-        };
-        foreach (var (key, value) in GeneratedFolder.Fields(config).Reverse()) json.Insert(0, key, value);
-        File.WriteAllText(Path.Combine(stage, "GENERATED.json"), json.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).Replace("\r\n", "\n") + "\n");
     }
 }

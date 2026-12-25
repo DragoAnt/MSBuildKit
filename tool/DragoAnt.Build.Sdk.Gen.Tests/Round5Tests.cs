@@ -142,7 +142,7 @@ public sealed class Round5Tests : IDisposable
         var r = TestKit.Dasdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         var gen = TestKit.Gen(c);
-        Assert.True(File.Exists(Path.Combine(gen, "modules.txt")));
+        Assert.False(File.Exists(Path.Combine(gen, "modules.txt")));
         var cimeta = Path.Combine(gen, "Northwind.Build.CiMetadata", "CiMetadata.props");
         if (File.Exists(cimeta)) Assert.DoesNotMatch(new Regex(@"<PropertyGroup[^>]*>\s*</PropertyGroup>"), File.ReadAllText(cimeta));
         foreach (var f in Directory.EnumerateFiles(gen, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".props") || f.EndsWith(".targets")))
@@ -155,13 +155,10 @@ public sealed class Round5Tests : IDisposable
     }
 
     [Fact]
-    public void GENERATED_json_says_whether_the_tool_was_a_release_or_a_local_build()
+    public void The_lock_says_whether_the_tool_was_a_release_or_a_local_build()
     {
         var c = TestKit.Config(scratch, "c", TestKit.Minimal);
         Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        var tool = JsonNode.Parse(TestKit.Read(c, "GENERATED.json"))!["tool"]!;
-        var build = (string)tool["build"]!;
-        Assert.True(build == "release" || build.StartsWith("local:", StringComparison.Ordinal), build);
-        Assert.Equal(Kit.ToolIsRelease, build == "release");
+        Assert.Contains(Kit.ToolIsRelease ? "\ntool-build: release\n" : "\ntool-build: local\n", TestKit.Lock(c));
     }
 }

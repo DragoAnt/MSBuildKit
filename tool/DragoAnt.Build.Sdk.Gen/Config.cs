@@ -17,7 +17,7 @@ internal sealed record FolderGuard(string Old, string New, string? Code, bool Wh
 
 internal sealed record RetiredPrefix(string Prefix, string? Code);
 
-/// <summary>One configuration file: "&lt;key&gt; &lt;value&gt;" per line, '#' starts a comment.</summary>
+/// <summary>One configuration file: "&lt;key&gt; &lt;value&gt;" per line, '#' starts a comment; or the same keys as YAML (YamlLines).</summary>
 internal sealed class Config
 {
     public static readonly string[] Hooks = ["props-before", "props-after", "targets-before", "targets-after"];
@@ -91,7 +91,10 @@ internal sealed class Config
     static readonly string[] Strategies = ["ReleaseTag", "SemVer", "SemVer4", "DateBased", "VersionTag", "Manual"];
     /// <summary>The version of the configuration's keys it was written for (config-version; none: 1).</summary>
     public int ConfigVersion { get; init; } = 1;
-    public required byte[] Bytes { get; init; }
+    /// <summary>Every line of the configuration: its key, its value and where it stands.</summary>
+    public required IReadOnlyList<(string Key, string Value, int Line)> Lines { get; init; }
+    /// <summary>A line as this configuration writes it.</summary>
+    public string Spell(string key, string value) => YamlLines.Is(File) ? $"{key}: {value}" : $"{key} {value}";
     /// <summary>The default Copyright of the packages built on the SDK (empty: "Copyright (c) year full-manufacturer").</summary>
     public string Copyright { get; init; } = "";
     /// <summary>The host of a self-hosted CI for Source Link (GitLab), when the CI's variables do not name it.</summary>
@@ -147,30 +150,22 @@ internal sealed class Config
     {
         var full = System.IO.Path.GetFullPath(file);
         if (!System.IO.File.Exists(full)) throw new ConfigException($"no configuration file '{file}'");
-        var bytes = System.IO.File.ReadAllBytes(full);
         var dir = System.IO.Path.GetDirectoryName(full)!;
         var single = new Dictionary<string, (string Value, int Line)>();
         var lists = ListKeys.ToDictionary(k => k, _ => new List<(string Value, int Line)>());
         var errors = new List<string>();
-        var n = 0;
         var all = new List<(string Key, string Value, int Line)>();
-        foreach (var raw in System.IO.File.ReadAllLines(full))
+        foreach (var (key, value, line) in YamlLines.Is(full) ? YamlLines.Read(System.IO.File.ReadAllLines(full), errors) : PlainLines(System.IO.File.ReadAllLines(full)))
         {
-            n++;
-            var line = Regex.Replace(raw, @"(^|\s)#.*$", "").Trim();
-            if (line.Length == 0) continue;
-            var parts = line.Split((char[])[' ', '\t'], 2, StringSplitOptions.RemoveEmptyEntries);
-            var key = parts[0];
-            var value = parts.Length > 1 ? parts[1].Trim() : "";
-            all.Add((key, value, n));
+            all.Add((key, value, line));
             if (ConfigHistory.Removed(key) is { } gone)
-                errors.Add($"line {n}: {gone}");
+                errors.Add($"line {line}: {gone}");
             else if (SingleKeys.Contains(key))
             {
-                if (!single.TryAdd(key, (value, n))) errors.Add($"line {n}: '{key}' is set more than once");
+                if (!single.TryAdd(key, (value, line))) errors.Add($"line {line}: '{key}' is set more than once");
             }
-            else if (lists.TryGetValue(key, out var list)) list.Add((value, n));
-            else errors.Add($"line {n}: unknown key '{key}'; the keys are: {string.Join(" ", SingleKeys.Concat(ListKeys))}");
+            else if (lists.TryGetValue(key, out var list)) list.Add((value, line));
+            else errors.Add($"line {line}: unknown key '{key}'; the keys are: {string.Join(" ", SingleKeys.Concat(ListKeys))}");
         }
 
         string Get(string key) => single.TryGetValue(key, out var v) ? v.Value : "";
@@ -546,11 +541,22 @@ internal sealed class Config
             RetiredFolders = folders, DocsPages = docsPages, VerifyChecks = verifyChecks, GeneratedFolder = generatedFolder, LocalFolder = localFolder, OldLocalFolders = oldLocal,
             LocalFolderReadme = folderReadme.Length > 0 ? folderReadme : null, DeferredVariables = deferredVariables, DeferredVersion = deferredVersion, DeferredText = Get("deferred-text"),
             TargetRenames = targetRenames, DocsRoot = docsRoot, TestsCsprojSwitch = testsSwitch,
-            Resources = resources, Bytes = bytes, CustomHooks = hooks.Length > 0 ? hooks : null, ConfigVersion = configVersion, OwnerDefaults = ownerDefaults != "none",
+            Resources = resources, Lines = all, CustomHooks = hooks.Length > 0 ? hooks : null, ConfigVersion = configVersion, OwnerDefaults = ownerDefaults != "none",
             WarningsAsErrors = warningsAsErrors == "unset" ? null : warningsAsErrors, Packable = packable, StableBranches = stableBranches, VersionStrategy = versionStrategy, Written = single.Keys.ToHashSet(),
         };
         if (checkFiles) config.CheckFiles();
         return config;
+    }
+
+    static IEnumerable<(string Key, string Value, int Line)> PlainLines(string[] text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            var line = Regex.Replace(text[i], @"(^|\s)#.*$", "").Trim();
+            if (line.Length == 0) continue;
+            var parts = line.Split((char[])[' ', '\t'], 2, StringSplitOptions.RemoveEmptyEntries);
+            yield return (parts[0], parts.Length > 1 ? parts[1].Trim() : "", i + 1);
+        }
     }
 
     /// <summary>A name written with XML character references (&amp;#77;Kit_), so a configuration need not spell it.</summary>

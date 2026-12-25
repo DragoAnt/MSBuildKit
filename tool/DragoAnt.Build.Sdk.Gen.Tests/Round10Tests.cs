@@ -103,12 +103,11 @@ public sealed class Round10Tests : IDisposable
         var got = ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(c, "repo", [("NWB_IsDevEnv", "False")]), null, names);
         Assert.Equal(["SemVer", "^(main|release/.+)$", "false", "true"], names.Select(n => got[n]));
 
-        // Taking a new one, by name: written, and the page for the repositories says it.
+        // Taking a new one, by name: written, and the report says it.
         TestKit.Edit(c, "version-strategy SemVer", "version-strategy ReleaseTag");
         var taken = TestKit.Dasdk("generate", c);
         Assert.True(taken.Code == 0, taken.All);
         Assert.Contains("default changed   NWB_VersionStrategy: SemVer -> ReleaseTag", taken.Output);
-        Assert.Contains("| Core | `NWB_VersionStrategy` | default changed | a repository that sets none gets the new value (SemVer -> ReleaseTag)", TestKit.Read(c, "changes.md"));
     }
 
     [Fact]

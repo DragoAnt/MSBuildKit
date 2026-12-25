@@ -193,18 +193,15 @@ public sealed class Round12Tests : IDisposable
     }
 
     [Fact]
-    public void A_move_with_two_generated_copies_asks_which_one_is_current()
+    public void A_move_leaves_a_copy_of_the_old_folder_alone()
     {
         var c = Conf("c");
         Ok(TestKit.Dasdk("generate", c));
         TemplateRunner.CopyTree(Dir(c, "gen"), Dir(c, "gen-old"));
-        Ok(TestKit.Dasdk("generate", c));
-        Assert.True(File.Exists(Dir(c, "gen-old/Sdk.props")));
         File.AppendAllText(c, "generated-folder src\n");
-        var r = TestKit.Dasdk("generate", c);
-        Assert.Equal(1, r.Code);
-        Assert.Contains("gen/, gen-old/", r.Error);
-        Assert.True(File.Exists(Dir(c, "gen/Sdk.props")) && File.Exists(Dir(c, "gen-old/Sdk.props")));
+        Ok(TestKit.Dasdk("generate", c));
+        Assert.True(File.Exists(Dir(c, "src/Sdk.props")) && File.Exists(Dir(c, "gen-old/Sdk.props")));
+        Assert.False(Directory.Exists(Dir(c, "gen")));
     }
 
     [Fact]
@@ -216,7 +213,6 @@ public sealed class Round12Tests : IDisposable
         var r = Ok(TestKit.Dasdk("generate", c));
         Assert.Contains("upgrade report", r.Output);
         Assert.Contains("removed", r.Output);
-        Assert.Contains("| Packaging |", File.ReadAllText(Dir(c, "src/changes.md")));
     }
 
     [Fact]
@@ -225,20 +221,16 @@ public sealed class Round12Tests : IDisposable
         var c = Conf("c", "generated-folder src");
         Ok(TestKit.Dasdk("generate", c));
         var src = Dir(c, "src");
-        // The licence is verbatim, an image has no text, and the dot files are the generator's own records.
-        var silent = TestKit.Files(src).Where(f => f is not ("THIRD-PARTY-NOTICES.txt" or ".manifest" or ".features") && !f.EndsWith(".png", StringComparison.Ordinal))
+        // The licence is verbatim, and an image has no text.
+        var silent = TestKit.Files(src).Where(f => f != "THIRD-PARTY-NOTICES.txt" && !f.EndsWith(".png", StringComparison.Ordinal))
             .Where(f => !File.ReadLines(Path.Combine(src, f)).Take(8).Any(l => l.Contains("Generated", StringComparison.Ordinal) && l.Contains("enerat", StringComparison.Ordinal))).ToList();
         Assert.True(silent.Count == 0, "no word that they are generated: " + string.Join(", ", silent));
-        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(src, "GENERATED.json")))!;
-        Assert.Equal("src", json["folder"]!.GetValue<string>());
-        Assert.Contains("do not edit", json["generated"]!.GetValue<string>());
+        Assert.Contains("\nfolder: src\n", TestKit.Lock(c));
         foreach (var f in TestKit.Files(src).Where(f => f.EndsWith(".props", StringComparison.Ordinal) || f.EndsWith(".targets", StringComparison.Ordinal) || f.EndsWith(".csproj", StringComparison.Ordinal)))
             System.Xml.Linq.XDocument.Load(Path.Combine(src, f));
         Assert.StartsWith("#!/bin/sh\n", File.ReadAllText(Path.Combine(src, "pack.sh")));
         // PowerShell reads a script's help only when a blank line parts it from the comment above.
         Assert.Matches(@"^# Generated [^\n]*\n\n", File.ReadAllText(Path.Combine(src, "Northwind.Build.EF/res/init.ps1")));
-        Ok(TestKit.Dasdk("docs", c, "--out", Dir(c, "site")));
-        Assert.DoesNotContain("[//]", File.ReadAllText(Dir(c, "site/changes.html")));
     }
 
     [Fact]
@@ -251,10 +243,10 @@ public sealed class Round12Tests : IDisposable
         {
             var file = Path.Combine(src, f);
             var bytes = File.ReadAllBytes(file);
-            File.WriteAllBytes(file, f == ".manifest" ? bytes[..^20] : [.. bytes, (byte)'\n']);
+            File.WriteAllBytes(file, [.. bytes, (byte)'\n']);
             var r = TestKit.Dasdk("generate", c, "--check");
             Assert.True(r.Code == 1, $"{f}: {r.All}");
-            if (f != ".manifest") Assert.Contains($"src/{f} was changed by hand", r.Output);
+            Assert.Contains($"src/{f} was changed by hand", r.Output);
             File.WriteAllBytes(file, bytes);
         }
         File.WriteAllText(Path.Combine(src, "Extra.cs"), "// mine\n");
@@ -271,9 +263,7 @@ public sealed class Round12Tests : IDisposable
         var named = Conf("named", "generated-folder gen");
         Ok(TestKit.Dasdk("generate", plain));
         Ok(TestKit.Dasdk("generate", named));
-        Assert.Equal(File.ReadAllText(Dir(plain, "gen/.manifest")), File.ReadAllText(Dir(named, "gen/.manifest")));
-        Assert.DoesNotContain("GENERATED.json", File.ReadAllText(Dir(plain, "gen/.manifest")));
+        Assert.Equal(TestKit.Lock(plain), TestKit.Lock(named));
         Assert.StartsWith("<Project>\n", File.ReadAllText(Dir(plain, "gen/Sdk.props")));
-        Assert.DoesNotContain("\"folder\"", File.ReadAllText(Dir(plain, "gen/GENERATED.json")));
     }
 }

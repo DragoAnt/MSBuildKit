@@ -106,7 +106,7 @@ public sealed class UpgradeTests : IDisposable
         var before = Sum(TestKit.Gen(c));
         var r = TestKit.Dasdk("generate", c, "--kit", kit);
         Assert.Equal(4, r.Code);
-        Assert.True(r.Output.Contains("property removed  CTSDK_ReleasesUrl (feature Packaging.ReleaseNotes)"), r.Output);
+        Assert.True(r.Output.Contains("property removed  CTSDK_ReleasesUrl"), r.Output);
         Assert.Contains("DECIDE: property removed CTSDK_ReleasesUrl, but company/release.props:3 still uses it", r.Output);
         Assert.Equal(before, Sum(TestKit.Gen(c)));
         Assert.Equal(4, TestKit.Dasdk("generate", c, "--kit", kit, "--check").Code);
@@ -115,14 +115,13 @@ public sealed class UpgradeTests : IDisposable
     }
 
     [Fact]
-    public void The_generated_json_names_the_tool_the_kit_and_the_configuration()
+    public void The_lock_names_the_configuration_the_kit_the_tool_and_each_module_with_its_version()
     {
         var c = TestKit.Sample(scratch, "c");
         Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        var json = System.Text.Json.Nodes.JsonNode.Parse(TestKit.Read(c, "GENERATED.json"))!;
-        Assert.Equal(Kit.ToolVersion, json["tool"]!["version"]!.GetValue<string>());
-        Assert.Equal(TestKit.Kit.Commit, json["kit"]!["commit"]!.GetValue<string>());
-        Assert.Equal(64, json["configuration"]!["sha256"]!.GetValue<string>().Length);
-        Assert.Equal("Contoso.Build.Sdk", json["packageId"]!.GetValue<string>());
+        var text = TestKit.Lock(c);
+        foreach (var line in new[] { "configuration: sdk.conf", "folder: gen", $"kit: {TestKit.Kit.Describe}", $"commit: {TestKit.Kit.Commit}", $"tool: {Kit.ToolVersion}", $"  Core: {TestKit.Kit.Version} required" })
+            Assert.Contains($"\n{line}\n", text);
+        Assert.Equal(TestKit.Files(TestKit.Gen(c)), LockFile.Read(Path.ChangeExtension(c, ".lock"))!.Files.Keys);
     }
 }

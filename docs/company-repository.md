@@ -4,6 +4,7 @@ The repository of your own copy of the SDK ([Your own copy of the SDK](./generat
 
 ```text
 sdk.conf                    the configuration: names, modules, retired names and folders, docs pages, checks
+sdk.lock                    written by generate: the kit and tool that wrote gen/, each module's version, each file's hash
 company/                    your custom .props/.targets, resources, icon, readme, docs pages and verify scripts
 gen/                        written by da-sdk-gen generate, committed, never edited by hand
   Sdk.props, Sdk.targets    the SDK's entry points: the load order, one flat list each
@@ -11,8 +12,6 @@ gen/                        written by da-sdk-gen generate, committed, never edi
   res/                      the kit's package icon (when you give none)
   Contoso.Build.Sdk.csproj  the package project: packs gen/ and your company files from where they are
   pack.sh                   packs dist/<id>.<version>.nupkg
-  GENERATED.json, .manifest the tool and kit that wrote gen/, and the hash of every generated file
-  changes.md                what changed for repositories in the last generation (the docs site shows it)
   ci/                       the one CI job, kept current by every generate
 .config/dotnet-tools.json   the tool at the exact version that generated gen/ (generate writes it)
 Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk-gen pack
@@ -28,7 +27,7 @@ The folder is `gen/` unless the configuration names another with [`generated-fol
 
 `da-sdk-gen generate` writes `.config/dotnet-tools.json` (or updates its line in the manifest you have, keeping your other tools; `dotnet new tool-manifest` puts it at the repository root as `dotnet-tools.json`) with the tool package and the exact version that generated `gen/`, so the CI restores that tool. Only a released tool is written there: a local build of the tool is on no feed, so `generate` leaves the manifest alone and says to install a released version with `dotnet tool install --local` and generate again.
 
-`GENERATED.json` records the tool's version and the SHA-256 of its content, and `.manifest` the SHA-256 of every generated file. `generate --check` names a generated file that was edited, added or removed by hand, and fails when `gen/` was written by a different build of the same tool version.
+`sdk.lock` records the kit and the tool that wrote `gen/` (the tool with the SHA-256 of its content), the modules and features, and the SHA-256 of every generated file. `generate --check` names a generated file that was edited, added or removed by hand, and fails when `gen/` was written by a different build of the same tool version.
 
 ## The CI
 
@@ -120,4 +119,4 @@ Set `help-url` to the `codes.html` of the published site, for example `https://c
 
 1. Install the new tool: `dotnet tool update --local DragoAnt.Build.Sdk.Gen --version <version>`.
 2. Run `da-sdk-gen generate sdk.conf` and read the upgrade report ([Regenerating](./generate-sdk.md#regenerating-and-the-upgrade-report)); a key of `sdk.conf` that changed since its `config-version` is reported with what to write instead, and `generate` then raises `config-version`.
-3. Commit `gen/`, `sdk.conf` and the manifest, bump `Directory.Version.props`, and tag. `gen/changes.md` (the docs site's "What changed" page) tells the repositories what changed for them.
+3. Commit `gen/`, `sdk.conf`, `sdk.lock` and the manifest, bump `Directory.Version.props`, and tag.

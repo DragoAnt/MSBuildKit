@@ -104,6 +104,9 @@ internal static class TestKit
 
     public static string Read(string config, string path) => File.ReadAllText(Path.Combine(Gen(config), path));
 
+    /// <summary>The text of the configuration's lock.</summary>
+    public static string Lock(string config) => File.ReadAllText(Path.ChangeExtension(config, ".lock"));
+
     public static IEnumerable<string> Files(string dir) =>
         Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Select(f => global::DragoAnt.Build.Sdk.Gen.Config.Normal(Path.GetRelativePath(dir, f))).Order(StringComparer.Ordinal);
 

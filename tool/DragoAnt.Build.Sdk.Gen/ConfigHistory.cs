@@ -38,9 +38,9 @@ internal static class ConfigHistory
     public static bool Write(string file)
     {
         var text = File.ReadAllText(file);
-        var line = new Regex(@"^config-version[ \t]+(\S+)[ \t]*(?=\r?$)", RegexOptions.Multiline);
+        var line = new Regex((YamlLines.Is(file) ? @"^config-version:[ \t]+(\S+)" : @"^config-version[ \t]+(\S+)") + @"[ \t]*(?=\r?$)", RegexOptions.Multiline);
         if (line.Match(text) is { Success: true } m && m.Groups[1].Value == Current.ToString(System.Globalization.CultureInfo.InvariantCulture)) return false;
-        var now = $"config-version {Current}";
+        var now = $"config-version{(YamlLines.Is(file) ? ":" : "")} {Current}";
         var changed = line.IsMatch(text) ? line.Replace(text, now, 1) : text + (text.Length == 0 || text.EndsWith('\n') ? "" : "\n") + now + "\n";
         if (changed == text) return false;
         File.WriteAllText(file, changed);

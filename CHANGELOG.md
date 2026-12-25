@@ -47,8 +47,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - The upgrade report names a default that changed between two generations (`TreatWarningsAsErrors`, `IsPackable`, the stable branches, the version strategy) and stops with exit 4 until the configuration says which one the copy wants.
 - `custom-hooks <folder>`: four hook files (`before-sdk.props`, `after-sdk.props`, `before-sdk.targets`, `after-sdk.targets`) the SDK imports when present, so the company imports its files by hand; the checks follow their imports.
 - `generate` writes `.config/dotnet-tools.json` with the tool at the exact version that generated `gen/` (a released tool only; a local build says so), and `config-version <n>` into the configuration; a key that changed since a configuration's version is reported with what to write instead.
-- `gen/changes.md`, the docs site's "What changed" page: each property, item and code a generation added, removed or renamed, with what a repository does about it.
-- `GENERATED.json` records the tool's content hash, and `generate --check` names a generated file edited by hand.
+- **One lock beside the configuration** (`sdk.lock`, or `modules.lock` for `modules.yml`): the kit and the tool that generated the copy, each module with its version, the features and the hash of every generated file. It replaces `gen/GENERATED.json`, `.manifest`, `.features` and `modules.txt`, so `gen/` holds only the package project. `generate --check` names a generated file edited by hand.
+- **The configuration may be YAML**: `modules.yml` holds the same keys ([Your own copy](./docs/generate-sdk.md#the-configuration)).
 - The `Catalog` module (on by default): a `DASDK_Diagnostic` item per code, from the same data as the messages; `dotnet msbuild -t:ListSdkDiagnostics` prints them.
 - The EF module's `apply-specific-migration.ps1` (the database up or down to one migration) and `generate-migrations-sql-script.ps1` (an idempotent SQL script of the migrations after one), the features `EF.ApplySpecific` and `EF.SqlScript`.
 - A copy's `retired @<item>` checks an item as an item; `retired-text` takes `%(First)` and `{list:<format>|<separator>}`; `deferred-variable` sets every name it lists when one marks a deferred build; a retired name that holds a left-out CI vendor's name is still refused; folder guards with one code and one text report once.
@@ -76,7 +76,6 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - Every warning and error says what to change: the property or file, and where to set it. `DASDKDUP001` names the property that pins each duplicated version.
-- `gen/modules.txt` replaces `gen/Sdk/modules.txt` and is not packed; `gen/GENERATED.json` says whether the tool was a release or a local build.
 
 - A relative `-initFile` of the EF scripts is resolved against the folder you run them in, no longer against the scripts folder, which is now inside the package cache ([EF](./docs/ef.md)).
 - The kit is numbered after the .NET SDK it is built and tested for: this release is 11.0.0, for the .NET 11 SDK, and follows 0.4.0. From now on the major and minor version follow the .NET SDK line and the patch number counts the kit's releases on it. See [Which version to pin](./docs/sdk.md#which-version-to-pin).
