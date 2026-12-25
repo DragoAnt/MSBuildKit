@@ -54,8 +54,9 @@
   <PropertyGroup>
     <__P__Branch Condition="'$(__P__Branch)'==''">unknown-branch</__P__Branch>
     <__P__CommitSha Condition="'$(__P__CommitSha)'==''"></__P__CommitSha>
+    <!-- A pull request is never stable, whatever its source branch is called. -->
     <__P__IsStableBranchRegex Condition="'$(__P__IsStableBranchRegex)'==''">^main$</__P__IsStableBranchRegex>
-    <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Branch), $(__P__IsStableBranchRegex), RegexOptions.IgnoreCase))">true</__P__IsStableBranch>
+    <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'=='' AND '$(__P__PullRequestNumber)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Branch), $(__P__IsStableBranchRegex), RegexOptions.IgnoreCase))">true</__P__IsStableBranch>
     <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'==''">false</__P__IsStableBranch>
   </PropertyGroup>
 

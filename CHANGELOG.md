@@ -78,6 +78,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A package asks for a project it references at the version that project is packed at. With a `VersionPrefix` in the referenced csproj, `pack --no-build` wrote the version from before the csproj (`1.0.0` for a package `2.0.0`).
+- A pull request whose source branch is a stable one (`main` of a fork) no longer gets a stable version.
 - A `VersionPrefix` set above the import with `DateBased` versions the packages; the check said so, the version stayed the date.
 - Adding a migration `Orders` no longer deletes an empty `Sync_Orders`.
 - `<PackageVersion>` in a csproj is the package's version; only one from `Directory.Build.props` was, and a template strategy replaced the csproj's.

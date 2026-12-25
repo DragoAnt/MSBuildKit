@@ -165,6 +165,11 @@
     <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;PropertyGroup[^&gt;]*&gt;$(___P__VersionElement)[\s&gt;]')) AND ($(___P__CsprojCode.Contains('&gt;$(Version)&lt;/Version&gt;')) OR ('$(Version)'!='$(___P__PropsVersion)' AND '$(Version)'!='$(VersionPrefix)'))">True</___P__CsprojSetsVersion>
   </PropertyGroup>
 
+  <!-- A pack asks each referenced project for its version through this property, without building it: it gets the final one. -->
+  <PropertyGroup>
+    <GetPackageVersionDependsOn>$(GetPackageVersionDependsOn);RenderVersionFromTemplate</GetPackageVersionDependsOn>
+  </PropertyGroup>
+
   <!-- Core.props renders the version statically so -getProperty:Version works, but before the csproj
        body. This target renders again once a csproj-level VersionPrefix or template is final, and sets
        PackageVersion for pack. -->
