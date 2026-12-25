@@ -17,7 +17,8 @@
 #                                   release's pre-release tick, true or false, which must agree with the tag's suffix
 #   nuget-key                       fails when the publishing key ($NUGET_API_KEY) is not set
 #   push-packages <version> <dir>   push the SDK and tool packages to nuget.org ($NUGET_API_KEY)
-#   release-notes <version> <tag>   the changelog section as the release's notes, unless it has notes already
+#   release-notes <version> <tag>   the changelog section as the release's notes, unless it has notes already;
+#                                   a pre-release without a section of its own takes Unreleased
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -101,8 +102,10 @@ case "$step" in
     body=$(gh release view "$tag" --json body --jq .body)
     if [ -n "$body" ]; then echo "The release already has notes; left as they are."; exit 0; fi
     mkdir -p "$here/dist"
-    awk -v v="$version" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^## \[/ { on = 0 } on' "$here/CHANGELOG.md" > "$here/dist/release-notes.md"
-    [ -s "$here/dist/release-notes.md" ] || fail "CHANGELOG.md has no '## [$version]' section."
+    section=$version
+    case "$version" in *-*) grep -F "## [$version]" "$here/CHANGELOG.md" > /dev/null || section=Unreleased ;; esac
+    awk -v v="$section" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^## \[/ { on = 0 } on' "$here/CHANGELOG.md" > "$here/dist/release-notes.md"
+    [ -s "$here/dist/release-notes.md" ] || fail "CHANGELOG.md has no '## [$section]' section."
     printf '\nPackage: https://www.nuget.org/packages/DragoAnt.Build.Sdk/%s\n' "$version" >> "$here/dist/release-notes.md"
     gh release edit "$tag" --notes-file "$here/dist/release-notes.md" ;;
   *) echo "usage: sh tools/ci.sh <step> [args...] (see the head of tools/ci.sh)" >&2; exit 2 ;;
