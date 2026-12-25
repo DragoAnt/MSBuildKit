@@ -7,6 +7,6 @@ kit_property_prefix=DASDK_
 kit_code_prefix=DASDK
 
 # The names of the releases before 11.0.0. Only the Core part's guard, which reports them by their new
-# names, and the history spell them; tools/rename-consumer.sh renames them in a repository.
+# names, and the history spell them; `da-sdk migrate` renames them in a repository.
 retired_property_prefix=MSKit_
 retired_code_prefix=MSKIT

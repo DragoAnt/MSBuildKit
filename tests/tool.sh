@@ -1,5 +1,5 @@
 # The da-sdk tool: builds tool/da-sdk.slnx and runs its tests (tool/DragoAnt.Build.Sdk.Tool.Tests, xunit.v3): the
-# generator, the upgrade report, the custom-file rules, rename and scan, on the kit of this checkout.
+# generator, the lock, the company files, test, docs and migrate, on the kit of this checkout.
 # Sourced by tests/suite.sh: uses its pass, bad, $out and $here.
 
 tl_log="$out/tool.log"
