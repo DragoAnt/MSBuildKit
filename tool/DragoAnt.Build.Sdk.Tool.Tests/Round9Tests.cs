@@ -32,7 +32,7 @@ public sealed class Round9Tests : IDisposable
         var gen = TestKit.Gen(c);
         var top = Directory.EnumerateFileSystemEntries(gen).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
         Assert.Equal(["Contoso.Build.CiMetadata", "Contoso.Build.Core", "Contoso.Build.EF", "Contoso.Build.GitLab",
-            "Contoso.Build.Locals", "Contoso.Build.Microsoft", "Contoso.Build.Packaging", "Contoso.Build.Roslyn", "Contoso.Build.Sdk.csproj", "Contoso.Build.Testing",
+            "Contoso.Build.Locals", "Contoso.Build.Microsoft", "Contoso.Build.Packaging", "Contoso.Build.Parity", "Contoso.Build.Roslyn", "Contoso.Build.Sdk.csproj", "Contoso.Build.Testing",
             "README.md", "Sdk.props", "Sdk.targets", "THIRD-PARTY-NOTICES.txt", "res"], top);
         Assert.DoesNotContain(TestKit.Files(gen), f => f.Contains("company/") || f.Contains("custom/") || f.StartsWith("Sdk/") || f.Contains("msbuild/"));
 

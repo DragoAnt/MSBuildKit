@@ -23,6 +23,7 @@ package-description: Contoso's build defaults for every .NET repository.
 module:
   Roslyn: on
   Microsoft: on
+  Parity: on
   EF: off
 
 # Features left out of a module: nothing of them is left in the copy.

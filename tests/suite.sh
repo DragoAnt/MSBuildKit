@@ -66,6 +66,7 @@ sample_suite "$sample" ""
 
 . "$here/tests/modules.sh"
 . "$here/tests/sdk-modules.sh"
+. "$here/tests/parity.sh"
 . "$here/tests/local-files.sh"
 . "$here/tests/retired-names.sh"
 . "$here/tests/tool.sh"

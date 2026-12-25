@@ -55,6 +55,7 @@ nav:
       - reference/local-files.md
       - reference/packaging.md
       - reference/implicit-packages.md
+      - reference/parity.md
       - reference/testing.md
       - reference/company-repository.md
       - reference/properties.md

@@ -28,6 +28,10 @@ intro = Background: [target frameworks declared once](./build.md#target-framewor
 module = Core
 intro = A value the SDK sets for a reason, set by the repository instead: the repository's value wins, and the warning says what the SDK would have set. Background: [A value is wrong](../troubleshooting.md#a-value-is-wrong-fix-it-in-your-repository-first).
 
+[family Package parity]
+module = Parity
+intro = A version the repository declares itself, against what the packages of its sources ask for. Background: [Package parity](./parity.md).
+
 [family Local files]
 module = Core
 intro = Background: [Local files and secrets](./local-files.md).
@@ -485,3 +489,25 @@ when = `dotnet tool update dotnet-ef` fails
 text = Installing dotnet-ef $efToolMajorVersion.* failed (output above).
 fix = check that the NuGet feed is reachable, or set a major that exists in __LOCAL_FOLDER__/.init/ef-init.ps1: `$efToolMajorVersion = 10
 silence = none
+
+[PAR001]
+severity = warning
+family = Package parity
+title = A version differs from the one a source asks for
+when = the repository declares an older or a newer version of a package than the first [source](./parity.md) that asks for it; a source with `Newer="ignore"`, as Microsoft's packages are, reports only an older one
+text = $(_Place) declares $(ParityId) $(ParityDeclared), $(ParityDifference) than the $(_AskedText) $(ParityBy) asks for.
+fix = $(_Before)<Package$(_Kind) Include="$(ParityId)" $(_Attribute)="$(ParitySet)" /> in $(_Place)
+or = $(_Or)
+or = keep the version of this one package with NoWarn="__C__PAR001" on its line
+silence = nowarn
+
+[PAR002]
+severity = warning
+family = Package parity
+title = Two sources are out of parity
+when = a later [source](./parity.md) asks for a higher version of a package the repository declares than the first one does; restore takes the higher one, so the fix is in the later source, not in the repository
+text = $(ParityLaterBy) asks for $(_AskedId) $(ParityLaterAsked), but $(ParityBy) for $(ParityAsked): $(ParityLater) is out of parity with $(ParitySource), and restore takes the higher version ($(_Place) declares $(ParityDeclared)).
+fix = <PackageVersion Include="$(_AskedId)" Version="$(ParityAsked)" /> in the repository of $(ParityLaterBy), then raise it here
+or = raise $(ParitySource) to a version that asks for $(_AskedId) $(ParityLaterAsked); until then $(_Place) needs $(ParityLaterAsked) or later
+or = accept it for this one package with NoWarn="__C__PAR002" on its line
+silence = nowarn

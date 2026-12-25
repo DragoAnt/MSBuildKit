@@ -35,6 +35,7 @@ Build, version, test and pack .NET libraries with one shared MSBuild SDK. New he
 | [Locals: local files and secrets](./reference/local-files.md) | where secrets and machine-only source files live |
 | [Packaging defaults](./reference/packaging.md) | the nuget.org metadata the SDK sets |
 | [Implicit package versions](./reference/implicit-packages.md) | the versions of the Microsoft packages |
+| [Package parity](./reference/parity.md) | a repository's own versions against the ones its packages ask for |
 | [Testing defaults](./reference/testing.md) | test projects, assertions, mocking and coverage |
 | [Contents of a company repository](./reference/company-repository.md) | the files and the CI of a copy |
 | [Property reference](./reference/properties.md) | every property the kit sets or reads |

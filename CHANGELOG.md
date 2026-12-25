@@ -36,6 +36,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- The optional module `Parity` (`DASDK_Module_Parity=true`): a build compares the package versions a repository declares itself with the ones its sources, `DASDK_ParitySource` items, ask for, and reports an older or newer one (`DASDKPAR001`) and two sources that disagree (`DASDKPAR002`). Microsoft's packages are a source from the start, for a stale `PackageVersion` that no project references ([Package parity](./docs/reference/parity.md)).
 - `DASDKDUP001` names the file of the repository and the file of the SDK that give a package a version, one warning per pair. A `PackageVersion` is the SDK's when a file of the SDK defines it; the `ControlledBy` metadata is gone.
 - `DASDK_ScaffoldPackageFiles=True` writes the missing `package.readme.md` of a packed project on a developer build, and `PackageChangesFileEnabled=true` packs its `package.CHANGES.md` ([Packaging](./docs/reference/packaging.md#features)). `Description` defaults to the project name. `DASDK_RoslynPackageTags` sets the Roslyn tags of either kind.
 - `DASDK_TestsSuitePackage` names a package of yours that brings the test stack: the kit adds no reference or version of it ([Testing](./docs/reference/testing.md#a-test-stack-of-your-own)). `TestsLibProjectCommonPropsPath` marks a test helper library by an import. A test package a project references itself stays as it is written.

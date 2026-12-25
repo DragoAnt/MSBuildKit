@@ -14,7 +14,7 @@
   <Import Project="$(__P__AfterInitTargets)" Condition="'$(__P__AfterInitTargets)' != '' and Exists('$(__P__AfterInitTargets)')" />
   <!--#endif -->
   <Import Project="$(MSBuildThisFileDirectory)custom/company/after-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/after-sdk.targets')" />
-  <!--#if (Feature_Core_ImplicitVersionsAudit) -->
+  <!--#if (Feature_Core_ImplicitVersionsAudit || Module_Parity) -->
 
   <!-- After every module and the company added their PackageVersion items. An item a file under the SDK's folder defines is
        the SDK's and gets that file as SdkFile; any other gets its file as RepositoryFile. The one place that tells them apart:

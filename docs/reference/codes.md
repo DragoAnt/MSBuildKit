@@ -8,6 +8,7 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 | [References](#references) | Core | `DUP001`, `PRE001`, `RES001`, `RES002`, `RES003`, `RES004` |
 | [Shared properties](#shared-properties) | Core | `SHARED006`, `SHARED007`, `SHARED008`, `SHARED009`, `SHARED010`, `SHARED020` |
 | [Protected values](#protected-values) | Core | `OVR001`, `OVR002`, `OVR003`, `OVR004` |
+| [Package parity](#package-parity) | Parity | `PAR001`, `PAR002` |
 | [Local files](#local-files) | Core | `CORE003` |
 | [Testing](#testing) | Testing | `TEST005`, `TEST013`, `TEST014`, `TEST026`, `TEST031`, `TEST041`, `TEST042` |
 | [Entity Framework](#entity-framework) | EF | `EF001`, `EF002`, `EF003`, `EF004`, `EF005`, `EF006`, `EF007`, `EF009`, `EF010`, `EF011` |
@@ -347,6 +348,42 @@ A value the SDK sets for a reason, set by the repository instead: the repository
 **Fix:** Remove &lt;VersionPrefix&gt; from Directory.Build.props, or use another strategy: `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>`
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKOVR004</NoWarn>` in the csproj or `Directory.Build.props`.
+
+## Package parity
+
+A version the repository declares itself, against what the packages of its sources ask for. Background: [Package parity](./parity.md).
+
+### DASDKPAR001
+
+**A version differs from the one a source asks for**
+
+`DASDKPAR001` (warning) — the repository declares an older or a newer version of a package than the first [source](./parity.md) that asks for it; a source with `Newer="ignore"`, as Microsoft's packages are, reports only an older one.
+
+**Message:** &lt;value&gt; declares &lt;value&gt; &lt;value&gt;, &lt;value&gt; than the &lt;value&gt; &lt;value&gt; asks for.
+
+**Fix:** &lt;value&gt;`<Package<value> Include="<value>" <value>="<value>" />` in &lt;value&gt;.
+
+**Or:** &lt;value&gt;.
+
+**Or:** Keep the version of this one package with NoWarn="DASDKPAR001" on its line.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKPAR001</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKPAR002
+
+**Two sources are out of parity**
+
+`DASDKPAR002` (warning) — a later [source](./parity.md) asks for a higher version of a package the repository declares than the first one does; restore takes the higher one, so the fix is in the later source, not in the repository.
+
+**Message:** &lt;value&gt; asks for &lt;value&gt; &lt;value&gt;, but &lt;value&gt; for &lt;value&gt;: &lt;value&gt; is out of parity with &lt;value&gt;, and restore takes the higher version (&lt;value&gt; declares &lt;value&gt;).
+
+**Fix:** `<PackageVersion Include="<value>" Version="<value>" />` in the repository of &lt;value&gt;, then raise it here.
+
+**Or:** Raise &lt;value&gt; to a version that asks for &lt;value&gt; &lt;value&gt;; until then &lt;value&gt; needs &lt;value&gt; or later.
+
+**Or:** Accept it for this one package with NoWarn="DASDKPAR002" on its line.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKPAR002</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ## Local files
 
