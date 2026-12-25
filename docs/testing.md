@@ -1,40 +1,39 @@
 # Testing
 
-The Testing and Testing.XUnit.v3 parts turn a project into a test project by its name: [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro) v2, [xUnit v3](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform), code coverage and TRX reports, an assertion library, [NSubstitute](https://nsubstitute.github.io/), and `InternalsVisibleTo` from the code under test. A test project only references what it tests.
+The `Testing` module (on by default, `DASDK_Module_Testing`) turns a project into a test project by its name or by one property in its csproj: [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro) v2, [xUnit v3](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform), code coverage and TRX reports, an assertion library, [NSubstitute](https://nsubstitute.github.io/), and `InternalsVisibleTo` from the code under test. A test project only references what it tests.
 
 ## Which projects are test projects
 
 | Kind | Name matches | Becomes |
 | --- | --- | --- |
-| test project | `MSKit_TestsProjectNameRegex`, default `\.(Tests(\.Integration\|\.Unit)?\|IntegrationTests\|UnitTests)$`: `Acme.Tests`, `Acme.Tests.Unit`, `Acme.Tests.Integration`, `Acme.UnitTests`, `Acme.IntegrationTests` | `IsTestsProject=True`: an executable test host, never packable |
-| test helper library | `MSKit_TestsLibProjectNameRegex`, default `\.(TestsSuite\|TestsFixtures\|Fixtures)$` | `IsTestsLibProject=True`: shared fixtures and base classes with the assertion and xUnit libraries, not runnable |
+| test project | `DASDK_TestsProjectNameRegex`, default `\.(Tests(\.Integration\|\.Unit)?\|IntegrationTests\|UnitTests)$`: `Acme.Tests`, `Acme.Tests.Unit`, `Acme.Tests.Integration`, `Acme.UnitTests`, `Acme.IntegrationTests` | `IsTestsProject=True`: an executable test host, never packable |
+| test helper library | `DASDK_TestsLibProjectNameRegex`, default `\.(TestsSuite\|TestsFixtures\|Fixtures)$` | `IsTestsLibProject=True`: shared fixtures and base classes with the assertion and xUnit libraries, not runnable |
 
-Detection runs in the props phase, because the test framework's own targets read the result before `Directory.Build.targets`. So a project whose name does not match cannot just set `IsTestsProject` in its csproj — that fails with [`MSKITTEST013`](./reference/codes.md#mskittest013). Use the explicit endpoint instead:
+Detection runs in the props phase, because the test framework's own targets read the result before `Directory.Build.targets`. A project whose name does not match declares its kind in its csproj, plainly, in a `PropertyGroup` without a condition; the kit reads that from the csproj text before the body is evaluated:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <MSKit_TestingFramework>xunit.v3</MSKit_TestingFramework>
+    <IsTestsProject>True</IsTestsProject>
   </PropertyGroup>
-  <Import Project="$(TestsProjectCommonPropsPath)" />
 </Project>
 ```
 
-`$(TestsLibProjectCommonPropsPath)` does the same for a helper library; a helper library may also set `IsTestsLibProject=True` directly. Override either regex in `Directory.Build.props`, or switch detection off with `MSKit_DisableTestsProjectAutoDetect=true` / `MSKit_DisableTestsLibProjectAutoDetect=true`.
+`<IsTestsLibProject>True</IsTestsLibProject>` does the same for a helper library. A project the name rule misses can also import the endpoint at the top of its csproj, `<Import Project="$(TestsProjectCommonPropsPath)" />`: it becomes a runnable test project wired as if the name said so. A test project whose `IsTestsProject` becomes `True` any other way (under a condition, from `Directory.Build.targets`) fails with [`DASDKTEST013`](./reference/codes.md#dasdktest013). Override either regex in `Directory.Build.props`, or switch detection off with `DASDK_DisableTestsProjectAutoDetect=true` / `DASDK_DisableTestsLibProjectAutoDetect=true`.
 
 ## What a test project gets
 
 - **Runner:** `OutputType=Exe`, `EnableMicrosoftTestingPlatform=True`, `xunit.v3.mtp-v2`, [`Microsoft.Testing.Extensions.CodeCoverage`](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-extensions-code-coverage) and [`Microsoft.Testing.Extensions.TrxReport`](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-extensions-test-reports). On net8.0 and net9.0 `TestingPlatformDotnetTestSupport=True` bridges SDK 8/9 `dotnet test` to it. `EnableMicrosoftTestingPlatform=False` falls back to [VSTest](https://learn.microsoft.com/dotnet/core/testing/unit-testing-platform-vs-vstest) (`Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`, `xunit.v3`).
 - **Exit code:** `TestingPlatformCommandLineArguments` defaults to `--ignore-exit-code 8`, so a project whose tests are all skipped does not fail the run.
-- **Libraries:** the assertion library of `MSKit_TestsAssertions` and the mocking library of `MSKit_TestsMocking`, as package references with global usings, plus `global using Xunit` and `System.Diagnostics.CodeAnalysis`. `MSKit_TestsImplicitReferences=False` leaves all of them out.
+- **Libraries** (the feature `Testing.Assertions`): the assertion library of `DASDK_TestsAssertions` and the mocking library of `DASDK_TestsMocking`, as package references with global usings, plus `global using Xunit` and `System.Diagnostics.CodeAnalysis`. `DASDK_TestsImplicitReferences=False` leaves all of them out.
 - **Coverage:** `ExcludeFromCodeCoverage=True`, so the test assembly itself is not counted.
-- **Config files:** `testconfig.json` (`MTPTestConfigFileName`) and `xunit.runner.json` (`XunitRunnerConfigFileName`) next to the csproj are copied to the output. `MSKit_ScaffoldTestConfig=True` writes starter files on a developer build when they are missing.
+- **Config files:** `testconfig.json` (`MTPTestConfigFileName`) and `xunit.runner.json` (`XunitRunnerConfigFileName`) next to the csproj are copied to the output. `DASDK_ScaffoldTestConfig=True` writes starter files on a developer build when they are missing (the feature `Testing.Scaffold`).
 
 | Property | Default | Values |
 | --- | --- | --- |
-| `MSKit_TestingFramework` | `xunit.v3` | `xunit.v3`, or your own wiring through `MSKit_TestingFramework_CommonPropsPath` / `MSKit_TestingFramework_LibCommonPropsPath` |
-| `MSKit_TestsAssertions` | `AwesomeAssertions` | [`AwesomeAssertions`](https://awesomeassertions.org/), [`FluentAssertions`](https://fluentassertions.com/) (pinned to `[7.2.2]`, the last version under the Apache licence), [`Shouldly`](https://docs.shouldly.org/), `None` |
-| `MSKit_TestsMocking` | `NSubstitute` | `NSubstitute` (with [NSubstitute.Analyzers](https://github.com/nsubstitute/NSubstitute.Analyzers)), `None` |
+| `DASDK_TestingFramework` | `xunit.v3` | `xunit.v3`, or `None` to reference a test framework yourself |
+| `DASDK_TestsAssertions` | `AwesomeAssertions` | [`AwesomeAssertions`](https://awesomeassertions.org/), [`FluentAssertions`](https://fluentassertions.com/) (pinned to `[7.2.2]`, the last version under the Apache licence), [`Shouldly`](https://docs.shouldly.org/), `None` |
+| `DASDK_TestsMocking` | `NSubstitute` | `NSubstitute` (with [NSubstitute.Analyzers](https://github.com/nsubstitute/NSubstitute.Analyzers)), `None` |
 
 ## Running
 
@@ -48,7 +47,7 @@ dotnet test --solution MyRepo.slnx -c Release --coverage --coverage-output-forma
 
 ## `InternalsVisibleTo`
 
-Every project that is neither a test project nor a helper library exposes its internals to **every** test project and helper library found under `MSKit_TestsDir` (default: the solution folder, else the git root), and to `DynamicProxyGenAssembly2`, so NSubstitute can mock internal types. `InternalsVisibleToAllTestsProjects=False` in a csproj turns it off for that project. [`MSKITTEST030`](./reference/codes.md#mskittest030) and [`MSKITTEST031`](./reference/codes.md#mskittest031) warn when `MSKit_TestsDir` is empty or missing.
+The feature `Testing.InternalsVisibleTo`: every project that is neither a test project nor a helper library exposes its internals to **every** test project and helper library found under `DASDK_TestsDir` (default: the solution folder, else the git root), and to `DynamicProxyGenAssembly2`, so NSubstitute can mock internal types. `InternalsVisibleToAllTestsProjects=False` in a csproj turns it off for that project. [`DASDKTEST031`](./reference/codes.md#dasdktest031) warns when `DASDK_TestsDir` names a folder that does not exist.
 
 ## Package versions
 
@@ -56,25 +55,24 @@ The kit provides these versions ([Build](./build.md#central-package-versions)); 
 
 | Package | Property | Version |
 | --- | --- | --- |
-| `xunit.v3`, `xunit.v3.mtp-v2` | `MSKit_PackageVersion_XunitV3` | `4.0.2` |
-| `xunit.v3.assert` | `MSKit_PackageVersion_XunitV3Assert` | `MSKit_PackageVersion_XunitV3` |
-| `xunit.v3.extensibility.core` | `MSKit_PackageVersion_XunitV3ExtensibilityCore` | `MSKit_PackageVersion_XunitV3` |
-| `xunit.runner.visualstudio` | `MSKit_PackageVersion_XunitRunnerVisualStudio` | `4.0.1` |
-| `Microsoft.NET.Test.Sdk` | `MSKit_PackageVersion_MicrosoftNetTestSdk` | `18.11.0` |
-| `Microsoft.Testing.Extensions.TrxReport` | `MSKit_PackageVersion_MicrosoftTestingExtensionsTrxReport` | `2.5.2` |
-| `Microsoft.Testing.Extensions.CodeCoverage` | `MSKit_PackageVersion_MicrosoftTestingExtensionsCodeCoverage` | `18.12.0` |
-| `AwesomeAssertions` | `MSKit_PackageVersion_AwesomeAssertions` | `9.6.0` |
-| `FluentAssertions` | `MSKit_PackageVersion_FluentAssertions` | `[7.2.2]` |
-| `Shouldly` | `MSKit_PackageVersion_Shouldly` | `4.3.0` |
-| `NSubstitute` | `MSKit_PackageVersion_NSubstitute` | `6.2.0` |
-| `NSubstitute.Analyzers.CSharp` | `MSKit_PackageVersion_NSubstituteAnalyzersCSharp` | `1.0.17` |
+| `xunit.v3`, `xunit.v3.mtp-v2` | `DASDK_PackageVersion_XunitV3` | `4.0.4` |
+| `xunit.v3.assert` | `DASDK_PackageVersion_XunitV3Assert` | `DASDK_PackageVersion_XunitV3` |
+| `xunit.v3.extensibility.core` | `DASDK_PackageVersion_XunitV3ExtensibilityCore` | `DASDK_PackageVersion_XunitV3` |
+| `xunit.runner.visualstudio` | `DASDK_PackageVersion_XunitRunnerVisualStudio` | `4.0.2` |
+| `Microsoft.NET.Test.Sdk` | `DASDK_PackageVersion_MicrosoftNetTestSdk` | `18.13.0` |
+| `Microsoft.Testing.Extensions.TrxReport` | `DASDK_PackageVersion_MicrosoftTestingExtensionsTrxReport` | `2.5.3` |
+| `Microsoft.Testing.Extensions.CodeCoverage` | `DASDK_PackageVersion_MicrosoftTestingExtensionsCodeCoverage` | `18.12.0` |
+| `AwesomeAssertions` | `DASDK_PackageVersion_AwesomeAssertions` | `9.6.0` |
+| `FluentAssertions` | `DASDK_PackageVersion_FluentAssertions` | `[7.2.2]` |
+| `Shouldly` | `DASDK_PackageVersion_Shouldly` | `4.3.0` |
+| `NSubstitute` | `DASDK_PackageVersion_NSubstitute` | `6.2.0` |
+| `NSubstitute.Analyzers.CSharp` | `DASDK_PackageVersion_NSubstituteAnalyzersCSharp` | `1.0.17` |
 
 ## Checks
 
 | Code | When |
 | --- | --- |
-| [`MSKITTEST005`](./reference/codes.md#mskittest005) | an xUnit v3 test project targets a framework older than net8.0 |
-| [`MSKITTEST010`](./reference/codes.md#mskittest010)-[`012`](./reference/codes.md#mskittest012), [`MSKITTEST020`](./reference/codes.md#mskittest020)-[`022`](./reference/codes.md#mskittest022) | the explicit endpoint was imported before `MSKit_TestingFramework` was set, the framework changed after it, or no wiring exists for it |
-| [`MSKITTEST013`](./reference/codes.md#mskittest013) | a csproj sets `IsTestsProject` directly |
-| [`MSKITTEST014`](./reference/codes.md#mskittest014) | a project named like a test project is marked as a helper library |
-| [`MSKITTEST025`](./reference/codes.md#mskittest025), [`MSKITTEST026`](./reference/codes.md#mskittest026) | a test project has no `MSKit_TestingFramework`, or no installed part wires it |
+| [`DASDKTEST005`](./reference/codes.md#dasdktest005) | an xUnit v3 test project targets a framework older than net8.0 |
+| [`DASDKTEST013`](./reference/codes.md#dasdktest013) | `IsTestsProject` became `True` too late for the props-phase wiring |
+| [`DASDKTEST014`](./reference/codes.md#dasdktest014) | a project named like a test project is marked as a helper library |
+| [`DASDKTEST026`](./reference/codes.md#dasdktest026) | `DASDK_TestingFramework` is neither `xunit.v3` nor `None` |

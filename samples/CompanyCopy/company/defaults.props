@@ -1,0 +1,10 @@
+<Project>
+  <!-- doc: Contoso's defaults, imported before the SDK's props: each one is a default a repository can override. -->
+
+  <PropertyGroup>
+    <!-- doc: The branches whose builds are stable versions. -->
+    <CTSDK_StableBranchRegex Condition="'$(CTSDK_StableBranchRegex)'==''">^(main|release/.+)$</CTSDK_StableBranchRegex>
+    <PackageProjectUrl Condition="'$(PackageProjectUrl)'==''">https://contoso.example/packages</PackageProjectUrl>
+  </PropertyGroup>
+
+</Project>

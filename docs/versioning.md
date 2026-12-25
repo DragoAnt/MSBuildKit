@@ -1,45 +1,49 @@
 # Versioning
 
-The Trunk part computes `Version` and `PackageVersion` from a template; the Vcs.GitHub part feeds it the CI facts. `VersionPrefix`, declared in `Directory.Version.props`, is the next version the repository will release.
+The Core module computes `Version` and `PackageVersion` from a template; the GitHub or GitLab module feeds it the CI facts ([CI](./ci.md)). `VersionPrefix`, declared in `Directory.Version.props`, is the next version the repository will release.
 
-## The default: release tags
+## Release tags
 
-With the owner layer's `MSKit_VersionStrategy=ReleaseTag`:
+`ReleaseTag` is the strategy unless you choose another; `VersionPrefix` here is `1.4.0`:
 
 | Build | Version | Template |
 | --- | --- | --- |
-| Developer machine (no `GITHUB_RUN_ID`) | `9999.0.0` | always, whatever the strategy (except `Manual`) |
-| Tag `v2.0.0`, `2.0.0`, `v2.1.0-beta.1` | `2.0.0`, `2.0.0`, `2.1.0-beta.1` | `MSKit_ReleaseVersionTemplate` = `{releaseTag}` |
-| Pull request 15, run 7 | `1.4.0-pr.15.7` | `MSKit_PullRequestVersionTemplate` = `{prefix}-pr.{prNumber}.{buildNumber}` |
-| A stable branch (`main`, `release/*`), run 7 | `1.4.0-ci.7` | `MSKit_StableVersionTemplate` = `{prefix}-ci.{buildNumber}` |
-| Any other branch, run 7 | `1.4.0-ci.7` | `MSKit_VersionTemplate` = `{prefix}-ci.{buildNumber}` |
+| Developer machine (no `GITHUB_RUN_ID`, no `CI_PIPELINE_ID`, no `DASDK_DeferredVersion`) | `9999.0.0` | always, whatever the strategy (except `Manual`) |
+| Tag `v2.0.0`, `2.0.0`, `v2.1.0-beta.1` | `2.0.0`, `2.0.0`, `2.1.0-beta.1` | `DASDK_ReleaseVersionTemplate` = `{releaseTag}` |
+| Pull request 15, run 7 | `1.4.0-pr.15.7` | `DASDK_PullRequestVersionTemplate` = `{prefix}-pr.{prNumber}.{buildNumber}` |
+| A stable branch (`main`), run 7 | `1.4.0-ci.7` | `DASDK_StableVersionTemplate` = `{prefix}-ci.{buildNumber}` |
+| Any other branch, run 7 | `1.4.0-ci.7` | `DASDK_VersionTemplate` = `{prefix}-ci.{buildNumber}` |
 
-A **tag build** is any GitHub Actions run with `GITHUB_REF_TYPE=tag`: publishing a GitHub release creates one, and so does pushing a tag without a release. A leading `v` or `V` is removed; the rest must be [SemVer 2.0](https://semver.org/), or restore fails with [`MSKITVER006`](./reference/codes.md#mskitver006). When the tag's `MAJOR.MINOR.PATCH` differs from `VersionPrefix`, [`MSKITVER007`](./reference/codes.md#mskitver007) reminds you to bump `VersionPrefix` after the release, so branch builds sort above it.
+A **tag build** is any GitHub Actions run with `GITHUB_REF_TYPE=tag` (publishing a GitHub release creates one, and so does pushing a tag without a release), or a GitLab CI pipeline with `CI_COMMIT_TAG` set. A leading `v` or `V` is removed; the rest must be [SemVer 2.0](https://semver.org/), or restore fails with [`DASDKVER006`](./reference/codes.md#dasdkver006). When the tag's `MAJOR.MINOR.PATCH` differs from `VersionPrefix`, [`DASDKVER007`](./reference/codes.md#dasdkver007) reminds you to raise `VersionPrefix`.
 
-The template is picked in this order: a tag build with `MSKit_ReleaseVersionTemplate` set; a pull-request build with `MSKit_PullRequestVersionTemplate` set; a stable branch (`MSKit_IsStableBranch`, [Build](./build.md#roots-branch-and-commit)) → `MSKit_StableVersionTemplate`; anything else → `MSKit_VersionTemplate`. The version is rendered twice — in the props phase, so `dotnet msbuild -getProperty:Version` answers, and again before compile and pack, so a `VersionPrefix` or template set in a csproj is honoured.
+**Without a `VersionPrefix`** a tag build is the tag's version all the same, with no warning; pull requests are `0.0.0-pr.15.7` and branches `0.0.0-ci.7`. `0.0.0` says that no next version is declared.
+
+Pull requests and branches are built and packed to prove that they can be; their packages are not published. What reaches a feed is a release, or a beta you pack and push by hand with `-p:Version=1.4.0-beta.1` ([Release it](./direct-use.md#release-it)).
+
+The template is picked in this order: a tag build with `DASDK_ReleaseVersionTemplate` set; a pull-request build with `DASDK_PullRequestVersionTemplate` set; a stable branch (`DASDK_IsStableBranch`, [Build](./build.md#roots-branch-and-commit)) → `DASDK_StableVersionTemplate`; anything else → `DASDK_VersionTemplate`. The version is rendered twice — in the props phase, so `dotnet msbuild -getProperty:Version` answers, and again before compile and pack, so a `VersionPrefix` or template set in a csproj is honoured.
 
 ## Other strategies
 
-Set `MSKit_VersionStrategy` in `Directory.Build.props`. Any template can be overridden in `Directory.Build.props` or a csproj.
+Set `DASDK_VersionStrategy` in `Directory.Build.props`, above the import and for CI only: `<DASDK_VersionStrategy Condition="'$(CI)'=='true'">SemVer</DASDK_VersionStrategy>`. Without the condition a developer build gets that version too, and says so ([`DASDKOVR001`](./reference/codes.md#dasdkovr001)). Any template can be overridden in `Directory.Build.props` or a csproj.
 
-| Strategy | `VersionPrefix` default | `MSKit_VersionTemplate` | `MSKit_StableVersionTemplate` |
+| Strategy | `VersionPrefix` default | `DASDK_VersionTemplate` | `DASDK_StableVersionTemplate` |
 | --- | --- | --- | --- |
-| `ReleaseTag` (owner layer) | `0.0.0` | `{prefix}-ci.{buildNumber}` | `{prefix}-ci.{buildNumber}` |
-| `SemVer` (the kit's own default) | `1.0.0` | `{prefix}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}` | `{prefix}` |
+| `ReleaseTag` (the default) | `0.0.0` | `{prefix}-ci.{buildNumber}` | `{prefix}-ci.{buildNumber}` |
+| `SemVer` | `1.0.0` | `{prefix}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}` | `{prefix}` |
 | `SemVer4` | `1.0.0` | `{prefix}.{buildNumber}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}` | `{prefix}.{buildNumber}` |
 | `DateBased` | the build date `yyyy.M.d` | `{buildDateUtcDot}.{buildNumber}-{branchTicket}{branchAspectSuffix}` | `{buildDateUtcDot}.{buildNumber}` |
 | `VersionTag` | | `{versionTag}` | `{versionTag}` |
 | `Manual` | | the engine is off: set `Version` yourself | |
 
-Only `ReleaseTag` defines release-tag and pull-request templates; with the others a tag or pull-request build uses the branch templates unless you set them. `DateBased` uses the run id modulo 65535 as `{buildNumber}` (never 0). `VersionTag` needs `-p:VersionTag=1.2.3`, else [`MSKITVER004`](./reference/codes.md#mskitver004).
+Only `ReleaseTag` defines release-tag and pull-request templates; with the others a tag or pull-request build uses the branch templates unless you set them. `DateBased` uses the run id modulo 65535 as `{buildNumber}` (never 0). `VersionTag` needs `-p:VersionTag=1.2.3`, else [`DASDKVER004`](./reference/codes.md#dasdkver004).
 
 ## Placeholders
 
 | Placeholder | Value |
 | --- | --- |
 | `{prefix}` | `VersionPrefix` |
-| `{buildNumber}` | `MSKit_BuildNumber`: the CI run number (`GITHUB_RUN_NUMBER`), `0` locally |
-| `{pipelineId}` | `MSKit_CIPipelineId`: the CI run id (`GITHUB_RUN_ID`) |
+| `{buildNumber}` | `DASDK_BuildNumber`: the CI run number (`GITHUB_RUN_NUMBER`), `0` locally |
+| `{pipelineId}` | `DASDK_CIPipelineId`: the CI run id (`GITHUB_RUN_ID`) |
 | `{releaseTag}` | the tag without its leading `v` (tag builds only) |
 | `{prNumber}` | the pull request number (pull-request builds only) |
 | `{branchSlug}` | the branch with every character outside `[0-9A-Za-z-]` replaced by `-` |
@@ -48,27 +52,31 @@ Only `ReleaseTag` defines release-tag and pull-request templates; with the other
 | `{buildDateUtcDash}` | the UTC build time as `yyyyMMdd-HHmmss` |
 | `{buildDateUtcDot}` | the UTC build date as `yyyy.M.d` |
 | `{versionTag}` | `VersionTag` |
-| `{commitShaShort}` | the first 8 characters of `MSKit_CommitSha` |
+| `{commitShaShort}` | the first 8 characters of `DASDK_CommitSha` |
 
-An unknown placeholder fails the build with [`MSKITVER002`](./reference/codes.md#mskitver002). Each project reads the clock on its own; set `MSKit_BuildDateTimeUtc` (property or environment variable) once in CI so every project of one build gets the same date.
+An unknown placeholder fails the build with [`DASDKVER002`](./reference/codes.md#dasdkver002). Each project reads the clock on its own; set `DASDK_BuildDateTimeUtc` (property or environment variable) once in CI so every project of one build gets the same date.
 
 ## Setting the version yourself
 
-- **`-p:Version=2.0.0`**, or `Version` set in `Directory.Build.props` above the kit import, always wins: the engine renders nothing (`MSKit_ExplicitVersion`).
-- **`<Version>` in a csproj** fails with [`MSKITVER001`](./reference/codes.md#mskitver001) while a template strategy is active, because it would be ignored: declare `VersionPrefix` in `Directory.Version.props`, or set `MSKit_VersionStrategy=Manual`.
+- **`-p:Version=2.0.0`**, or `Version` set in `Directory.Build.props` above the kit import, always wins: the engine renders nothing (`DASDK_ExplicitVersion`). On the command line it reaches every project, so packages, assemblies and the dependencies between them agree.
+- **`9999.x` is never published.** A pack with `CI=true` that would give it fails with [`DASDKVER009`](./reference/codes.md#dasdkver009): a CI no module knows, a tag `v9999.0.0`, or `-p:Version=9999.0.0`. The check is the feature `Core.LocalVersionCheck`; a generated copy can leave it out.
+- **`<Version>` in a csproj** fails with [`DASDKVER001`](./reference/codes.md#dasdkver001) while a template strategy is active, because it would be ignored: declare `VersionPrefix` in `Directory.Version.props`, or set `DASDK_VersionStrategy=Manual`.
+- **`<PackageVersion>` in a csproj or in `Directory.Build.props`** is the package's version, under every strategy; the assembly keeps the rendered `Version`. `$(Version)` there is the rendered version, with the csproj's own `VersionPrefix`.
 
 ## CI variables
 
-The Vcs.GitHub part maps the [GitHub Actions variables](https://docs.github.com/actions/reference/variables-reference#default-environment-variables) onto the kit's properties. Each one except `MSKit_IsDevEnv`, `MSKit_IsGitHubCI` and `MSKit_VcsProvider` yields to a value you set, which is how another CI system can drive the engine: set `MSKit_IsDevEnv=False` and the properties below from its own variables.
+The CI modules map the CI's own variables onto the properties the engine reads: run number, branch, tag, pull request, commit ([CI](./ci.md)). Another CI system drives the engine the same way: set `DASDK_IsDevEnv=False` and those properties from its own variables.
 
-| Property | From |
+## Deferred versions
+
+`DASDK_DeferredVersion=true` says "this is a CI build, but the run number arrives later". Set it as a property or as a CI variable of the same name; no `-p:` is needed. Typical use: a container image restores and compiles before the pipeline passes its number in, and a later step packs.
+
+| Phase | Version |
 | --- | --- |
-| `MSKit_IsDevEnv` | `False` when `GITHUB_RUN_ID` is set |
-| `MSKit_IsGitHubCI` | `True` when `GITHUB_ACTIONS=true` or `GITHUB_RUN_ID` is set |
-| `MSKit_CIPipelineId` | `GITHUB_RUN_ID` |
-| `MSKit_BuildNumber` | `GITHUB_RUN_NUMBER` (the run id would overflow a version part) |
-| `MSKit_CommitSha` | `GITHUB_SHA` |
-| `MSKit_IsReleaseTag`, `MSKit_ReleaseTagRaw`, `MSKit_ReleaseTag` | `GITHUB_REF_TYPE=tag`, `GITHUB_REF_NAME`, and the latter without a leading `v` |
-| `MSKit_PullRequestNumber` | from `GITHUB_REF` (`refs/pull/<n>/…`) on `pull_request` / `pull_request_target` events, or from a `GITHUB_REF_NAME` of `<n>/merge` |
-| `RepositoryUrl` | `GITHUB_SERVER_URL/GITHUB_REPOSITORY` |
-| `MSKit_VcsProvider` | `GitHub` |
+| Deferred, no run number yet (restore, build, test) | the CI template with `{buildNumber}` `0`, for example `1.4.0-ci.0`; never `9999.0.0` |
+| Deferred, run number present (`DASDK_BuildNumber`, or the CI's own variables such as `CI_PIPELINE_IID` / `GITHUB_RUN_NUMBER`) | the normal CI version, for example `1.4.0-ci.42` |
+| A pack in deferred mode with no run number | fails with [`DASDKVER008`](./reference/codes.md#dasdkver008), before any package is written |
+
+An explicit `-p:Version` still wins and is not checked.
+
+A company copy chooses both the switch and the meaning ([Your own copy of the SDK](./generate-sdk.md#the-configuration)): `deferred-variable <name>` makes a CI variable or property of its own (`CI_DeferredVersioning=True`) mark a deferred build too, and `deferred-version version-prefix` makes a deferred build render no version at all: it packs `VersionPrefix` for a later job to version, and `<CODE>VER008` then means "this build packs another version than `VersionPrefix`".

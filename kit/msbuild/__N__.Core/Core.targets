@@ -1,0 +1,545 @@
+<Project InitialTargets="___P__ValidateGuards;___P__ProtectedValues;___P__WriteLocalFolderReadme;RestrictPackageReferenceAudit;RestrictProjectReferenceAudit;RestrictAllowedPackageReferenceAudit;SharedPropertiesProjectAudit;SharedTreatWarningsAsErrorsAudit;RestrictManualVersion;ValidateVersionTemplate;ValidateReleaseTag">
+
+  <!-- The guards, in one target: old names, old part switches, old folders, the old local-file folder. Each reports;
+       the last one that fires stops the build (the generator writes the order below), so nothing after it writes a file. -->
+  <Target Name="___P__ValidateGuards">
+    <!--#if (HasRetiredNames) -->
+    <!-- The names the configuration retires (retired, retired-prefix), each spelled with a character reference. -->
+    <ItemGroup>
+      <!-- generator:retired-guard -->
+    </ItemGroup>
+    <!--#endif -->
+    <!--#if (HasOldPartSwitches) -->
+    <!-- The part switches of the releases before modules the configuration refuses (old-part-switches). -->
+    <ItemGroup>
+      <!-- generator:old-part-switches -->
+    </ItemGroup>
+    <!--#endif -->
+    <!-- generator:guard-order -->
+    <!--#if (HasRetiredNames) -->
+    <Error Condition="'@(___P__RetiredNameSet)'!=''" Code="__C__CORE005" HelpLink="$(__P__CodesHelpBaseUrl)#__c__core005"
+           File="$(MSBuildProjectFullPath)" ContinueOnError="ErrorAndContinue" Text="__CHECK__" />
+    <!-- generator:retired-guard-errors -->
+    <!--#endif -->
+    <!--#if (HasOldPartSwitches) -->
+    <Error Condition="'@(___P__OldPartSwitch)'!=''" Code="__C__CORE007" HelpLink="$(__P__CodesHelpBaseUrl)#__c__core007"
+           File="$(MSBuildProjectFullPath)" ContinueOnError="ErrorAndContinue" Text="__CHECK__" />
+    <!--#endif -->
+    <!--#if (HasRetiredFolders) -->
+    <!-- __C__CORE006: the folders the configuration retires (retired-folder, old-local-folder). -->
+    <!-- generator:retired-folders -->
+    <!--#endif -->
+    <!--#if (Feature_Core_LegacyLocalFolders) -->
+    <Error Condition="'$(___P__LocalFilesFolderMoved)'=='true'" Code="__C__CORE003" HelpLink="$(__P__CodesHelpBaseUrl)#__c__core003"
+           File="$(MSBuildProjectFullPath)" ContinueOnError="ErrorAndContinue" Text="__CHECK__" />
+    <!--#endif -->
+  </Target>
+
+  <!-- The guards under the names a caller runs one of them by. -->
+  <!--#if (HasRetiredNames) -->
+  <Target Name="___P__ValidateRetiredNames" DependsOnTargets="___P__ValidateGuards" />
+  <!--#endif -->
+  <!--#if (HasOldPartSwitches) -->
+  <Target Name="___P__ValidateModuleSwitches" DependsOnTargets="___P__ValidateGuards" />
+  <!--#endif -->
+  <!--#if (HasRetiredFolders) -->
+  <Target Name="___P__ValidateRetiredFolders" DependsOnTargets="___P__ValidateGuards" />
+  <!--#endif -->
+  <!--#if (Feature_Core_LegacyLocalFolders) -->
+  <Target Name="___P__ValidateLocalFilesFolder" DependsOnTargets="___P__ValidateGuards" />
+  <!--#endif -->
+
+  <!-- A value the SDK sets for a reason that the repository set above the SDK import instead: the repository's value
+       wins, and a warning names what the SDK would have set (silenced with NoWarn). -->
+  <Target Name="___P__ProtectedValues">
+    <Warning Condition="'$(__P__IsDevEnv)'=='True' AND '$(___P__RepositoryVersionStrategy)'!='' AND '$(___P__RepositoryVersionStrategy)'!='DevEnv'" Code="__C__OVR001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr001"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+<!--#if (Module_Testing) -->
+    <Warning Condition="'$(IsTestsProject)'=='True' AND '$(___P__RepositoryIsPackable)'!='' AND '$(IsPackable)'=='true'" Code="__C__OVR002" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr002"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+<!--#endif -->
+<!--#if (Module_Roslyn) -->
+    <Warning Condition="'$(IsCodeFixer)'=='True' AND '$(___P__RepositoryIsPackable)'!='' AND '$(IsPackable)'=='true'" Code="__C__OVR003" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr003"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+<!--#endif -->
+    <Warning Condition="'$(__P__VersionStrategy)'=='DateBased' AND '$(___P__RepositoryVersionPrefix)'!=''" Code="__C__OVR004" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr004"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+
+  <!--#if (Feature_Core_LocalFolderReadme) -->
+  <!-- The repository's own folder gets a README naming what it is, written once on a developer machine when the folder
+       is there and the file is not; it is never overwritten. __P__LocalFolderReadme=false writes nothing. -->
+  <PropertyGroup>
+    <__P__LocalFolderReadme Condition="'$(__P__LocalFolderReadme)'==''">true</__P__LocalFolderReadme>
+  </PropertyGroup>
+  <Target Name="___P__WriteLocalFolderReadme"
+          Condition="'$(__P__LocalFolderReadme)'=='true' AND '$(__P__IsDevEnv)'=='True' AND Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__') AND !Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md')">
+    <ItemGroup>
+      <!--#if (CustomLocalFolderReadme) -->
+      <!-- generator:local-folder-readme -->
+      <!--#else -->
+      <___P__LocalFolderReadmeLine Include="# __LOCAL_FOLDER__" />
+      <___P__LocalFolderReadmeLine Include="This folder holds what this repository customizes for the __N__.Sdk build SDK: local-file templates in .local/ and init files in .init/." />
+      <___P__LocalFolderReadmeLine Include="The SDK wrote this file because it was missing and never changes it; set __P__LocalFolderReadme=false to stop it." />
+      <!--#if (HasDocsUrl) -->
+      <___P__LocalFolderReadmeLine Include="Documentation: __DOCS_URL__" />
+      <!--#endif -->
+      <!--#endif -->
+    </ItemGroup>
+    <WriteLinesToFile File="$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md" Lines="@(___P__LocalFolderReadmeLine)" Overwrite="true" ContinueOnError="true" />
+  </Target>
+  <!--#endif -->
+
+  <!--#if (Feature_Core_LegacyLocalFolders) -->
+  <!-- __C__CORE003: the repository keeps local-file templates where the plain-files releases before 11.0 had them.
+       Decided at evaluation, before any Locals target can create __P__Templates. -->
+  <PropertyGroup>
+    <___P__OldTemplatesDir Condition="Exists('$(__P__SlnFileDirectory)$(___P__OldToolkitTemplatesDir)')">$(__P__SlnFileDirectory)$(___P__OldToolkitTemplatesDir)</___P__OldTemplatesDir>
+    <___P__OldTemplatesDir Condition="'$(___P__OldTemplatesDir)'=='' AND Exists('$(__P__SlnFileDirectory)$(___P__OldKitTemplatesDir)')">$(__P__SlnFileDirectory)$(___P__OldKitTemplatesDir)</___P__OldTemplatesDir>
+    <___P__LocalFilesFolderMoved Condition="'$(___P__TemplatesDefaulted)'=='true'
+<!--#if (Module_Locals) -->
+                      AND '$(___P__Module_Locals)'=='true'
+<!--#else -->
+                      AND false
+<!--#endif -->
+                      AND '$(___P__OldTemplatesDir)'!=''
+                      AND !Exists('$(__P__Templates)')">true</___P__LocalFilesFolderMoved>
+  </PropertyGroup>
+
+  <!--#endif -->
+
+  <!-- UserSecretsId is set in the csproj, after every props file, so this lives in targets. -->
+  <PropertyGroup Condition="'$(UserSecretsId)'!=''">
+    <LocalSecretsDir Condition="'$(LocalSecretsDir)'==''">$(__P__LocalSecretsBaseDirectory)$(UserSecretsId)</LocalSecretsDir>
+  </PropertyGroup>
+
+  <!-- Target framework constants again, after the csproj body: a single TargetFramework set there is
+       empty in the props phase. Keep the two definitions identical (tests/tfm-constants.sh). -->
+  <PropertyGroup>
+    <IsNETFRAMEWORK></IsNETFRAMEWORK>
+    <IsNETSTANDARD20></IsNETSTANDARD20>
+    <IsNETSTANDARD21></IsNETSTANDARD21>
+    <IsNETSTANDARD></IsNETSTANDARD>
+    <IsNETFRAMEWORK_OR_STANDARD></IsNETFRAMEWORK_OR_STANDARD>
+    <IsNET7></IsNET7>
+    <IsNET8></IsNET8>
+    <IsNET9></IsNET9>
+    <IsNET10></IsNET10>
+    <IsNET11></IsNET11>
+    <IsNET12></IsNET12>
+    <IsNET13></IsNET13>
+    <IsNET14></IsNET14>
+    <IsNET14_OR_GREATER></IsNET14_OR_GREATER>
+    <IsNET13_OR_GREATER></IsNET13_OR_GREATER>
+    <IsNET12_OR_GREATER></IsNET12_OR_GREATER>
+    <IsNET11_OR_GREATER></IsNET11_OR_GREATER>
+    <IsNET10_OR_GREATER></IsNET10_OR_GREATER>
+    <IsNET9_OR_GREATER></IsNET9_OR_GREATER>
+    <IsNET8_OR_GREATER></IsNET8_OR_GREATER>
+    <IsNET7_OR_GREATER></IsNET7_OR_GREATER>
+    <TargetFrameworkVersionMajor></TargetFrameworkVersionMajor>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsNETFRAMEWORK Condition="'$(TargetFramework)'=='net48'">True</IsNETFRAMEWORK>
+
+    <IsNETSTANDARD20 Condition="'$(TargetFramework)'=='netstandard2.0'">True</IsNETSTANDARD20>
+    <IsNETSTANDARD21 Condition="'$(TargetFramework)'=='netstandard2.1'">True</IsNETSTANDARD21>
+    <IsNETSTANDARD Condition="'$(IsNETSTANDARD20)'=='True' OR '$(IsNETSTANDARD21)'=='True'">True</IsNETSTANDARD>
+
+    <IsNETFRAMEWORK_OR_STANDARD Condition="'$(IsNETFRAMEWORK)'=='True' OR '$(IsNETSTANDARD)'=='True'">True</IsNETFRAMEWORK_OR_STANDARD>
+
+    <IsNET7 Condition="'$(TargetFramework)'=='net7.0'">True</IsNET7>
+    <IsNET8 Condition="'$(TargetFramework)'=='net8.0'">True</IsNET8>
+    <IsNET9 Condition="'$(TargetFramework)'=='net9.0'">True</IsNET9>
+    <IsNET10 Condition="'$(TargetFramework)'=='net10.0'">True</IsNET10>
+    <IsNET11 Condition="'$(TargetFramework)'=='net11.0'">True</IsNET11>
+    <IsNET12 Condition="'$(TargetFramework)'=='net12.0'">True</IsNET12>
+    <IsNET13 Condition="'$(TargetFramework)'=='net13.0'">True</IsNET13>
+    <IsNET14 Condition="'$(TargetFramework)'=='net14.0'">True</IsNET14>
+
+    <IsNET14_OR_GREATER Condition="'$(IsNET14)'=='True'">True</IsNET14_OR_GREATER>
+    <IsNET13_OR_GREATER Condition="'$(IsNET13)'=='True' OR '$(IsNET14_OR_GREATER)'=='True'">True</IsNET13_OR_GREATER>
+    <IsNET12_OR_GREATER Condition="'$(IsNET12)'=='True' OR '$(IsNET13_OR_GREATER)'=='True'">True</IsNET12_OR_GREATER>
+    <IsNET11_OR_GREATER Condition="'$(IsNET11)'=='True' OR '$(IsNET12_OR_GREATER)'=='True'">True</IsNET11_OR_GREATER>
+    <IsNET10_OR_GREATER Condition="'$(IsNET10)'=='True' OR '$(IsNET11_OR_GREATER)'=='True'">True</IsNET10_OR_GREATER>
+    <IsNET9_OR_GREATER Condition="'$(IsNET9)'=='True' OR '$(IsNET10_OR_GREATER)'=='True'">True</IsNET9_OR_GREATER>
+    <IsNET8_OR_GREATER Condition="'$(IsNET8)'=='True' OR '$(IsNET9_OR_GREATER)'=='True'">True</IsNET8_OR_GREATER>
+    <IsNET7_OR_GREATER Condition="'$(IsNET7)'=='True' OR '$(IsNET8_OR_GREATER)'=='True'">True</IsNET7_OR_GREATER>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET7)'=='True'">7</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET8)'=='True'">8</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET9)'=='True'">9</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET10)'=='True'">10</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET11)'=='True'">11</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET12)'=='True'">12</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET13)'=='True'">13</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET14)'=='True'">14</TargetFrameworkVersionMajor>
+  </PropertyGroup>
+
+  <!-- The consumer's PackageVersion, from the csproj or before it. NuGet's pack targets load later and default an
+       unset one to Version; where they are already loaded (as a package), a value equal to Version is that default.
+       One equal to the first version is $(Version) as the csproj read it. -->
+  <PropertyGroup>
+    <___P__ExplicitPackageVersion Condition="'$(NuGetPackTaskAssemblyFile)'=='' OR '$(PackageVersion)'!='$(Version)'">$(PackageVersion)</___P__ExplicitPackageVersion>
+    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)'"></___P__ExplicitPackageVersion>
+  </PropertyGroup>
+
+  <!-- Core.props renders the version statically so -getProperty:Version works, but before the csproj
+       body. This target renders again once a csproj-level VersionPrefix or template is final, and sets
+       PackageVersion for pack. -->
+  <Target Name="RenderVersionFromTemplate"
+          Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__ExplicitVersion)'==''"
+          BeforeTargets="GenerateNuspec;CoreCompile;GetAssemblyVersion">
+
+    <PropertyGroup>
+      <___P__Ph_prefix>$(VersionPrefix)</___P__Ph_prefix>
+
+      <___P__EffectiveTemplate Condition="'$(__P__IsStableBranch)'=='true'">$(__P__StableVersionTemplate)</___P__EffectiveTemplate>
+      <___P__EffectiveTemplate Condition="'$(__P__IsStableBranch)'!='true'">$(__P__VersionTemplate)</___P__EffectiveTemplate>
+      <___P__EffectiveTemplate Condition="'$(__P__PullRequestNumber)'!='' AND '$(__P__PullRequestVersionTemplate)'!=''">$(__P__PullRequestVersionTemplate)</___P__EffectiveTemplate>
+      <___P__EffectiveTemplate Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseVersionTemplate)'!=''">$(__P__ReleaseVersionTemplate)</___P__EffectiveTemplate>
+
+      <___P__Rendered>$(___P__EffectiveTemplate)</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{prefix}', '$(___P__Ph_prefix)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{buildNumber}', '$(___P__Ph_buildNumber)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{pipelineId}', '$(___P__Ph_pipelineId)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{branchSlug}', '$(___P__Ph_branchSlug)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{branchTicket}', '$(___P__Ph_branchTicket)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{branchAspectSuffix}', '$(___P__Ph_branchAspectSuffix)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{buildDateUtcDash}', '$(___P__Ph_buildDateUtcDash)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{buildDateUtcDot}', '$(___P__Ph_buildDateUtcDot)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{versionTag}', '$(___P__Ph_versionTag)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{releaseTag}', '$(___P__Ph_releaseTag)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{prNumber}', '$(___P__Ph_prNumber)'))</___P__Rendered>
+      <___P__Rendered>$(___P__Rendered.Replace('{commitShaShort}', '$(___P__Ph_commitShaShort)'))</___P__Rendered>
+
+      <Version>$(___P__Rendered)</Version>
+      <PackageVersion Condition="'$(___P__ExplicitPackageVersion)'==''">$(___P__Rendered)</PackageVersion>
+    </PropertyGroup>
+
+  </Target>
+
+  <!--#if (Feature_Core_GlobalUsings) -->
+  <!-- Analyzer and source-generator projects keep a clean netstandard2.0 surface. -->
+  <ItemGroup Condition="'$(IsCodeAnalyzer)'!='True' And '$(IsSourceGenerator)'!='True' And '$(__P__IncludeCodeAnalysisGlobalUsings)'=='True'">
+    <Using Include="System.Diagnostics.CodeAnalysis" />
+    <Using Include="System.Runtime.CompilerServices" />
+    <Using Include="System.Runtime.CompilerServices.MethodImplOptions" Static="True" />
+    <Using Include="System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes"
+           Condition="'$(TargetFramework)' != 'netstandard2.0'"
+           Static="True" />
+  </ItemGroup>
+  <!--#endif -->
+
+  <Import Condition="Exists('$(__P__SlnFileDirectory)Directory.GlobalUsings.targets')"
+          Project="$(__P__SlnFileDirectory)Directory.GlobalUsings.targets" />
+
+  <ItemGroup Condition="'$(ExcludeFromCodeCoverage)'=='true'">
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage" />
+  </ItemGroup>
+
+  <!--#if (Feature_Core_BuildOnlyPackages) -->
+  <!-- Build-time-only packages never flow to the consumers of a package. -->
+  <ItemGroup>
+    <PackageReference Update="ConfigureAwait.Fody">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>all</IncludeAssets>
+    </PackageReference>
+    <PackageReference Update="Fody">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>all</IncludeAssets>
+    </PackageReference>
+    <PackageReference Update="IgnoresAccessChecksToGenerator">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Update="Grpc.Tools">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Update="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Update="Microsoft.EntityFrameworkCore.Tools">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <!--#endif -->
+
+  <!--#if (Feature_Core_ImplicitVersionsAudit) -->
+  <!-- __C__DUP001: Directory.Packages.props declares a <PackageVersion> the kit already declares
+       (the kit's items carry ControlledBy metadata). NuGet would otherwise report NU1506 and pick
+       one silently. __P__SkipAudit_ImplicitPackageDuplicates=True bypasses the check. -->
+  <PropertyGroup>
+    <__P__SkipAudit_ImplicitPackageDuplicates Condition="'$(__P__SkipAudit_ImplicitPackageDuplicates)'==''">False</__P__SkipAudit_ImplicitPackageDuplicates>
+  </PropertyGroup>
+
+  <Target Name="__P__CheckImplicitPackageDuplicates"
+          BeforeTargets="CollectPackageReferences;Restore;Build"
+          Condition="'$(__P__SkipAudit_ImplicitPackageDuplicates)'!='True'
+                     AND '$(ManagePackageVersionsCentrally)'=='true'">
+    <ItemGroup>
+      <___P__ConsumerIdentities Include="%(PackageVersion.Identity)"
+                                 Condition="'%(PackageVersion.ControlledBy)'==''" />
+    </ItemGroup>
+    <PropertyGroup>
+      <___P__ConsumerIdsStr>;@(___P__ConsumerIdentities, ';');</___P__ConsumerIdsStr>
+    </PropertyGroup>
+    <ItemGroup>
+      <___P__DuplicateReport Include="@(PackageVersion)"
+                              Condition="'%(PackageVersion.ControlledBy)'!=''
+                                         AND $(___P__ConsumerIdsStr.Contains(';%(PackageVersion.Identity);'))" />
+    </ItemGroup>
+
+    <Error Condition=" '@(___P__DuplicateReport)' != '' " Code="__C__DUP001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__dup001"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+  <!--#endif -->
+
+  <!--#if (Feature_Core_PrereleaseCheck) -->
+  <!-- __C__PRE001: a stable-branch build references a prerelease version of one of your own
+       packages (ids starting with __P__PrereleasePackagePrefix). -->
+  <Target Condition="'$(__P__IsStableBranch)'=='true' AND '$(__P__PrereleasePackagePrefix)'!=''" Name="CheckPrereleasePackages" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <___P__PackagesWithVersion Include="@(PackageReference)" Condition="'%(PackageReference.Version)' != ''" />
+      <___P__PackagesWithVersion Include="@(PackageVersion)" Condition="'%(PackageVersion.Version)' != ''" />
+      <___P__PrereleaseReferences Include="@(___P__PackagesWithVersion)"
+                                   Condition="$([System.String]::Copy('%(___P__PackagesWithVersion.Identity)').StartsWith('$(__P__PrereleasePackagePrefix)')) AND $([System.String]::Copy('%(___P__PackagesWithVersion.Version)').Contains('-'))" />
+    </ItemGroup>
+    <Warning Condition="'@(___P__PrereleaseReferences)'!=''" Code="__C__PRE001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__pre001"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+  <!--#endif -->
+
+  <!--#if (Feature_Core_ReferenceAudits) -->
+  <!-- __C__RES001 / __C__RES002: a referenced package is banned (Type="Error") or discouraged
+       (Type="Warning") by an __P__RestrictPackageReference item:
+         <__P__RestrictPackageReference Include="Acme.Legacy" Type="Error" Message="Use Acme.Core." />
+       SkipGlobalRestriction="True" on one PackageReference downgrades it to a warning. -->
+  <Target Name="RestrictPackageReferenceAudit" BeforeTargets="Restore;Build;CoreCompile">
+    <ItemGroup>
+      <__P__PackageReferenceNotAllowed Include="@(__P__RestrictPackageReference)"
+                                        Condition="'@(__P__RestrictPackageReference)'!='' And '@(PackageReference)'!='' and '%(Identity)'!=''" />
+      <__P__PackageReferenceNotAllowed Update="@(PackageReference)" Condition="'%(PackageReference.SkipGlobalRestriction)'=='True'"
+                                        SkipGlobalRestriction="True" />
+    </ItemGroup>
+
+    <Error Condition="'%(__P__PackageReferenceNotAllowed.Identity)'!='' And '%(__P__PackageReferenceNotAllowed.Type)'=='Error' And '%(__P__PackageReferenceNotAllowed.SkipGlobalRestriction)'!='True'" Code="__C__RES001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__res001"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+
+    <Warning Condition="'%(__P__PackageReferenceNotAllowed.Identity)'!='' And '%(__P__PackageReferenceNotAllowed.Type)'=='Error' And '%(__P__PackageReferenceNotAllowed.SkipGlobalRestriction)'=='True'" Code="__C__RES005" HelpLink="$(__P__CodesHelpBaseUrl)#__c__res005"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+
+    <Warning Condition="'%(__P__PackageReferenceNotAllowed.Identity)'!='' And '%(__P__PackageReferenceNotAllowed.Type)'=='Warning' And '%(__P__PackageReferenceNotAllowed.SkipGlobalRestriction)'!='True'" Code="__C__RES002" HelpLink="$(__P__CodesHelpBaseUrl)#__c__res002"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+
+  <!-- __C__RES003 / __C__RES004: allow-list mode. With __P__RestrictProjectReferences=True
+       (or __P__RestrictPackageReferences=True, or __P__RestrictReferences=True for both), every
+       reference must carry Allowed="True". -->
+  <PropertyGroup>
+    <__P__RestrictReferences Condition="'$(__P__RestrictReferences)'==''">False</__P__RestrictReferences>
+    <__P__RestrictProjectReferences Condition="'$(__P__RestrictProjectReferences)'==''">$(__P__RestrictReferences)</__P__RestrictProjectReferences>
+    <__P__RestrictPackageReferences Condition="'$(__P__RestrictPackageReferences)'==''">$(__P__RestrictReferences)</__P__RestrictPackageReferences>
+  </PropertyGroup>
+
+  <Target Name="RestrictProjectReferenceAudit" Condition="'$(__P__RestrictProjectReferences)'=='True'" BeforeTargets="Restore;Build;CoreCompile">
+    <ItemGroup>
+      <__P__ProjectReferenceNotAllowed Include="@(ProjectReference)"
+                                        Condition=" '%(ProjectReference.Allowed)'!='True' AND '@(ProjectReference)'!='' AND '%(Identity)'!=''" />
+    </ItemGroup>
+    <Error Condition="'%(__P__ProjectReferenceNotAllowed.Identity)'!=''" Code="__C__RES003" HelpLink="$(__P__CodesHelpBaseUrl)#__c__res003"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+
+  <Target Name="RestrictAllowedPackageReferenceAudit" Condition="'$(__P__RestrictPackageReferences)'=='True'" BeforeTargets="Restore;Build;CoreCompile">
+    <ItemGroup>
+      <___P__PackageReferenceNotAllowListed Include="@(PackageReference)"
+                                             Condition=" '%(PackageReference.Allowed)'!='True' AND '@(PackageReference)'!='' AND '%(Identity)'!=''" />
+    </ItemGroup>
+    <Error Condition="'%(___P__PackageReferenceNotAllowListed.Identity)'!=''" Code="__C__RES004" HelpLink="$(__P__CodesHelpBaseUrl)#__c__res004"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+  <!--#endif -->
+
+  <!--#if (Feature_Core_TfmRoutine) -->
+  <!-- Validates the csproj-declared TF/TFs against the shared config, reading
+       the __P__TargetFramework[s]_Shared / _Proj snapshot Core.props captures at props phase. A literal
+       duplicate of the shared value is a non-bypassable error (SHARED006/007); a DIFFERENT override is a
+       bypassable warning (SHARED008/009); declaring both TF and TFs in one csproj is an error (SHARED010). -->
+  <Target Name="SharedPropertiesProjectAudit" BeforeTargets="Restore;CoreCompile">
+
+    <PropertyGroup>
+      <___P__GuardXmlPeek Condition="'$(__P__GuardXmlPeekAudit)'!='False'">True</___P__GuardXmlPeek>
+      <___P__SPC_CsprojText Condition="'$(___P__GuardXmlPeek)'=='True'">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__SPC_CsprojText>
+      <___P__HasTargetFramework Condition="'$(___P__GuardXmlPeek)'!='True'">True</___P__HasTargetFramework>
+      <___P__HasTargetFramework Condition="'$(___P__GuardXmlPeek)'=='True' AND ($(___P__SPC_CsprojText.Contains('&lt;TargetFramework&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFramework ')))">True</___P__HasTargetFramework>
+      <___P__HasTargetFrameworks Condition="'$(___P__GuardXmlPeek)'!='True'">True</___P__HasTargetFrameworks>
+      <___P__HasTargetFrameworks Condition="'$(___P__GuardXmlPeek)'=='True' AND ($(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks ')))">True</___P__HasTargetFrameworks>
+    </PropertyGroup>
+
+    <XmlPeek Condition="'$(___P__HasTargetFramework)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup/TargetFramework">
+      <Output TaskParameter="Result" ItemName="___P__TF_NodeCheckXmlResult" />
+    </XmlPeek>
+    <XmlPeek Condition="'$(___P__HasTargetFrameworks)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup/TargetFrameworks">
+      <Output TaskParameter="Result" ItemName="___P__TFs_NodeCheckXmlResult" />
+    </XmlPeek>
+    <PropertyGroup>
+      <___P__TF_ProjNodeCount>@(___P__TF_NodeCheckXmlResult-&gt;Count())</___P__TF_ProjNodeCount>
+      <___P__TFs_ProjNodeCount>@(___P__TFs_NodeCheckXmlResult-&gt;Count())</___P__TFs_ProjNodeCount>
+    </PropertyGroup>
+
+    <Error Condition="'$(__P__TargetFramework_Proj)'!=''
+                      AND '$(__P__TargetFramework_Shared)'!=''
+                      AND '$(__P__TargetFramework_Proj)'=='$(__P__TargetFramework_Shared)'" Code="__C__SHARED006" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared006"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+
+    <Error Condition="'$(__P__TargetFrameworks_Proj)'!=''
+                      AND '$(__P__TargetFrameworks_Shared)'!=''
+                      AND '$(__P__TargetFrameworks_Proj)'=='$(__P__TargetFrameworks_Shared)'" Code="__C__SHARED007" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared007"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+
+    <Warning Condition="'$(___P__SkipTfmOverrideWarnings)'!='True'
+                        AND '$(__P__TargetFramework_Proj)'!=''
+                        AND '$(__P__TargetFramework_Shared)'!=''
+                        AND '$(__P__TargetFramework_Proj)'!='$(__P__TargetFramework_Shared)'
+                        AND '$(__P__TargetFrameworks_Proj)'==''" Code="__C__SHARED008" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared008"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+
+    <Warning Condition="'$(___P__SkipTfmOverrideWarnings)'!='True'
+                        AND '$(__P__TargetFrameworks_Proj)'!=''
+                        AND '$(__P__TargetFrameworks_Shared)'!=''
+                        AND '$(__P__TargetFrameworks_Proj)'!='$(__P__TargetFrameworks_Shared)'
+                        AND '$(__P__TargetFramework_Proj)'==''" Code="__C__SHARED009" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared009"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+
+    <Error Condition="$(___P__TF_ProjNodeCount) &gt; 0 AND $(___P__TFs_ProjNodeCount) &gt; 0" Code="__C__SHARED010" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared010"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+
+  </Target>
+  <!--#endif -->
+
+  <!--#if (Feature_Core_TwaeAudit) -->
+  <!-- __C__SHARED020: the csproj changed TreatWarningsAsErrors from the shared value Core.props captured. -->
+  <Target Name="SharedTreatWarningsAsErrorsAudit" BeforeTargets="Restore;CoreCompile">
+    <!-- TreatWarningsAsErrors - on CI, always skip: the pipeline controls it via -p:TreatWarningsAsErrors -->
+    <PropertyGroup>
+      <__P__SkipAudit_TreatWarningsAsErrors Condition="'$(__P__SkipAudit_TreatWarningsAsErrors)'=='' AND '$(__P__IsDevEnv)'!='True'">True</__P__SkipAudit_TreatWarningsAsErrors>
+    </PropertyGroup>
+    <Error Condition="'$(__P__SkipAudit_TreatWarningsAsErrors)'!='True'
+                      AND '$(__P__TreatWarningsAsErrors_Shared)'!=''
+                      AND '$(TreatWarningsAsErrors)'!='$(__P__TreatWarningsAsErrors_Shared)'" Code="__C__SHARED020" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared020"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+  <!--#endif -->
+
+  <!-- __C__VER001: <Version> declared in the csproj while a template strategy is active. -->
+  <Target Name="RestrictManualVersion"
+          Condition="'$(__P__VersionStrategy)'!='Manual'"
+          BeforeTargets="Restore;Build;CoreCompile">
+    <PropertyGroup>
+      <___P__GuardXmlPeek Condition="'$(__P__GuardXmlPeekAudit)'!='False'">True</___P__GuardXmlPeek>
+      <___P__RMV_CsprojText Condition="'$(___P__GuardXmlPeek)'=='True'">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__RMV_CsprojText>
+      <___P__HasVersion Condition="'$(___P__GuardXmlPeek)'!='True'">True</___P__HasVersion>
+      <___P__HasVersion Condition="'$(___P__GuardXmlPeek)'=='True' AND ($(___P__RMV_CsprojText.Contains('&lt;Version&gt;')) OR $(___P__RMV_CsprojText.Contains('&lt;Version ')))">True</___P__HasVersion>
+    </PropertyGroup>
+
+    <XmlPeek Condition="'$(___P__HasVersion)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup/Version/text()">
+      <Output TaskParameter="Result" ItemName="___P__VersionCheckNode" />
+    </XmlPeek>
+
+    <Error Condition="@(___P__VersionCheckNode->Count()) &gt; 0" Code="__C__VER001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver001"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+
+  <!-- __C__VER002: a template uses a placeholder the engine does not know (__C__VER003 is reserved, never reported). -->
+  <Target Name="ValidateVersionTemplate"
+          Condition="'$(__P__VersionStrategy)'!='Manual'">
+
+    <PropertyGroup>
+      <___P__ValidPlaceholders>prefix;buildNumber;pipelineId;branchSlug;branchTicket;branchAspectSuffix;buildDateUtcDash;buildDateUtcDot;versionTag;releaseTag;prNumber;commitShaShort</___P__ValidPlaceholders>
+      <___P__PlaceholderHelp>
+Valid placeholders:
+  {prefix}              - $(VersionPrefix), declared in Directory.Version.props
+  {buildNumber}         - the CI run number; DateBased caps it at 65535
+  {pipelineId}          - the CI run id
+  {releaseTag}          - the release tag with a leading v removed (tag builds only)
+  {prNumber}            - the pull request number (pull request builds only)
+  {branchSlug}          - the branch name with every character outside [0-9A-Za-z-] replaced by '-'
+  {branchTicket}        - the first [A-Za-z]+-[0-9]+ match in {branchSlug}, else {branchSlug}
+  {branchAspectSuffix}  - the part of {branchSlug} from its first '--' to the end, else empty
+  {buildDateUtcDash}    - UTC build time as yyyyMMdd-HHmmss
+  {buildDateUtcDot}     - UTC build time as yyyy.M.d
+  {versionTag}          - $(VersionTag)
+  {commitShaShort}      - the first 8 characters of the commit SHA
+      </___P__PlaceholderHelp>
+      <___P__AllTemplates>$(__P__VersionTemplate)|$(__P__StableVersionTemplate)|$(__P__ReleaseVersionTemplate)|$(__P__PullRequestVersionTemplate)</___P__AllTemplates>
+      <___P__TplHasTokens>false</___P__TplHasTokens>
+      <___P__TplHasTokens Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(___P__AllTemplates)', '\{[A-Za-z][A-Za-z0-9]*\}'))">true</___P__TplHasTokens>
+      <___P__TplNames Condition="'$(___P__TplHasTokens)'=='true'">$([System.Text.RegularExpressions.Regex]::Replace('$(___P__AllTemplates)', '[^{}]*\{([A-Za-z][A-Za-z0-9]*)\}[^{}]*', '$1;').TrimEnd(';'))</___P__TplNames>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <___P__ValidPlaceholder Include="$(___P__ValidPlaceholders.Split(';'))" />
+      <___P__TplNameItem Include="$(___P__TplNames.Split(';'))" Condition="'$(___P__TplNames)'!=''" />
+      <___P__UnknownPlaceholder Include="@(___P__TplNameItem)" Exclude="@(___P__ValidPlaceholder)" />
+    </ItemGroup>
+
+    <Error Condition="@(___P__UnknownPlaceholder->Count()) &gt; 0" Code="__C__VER002" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver002"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+
+  <!-- __C__VER004: the VersionTag strategy rendered an empty version. -->
+  <Target Name="ValidateRenderedVersionForVersionTag"
+          AfterTargets="RenderVersionFromTemplate"
+          Condition="'$(__P__VersionStrategy)'=='VersionTag'">
+    <Error Condition="'$(Version)'==''" Code="__C__VER004" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver004"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+
+  <!-- __C__VER006: a release tag that is not SemVer 2.0. __C__VER007: its version core differs
+       from the VersionPrefix the repository declares. -->
+  <Target Name="ValidateReleaseTag"
+          Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ExplicitVersion)'=='' AND '$(__P__VersionStrategy)'!='Manual' AND '$(__P__VersionStrategy)'!='DevEnv'"
+          BeforeTargets="Restore;Build">
+    <Error Condition="'$(__P__IsReleaseTagValid)'!='true'" Code="__C__VER006" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver006"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+    <PropertyGroup Condition="'$(__P__IsReleaseTagValid)'=='true'">
+      <___P__ReleaseTagCore>$([System.Text.RegularExpressions.Regex]::Match('$(__P__ReleaseTag)', '^\d+\.\d+\.\d+').Value)</___P__ReleaseTagCore>
+    </PropertyGroup>
+    <Warning Condition="'$(___P__ReleaseTagCore)'!='' AND '$(__P__DeclaredVersionPrefix)'!='' AND '$(__P__DeclaredVersionPrefix)'!='$(___P__ReleaseTagCore)'" Code="__C__VER007" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver007"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+
+  <!--#if (DeferredPacksPrefix) -->
+  <!-- __C__VER008: a deferred build packs VersionPrefix for a later job to version; any other version breaks that. -->
+  <Target Name="ValidateDeferredVersion"
+          Condition="'$(__P__DeferredVersion)'=='true' AND '$(Version)'!='$(VersionPrefix)'"
+          BeforeTargets="GenerateNuspec">
+    <Error Code="__C__VER008" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver008" File="$(MSBuildProjectFullPath)" Text="__CHECK:version-prefix__" />
+  </Target>
+  <!--#else -->
+  <!-- __C__VER008: a deferred-version build packed before its run number arrived. -->
+  <Target Name="ValidateDeferredVersion"
+          Condition="'$(__P__DeferredVersion)'=='true' AND '$(___P__HasRunNumber)'!='true' AND '$(__P__ExplicitVersion)'==''"
+          BeforeTargets="GenerateNuspec">
+    <Error Code="__C__VER008" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver008" File="$(MSBuildProjectFullPath)" Text="__CHECK:run-number__" />
+  </Target>
+  <!--#endif -->
+
+  <!--#if (Feature_Core_LocalVersionCheck) -->
+  <!-- __C__VER009: 9999.x is a developer machine's version. A CI that packs it would publish a version above every
+       release: a CI no module knows, a tag v9999.0.0, a -p:Version. -->
+  <Target Name="___P__ValidateLocalVersion"
+          Condition="'$(CI)'=='true' AND $(PackageVersion.StartsWith('9999.'))"
+          BeforeTargets="GenerateNuspec">
+    <Error Code="__C__VER009" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver009" File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
+  <!--#endif -->
+
+</Project>

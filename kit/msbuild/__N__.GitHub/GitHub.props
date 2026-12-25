@@ -1,0 +1,35 @@
+<Project>
+
+  <!-- Maps the GitHub Actions environment onto the kit's CI properties. Actions sets
+       GITHUB_RUN_ID for every job, so its presence is what marks a CI build. -->
+  <PropertyGroup>
+    <__P__IsGitHubCI Condition="'$(__P__IsGitHubCI)'=='' AND ('$(GITHUB_ACTIONS)'=='true' OR '$(GITHUB_RUN_ID)'!='')">True</__P__IsGitHubCI>
+    <__P__IsDevEnv Condition="'$(__P__IsDevEnv)'=='' AND '$(GITHUB_RUN_ID)'!=''">False</__P__IsDevEnv>
+
+    <!-- Actions checks out tags and pull requests detached, so .git/HEAD holds a SHA there: the
+         ref name wins over the local HEAD whenever Actions is running. -->
+    <__P__Branch Condition="'$(__P__Branch)'=='' AND '$(GITHUB_ACTIONS)'=='true' AND '$(GITHUB_HEAD_REF)'!=''">$(GITHUB_HEAD_REF)</__P__Branch>
+    <__P__Branch Condition="'$(__P__Branch)'=='' AND '$(GITHUB_ACTIONS)'=='true' AND '$(GITHUB_REF_NAME)'!=''">$(GITHUB_REF_NAME)</__P__Branch>
+
+    <__P__CIPipelineId Condition="'$(__P__CIPipelineId)'==''">$(GITHUB_RUN_ID)</__P__CIPipelineId>
+    <!-- The run number, not the run id: run ids are ~11 digits and overflow version parts. -->
+    <!--#if (BuildNumberFromId) -->
+    <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">$(GITHUB_RUN_ID)</__P__BuildNumber>
+    <!--#else -->
+    <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">$(GITHUB_RUN_NUMBER)</__P__BuildNumber>
+    <!--#endif -->
+    <__P__CommitSha Condition="'$(__P__IsDevEnv)'!='True' AND '$(__P__CommitSha)'==''">$(GITHUB_SHA)</__P__CommitSha>
+
+    <__P__IsReleaseTag Condition="'$(__P__IsReleaseTag)'=='' AND '$(GITHUB_REF_TYPE)'=='tag'">True</__P__IsReleaseTag>
+    <__P__ReleaseTagRaw Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseTagRaw)'==''">$(GITHUB_REF_NAME)</__P__ReleaseTagRaw>
+    <__P__ReleaseTag Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseTag)'==''">$([System.Text.RegularExpressions.Regex]::Replace('$(__P__ReleaseTagRaw)', '^[vV]', ''))</__P__ReleaseTag>
+
+    <__P__PullRequestNumber Condition="'$(__P__PullRequestNumber)'=='' AND ('$(GITHUB_EVENT_NAME)'=='pull_request' OR '$(GITHUB_EVENT_NAME)'=='pull_request_target')">$([System.Text.RegularExpressions.Regex]::Match('$(GITHUB_REF)', 'refs/pull/(\d+)/').Groups[1].Value)</__P__PullRequestNumber>
+    <__P__PullRequestNumber Condition="'$(__P__PullRequestNumber)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch('$(GITHUB_REF_NAME)', '^\d+/merge$'))">$([System.Text.RegularExpressions.Regex]::Match('$(GITHUB_REF_NAME)', '^\d+').Value)</__P__PullRequestNumber>
+
+    <__P__CIRepositoryUrl Condition="'$(__P__CIRepositoryUrl)'=='' AND '$(GITHUB_REPOSITORY)'!=''">$(GITHUB_SERVER_URL)/$(GITHUB_REPOSITORY)</__P__CIRepositoryUrl>
+    <__P__CIRepositoryUrl Condition="'$(__P__CIRepositoryUrl)'=='/$(GITHUB_REPOSITORY)'">https://github.com/$(GITHUB_REPOSITORY)</__P__CIRepositoryUrl>
+
+  </PropertyGroup>
+
+</Project>

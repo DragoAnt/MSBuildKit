@@ -1,9 +1,11 @@
 <Project>
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net10.0;net11.0</TargetFrameworks>
+    <DASDK_OwnerDefaults>true</DASDK_OwnerDefaults>
+    <DASDK_Module_GitLab>true</DASDK_Module_GitLab>
   </PropertyGroup>
 
-  <Import Project="$(MSBuildThisFileDirectory).mskit/msbuild/init.props" />
+  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" />
 
 </Project>

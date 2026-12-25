@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A company's own SDK: sets its defaults, then loads DragoAnt.Build.Sdk at a fixed version.
+       tests/sdk.sh replaces @KIT_SDK_VERSION@ before it packs this. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageType>MSBuildSdk</PackageType>
+    <Authors>Fixture</Authors>
+    <Description>Test fixture: a company SDK on top of DragoAnt.Build.Sdk.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Sdk/Sdk.props;Sdk/Sdk.targets" Pack="true" PackagePath="Sdk/" />
+  </ItemGroup>
+
+</Project>

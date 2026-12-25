@@ -1,12 +1,13 @@
 <Project>
 
   <PropertyGroup>
+    <DASDK_OwnerDefaults>true</DASDK_OwnerDefaults>
     <TargetFramework>net8.0</TargetFramework>
     <Description>A fixture package that checks which icon is packed, and under which name.</Description>
     <PackageTags>fixture icon</PackageTags>
     <PackageIconPath Condition="'$(FixtureIcon)'!=''">$(MSBuildThisFileDirectory)Icons/$(FixtureIcon)</PackageIconPath>
   </PropertyGroup>
 
-  <Import Project="$(MSBuildThisFileDirectory).mskit/msbuild/init.props" />
+  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" />
 
 </Project>

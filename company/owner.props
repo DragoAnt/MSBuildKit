@@ -1,0 +1,24 @@
+<Project>
+
+  <!-- The defaults of the kit owner's own repositories (props-before in sdk.conf), loaded only where a repository sets
+       DASDK_OwnerDefaults to true above the Sdk.props import. Without it the SDK gives a package nothing of its owner. -->
+  <PropertyGroup Condition="'$(DASDK_OwnerDefaults)'=='true'">
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">DragoAnt</ManufacturerName>
+    <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">MIT</PackageLicenseExpression>
+    <PackageIconPath Condition="'$(PackageIconPath)'==''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '../../res/package.icon.png'))</PackageIconPath>
+
+    <DASDK_PrereleasePackagePrefix Condition="'$(DASDK_PrereleasePackagePrefix)'==''">DragoAnt.</DASDK_PrereleasePackagePrefix>
+    <DASDK_IsStableBranchRegex Condition="'$(DASDK_IsStableBranchRegex)'==''">^(main|release/.+)$</DASDK_IsStableBranchRegex>
+
+    <!-- Libraries are the norm in these repositories; test and sample projects opt out. -->
+    <IsPackable Condition="'$(IsPackable)'==''">True</IsPackable>
+
+    <TreatWarningsAsErrors Condition="'$(TreatWarningsAsErrors)'==''">True</TreatWarningsAsErrors>
+    <!-- CS1591: public members without XML docs. xUnit1051: CancellationToken overloads in tests. -->
+    <NoWarn>CS1591;xUnit1051;$(NoWarn)</NoWarn>
+    <!-- A newly disclosed vulnerability in a dependency stays a warning, so the fix can be
+         scheduled instead of blocking every build. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+</Project>

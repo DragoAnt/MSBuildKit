@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- Local files: a secrets.json per UserSecretsId seeded from a template, and source files compiled
+       from the user-secrets folder (LocalCompile items). Templates live under __P__Templates. -->
+  <!--#if (Feature_Locals_Compile) -->
+  <PropertyGroup>
+    <LocalCompileTemplateDir Condition="'$(LocalCompileTemplateDir)'==''">$(__P__Templates)LocalCompile/</LocalCompileTemplateDir>
+  </PropertyGroup>
+  <!--#endif -->
+
+</Project>

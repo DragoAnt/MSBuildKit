@@ -1,0 +1,118 @@
+<Project>
+
+  <!-- nuget.org metadata defaults for a project that is packable when the kit's targets load. Every value
+       yields to one you set in the csproj or Directory.Build.props. -->
+  <PropertyGroup>
+    <___P__PackagingOn>$(IsPackable)</___P__PackagingOn>
+  </PropertyGroup>
+
+  <!-- Tags: a project's own PackageTags as written; else the repository's __P__DefaultPackageTags, the Roslyn kind's
+       tags and the ticket of a feature-branch CI build, each from its own property. Plain concatenation only: a
+       property function's result is stored escaped, and pack would read ';' as part of one tag. -->
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
+    <__P__TicketPackageTag Condition="'$(__P__TicketPackageTag)'=='' AND '$(__P__IsDevEnv)'!='True' AND '$(__P__IsStableBranch)'!='true' AND '$(__P__IsReleaseTag)'!='True'">$(___P__BranchTicketMatch)</__P__TicketPackageTag>
+    <___P__TagsOwn>$(PackageTags)</___P__TagsOwn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(___P__TagsOwn)'==''">
+    <PackageTags>$(__P__DefaultPackageTags)</PackageTags>
+    <PackageTags Condition="'$(___P__KindPackageTags)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(___P__KindPackageTags)</PackageTags>
+    <PackageTags Condition="'$(___P__KindPackageTags)'!='' AND '$(PackageTags)'==''">$(___P__KindPackageTags)</PackageTags>
+    <PackageTags Condition="'$(__P__TicketPackageTag)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(__P__TicketPackageTag)</PackageTags>
+    <PackageTags Condition="'$(__P__TicketPackageTag)'!='' AND '$(PackageTags)'==''">$(__P__TicketPackageTag)</PackageTags>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
+    <PackageId Condition="'$(PackageId)'==''">$(MSBuildProjectName)</PackageId>
+    <PackageRequireLicenseAcceptance Condition="'$(PackageRequireLicenseAcceptance)'==''">false</PackageRequireLicenseAcceptance>
+    <RepositoryType Condition="'$(RepositoryType)'==''">git</RepositoryType>
+    <PackageProjectUrl Condition="'$(PackageProjectUrl)'=='' AND '$(RepositoryUrl)'!=''">$(RepositoryUrl)</PackageProjectUrl>
+
+    <!-- Symbols go to nuget.org as a .snupkg next to the .nupkg; skipped when there is no
+         separate PDB to ship. -->
+    <IncludeSymbols Condition="'$(IncludeSymbols)'=='' And '$(IncludeBuildOutput)'!='false' And '$(DebugType)'!='embedded' And '$(DebugType)'!='none'">true</IncludeSymbols>
+    <IncludeSymbols Condition="'$(IncludeSymbols)'==''">false</IncludeSymbols>
+    <SymbolPackageFormat Condition="'$(SymbolPackageFormat)'==''">snupkg</SymbolPackageFormat>
+
+    <!-- Package validation: API compatibility across target frameworks, and against the last
+         release when __P__PackageValidationBaselineVersion (or PackageValidationBaselineVersion)
+         names it. -->
+    <EnablePackageValidation Condition="'$(EnablePackageValidation)'==''">true</EnablePackageValidation>
+    <PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)'=='' AND '$(__P__PackageValidationBaselineVersion)'!=''">$(__P__PackageValidationBaselineVersion)</PackageValidationBaselineVersion>
+  </PropertyGroup>
+
+  <!--#if (Feature_Packaging_Readme) -->
+  <!-- README: package.readme.md next to the csproj, else README.md next to it, packed as readme.md.
+       Set __P__PackageReadmeSourcePath to use another file. -->
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageReadmeFile)'==''">
+    <__P__PackageReadmeSourcePath Condition="'$(__P__PackageReadmeSourcePath)'=='' AND Exists('$(MSBuildProjectDirectory)/package.readme.md')">$(MSBuildProjectDirectory)/package.readme.md</__P__PackageReadmeSourcePath>
+    <__P__PackageReadmeSourcePath Condition="'$(__P__PackageReadmeSourcePath)'=='' AND Exists('$(MSBuildProjectDirectory)/README.md')">$(MSBuildProjectDirectory)/README.md</__P__PackageReadmeSourcePath>
+    <PackageReadmeFile Condition="'$(__P__PackageReadmeSourcePath)'!='' AND Exists('$(__P__PackageReadmeSourcePath)')">readme.md</PackageReadmeFile>
+    <___P__PacksReadme Condition="'$(PackageReadmeFile)'!=''">True</___P__PacksReadme>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageReadmeFile)'!='' AND '$(___P__PacksReadme)'!='True' AND '$(__P__PackageReadmeSourcePath)'==''">
+    <__P__PackageReadmeSourcePath>$(MSBuildProjectDirectory)/$(PackageReadmeFile)</__P__PackageReadmeSourcePath>
+  </PropertyGroup>
+  <!--#endif -->
+
+  <!--#if (Feature_Packaging_Icon) -->
+  <!-- Icon: PackageIconPath (the kit's company layer points it at the package's res/package.icon.png),
+       packed as icon.<extension, lowercased> (icon.png, icon.jpg) unless the project sets PackageIcon. -->
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageIcon)'=='' AND '$(PackageIconPath)'!='' AND Exists('$(PackageIconPath)')">
+    <PackageIcon>icon$([System.IO.Path]::GetExtension('$(PackageIconPath)').ToLowerInvariant())</PackageIcon>
+    <___P__PacksIcon>True</___P__PacksIcon>
+  </PropertyGroup>
+  <!-- __P__DefaultPackageIconUrl: written as iconUrl next to the kit's embedded icon, for clients
+       that predate embedded icons. -->
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(___P__PacksIcon)'=='True' AND '$(PackageIconUrl)'=='' AND '$(__P__DefaultPackageIconUrl)'!=''">
+    <PackageIconUrl>$(__P__DefaultPackageIconUrl)</PackageIconUrl>
+    <___P__SetsIconUrl>True</___P__SetsIconUrl>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
+    <__P__PackageIconSourcePath Condition="'$(__P__PackageIconSourcePath)'=='' AND '$(___P__PacksIcon)'=='True'">$(PackageIconPath)</__P__PackageIconSourcePath>
+    <__P__PackageIconSourcePath Condition="'$(__P__PackageIconSourcePath)'=='' AND '$(PackageIcon)'!=''">$(MSBuildProjectDirectory)/$(PackageIcon)</__P__PackageIconSourcePath>
+  </PropertyGroup>
+  <!--#endif -->
+
+  <ItemGroup Condition="'$(___P__PackagingOn)'=='True'">
+    <!--#if (Feature_Packaging_Readme) -->
+    <None Condition="'$(___P__PacksReadme)'=='True'" Include="$(__P__PackageReadmeSourcePath)" Pack="true" PackagePath="\$(PackageReadmeFile)" Visible="false" />
+    <!--#endif -->
+    <!--#if (Feature_Packaging_Icon) -->
+    <None Condition="'$(___P__PacksIcon)'=='True'" Include="$(PackageIconPath)" Pack="true" PackagePath="\$(PackageIcon)" Visible="false" />
+    <!--#endif -->
+
+    <None Include="build/**" PackagePath="build/" Pack="true" />
+    <None Include="buildMultiTargeting/**" PackagePath="buildMultiTargeting/" Pack="true" />
+    <None Include="buildTransitive/**" PackagePath="buildTransitive/" Pack="true" />
+  </ItemGroup>
+
+  <!-- Repository and project URLs are only final after Source Link has read the git remote,
+       so the defaults that depend on them are resolved in a target. -->
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
+    <___P__ResolvePackageUrlsDependsOn Condition="'$(SourceControlInformationFeatureSupported)'=='true'">InitializeSourceControlInformation</___P__ResolvePackageUrlsDependsOn>
+  </PropertyGroup>
+  <Target Name="__P__ResolvePackageUrls" Condition="'$(___P__PackagingOn)'=='True'"
+          BeforeTargets="GenerateNuspec"
+          DependsOnTargets="$(___P__ResolvePackageUrlsDependsOn)">
+    <PropertyGroup>
+      <___P__RepoUrl>$(RepositoryUrl)</___P__RepoUrl>
+      <___P__RepoUrl Condition="'$(___P__RepoUrl)'==''">$(PrivateRepositoryUrl)</___P__RepoUrl>
+      <___P__RepoUrl Condition="$(___P__RepoUrl.EndsWith('.git'))">$(___P__RepoUrl.Substring(0, $([MSBuild]::Subtract($(___P__RepoUrl.Length), 4))))</___P__RepoUrl>
+      <PackageProjectUrl Condition="'$(PackageProjectUrl)'==''">$(___P__RepoUrl)</PackageProjectUrl>
+
+      <!--#if (Feature_Packaging_ReleaseNotes) -->
+      <!--#if (Module_GitHub) -->
+      <___P__ReleasesUrl Condition="$(PackageProjectUrl.StartsWith('https://github.com/'))">$(PackageProjectUrl)/releases</___P__ReleasesUrl>
+      <___P__ReleaseTagUrl Condition="'$(___P__ReleasesUrl)'!=''">$(___P__ReleasesUrl)/tag/</___P__ReleaseTagUrl>
+      <!--#endif -->
+      <!--#if (Module_GitLab) -->
+      <___P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'=='auto' AND ($(PackageProjectUrl.StartsWith('https://gitlab.com/')) OR ('$(__P__GitLabHost)'!='' AND $(PackageProjectUrl.StartsWith('https://$(__P__GitLabHost)/'))))">$(PackageProjectUrl)/-/releases</___P__ReleasesUrl>
+      <!--#endif -->
+      <___P__ReleaseTagUrl Condition="'$(___P__ReleaseTagUrl)'=='' AND '$(___P__ReleasesUrl)'!=''">$(___P__ReleasesUrl)/</___P__ReleaseTagUrl>
+      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND '$(__P__DefaultReleaseNotes)'!='False' AND '$(___P__ReleasesUrl)'!='' AND '$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseTagRaw)'!=''">$(___P__ReleaseTagUrl)$(__P__ReleaseTagRaw)</PackageReleaseNotes>
+      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND '$(__P__DefaultReleaseNotes)'!='False' AND '$(___P__ReleasesUrl)'!=''">$(___P__ReleasesUrl)</PackageReleaseNotes>
+      <!--#endif -->
+    </PropertyGroup>
+  </Target>
+
+</Project>

@@ -6,50 +6,85 @@ on:
       - published
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
 
 jobs:
-  release:
-    name: Publish the kit zip
+  preflight:
+    name: Check the tag and the publishing user
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Validate the tag
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: sh tools/ci.sh release-version "$TAG" "$PRERELEASE"
+
+      - name: Check the trusted-publishing user
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: sh tools/ci.sh nuget-user "$NUGET_USER"
+
+  self-test:
+    name: Self-test
+    needs: preflight
+    permissions:
+      contents: read
+      checks: write
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publish the SDK package
+    needs:
+      - preflight
+      - self-test
+    runs-on: ubuntu-latest
+    environment:
+      name: nuget
+      url: https://www.nuget.org/packages/DragoAnt.Build.Sdk/${{ needs.preflight.outputs.version }}
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Validate the tag
-        id: version
-        shell: bash
-        run: |
-          tag="${GITHUB_REF_NAME}"
-          version="${tag#v}"
-          version="${version#V}"
-          if ! printf '%s' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'; then
-            echo "::error::Release tag '$tag' is not a SemVer 2.0 version (for example v1.2.0 or v1.2.0-beta.1)."
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Newest supported SDK line
+        id: newest
+        run: echo "version=$(sh tools/sdk-lines.sh --newest).0.x" >> "$GITHUB_OUTPUT"
 
       - name: Install .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-            11.0.x
+          dotnet-version: ${{ steps.newest.outputs.version }}
 
-      - name: Self-test the kit
+      - name: Pack the SDK and tool packages
+        run: sh tools/pack-sdk.sh "${{ needs.preflight.outputs.version }}" dist/sdk --tool
+
+      - name: The packed tool at the released version, used as a repository uses it
+        run: sh tools/ci.sh tool-first-user "${{ needs.preflight.outputs.version }}" dist/sdk
+
+      - name: Log in to nuget.org
+        id: nuget
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Publish the SDK and tool packages to nuget.org
         env:
-          MSBUILDKIT_TESTS_SDK_MAJOR: 11
-        run: sh tests/run.sh
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: sh tools/ci.sh push-packages "${{ needs.preflight.outputs.version }}" dist/sdk
 
-      - name: Pack the kit
-        run: sh tools/pack-kit.sh "${{ steps.version.outputs.version }}" dist/release
-
-      - name: Upload release assets
+      - name: Release notes from the changelog
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          cp kit/.toolkit/update.sh kit/.toolkit/update.ps1 dist/release/
-          gh release upload "${GITHUB_REF_NAME}" dist/release/* --clobber
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: sh tools/ci.sh release-notes "$VERSION" "${GITHUB_REF_NAME}"

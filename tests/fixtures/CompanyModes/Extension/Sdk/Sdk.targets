@@ -1,0 +1,5 @@
+<Project>
+
+  <Import Project="Sdk.targets" Sdk="DragoAnt.Build.Sdk" Version="@KIT_SDK_VERSION@" />
+
+</Project>

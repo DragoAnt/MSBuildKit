@@ -1,0 +1,367 @@
+<Project>
+
+  <!-- Core: repository roots, branch, target frameworks, product metadata and the version engine.
+       Loads after the CI modules, which map the CI environment onto the properties read here. -->
+
+  <PropertyGroup>
+    <__P__CodesHelpBaseUrl Condition="'$(__P__CodesHelpBaseUrl)'==''">__HELP_URL__</__P__CodesHelpBaseUrl>
+    <!-- generator:deferred-variables -->
+    <!-- True on a developer machine; a CI module flips it to False on its CI. -->
+    <__P__IsDevEnv Condition="'$(__P__IsDevEnv)'=='' AND '$(__P__DeferredVersion)'=='true'">False</__P__IsDevEnv>
+    <__P__IsDevEnv Condition="'$(__P__IsDevEnv)'==''">True</__P__IsDevEnv>
+
+    <!-- A Version that exists before the kit loads (-p:Version=... or Directory.Build.props
+         above the import) is the caller's decision: the version engine then renders nothing. -->
+    <__P__ExplicitVersion Condition="'$(__P__ExplicitVersion)'==''">$(Version)</__P__ExplicitVersion>
+    <!--#if (DeferredPacksPrefix) -->
+    <!-- A deferred build renders no version: it packs VersionPrefix, and a later job versions the package. -->
+    <__P__ExplicitVersion Condition="'$(__P__ExplicitVersion)'=='' AND '$(__P__DeferredVersion)'=='true'">deferred</__P__ExplicitVersion>
+    <!--#endif -->
+
+    <__P__ImplicitPackageVersions Condition="'$(__P__ImplicitPackageVersions)'==''">True</__P__ImplicitPackageVersions>
+
+    <__P__SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(__P__SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</__P__SlnFileDirectory>
+
+    <__P__SlnFileName Condition="'$(__P__SlnFileName)'=='' AND '$(SlnxFilePath)'!=''">$([System.IO.Path]::GetFileNameWithoutExtension('$(SlnxFilePath)'))</__P__SlnFileName>
+
+    <__P__ToolkitMSBuildDir Condition="'$(__P__ToolkitMSBuildDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../').Replace('\', '/').TrimEnd('/'))/</__P__ToolkitMSBuildDir>
+    <__P__ToolkitDir Condition="'$(__P__ToolkitDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../').Replace('\', '/').TrimEnd('/'))/</__P__ToolkitDir>
+
+    <_ProjectObjDir>$(BaseIntermediateOutputPath)</_ProjectObjDir>
+    <_ProjectObjDir Condition="'$(_ProjectObjDir)'==''">obj</_ProjectObjDir>
+    <__P__ProjectObjDir Condition="'$(__P__ProjectObjDir)'=='' AND $([System.IO.Path]::IsPathRooted('$(_ProjectObjDir)'))">$(_ProjectObjDir)</__P__ProjectObjDir>
+    <__P__ProjectObjDir Condition="'$(__P__ProjectObjDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/$(_ProjectObjDir)'))</__P__ProjectObjDir>
+    <__P__ProjectObjDir>$([System.IO.Path]::GetFullPath('$(__P__ProjectObjDir)').TrimEnd('/').Replace('\', '/'))</__P__ProjectObjDir>
+  </PropertyGroup>
+
+  <!-- Git: the root, and the branch from .git/HEAD unless a CI module set it from its ref name. -->
+  <PropertyGroup>
+    <__P__GitRoot Condition="'$(__P__GitRoot)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', '.git'))</__P__GitRoot>
+    <__P__GitRoot Condition="'$(__P__GitRoot)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', '.git/HEAD'))</__P__GitRoot>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(__P__GitRoot)'!=''">
+    <___P__GitHeadFile Condition="Exists('$(__P__GitRoot)/.git/HEAD')">$(__P__GitRoot)/.git/HEAD</___P__GitHeadFile>
+    <!-- In a git worktree .git is a file pointing at the worktree's own git dir. -->
+    <___P__GitDirPointer Condition="'$(___P__GitHeadFile)'=='' AND Exists('$(__P__GitRoot)/.git')">$([System.IO.File]::ReadAllText('$(__P__GitRoot)/.git').Trim().Replace('gitdir: ', ''))</___P__GitDirPointer>
+    <___P__GitDirPointer Condition="'$(___P__GitDirPointer)'!='' AND !$([System.IO.Path]::IsPathRooted('$(___P__GitDirPointer)'))">$(__P__GitRoot)/$(___P__GitDirPointer)</___P__GitDirPointer>
+    <___P__GitHeadFile Condition="'$(___P__GitDirPointer)'!='' AND Exists('$(___P__GitDirPointer)/HEAD')">$(___P__GitDirPointer)/HEAD</___P__GitHeadFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(__P__Branch)'=='' AND '$(___P__GitHeadFile)'!=''">
+    <__P__Branch>$([System.IO.File]::ReadAllText('$(___P__GitHeadFile)').Trim().Replace('ref: refs/heads/', ''))</__P__Branch>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <__P__Branch Condition="'$(__P__Branch)'==''">unknown-branch</__P__Branch>
+    <__P__CommitSha Condition="'$(__P__CommitSha)'==''"></__P__CommitSha>
+    <__P__IsStableBranchRegex Condition="'$(__P__IsStableBranchRegex)'==''">^main$</__P__IsStableBranchRegex>
+    <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Branch), $(__P__IsStableBranchRegex), RegexOptions.IgnoreCase))">true</__P__IsStableBranch>
+    <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'==''">false</__P__IsStableBranch>
+  </PropertyGroup>
+
+  <!-- The csproj text, read once for the modules that look into it before its body is evaluated. -->
+  <PropertyGroup>
+    <___P__CsprojText Condition="'$(___P__CsprojText)'=='' AND Exists('$(MSBuildProjectFullPath)')">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__CsprojText>
+    <!-- The csproj without its XML comments: a commented-out element is not a setting. -->
+    <___P__CsprojCode>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojText), '&lt;!--[\s\S]*?--&gt;', ''))</___P__CsprojCode>
+  </PropertyGroup>
+
+  <!--#if (Feature_Core_TfmRoutine) -->
+  <!-- Lets a csproj switch between TargetFramework and TargetFrameworks against a shared value in
+       Directory.Build.props. It runs in props because the SDK locks IsCrossTargetingBuild before
+       the targets phase. The DBP text is read directly, because Pack re-evaluates each inner build
+       with TargetFramework as a global property, which looks exactly like a DBP declaration. -->
+  <PropertyGroup>
+    <!-- The kit runs from the package cache, so the search starts at the repository root. -->
+    <___P__DbpFilePath>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(__P__SlnFileDirectory)'))</___P__DbpFilePath>
+    <___P__DbpText Condition="'$(___P__DbpFilePath)' != '' AND Exists('$(___P__DbpFilePath)')">$([System.IO.File]::ReadAllText('$(___P__DbpFilePath)'))</___P__DbpText>
+    <___P__DbpText Condition="'$(___P__DbpText)' != ''">$([System.Text.RegularExpressions.Regex]::Replace($(___P__DbpText), '&lt;!--[\s\S]*?--&gt;', ''))</___P__DbpText>
+
+    <___P__DbpHasTargetFramework Condition="'$(___P__DbpText)' != '' AND ($(___P__DbpText.Contains('&lt;TargetFramework&gt;')) OR $(___P__DbpText.Contains('&lt;TargetFramework ')))">True</___P__DbpHasTargetFramework>
+    <___P__DbpHasTargetFrameworks Condition="'$(___P__DbpText)' != '' AND ($(___P__DbpText.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__DbpText.Contains('&lt;TargetFrameworks ')))">True</___P__DbpHasTargetFrameworks>
+
+    <__P__TargetFramework_Shared Condition="'$(___P__DbpHasTargetFramework)' == 'True'">$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpText), '&lt;TargetFramework[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFramework&gt;').Groups[1].Value)</__P__TargetFramework_Shared>
+    <__P__TargetFrameworks_Shared Condition="'$(___P__DbpHasTargetFrameworks)' == 'True'">$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpText), '&lt;TargetFrameworks[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFrameworks&gt;').Groups[1].Value)</__P__TargetFrameworks_Shared>
+  </PropertyGroup>
+
+  <!-- A text precheck keeps the regexes off projects that declare nothing they look for.
+       __P__GuardXmlPeekRoutine=False disables the precheck. -->
+  <PropertyGroup>
+    <___P__GuardXmlPeekRoutine Condition="'$(__P__GuardXmlPeekRoutine)'!='False'">True</___P__GuardXmlPeekRoutine>
+    <___P__RoutineHasTargetFramework Condition="'$(___P__GuardXmlPeekRoutine)'!='True'">True</___P__RoutineHasTargetFramework>
+    <___P__RoutineHasTargetFramework Condition="'$(___P__GuardXmlPeekRoutine)'=='True' AND ($(___P__CsprojCode.Contains('&lt;TargetFramework&gt;')) OR $(___P__CsprojCode.Contains('&lt;TargetFramework ')))">True</___P__RoutineHasTargetFramework>
+    <___P__RoutineHasTargetFrameworks Condition="'$(___P__GuardXmlPeekRoutine)'!='True'">True</___P__RoutineHasTargetFrameworks>
+    <___P__RoutineHasTargetFrameworks Condition="'$(___P__GuardXmlPeekRoutine)'=='True' AND ($(___P__CsprojCode.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__CsprojCode.Contains('&lt;TargetFrameworks ')))">True</___P__RoutineHasTargetFrameworks>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <__P__TargetFramework_Proj Condition="'$(___P__RoutineHasTargetFramework)'=='True'">$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojCode), '&lt;TargetFramework[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFramework&gt;').Groups[1].Value)</__P__TargetFramework_Proj>
+    <__P__TargetFrameworks_Proj Condition="'$(___P__RoutineHasTargetFrameworks)'=='True'">$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojCode), '&lt;TargetFrameworks[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFrameworks&gt;').Groups[1].Value)</__P__TargetFrameworks_Proj>
+  </PropertyGroup>
+
+  <!-- The csproj declares only one shape: clear the shared value of the other shape. -->
+  <PropertyGroup Condition="'$(__P__TargetFrameworks_Proj)'!='' AND '$(__P__TargetFramework_Proj)'=='' AND '$(__P__TargetFramework_Shared)'!=''">
+    <TargetFramework></TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(__P__TargetFramework_Proj)'!='' AND '$(__P__TargetFrameworks_Proj)'=='' AND '$(__P__TargetFrameworks_Shared)'!=''">
+    <TargetFrameworks></TargetFrameworks>
+  </PropertyGroup>
+  <!--#endif -->
+
+  <!-- Target framework constants. Core.targets sets them again after the csproj body, where a single
+       TargetFramework set there is final; keep the two definitions identical (tests/tfm-constants.sh). -->
+  <PropertyGroup>
+    <IsNETFRAMEWORK Condition="'$(TargetFramework)'=='net48'">True</IsNETFRAMEWORK>
+
+    <IsNETSTANDARD20 Condition="'$(TargetFramework)'=='netstandard2.0'">True</IsNETSTANDARD20>
+    <IsNETSTANDARD21 Condition="'$(TargetFramework)'=='netstandard2.1'">True</IsNETSTANDARD21>
+    <IsNETSTANDARD Condition="'$(IsNETSTANDARD20)'=='True' OR '$(IsNETSTANDARD21)'=='True'">True</IsNETSTANDARD>
+
+    <IsNETFRAMEWORK_OR_STANDARD Condition="'$(IsNETFRAMEWORK)'=='True' OR '$(IsNETSTANDARD)'=='True'">True</IsNETFRAMEWORK_OR_STANDARD>
+
+    <IsNET7 Condition="'$(TargetFramework)'=='net7.0'">True</IsNET7>
+    <IsNET8 Condition="'$(TargetFramework)'=='net8.0'">True</IsNET8>
+    <IsNET9 Condition="'$(TargetFramework)'=='net9.0'">True</IsNET9>
+    <IsNET10 Condition="'$(TargetFramework)'=='net10.0'">True</IsNET10>
+    <IsNET11 Condition="'$(TargetFramework)'=='net11.0'">True</IsNET11>
+    <IsNET12 Condition="'$(TargetFramework)'=='net12.0'">True</IsNET12>
+    <IsNET13 Condition="'$(TargetFramework)'=='net13.0'">True</IsNET13>
+    <IsNET14 Condition="'$(TargetFramework)'=='net14.0'">True</IsNET14>
+
+    <IsNET14_OR_GREATER Condition="'$(IsNET14)'=='True'">True</IsNET14_OR_GREATER>
+    <IsNET13_OR_GREATER Condition="'$(IsNET13)'=='True' OR '$(IsNET14_OR_GREATER)'=='True'">True</IsNET13_OR_GREATER>
+    <IsNET12_OR_GREATER Condition="'$(IsNET12)'=='True' OR '$(IsNET13_OR_GREATER)'=='True'">True</IsNET12_OR_GREATER>
+    <IsNET11_OR_GREATER Condition="'$(IsNET11)'=='True' OR '$(IsNET12_OR_GREATER)'=='True'">True</IsNET11_OR_GREATER>
+    <IsNET10_OR_GREATER Condition="'$(IsNET10)'=='True' OR '$(IsNET11_OR_GREATER)'=='True'">True</IsNET10_OR_GREATER>
+    <IsNET9_OR_GREATER Condition="'$(IsNET9)'=='True' OR '$(IsNET10_OR_GREATER)'=='True'">True</IsNET9_OR_GREATER>
+    <IsNET8_OR_GREATER Condition="'$(IsNET8)'=='True' OR '$(IsNET9_OR_GREATER)'=='True'">True</IsNET8_OR_GREATER>
+    <IsNET7_OR_GREATER Condition="'$(IsNET7)'=='True' OR '$(IsNET8_OR_GREATER)'=='True'">True</IsNET7_OR_GREATER>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET7)'=='True'">7</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET8)'=='True'">8</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET9)'=='True'">9</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET10)'=='True'">10</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET11)'=='True'">11</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET12)'=='True'">12</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET13)'=='True'">13</TargetFrameworkVersionMajor>
+    <TargetFrameworkVersionMajor Condition="'$(IsNET14)'=='True'">14</TargetFrameworkVersionMajor>
+  </PropertyGroup>
+
+  <!-- The user-secrets root the Locals module writes under. -->
+  <PropertyGroup>
+    <__P__LocalSecretsBaseDirectory Condition="'$(__P__LocalSecretsBaseDirectory)'=='' AND $([MSBuild]::IsOsPlatform('Windows'))">$([System.Environment]::GetFolderPath(SpecialFolder.ApplicationData))\Microsoft\UserSecrets\</__P__LocalSecretsBaseDirectory>
+    <__P__LocalSecretsBaseDirectory Condition="'$(__P__LocalSecretsBaseDirectory)'=='' AND ($([MSBuild]::IsOsPlatform('Linux')) OR $([MSBuild]::IsOsPlatform('OSX')))">$([System.Environment]::GetFolderPath(SpecialFolder.UserProfile))/.microsoft/usersecrets/</__P__LocalSecretsBaseDirectory>
+  </PropertyGroup>
+
+  <!--#if (Feature_Core_LegacyLocalFolders) -->
+  <!-- Folders of local-file templates before 11.0: names on disk, not the kit's brand, so split for a renamed copy to keep. -->
+  <PropertyGroup>
+    <___P__LegacyKitDirStem>ms</___P__LegacyKitDirStem>
+    <___P__OldToolkitTemplatesDir>.toolkit/.local/</___P__OldToolkitTemplatesDir>
+    <___P__OldKitTemplatesDir>.$(___P__LegacyKitDirStem)kit/.local/</___P__OldKitTemplatesDir>
+  </PropertyGroup>
+  <!--#endif -->
+
+  <PropertyGroup>
+    <Nullable Condition="'$(Nullable)'==''">enable</Nullable>
+    <ImplicitUsings Condition="'$(ImplicitUsings)'==''">enable</ImplicitUsings>
+    <LangVersion Condition="'$(LangVersion)'==''">latest</LangVersion>
+    <EnforceCodeStyleInBuild Condition="'$(EnforceCodeStyleInBuild)'==''">True</EnforceCodeStyleInBuild>
+    <GeneratePackageOnBuild Condition="'$(GeneratePackageOnBuild)'==''">False</GeneratePackageOnBuild>
+    <!--#if (Feature_Core_GlobalUsings) -->
+    <__P__IncludeCodeAnalysisGlobalUsings Condition="'$(__P__IncludeCodeAnalysisGlobalUsings)'==''">True</__P__IncludeCodeAnalysisGlobalUsings>
+    <!--#endif -->
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <AssemblyTitle Condition="'$(AssemblyTitle)'==''">$(MSBuildProjectName)</AssemblyTitle>
+    <Year Condition="'$(Year)'==''">$([System.DateTime]::UtcNow.Year)</Year>
+    <LegalTrademarks Condition="'$(LegalTrademarks)'==''">$(ManufacturerName)</LegalTrademarks>
+    <Company Condition="'$(Company)'==''">$(FullManufacturerName)</Company>
+    <!-- Licence-neutral on purpose: 'All rights reserved' contradicts an open-source licence. -->
+    <Copyright Condition="'$(Copyright)'=='' AND '$(FullManufacturerName)'!=''">Copyright (c) $(Year) $(FullManufacturerName)</Copyright>
+    <Authors Condition="'$(Authors)'==''">$(ManufacturerName)</Authors>
+  </PropertyGroup>
+
+  <Import Condition="Exists('$(__P__SlnFileDirectory)Directory.Version.props')"
+          Project="$(__P__SlnFileDirectory)Directory.Version.props" />
+
+  <Import Condition="Exists('$(__P__SlnFileDirectory)Directory.GlobalUsings.props')"
+          Project="$(__P__SlnFileDirectory)Directory.GlobalUsings.props" />
+
+  <!--#if (Feature_Core_TwaeAudit) -->
+  <!-- Captured before the csproj body so __C__SHARED020 can compare against the shared value. -->
+  <PropertyGroup>
+    <__P__TreatWarningsAsErrors_Shared>$(TreatWarningsAsErrors)</__P__TreatWarningsAsErrors_Shared>
+  </PropertyGroup>
+  <!--#endif -->
+
+  <!-- Version engine (off with __P__VersionStrategy=Manual). Each strategy ships default templates;
+       override any template in Directory.Build.props or a csproj. The placeholder set is closed and
+       validated by ValidateVersionTemplate (Core.targets). The template is chosen in this order:
+         1. a release-tag build with __P__ReleaseVersionTemplate set
+         2. a pull-request build with __P__PullRequestVersionTemplate set
+         3. a stable branch (__P__IsStableBranch) -> __P__StableVersionTemplate
+         4. anything else -> __P__VersionTemplate -->
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual'">
+    <__P__DeclaredVersionPrefix>$(VersionPrefix)</__P__DeclaredVersionPrefix>
+
+    <__P__VersionStrategy Condition="'$(__P__VersionStrategy)'==''">ReleaseTag</__P__VersionStrategy>
+    <!-- A developer build is DevEnv (9999.0.0) unless the repository chose a strategy above the import (__C__OVR001). -->
+    <__P__VersionStrategy Condition="'$(__P__IsDevEnv)'=='True' AND '$(___P__RepositoryVersionStrategy)'==''">DevEnv</__P__VersionStrategy>
+
+    <___P__HasRunNumber Condition="'$(__P__BuildNumber)'!='' OR '$(__P__CIPipelineId)'!=''">true</___P__HasRunNumber>
+    <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">0</__P__BuildNumber>
+    <__P__CIPipelineId Condition="'$(__P__CIPipelineId)'==''">0</__P__CIPipelineId>
+
+    <__P__ReleaseTagRegex Condition="'$(__P__ReleaseTagRegex)'==''">^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$</__P__ReleaseTagRegex>
+    <__P__IsReleaseTagValid>false</__P__IsReleaseTagValid>
+    <__P__IsReleaseTagValid Condition="'$(__P__ReleaseTag)'!='' AND $([System.Text.RegularExpressions.Regex]::IsMatch('$(__P__ReleaseTag)', '$(__P__ReleaseTagRegex)'))">true</__P__IsReleaseTagValid>
+
+    <!-- Set __P__BuildDateTimeUtc once in CI (property or env var) so every project in one build
+         renders the same date; otherwise each project reads UtcNow. -->
+    <__P__BuildDateTimeUtc Condition="'$(__P__BuildDateTimeUtc)'==''">$([System.Environment]::GetEnvironmentVariable('__P__BuildDateTimeUtc'))</__P__BuildDateTimeUtc>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__BuildDateTimeUtc)'!=''">
+    <___P__Ph_buildDateUtcDash>$([System.DateTime]::Parse('$(__P__BuildDateTimeUtc)').ToUniversalTime().ToString(yyyyMMdd-HHmmss))</___P__Ph_buildDateUtcDash>
+    <___P__Ph_buildDateUtcDot>$([System.DateTime]::Parse('$(__P__BuildDateTimeUtc)').ToUniversalTime().ToString(yyyy.M.d))</___P__Ph_buildDateUtcDot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__BuildDateTimeUtc)'==''">
+    <___P__Ph_buildDateUtcDash>$([System.DateTime]::UtcNow.ToString(yyyyMMdd-HHmmss))</___P__Ph_buildDateUtcDash>
+    <___P__Ph_buildDateUtcDot>$([System.DateTime]::UtcNow.ToString(yyyy.M.d))</___P__Ph_buildDateUtcDot>
+  </PropertyGroup>
+
+  <Choose>
+    <When Condition="'$(__P__VersionStrategy)'=='ReleaseTag'">
+      <PropertyGroup>
+        <VersionPrefix Condition="'$(VersionPrefix)'==''">0.0.0</VersionPrefix>
+        <__P__ReleaseVersionTemplate Condition="'$(__P__ReleaseVersionTemplate)'==''">{releaseTag}</__P__ReleaseVersionTemplate>
+        <__P__PullRequestVersionTemplate Condition="'$(__P__PullRequestVersionTemplate)'==''">{prefix}-pr.{prNumber}.{buildNumber}</__P__PullRequestVersionTemplate>
+        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}-ci.{buildNumber}</__P__VersionTemplate>
+        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}-ci.{buildNumber}</__P__StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(__P__VersionStrategy)'=='SemVer'">
+      <PropertyGroup>
+        <VersionPrefix Condition="'$(VersionPrefix)'==''">1.0.0</VersionPrefix>
+        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
+        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}</__P__StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(__P__VersionStrategy)'=='SemVer4'">
+      <PropertyGroup>
+        <VersionPrefix Condition="'$(VersionPrefix)'==''">1.0.0</VersionPrefix>
+        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}.{buildNumber}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
+        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}.{buildNumber}</__P__StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(__P__VersionStrategy)'=='DateBased'">
+      <PropertyGroup>
+        <VersionPrefix Condition="'$(___P__RepositoryVersionPrefix)'==''">$(___P__Ph_buildDateUtcDot)</VersionPrefix>
+        <__P__BuildNumber Condition="'$(___P__RepositoryBuildNumber)'==''">$([MSBuild]::Modulo($(__P__CIPipelineId), 65535))</__P__BuildNumber>
+        <__P__BuildNumber Condition="'$(___P__RepositoryBuildNumber)'=='' AND $(__P__BuildNumber) == 0">1</__P__BuildNumber>
+        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{buildDateUtcDot}.{buildNumber}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
+        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{buildDateUtcDot}.{buildNumber}</__P__StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(__P__VersionStrategy)'=='VersionTag'">
+      <PropertyGroup>
+        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{versionTag}</__P__VersionTemplate>
+        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{versionTag}</__P__StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(__P__VersionStrategy)'=='DevEnv'">
+      <PropertyGroup>
+        <VersionPrefix>9999.0.0</VersionPrefix>
+        <__P__ReleaseVersionTemplate></__P__ReleaseVersionTemplate>
+        <__P__PullRequestVersionTemplate></__P__PullRequestVersionTemplate>
+        <__P__VersionTemplate>9999.0.0</__P__VersionTemplate>
+        <__P__StableVersionTemplate>9999.0.0</__P__StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(__P__VersionStrategy)'!='Manual'">
+      <PropertyGroup>
+        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''"></__P__VersionTemplate>
+        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''"></__P__StableVersionTemplate>
+      </PropertyGroup>
+    </When>
+  </Choose>
+
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual'">
+    <___P__Ph_prefix>$(VersionPrefix)</___P__Ph_prefix>
+    <___P__Ph_versionTag>$(VersionTag)</___P__Ph_versionTag>
+    <___P__Ph_releaseTag Condition="'$(__P__IsReleaseTagValid)'=='true'">$(__P__ReleaseTag)</___P__Ph_releaseTag>
+    <!-- An invalid tag renders a valid placeholder so restore does not fail first with an opaque
+         error; ValidateReleaseTag then stops the build with __C__VER006. -->
+    <___P__Ph_releaseTag Condition="'$(__P__IsReleaseTagValid)'!='true'">0.0.0-invalid-release-tag</___P__Ph_releaseTag>
+    <___P__Ph_prNumber>$(__P__PullRequestNumber)</___P__Ph_prNumber>
+    <___P__Ph_buildNumber>$(__P__BuildNumber)</___P__Ph_buildNumber>
+    <___P__Ph_pipelineId>$(__P__CIPipelineId)</___P__Ph_pipelineId>
+    <___P__Ph_branchSlug>$([System.Text.RegularExpressions.Regex]::Replace('$(__P__Branch)', '[^0-9A-Za-z-]', '-'))</___P__Ph_branchSlug>
+
+    <___P__BranchTicketMatch>$([System.Text.RegularExpressions.Regex]::Match($(___P__Ph_branchSlug), '[A-Za-z]+-\d+').Value)</___P__BranchTicketMatch>
+    <___P__Ph_branchTicket Condition="'$(___P__BranchTicketMatch)'!=''">$(___P__BranchTicketMatch)</___P__Ph_branchTicket>
+    <___P__Ph_branchTicket Condition="'$(___P__BranchTicketMatch)'==''">$(___P__Ph_branchSlug)</___P__Ph_branchTicket>
+
+    <___P__BranchAspectIdx>$(___P__Ph_branchSlug.IndexOf('--'))</___P__BranchAspectIdx>
+    <___P__Ph_branchAspectSuffix Condition="'$(___P__BranchAspectIdx)'!='-1'">$(___P__Ph_branchSlug.Substring($(___P__BranchAspectIdx)))</___P__Ph_branchAspectSuffix>
+
+    <___P__Ph_commitShaShort Condition="$(__P__CommitSha.Length) &gt;= 8">$(__P__CommitSha.Substring(0, 8))</___P__Ph_commitShaShort>
+  </PropertyGroup>
+
+  <!--#if (Feature_GitLab_DeferredBuild) -->
+  <!-- GitLab.DeferredBuild: a deferred build that runs without its pipeline (inside a container image) leaves the
+       pipeline id, branch and commit placeholders empty, so the image is the same for every pipeline; the job that
+       packs later, with the pipeline's variables, fills them. The build number stays 0, so the version stays valid.
+       A developer build has no pipeline id. -->
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__DeferredVersion)'=='true' AND '$(CI_PIPELINE_ID)'==''">
+    <___P__Ph_pipelineId></___P__Ph_pipelineId>
+    <___P__Ph_branchSlug></___P__Ph_branchSlug>
+    <___P__Ph_branchTicket></___P__Ph_branchTicket>
+    <___P__Ph_branchAspectSuffix></___P__Ph_branchAspectSuffix>
+    <___P__Ph_commitShaShort></___P__Ph_commitShaShort>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(__P__IsDevEnv)'=='True' AND '$(CI_PIPELINE_ID)'=='' AND '$(___P__HasRunNumber)'!='true'">
+    <__P__CIPipelineId></__P__CIPipelineId>
+    <___P__Ph_pipelineId></___P__Ph_pipelineId>
+  </PropertyGroup>
+  <!--#endif -->
+
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__ExplicitVersion)'==''">
+    <___P__EffectiveTemplate Condition="'$(__P__IsStableBranch)'=='true'">$(__P__StableVersionTemplate)</___P__EffectiveTemplate>
+    <___P__EffectiveTemplate Condition="'$(__P__IsStableBranch)'!='true'">$(__P__VersionTemplate)</___P__EffectiveTemplate>
+    <___P__EffectiveTemplate Condition="'$(__P__PullRequestNumber)'!='' AND '$(__P__PullRequestVersionTemplate)'!=''">$(__P__PullRequestVersionTemplate)</___P__EffectiveTemplate>
+    <___P__EffectiveTemplate Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseVersionTemplate)'!=''">$(__P__ReleaseVersionTemplate)</___P__EffectiveTemplate>
+
+    <___P__Rendered>$(___P__EffectiveTemplate)</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{prefix}', '$(___P__Ph_prefix)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{buildNumber}', '$(___P__Ph_buildNumber)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{pipelineId}', '$(___P__Ph_pipelineId)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{branchSlug}', '$(___P__Ph_branchSlug)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{branchTicket}', '$(___P__Ph_branchTicket)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{branchAspectSuffix}', '$(___P__Ph_branchAspectSuffix)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{buildDateUtcDash}', '$(___P__Ph_buildDateUtcDash)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{buildDateUtcDot}', '$(___P__Ph_buildDateUtcDot)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{versionTag}', '$(___P__Ph_versionTag)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{releaseTag}', '$(___P__Ph_releaseTag)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{prNumber}', '$(___P__Ph_prNumber)'))</___P__Rendered>
+    <___P__Rendered>$(___P__Rendered.Replace('{commitShaShort}', '$(___P__Ph_commitShaShort)'))</___P__Rendered>
+
+    <___P__RenderHasUnknown>false</___P__RenderHasUnknown>
+    <___P__RenderHasUnknown Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(___P__Rendered)', '\{[A-Za-z][A-Za-z0-9]*\}'))">true</___P__RenderHasUnknown>
+
+    <Version Condition="'$(___P__Rendered)'!='' AND '$(___P__RenderHasUnknown)'!='true'">$(___P__Rendered)</Version>
+    <!-- Detectable by -getProperty callers; a real build stops earlier on ValidateVersionTemplate. -->
+    <Version Condition="'$(___P__RenderHasUnknown)'=='true'">unknown placeholder: $(___P__Rendered)</Version>
+  </PropertyGroup>
+
+  <!-- The csproj may take PackageVersion from this first version, before its own VersionPrefix counts; Core.targets then
+       renders it again. One set by now is the repository's own. -->
+  <PropertyGroup>
+    <___P__FirstVersion Condition="'$(PackageVersion)'==''">$(Version)</___P__FirstVersion>
+  </PropertyGroup>
+
+</Project>

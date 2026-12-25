@@ -1,0 +1,60 @@
+<Project>
+
+  <!-- A ProjectReference with IsAnalyzer="True" is consumed as an analyzer, not as a library. -->
+  <ItemGroup>
+    <ProjectReference Update="@(ProjectReference -> WithMetadataValue('IsAnalyzer','True'))"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" BeforeTargets="CoreCompile" />
+  </ItemGroup>
+
+  <!-- Analyzers and source generators ship in analyzers/dotnet/cs/, not lib/. -->
+  <ItemGroup Condition="'$(IsCodeAnalyzer)'=='True' OR '$(IsSourceGenerator)'=='true'">
+    <None Update="lib/**/*" Pack="false" />
+    <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="$(OutputPath)$(AssemblyName).pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
+  <!-- Analyzer-rule release notes; a source generator has none. -->
+  <ItemGroup Condition="'$(IsCodeAnalyzer)'=='True' AND '$(IsSourceGenerator)'!='true'">
+    <None Include="AnalyzerReleases.Shipped.md" Pack="true" PackagePath="analyzers/dotnet/cs"
+          Condition="Exists('AnalyzerReleases.Shipped.md')" />
+    <None Include="AnalyzerReleases.Unshipped.md" Pack="true" PackagePath="analyzers/dotnet/cs"
+          Condition="Exists('AnalyzerReleases.Unshipped.md')" />
+  </ItemGroup>
+
+  <!-- Packs the sibling code-fix dll into analyzers/dotnet/cs/ through the SDK's
+       TargetsForTfmSpecificContentInPackage hook, so both dlls are in one package. It asks only for
+       GetTargetPath: invoking Build under NoBuild=true trips NETSDK1085, and the solution build (or
+       pack's own Build when NoBuild is not set) builds the code-fix project first. -->
+  <Target Name="___P__AddCodeFixesToAnalyzerPackage" DependsOnTargets="BuildOnlySettings">
+    <MSBuild Projects="$(__P__CodeFixer)"
+             Targets="GetTargetPath"
+             Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="___P__CodeFixesTargetPath" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(___P__CodeFixesTargetPath)">
+        <PackagePath>analyzers/dotnet/cs/</PackagePath>
+      </TfmSpecificPackageFile>
+    </ItemGroup>
+  </Target>
+
+  <!--#if (Feature_Roslyn_GeneratedFiles) -->
+  <!-- IncludeGenerateResultToProject=true writes the generated files to a project-local _generated/
+       folder, so they can be committed and still regenerated on build (Compile Remove prevents
+       duplicate definitions). -->
+  <Choose>
+    <When Condition="'$(IsSourceGenerator)'=='true' AND '$(IncludeGenerateResultToProject)'=='true'">
+      <PropertyGroup>
+        <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+        <GenerateResultOutputPath Condition="'$(GenerateResultOutputPath)'==''">$(MSBuildProjectDirectory)/_generated</GenerateResultOutputPath>
+        <CompilerGeneratedFilesOutputPath>$(GenerateResultOutputPath)</CompilerGeneratedFilesOutputPath>
+      </PropertyGroup>
+      <ItemGroup>
+        <Compile Remove="$(CompilerGeneratedFilesOutputPath)/**/*.cs" />
+        <None Include="$(CompilerGeneratedFilesOutputPath)/**/*.cs" />
+      </ItemGroup>
+    </When>
+  </Choose>
+  <!--#endif -->
+
+</Project>

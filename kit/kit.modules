@@ -1,0 +1,48 @@
+# The modules: <name> <required|default|optional> <doc page> <imports>. The lines are in load order: the generator
+# writes the imports of Sdk/Sdk.props (a module's <name>.props) and Sdk/Sdk.targets (its <name>.targets) in this
+# order, for the modules a copy keeps; <imports> says which of the two the SDK imports (props, targets,
+# props+targets). The folder of a module is msbuild/__N__.<name>; it holds at most <name>.props,
+# <name>.targets and a res/ folder, and its doc page describes it (tools/docs-check.sh). GitHub and GitLab are
+# the CI vendors: the configuration's ci key keeps one of them, or neither.
+GitHub default docs/ci.md props
+GitLab default docs/ci.md props
+Core required docs/build.md props+targets
+CiMetadata default docs/ci.md props
+Locals default docs/local-files.md props+targets
+Roslyn optional docs/roslyn.md targets
+Packaging default docs/packaging.md props+targets
+Testing default docs/testing.md props+targets
+EF optional docs/ef.md props
+Microsoft optional docs/implicit-packages.md targets
+Families optional docs/implicit-packages.md targets
+Catalog default docs/reference/codes.md targets
+
+# Features: feature <Module>.<Feature> <doc page>. A feature is the text between <!--#if (Feature_<Module>_<Feature>) -->
+# and its <!--#endif --> in the kit's files; a generated copy can leave it out, and then nothing of it is left.
+feature Core.TfmRoutine docs/build.md
+feature Core.GlobalUsings docs/build.md
+feature Core.BuildOnlyPackages docs/build.md
+feature Core.ReferenceAudits docs/build.md
+feature Core.PrereleaseCheck docs/build.md
+feature Core.LocalVersionCheck docs/versioning.md
+feature Core.ImplicitVersionsAudit docs/build.md
+feature Core.TwaeAudit docs/build.md
+feature Core.LegacyLocalFolders docs/local-files.md
+feature Core.LocalFolderReadme docs/local-files.md
+feature Core.InitHooks docs/customizing.md
+feature GitLab.SourceLinkHost docs/ci.md
+feature GitLab.DeferredBuild docs/ci.md
+feature CiMetadata.Branch docs/ci.md
+feature CiMetadata.Commit docs/ci.md
+feature Locals.Secrets docs/local-files.md
+feature Locals.Compile docs/local-files.md
+feature Packaging.Readme docs/packaging.md
+feature Packaging.Icon docs/packaging.md
+feature Packaging.ReleaseNotes docs/packaging.md
+feature Packaging.NuGetAudit docs/packaging.md
+feature Testing.Assertions docs/testing.md
+feature Testing.InternalsVisibleTo docs/testing.md
+feature Testing.Scaffold docs/testing.md
+feature Roslyn.GeneratedFiles docs/roslyn.md
+feature EF.ApplySpecific docs/ef.md res/apply-specific-migration.ps1
+feature EF.SqlScript docs/ef.md res/generate-migrations-sql-script.ps1

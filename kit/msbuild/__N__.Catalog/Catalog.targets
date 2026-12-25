@@ -1,0 +1,14 @@
+<Project>
+
+  <!-- Catalog: one __P__Diagnostic item per check of this SDK, written from the same data as each message and the
+       codes page: the code, its severity, title, module, docs URL and fix. A tool or a check of the company's reads
+       the items; dotnet msbuild -t:ListSdkDiagnostics prints them. -->
+  <ItemGroup>
+    <!-- generator:catalog -->
+  </ItemGroup>
+
+  <Target Name="ListSdkDiagnostics">
+    <Message Importance="high" Text="@(__P__Diagnostic->'%(Identity) (%(Severity), %(Module)): %(Title) %(HelpLink)', '%0A')" />
+  </Target>
+
+</Project>

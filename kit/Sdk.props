@@ -1,0 +1,75 @@
+<Project>
+
+  <!-- __N__.Sdk props: Directory.Build.props imports it with <Import Project="Sdk.props" Sdk="__N__.Sdk" />.
+       Everything this SDK loads in the props phase is listed below, in load order. The repository root is the
+       folder of the nearest global.json above the project unless __P__SlnFileDirectory says otherwise. -->
+  <PropertyGroup>
+    <!-- The repository's own values, before any default: a kind's default yields to them, never to the SDK's. -->
+    <___P__RepositoryIsPackable>$(IsPackable)</___P__RepositoryIsPackable>
+    <___P__RepositoryBuildNumber>$(__P__BuildNumber)</___P__RepositoryBuildNumber>
+    <___P__RepositoryVersionStrategy>$(__P__VersionStrategy)</___P__RepositoryVersionStrategy>
+    <___P__RepositoryVersionPrefix>$(VersionPrefix)</___P__RepositoryVersionPrefix>
+    <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</__P__SlnFileDirectory>
+    <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'Directory.Build.props'))</__P__SlnFileDirectory>
+    <__P__SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(__P__SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</__P__SlnFileDirectory>
+    <___P__TemplatesDefaulted Condition="'$(__P__Templates)'==''">true</___P__TemplatesDefaulted>
+    <__P__Templates Condition="'$(__P__Templates)'==''">$(__P__SlnFileDirectory)__LOCAL_FOLDER__/.local/</__P__Templates>
+  </PropertyGroup>
+
+  <!-- generator:props-before -->
+  <!--#if (Feature_Core_InitHooks) -->
+  <Import Project="$(__P__BeforeInitProps)" Condition="'$(__P__BeforeInitProps)' != '' and Exists('$(__P__BeforeInitProps)')" />
+  <!--#endif -->
+
+  <!-- The owner's defaults: a value set above the Sdk.props import, or by a file imported above, wins. A repository that
+       sets only ManufacturerName is its own full name too, never half the owner's. -->
+  <PropertyGroup>
+    <!--#if (OwnerDefaults) -->
+    <FullManufacturerName Condition="'$(FullManufacturerName)'=='' AND '$(ManufacturerName)'!='' AND '$(ManufacturerName)'!='__MANUFACTURER__'">$(ManufacturerName)</FullManufacturerName>
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">__MANUFACTURER__</ManufacturerName>
+    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">__FULL_MANUFACTURER__</FullManufacturerName>
+    <!--#else -->
+    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">$(ManufacturerName)</FullManufacturerName>
+    <!--#endif -->
+    <!--#if (HasCopyright && OwnerDefaults) -->
+    <Copyright Condition="'$(Copyright)'==''">__COPYRIGHT__</Copyright>
+    <!--#endif -->
+    <!--#if (Module_GitLab && HasCiHost) -->
+    <__P__GitLabHost Condition="'$(__P__GitLabHost)'==''">__CI_HOST__</__P__GitLabHost>
+    <!--#endif -->
+    <!--#if (HasLicense && OwnerDefaults) -->
+    <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">__LICENSE__</PackageLicenseExpression>
+    <!--#endif -->
+    <!--#if (Feature_Packaging_Icon && OwnerDefaults) -->
+    <PackageIconPath Condition="'$(PackageIconPath)'==''">$(MSBuildThisFileDirectory)res/package.icon.png</PackageIconPath>
+    <!--#endif -->
+    <!-- generator:configured-defaults -->
+  </PropertyGroup>
+
+  <!-- The module switches, __P__Module_<name>. The imports read the internal ___P__Module_<name> copies, so a
+       project file cannot switch a module off halfway. Core has none. -->
+  <PropertyGroup>
+    <!-- generator:module-switches -->
+  </PropertyGroup>
+
+  <!--#if (Module_Roslyn) -->
+  <!-- The Roslyn module's props are imported by the authoring csproj itself, never here. -->
+  <PropertyGroup>
+    <RoslynComponentCommonPropsPath Condition="'$(RoslynComponentCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(MSBuildThisFileDirectory)msbuild/__N__.Roslyn/Roslyn.props</RoslynComponentCommonPropsPath>
+    <CodeAnalyzerCommonPropsPath Condition="'$(CodeAnalyzerCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(RoslynComponentCommonPropsPath)</CodeAnalyzerCommonPropsPath>
+    <CodeFixerCommonPropsPath Condition="'$(CodeFixerCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(RoslynComponentCommonPropsPath)</CodeFixerCommonPropsPath>
+    <SourceGeneratorCommonPropsPath Condition="'$(SourceGeneratorCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(RoslynComponentCommonPropsPath)</SourceGeneratorCommonPropsPath>
+  </PropertyGroup>
+  <!--#endif -->
+
+  <!-- generator:module-props -->
+  <!--#if (Feature_Core_InitHooks) -->
+  <Import Project="$(__P__AfterInitProps)" Condition="'$(__P__AfterInitProps)' != '' and Exists('$(__P__AfterInitProps)')" />
+  <!--#endif -->
+  <!-- generator:props-after -->
+
+  <PropertyGroup>
+    <___P__SdkIsPackable>$(IsPackable)</___P__SdkIsPackable>
+  </PropertyGroup>
+
+</Project>

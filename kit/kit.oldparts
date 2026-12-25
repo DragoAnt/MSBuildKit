@@ -1,0 +1,21 @@
+# The part switches of the releases before modules: <part> <module that replaced it, or -> [<why, for a part with none>].
+# A configuration refuses them with "old-part-switches all" or by name; the switch is <property prefix>Part_<part>.
+Core - Core cannot be switched off
+Trunk - it is part of Core
+TfmConstants - it is part of Core
+Vcs_GitHub GitHub
+Vcs_GitLab GitLab
+Packaging Packaging
+Testing Testing
+Testing_XUnit_v3 Testing
+Locals_Compile Locals
+Locals_Secrets Locals
+Locals_DirectorySecrets - the part was removed
+PrivateAssets - the part was removed; set PrivateAssets=&quot;all&quot; on the references
+Project_RoslynComponent Roslyn
+Project_CodeAnalyzer Roslyn
+Project_CodeFixer Roslyn
+Project_SourceGenerator Roslyn
+PackageAsProj - the part was removed
+ProjMetadata - the part was removed
+EF EF

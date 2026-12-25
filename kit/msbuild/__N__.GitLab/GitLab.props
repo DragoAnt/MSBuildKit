@@ -1,0 +1,46 @@
+<Project>
+
+  <!-- Maps GitLab CI's predefined variables onto the kit's CI properties. GitLab sets
+       CI_PIPELINE_ID for every job, so its presence is what marks a CI build. -->
+  <PropertyGroup>
+    <__P__IsGitLabCI Condition="'$(__P__IsGitLabCI)'=='' AND ('$(GITLAB_CI)'=='true' OR '$(CI_PIPELINE_ID)'!='')">True</__P__IsGitLabCI>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(CI_PIPELINE_ID)'!=''">
+    <__P__IsDevEnv Condition="'$(__P__IsDevEnv)'==''">False</__P__IsDevEnv>
+
+    <!-- GitLab checks out detached too; its ref name (the source branch of a merge request) wins. -->
+    <__P__Branch Condition="'$(__P__Branch)'=='' AND '$(CI_COMMIT_REF_NAME)'!=''">$(CI_COMMIT_REF_NAME)</__P__Branch>
+
+    <__P__CIPipelineId Condition="'$(__P__CIPipelineId)'==''">$(CI_PIPELINE_ID)</__P__CIPipelineId>
+    <!-- The project's pipeline IID, not the instance-wide id: ids outgrow a version part. -->
+    <!--#if (BuildNumberFromId) -->
+    <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">$(CI_PIPELINE_ID)</__P__BuildNumber>
+    <!--#else -->
+    <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">$(CI_PIPELINE_IID)</__P__BuildNumber>
+    <!--#endif -->
+    <__P__CommitSha Condition="'$(__P__CommitSha)'==''">$(CI_COMMIT_SHA)</__P__CommitSha>
+
+    <__P__IsReleaseTag Condition="'$(__P__IsReleaseTag)'=='' AND '$(CI_COMMIT_TAG)'!=''">True</__P__IsReleaseTag>
+    <__P__ReleaseTagRaw Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseTagRaw)'==''">$(CI_COMMIT_TAG)</__P__ReleaseTagRaw>
+    <__P__ReleaseTag Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseTag)'==''">$([System.Text.RegularExpressions.Regex]::Replace('$(__P__ReleaseTagRaw)', '^[vV]', ''))</__P__ReleaseTag>
+
+    <__P__PullRequestNumber Condition="'$(__P__PullRequestNumber)'==''">$(CI_MERGE_REQUEST_IID)</__P__PullRequestNumber>
+
+    <__P__CIRepositoryUrl Condition="'$(__P__CIRepositoryUrl)'=='' AND '$(CI_PROJECT_URL)'!=''">$(CI_PROJECT_URL)</__P__CIRepositoryUrl>
+    <__P__GitLabHost Condition="'$(__P__GitLabHost)'==''">$(CI_SERVER_HOST)</__P__GitLabHost>
+    <__P__GitLabHost Condition="'$(__P__GitLabHost)'==''">$([System.Text.RegularExpressions.Regex]::Match('$(CI_PROJECT_URL)', '^[A-Za-z][A-Za-z0-9+.-]*://([^/:@]+)').Groups[1].Value)</__P__GitLabHost>
+
+  </PropertyGroup>
+
+  <!--#if (Feature_GitLab_SourceLinkHost) -->
+  <!-- Source Link knows gitlab.com; a self-hosted instance is registered by its host. -->
+  <ItemGroup Condition="'$(__P__GitLabHost)'!='' AND '$(__P__GitLabHost)'!='gitlab.com' AND '$(CI_SERVER_URL)'!=''">
+    <SourceLinkGitLabHost Include="$(__P__GitLabHost)" ContentUrl="$(CI_SERVER_URL)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(__P__GitLabHost)'!='' AND '$(__P__GitLabHost)'!='gitlab.com' AND '$(CI_SERVER_URL)'==''">
+    <SourceLinkGitLabHost Include="$(__P__GitLabHost)" />
+  </ItemGroup>
+  <!--#endif -->
+
+</Project>

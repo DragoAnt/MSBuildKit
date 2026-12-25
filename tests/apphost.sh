@@ -1,6 +1,6 @@
 # AppHost: restore and build of a multi-targeted xunit.v3 test project agree on UseAppHost, so restore downloads
 # the apphost pack on every TFM; an empty packs root stands in for an image whose packs do not match the SDK.
-# Sourced by tests/run.sh: uses its pass, bad, $out, $clean_env, $apphost_fixture and ni_native.
+# Sourced by tests/suite.sh: uses its pass, bad, $out, $clean_env, $apphost_fixture and ni_native.
 
 ah_proj="$apphost_fixture/AppHost.Tests/AppHost.Tests.csproj"
 ah_packs="$out/apphost-packs"

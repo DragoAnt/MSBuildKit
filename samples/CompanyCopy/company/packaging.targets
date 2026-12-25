@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- Contoso's packages carry the company tag. -->
+  <PropertyGroup Condition="'$(IsPackable)'=='True' AND !$(PackageTags.Contains('contoso'))">
+    <PackageTags>$(PackageTags);contoso</PackageTags>
+  </PropertyGroup>
+
+</Project>

@@ -6,23 +6,40 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
   checks: write
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  cells:
+    name: Self-test cells and shell syntax
+    runs-on: ubuntu-latest
+    outputs:
+      cells: ${{ steps.cells.outputs.cells }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Shell syntax
+        run: sh tools/ci.sh shell-syntax
+
+      - name: The cells of this event
+        id: cells
+        run: sh tools/ci.sh cells "$GITHUB_EVENT_NAME"
+
   self-test:
     name: Self-test (${{ matrix.os }}, SDK ${{ matrix.sdk }})
+    needs: cells
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
-        sdk:
-          - 10
-          - 11
+        include: ${{ fromJSON(needs.cells.outputs.cells) }}
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -30,127 +47,95 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: SDKs for this line
+        id: install
+        shell: bash
+        run: sh tools/ci.sh sdk-install ${{ matrix.sdk }}
+
       - name: Install .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-            ${{ matrix.sdk == 11 && '11.0.x' || '' }}
+          dotnet-version: ${{ steps.install.outputs.versions }}
 
-      - name: Pin the SDK
-        shell: bash
-        run: dotnet new globaljson --sdk-version ${{ matrix.sdk }}.0.100 --roll-forward latestFeature --force
+      - name: Cache the shared NuGet folder
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: dist/nuget-shared
+          key: nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-${{ hashFiles('kit/msbuild/**/*.targets', 'tool/**/*.csproj', 'samples/**/*.csproj', 'samples/**/*.props', 'tests/fixtures/**/*.csproj', 'tests/fixtures/**/*.props') }}
+          restore-keys: |
+            nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-
 
       - name: Self-test the kit
         shell: bash
-        env:
-          MSBUILDKIT_TESTS_SDK_MAJOR: ${{ matrix.sdk }}
-        run: sh tests/run.sh
+        run: sh tests/run.sh --sdk ${{ matrix.sdk }}
 
-      - name: Shell syntax
-        if: runner.os == 'Linux'
-        run: |
-          sh -n kit/.toolkit/update.sh
-          sh -n tools/pack-kit.sh
-          sh -n tests/run.sh
-          sh -n tests/manager.sh
-          sh -n tests/nuget-isolation.sh
-          sh -n tests/nuget-isolation.test.sh
-          sh -n tests/update-dir.test.sh
-          sh -n tests/update-self.sh
-
-      - name: Pack the kit
+      - name: Pack the SDK and tool packages
+        if: matrix.packages
         shell: bash
-        run: sh tools/pack-kit.sh 0.0.0-ci.${{ github.run_number }} dist/kit
+        run: sh tools/pack-sdk.sh "0.0.0-ci.$GITHUB_RUN_NUMBER" dist/sdk --tool
+
+      - name: Check the SDK package
+        if: matrix.packages
+        shell: bash
+        run: sh tools/ci.sh check-packages "0.0.0-ci.$GITHUB_RUN_NUMBER" dist/sdk
+
+      - name: The packed tool, used as a repository uses it
+        if: matrix.packages
+        shell: bash
+        run: sh tools/ci.sh tool-first-user "0.0.0-ci.$GITHUB_RUN_NUMBER" dist/sdk
+
+      - name: The sample copy's manifest on this OS
+        if: matrix.packages
+        shell: bash
+        run: sh tools/ci.sh sample-manifest dist/sdk/sample-manifest.txt
+
+      - name: Upload the packages
+        if: matrix.packages
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sdk-${{ matrix.os }}
+          path: dist/sdk
 
       - name: Test results
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: dorny/test-reporter@a43b3a5f7366b97d083190328d2c652e1a8b6aa2 # v3.0.0
         with:
           name: Sample tests (${{ matrix.os }}, SDK ${{ matrix.sdk }})
-          path: dist/selftest/TestResults/*.trx
+          path: dist/selftest/sdk${{ matrix.sdk }}/TestResults/*.trx
           reporter: dotnet-trx
 
       - name: Coverage summary
         if: always() && runner.os == 'Linux'
         uses: danielpalme/ReportGenerator-GitHub-Action@d3ebf1f760f7d8ab92cc44d9bcfee7ad73722a31 # 5.5.11
         with:
-          reports: dist/selftest/TestResults/**/*.cobertura.xml
+          reports: dist/selftest/sdk${{ matrix.sdk }}/TestResults/**/*.cobertura.xml
           targetdir: dist/coverage
           reporttypes: MarkdownSummaryGithub;Cobertura
 
       - name: Publish coverage summary
         if: always() && runner.os == 'Linux'
         shell: bash
-        run: if [ -f dist/coverage/SummaryGithub.md ]; then cat dist/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"; fi
+        run: sh tools/ci.sh step-summary ${{ matrix.sdk }}
 
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: self-test-${{ matrix.os }}-sdk${{ matrix.sdk }}
-          path: |
-            dist/selftest
-            dist/kit
+          path: dist/selftest
 
-  manager:
-    name: Manager (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
-        working-directory: manager
-    env:
-      TOOL_VERSION: 0.0.0-ci.${{ github.run_number }}
-      OUT: ../dist/manager
+  determinism:
+    name: The same gen/ on Linux and Windows
+    needs: self-test
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The packages and manifests of both OSes
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          fetch-depth: 0
+          pattern: sdk-*
 
-      - name: Install .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-
-      - name: Build, test, pack, install and run the tool
-        run: sh ../tests/manager.sh --version "$TOOL_VERSION" --out "$OUT"
-
-      - name: Prove the tests ran on Microsoft.Testing.Platform
-        run: |
-          grep -q 'Test run summary:' "$OUT/test.log" || { echo "dotnet test did not run on Microsoft.Testing.Platform (no MTP summary in the log)"; exit 1; }
-          echo "dotnet test ran on Microsoft.Testing.Platform (manager/global.json test.runner)" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Coverage gate (70 %)
-        run: |
-          files=$(find "$OUT/TestResults" -name '*.cobertura.xml')
-          [ -n "$files" ] || { echo "no cobertura report"; exit 1; }
-          for f in $files; do
-            rate=$(tr -d '\r' < "$f" | sed -n 's/.*<coverage line-rate="\([0-9.]*\)".*/\1/p' | head -n 1)
-            awk -v r="$rate" -v f="$f" 'BEGIN { printf "line coverage %.1f %% in %s\n", r * 100, f; exit !(r >= 0.70) }'
-          done
-
-      - name: Test results
-        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: dorny/test-reporter@a43b3a5f7366b97d083190328d2c652e1a8b6aa2 # v3.0.0
-        with:
-          name: Manager tests (${{ matrix.os }})
-          path: dist/manager/TestResults/*.trx
-          reporter: dotnet-trx
-
-      - name: Upload artifacts
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: manager-${{ matrix.os }}
-          path: dist/manager
+      - name: Compare the sample copy's manifests
+        run: sh tools/ci.sh same-manifests sdk-ubuntu-latest/sample-manifest.txt sdk-windows-latest/sample-manifest.txt
