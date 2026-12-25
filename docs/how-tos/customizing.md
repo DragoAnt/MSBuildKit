@@ -68,7 +68,7 @@ A repository names its team above the `Sdk.props` import, in any case; the files
 
 ### Levels between team and company
 
-A chapter, a department, a group of teams: the SDK knows none of them. Give each a file of its own and import it at the **end** of the file below it, so the first that sets a value still wins:
+A chapter, a department, a group of teams: the SDK knows none of them. Give each a file of its own and import it at the **end** of the file below it, so the first that sets a value still wins. The name of a level inside another can say so, `shop.checkout.props` for the part `checkout` of the chapter `shop`:
 
 ```xml
 <!-- company/teams/payments.props -->
@@ -76,7 +76,17 @@ A chapter, a department, a group of teams: the SDK knows none of them. Give each
   <PropertyGroup>
     <DASDK_TeamPackageTags Condition="'$(DASDK_TeamPackageTags)'==''">team:payments</DASDK_TeamPackageTags>
   </PropertyGroup>
-  <Import Project="$(MSBuildThisFileDirectory)../chapters/shop.props" />
+  <Import Project="$(MSBuildThisFileDirectory)../chapters/shop.checkout.props" />
+</Project>
+```
+
+```xml
+<!-- company/chapters/shop.checkout.props -->
+<Project>
+  <PropertyGroup>
+    <DASDK_VersionStrategy Condition="'$(DASDK_VersionStrategy)'==''">SemVer</DASDK_VersionStrategy>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)shop.props" />
 </Project>
 ```
 
