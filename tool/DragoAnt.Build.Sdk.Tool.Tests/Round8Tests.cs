@@ -113,7 +113,7 @@ public sealed class Round8Tests : IDisposable
     }
 
     static string Manifest(string version) =>
-        $"{{\n  \"version\": 1,\n  \"isRoot\": true,\n  \"tools\": {{\n    \"{TestKit.Kit.ToolPackage.ToLowerInvariant()}\": {{\n      \"version\": \"{version}\",\n      \"commands\": [\n        \"{Kit.ToolCommand}\"\n      ]\n    }}\n  }}\n}}\n";
+        $"{{\n  \"version\": 1,\n  \"isRoot\": true,\n  \"tools\": {{\n    \"{Kit.ToolPackage.ToLowerInvariant()}\": {{\n      \"version\": \"{version}\",\n      \"commands\": [\n        \"{Kit.ToolCommand}\"\n      ]\n    }}\n  }}\n}}\n";
 
     static (int Code, string Output) Sh(string dir, string script)
     {

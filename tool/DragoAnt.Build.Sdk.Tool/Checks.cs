@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace DragoAnt.Build.Sdk.Tool;
 
-/// <summary>One check of kit/kit.checks: a code (and the variant a configuration picks), its message parts and docs.</summary>
+/// <summary>One check of template/kit.checks: a code (and the variant a configuration picks), its message parts and docs.</summary>
 internal sealed record Check(string Code, string? Variant, string Severity, string Family, string Title, string When, string Text, string Fix,
     IReadOnlyList<string> Or, string Silence)
 {
@@ -16,7 +16,7 @@ internal sealed record Check(string Code, string? Variant, string Severity, stri
 internal sealed record CheckFamily(string Name, string Module, string Intro);
 
 /// <summary>
-/// kit/kit.checks: every check of the SDK in one shape, the one source of its message (the generator writes it into
+/// template/kit.checks: every check of the SDK in one shape, the one source of its message (the generator writes it into
 /// each Error, Warning and script error that names the code) and of its docs section.
 /// </summary>
 internal sealed class Checks

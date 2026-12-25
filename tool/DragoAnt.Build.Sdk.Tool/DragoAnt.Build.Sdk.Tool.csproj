@@ -11,7 +11,7 @@
     <PackageId>DragoAnt.Build.Sdk.Tool</PackageId>
     <AssemblyName>da-sdk</AssemblyName>
     <RootNamespace>DragoAnt.Build.Sdk.Tool</RootNamespace>
-    <Version Condition="'$(Version)'==''">0.0.0-local</Version>
+    <Version Condition="'$(Version)'==''">1.0.0-local</Version>
     <Authors>DragoAnt</Authors>
     <Description>da-sdk, the tool of DragoAnt.Build.Sdk: generates a company's own copy of the MSBuild SDK from one YAML file, tests, packs and documents it, and migrates a git repository to an SDK.</Description>
     <PackageTags>msbuild sdk generator migration</PackageTags>
@@ -21,8 +21,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <InvariantGlobalization>true</InvariantGlobalization>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <!-- NU5107, NU5110, NU5111: the kit's EF scripts travel in the tool as template files, not as NuGet scripts. -->
-    <NoWarn>$(NoWarn);NU5107;NU5110;NU5111</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -39,27 +37,5 @@
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
-
-  <!-- The kit ships inside the tool (kitroot/), so da-sdk generate needs no checkout of it. -->
-  <PropertyGroup>
-    <KitRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../').TrimEnd('\').TrimEnd('/'))</KitRoot>
-  </PropertyGroup>
-  <ItemGroup>
-    <None Include="$(KitRoot)/kit/**" Link="kitroot/kit/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="$(KitRoot)/tools/kit-names" Link="kitroot/tools/kit-names" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="$(KitRoot)/docs/**/*.md" Link="kitroot/docs/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="$(KitRoot)/LICENSE;$(KitRoot)/sdk.yml;$(KitRoot)/migration.yml" Link="kitroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <!-- kitroot/source.txt: the kit commit the tool carries, for the lock. -->
-  <Target Name="WriteKitSource" BeforeTargets="AssignTargetPaths">
-    <Exec Command="git -C &quot;$(KitRoot)&quot; rev-parse --short=12 HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
-      <Output TaskParameter="ConsoleOutput" PropertyName="KitCommit" />
-    </Exec>
-    <WriteLinesToFile File="$(IntermediateOutputPath)kitroot/source.txt" Lines="$(KitCommit)" Overwrite="true" WriteOnlyWhenDifferent="true" />
-    <ItemGroup>
-      <None Include="$(IntermediateOutputPath)kitroot/source.txt" Link="kitroot/source.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    </ItemGroup>
-  </Target>
 
 </Project>

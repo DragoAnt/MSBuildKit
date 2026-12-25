@@ -4,8 +4,8 @@ namespace DragoAnt.Build.Sdk.Tool;
 internal sealed record SwitchRule(string Action, string Text);
 
 /// <summary>
-/// migration.yml beside a configuration: what a repository changes when it moves to the SDK. The kit's own, inside the
-/// tool, has the names of its releases before 11.0.0.
+/// migration.yml beside a configuration: what a repository changes when it moves to the SDK. The kit's own, in its
+/// content, has the names of its releases before 11.0.0.
 /// </summary>
 internal sealed class Migration
 {

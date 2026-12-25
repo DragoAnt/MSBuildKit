@@ -16,10 +16,9 @@ internal static class TestSdk
 {
     sealed record Outcome(bool Ok, string What, string Detail = "");
 
-    public static int Run(string configPath, string? package, string? kitRoot, TextWriter output)
+    public static int Run(string configPath, string? package, Kit kit, TextWriter output)
     {
         var config = Config.Load(configPath);
-        var kit = Kit.Load(kitRoot);
         var failed = 0;
         void Say(Outcome o)
         {
@@ -33,7 +32,7 @@ internal static class TestSdk
         }
 
         var log = new StringWriter();
-        Say(new Outcome(Generator.Run(new GenerateOptions(configPath, kitRoot, Check: true, Force: false), log, log) == 0, $"{config.GeneratedFolder}/ is what {Path.GetFileName(config.File)} generates", log.ToString()));
+        Say(new Outcome(Generator.Run(new GenerateOptions(configPath, kit, Check: true, Force: false), log, log) == 0, $"{config.GeneratedFolder}/ is what {Path.GetFileName(config.File)} generates", log.ToString()));
         if (!File.Exists(Path.Combine(config.GeneratedPath, "Sdk.props"))) return Result();
 
         var scratch = Path.Combine(Path.GetTempPath(), "da-sdk-test-" + Guid.NewGuid().ToString("N")[..12]);
@@ -189,7 +188,7 @@ internal static class TestSdk
     }
 
     /// <summary>Runs a program; with clean prefixes, without the CI's variables and those of the prefixes.</summary>
-    static (int Code, string Output) Exec(string file, string dir, IReadOnlyDictionary<string, string>? env, params string[] args) => Exec(file, dir, env, args, clean: []);
+    internal static (int Code, string Output) Exec(string file, string dir, IReadOnlyDictionary<string, string>? env, params string[] args) => Exec(file, dir, env, args, clean: []);
 
     static (int Code, string Output) Exec(string file, string dir, IReadOnlyDictionary<string, string>? env, string[] args, params string[] clean)
     {

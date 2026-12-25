@@ -8,23 +8,23 @@ else bad "docs: tools/docs-check.sh found problems (see $dc_log)"; cat "$dc_log"
 # A copy with one property row, one code section, one name, one link, one anchor, two HelpLinks, the
 # old code spelling in four places and a retired name in a page and in the kit broken must fail on each.
 dc_copy() {
-  rm -rf "$1"; mkdir -p "$1/kit" "$1/samples/MinimalLibrary"
-  cp -R "$here/kit/." "$1/kit/"; cp "$here/sdk.yml" "$1/"
+  rm -rf "$1"; mkdir -p "$1/template" "$1/samples/MinimalLibrary"
+  cp -R "$here/template/." "$1/template/"; cp "$here/sdk.yml" "$1/"
   cp -R "$here/docs" "$1/docs"
   for f in README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md LICENSE; do cp "$here/$f" "$1/$f"; done
-  mkdir -p "$1/tools"; cp "$here/tools/docs-check.sh" "$here/tools/kit-names" "$1/tools/"
+  mkdir -p "$1/tools"; cp "$here/tools/docs-check.sh" "$1/tools/"
 }
 u=_
 dc_bad="$out/docs-check-broken"
 dc_copy "$dc_bad"
-dc_kit="$dc_bad/kit/__N__.Core"
+dc_kit="$dc_bad/template/__N__.Core"
 grep -v '^| `DASDK_ReleasesUrl` |' "$here/docs/reference/properties.md" > "$dc_bad/docs/reference/properties.md"
 sed "s/^### DASDKVER004\$/### Gone/; s/^### DASDKRES002\$/### DASDK${u}RES002/" "$here/docs/reference/codes.md" > "$dc_bad/docs/reference/codes.md"
 printf '\nSee `DASDK_NoSuchProperty`, `DASDKVER099`, formerly `DASDK%sVER006`, [gone](./no-such-page.md), [anchor](./reference/build.md#no-such-heading) and [bare](build.md).\n' "$u" >> "$dc_bad/docs/troubleshooting.md"
 sed "s/^## \[Unreleased\]\$/&\n\n- The DASDK${u}PKG checks./" "$here/CHANGELOG.md" > "$dc_bad/CHANGELOG.md"
-sed 's/ HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver006"//; s/#__c__ver007"/#__c__ver001"/' "$here/kit/__N__.Core/Core.targets" > "$dc_kit/Core.targets"
-sed "s/Code=\"__C__RES002\"/Code=\"__C__${u}RES002\"/" "$here/kit/__N__.Core/Core.props" > "$dc_kit/Core.props"
-printf '<Project>\n  <Target Name="X">\n    <Warning Code="DASDK%sRES002" Text="x" />\n  </Target>\n</Project>\n' "$u" > "$dc_bad/kit/__N__.Testing/Testing.targets.probe"
+sed 's/ HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver006"//; s/#__c__ver007"/#__c__ver001"/' "$here/template/__N__.Core/Core.targets" > "$dc_kit/Core.targets"
+sed "s/Code=\"__C__RES002\"/Code=\"__C__${u}RES002\"/" "$here/template/__N__.Core/Core.props" > "$dc_kit/Core.props"
+printf '<Project>\n  <Target Name="X">\n    <Warning Code="DASDK%sRES002" Text="x" />\n  </Target>\n</Project>\n' "$u" > "$dc_bad/template/__N__.Testing/Testing.targets.probe"
 printf 'Set `%sBranch` and `%sPKG001` as before (`%s` is the bare prefix).\n' "$retired_property_prefix" "$retired_code_prefix" "$retired_property_prefix" >> "$dc_bad/docs/reference/build.md"
 printf '<Project>\n  <PropertyGroup>\n    <A Condition="\047$(%sBranch)\047 != \047\047">x</A>\n  </PropertyGroup>\n</Project>\n' "$retired_property_prefix" > "$dc_kit/retired.probe.targets"
 mkdir -p "$dc_bad/.github/workflows"

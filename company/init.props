@@ -25,6 +25,8 @@
   <PropertyGroup Condition="'$(MSBuildProjectName)'=='DragoAnt.Build.Sdk'">
     <Description>MSBuild SDK: versioning, packaging defaults, testing defaults and local files for every project of a repository.</Description>
     <PackageTags>msbuild sdk nuget packaging versioning</PackageTags>
+    <!-- For people; the tool reads the file. -->
+    <PackageTags Condition="Exists('$(MSBuildProjectDirectory)/../template/tool-version')">$(PackageTags) da-sdk-tool-$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../template/tool-version').Trim())</PackageTags>
   </PropertyGroup>
 
 </Project>

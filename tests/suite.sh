@@ -9,7 +9,7 @@
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
-kit="$here/kit"
+kit="$here/template"
 sample_src="$here/samples/MinimalLibrary"
 tfm_fixture_src="$here/tests/fixtures/TfmConstants"
 icon_fixture_src="$here/tests/fixtures/PackageIcon"
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 sl_self="$here/tools/sdk-lines.sh"; . "$sl_self"
-. "$here/tools/kit-names"
+. "$here/template/kit-names"
 sdk_all=$(sdk_lines); sdk_oldest=${sdk_all%% *}; sdk_newest=${sdk_all##* }
 case " $sdk_all " in *" $sdk_major "*) ;; *) echo "suite: --sdk '$sdk_major' is not a supported line ($sdk_all, tools/sdk-lines)" >&2; exit 1 ;; esac
 out="$here/dist/selftest/sdk$sdk_major"
@@ -70,6 +70,7 @@ sample_suite "$sample" ""
 . "$here/tests/local-files.sh"
 . "$here/tests/retired-names.sh"
 . "$here/tests/tool.sh"
+. "$here/tests/compat.sh"
 . "$here/tests/company-copy.sh"
 . "$here/tests/company-modes.sh"
 . "$here/tests/ef-init.sh"

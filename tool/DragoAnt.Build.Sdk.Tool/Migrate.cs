@@ -15,11 +15,11 @@ internal static class Migrate
 {
     enum Kind { Skip, MsBuild, Script, Other, PathsOnly }
 
-    public static int Run(string repo, string? config, string? kitRoot, bool dryRun, bool force, TextWriter output)
+    public static int Run(string repo, string? config, Kit kit, bool dryRun, bool force, TextWriter output)
     {
         if (!Directory.Exists(repo)) throw new ConfigException($"da-sdk migrate: no folder '{repo}'");
         var root = Git(repo, "rev-parse", "--show-toplevel") is { Code: 0 } top ? Path.GetFullPath(top.Out.Trim()) : throw new ConfigException($"da-sdk migrate: {repo} is no git repository");
-        var m = Migration.Load(config != null ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(config))!, Migration.FileName) : Path.Combine(Kit.RootOf(kitRoot), Migration.FileName));
+        var m = Migration.Load(config != null ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(config))!, Migration.FileName) : Path.Combine(kit.Root, Migration.FileName));
         if (!force && !dryRun && Git(root, "status", "--porcelain", "--untracked-files=no").Out.Length > 0)
             throw new ConfigException($"da-sdk migrate: {root} has uncommitted changes; commit them first, or pass --force");
 

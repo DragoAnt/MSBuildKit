@@ -6,7 +6,7 @@ namespace DragoAnt.Build.Sdk.Tool;
 /// <summary>A name the generator cannot rename mechanically, or kit text left in the output (exit 2).</summary>
 internal sealed class CannotException(string message) : Exception(message);
 
-internal sealed record GenerateOptions(string Config, string? Kit, bool Check, bool Force);
+internal sealed record GenerateOptions(string Config, Kit Kit, bool Check, bool Force);
 
 /// <summary>
 /// da-sdk generate: a copy of the kit's SDK package project in &lt;config folder&gt;/gen (generated-folder), from the kit's template and one
@@ -37,7 +37,7 @@ internal static class Generator
 
     static int Generate(GenerateOptions o, TextWriter output, TextWriter error)
     {
-        var kit = Kit.Load(o.Kit);
+        var kit = o.Kit;
         var config = Config.Load(o.Config);
         var selection = Selection.Of(kit, config);
         var own = kit.IsOwn(config);
@@ -60,7 +60,7 @@ internal static class Generator
             var locked = LockFile.Read(config.File);
             if (File.Exists(config.GeneratedPath)) throw new ConfigException($"{config.GeneratedPath} is a file; the copy needs a folder of that name");
             var now = LockFile.Hashes(config.GeneratedPath);
-            var fresh = new LockFile(kit.ToolStamp, LockFile.Hashes(stage));
+            var fresh = new LockFile(Kit.ToolVersion, kit.Stamp, LockFile.Hashes(stage));
             if (GeneratedFolder.Refusal(config, locked, now, fresh.Files, o.Force && !o.Check) is { } refusal)
             {
                 error.WriteLine("da-sdk generate: nothing was written: " + refusal);
@@ -75,7 +75,7 @@ internal static class Generator
             foreach (var (kind, path) in changes) output.WriteLine($"  {kind,-8} {folder}/{path}");
             if (o.Check && (changes.Count > 0 || stale))
             {
-                output.WriteLine($"da-sdk generate: --check: {(changes.Count > 0 ? $"{folder}/ is not what {Path.GetFileName(config.File)} and this tool generate" : $"{lockName} is {(locked == null ? "missing" : $"of tool {locked.Tool}, not of this one, {kit.ToolStamp}")}")}; run da-sdk generate {o.Config}");
+                output.WriteLine($"da-sdk generate: --check: {(changes.Count > 0 ? $"{folder}/ is not what {Path.GetFileName(config.File)} generates with tool {fresh.Tool} and {Content.Package} {fresh.Sdk}" : $"{lockName} is {(locked == null ? "missing" : $"of tool {locked.Tool} and {Content.Package} {locked.Sdk}, not of {fresh.Tool} and {fresh.Sdk}")}")}; run da-sdk generate {o.Config}");
                 return 1;
             }
             if (!o.Check)
@@ -241,7 +241,7 @@ internal static class Generator
             (true, "TargetFramework", "net10.0"),
             (true, "PackageType", "MSBuildSdk"),
             (true, "Description", "MSBuild SDK with the build defaults of the repositories that import it."),
-            (true, "PackageTags", "msbuild sdk"),
+            (true, "PackageTags", "msbuild sdk" + (config.Team.Length > 0 ? " team:" + config.Team.ToLowerInvariant() : "")),
             (true, "PackageReadmeFile", "README.md"),
             (File.Exists(config.Icon) && !In("Packaging.Icon"), "PackageIcon", "company/package.icon.png"),
             (!selection.Has("Packaging"), "RepositoryType", "git"),
@@ -275,7 +275,7 @@ internal static class Generator
 <Project>
   <PropertyGroup>
     <{strategy}>SemVer</{strategy}>
-  </PropertyGroup>
+{(config.Team.Length > 0 ? $"    <{pp}Team>{config.Team}</{pp}Team>\n" : "")}  </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)Sdk.props" />
 </Project>
 

@@ -407,7 +407,7 @@ metadata:
         Assert.All(guard, g => Assert.Equal(g.Groups[1].Value, g.Groups[3].Value));
         Assert.All(m.Names.Where(n => n.Key.StartsWith(p, StringComparison.Ordinal)), n => Assert.Contains(guard, g => g.Groups[1].Value == n.Key && g.Groups[2].Value == "set " + n.Value));
         Assert.Equal(m.Names.Keys.Where(n => n.StartsWith(p, StringComparison.Ordinal)).Concat(m.Removed.Keys).Concat(m.Switches.Keys.Select(s => s.Name)).Distinct().Order(StringComparer.Ordinal), guard.Select(g => g.Groups[1].Value).Order(StringComparer.Ordinal));
-        var kit = string.Concat(Directory.EnumerateFiles(Path.Combine(TestKit.Root, "kit"), "*.*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f) is ".props" or ".targets").Select(File.ReadAllText));
+        var kit = string.Concat(Directory.EnumerateFiles(Path.Combine(TestKit.Root, "template"), "*.*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f) is ".props" or ".targets").Select(File.ReadAllText));
         Assert.All(m.Names.Where(n => n.Value.StartsWith("DASDK_", StringComparison.Ordinal)), n => Assert.Matches($"__P__{n.Value["DASDK_".Length..]}\\b", kit));
         Assert.All(m.Names.Where(n => Regex.IsMatch(n.Value, "^DASDK[A-Z]")), n => Assert.NotNull(TestKit.Kit.Checks.Find(n.Value["DASDK".Length..], null)));
     }

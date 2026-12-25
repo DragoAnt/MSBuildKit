@@ -5,10 +5,10 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.Build.Sdk.Tool;
 
 /// <summary>
-/// The lock beside a configuration (modules.yml: modules.lock): the tool that wrote the generated folder and the SHA-256
-/// of each file, so a file changed by hand is told from one another tool wrote.
+/// The lock beside a configuration (modules.yml: modules.lock): the tool and the content that wrote the generated
+/// folder, and the SHA-256 of each file, so a file changed by hand is told from one another tool wrote.
 /// </summary>
-internal sealed record LockFile(string Tool, SortedDictionary<string, string> Files)
+internal sealed record LockFile(string Tool, string Sdk, SortedDictionary<string, string> Files)
 {
     public static string PathOf(string config) => System.IO.Path.ChangeExtension(config, ".lock");
 
@@ -19,17 +19,18 @@ internal sealed record LockFile(string Tool, SortedDictionary<string, string> Fi
         var text = File.ReadAllText(file).Replace("\r\n", "\n");
         var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach (Match m in Regex.Matches(text, "^  (.+): ([0-9a-f]{64})$", RegexOptions.Multiline)) files[m.Groups[1].Value] = m.Groups[2].Value;
-        var tool = Regex.Match(text, "^tool: (.+)$", RegexOptions.Multiline).Groups[1].Value;
+        string One(string key) => Regex.Match(text, $"^{key}: (.+)$", RegexOptions.Multiline).Groups[1].Value;
+        var (tool, sdk) = (One("tool"), One("sdk"));
         // The paths are deleted by, so nothing outside the generated folder is taken.
-        if (tool.Length == 0 || files.Count == 0 || new LockFile(tool, files).Text(config) != text
+        if (tool.Length == 0 || sdk.Length == 0 || files.Count == 0 || new LockFile(tool, sdk, files).Text(config) != text
             || files.Keys.Any(p => System.IO.Path.IsPathRooted(p) || p.Contains('\\') || p.Contains(':') || p.Split('/').Any(s => s is "" or "." or "..")))
             throw new ConfigException($"{System.IO.Path.GetFileName(file)} is not a lock this tool wrote; restore it from source control");
-        return new LockFile(tool, files);
+        return new LockFile(tool, sdk, files);
     }
 
     public string Text(string config)
     {
-        var sb = new StringBuilder($"# Written by the SDK generator from {System.IO.Path.GetFileName(config)}: the tool, and the hash of each generated file. Do not edit.\ntool: {Tool}\nfiles:\n");
+        var sb = new StringBuilder($"# Written by the SDK generator from {System.IO.Path.GetFileName(config)}: the tool, the content, and the hash of each generated file. Do not edit.\ntool: {Tool}\nsdk: {Sdk}\nfiles:\n");
         foreach (var (path, hash) in Files) sb.Append($"  {path}: {hash}\n");
         return sb.ToString();
     }

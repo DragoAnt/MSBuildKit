@@ -5,6 +5,7 @@ internal static class Program
 {
     const string Usage = """
 usage: da-sdk generate <config> [--check] [--force]
+       da-sdk update <config> [<version>]
        da-sdk test <config> [--package <nupkg>]
        da-sdk pack <config> [<version>] [--out <dir>]
        da-sdk docs <config> [--out <dir>]
@@ -12,9 +13,10 @@ usage: da-sdk generate <config> [--check] [--force]
        da-sdk --version
 
   generate  writes gen/ beside the configuration (or the folder the key generated-folder names), an MSBuild SDK package
-            project, from the kit and the configuration, and the lock (the tool, the hash of each file); lists the files
-            that change. --check writes nothing and exits 1 when one would. A file changed by hand stops the run (exit 3)
-            until --force discards it.
+            project, from the configuration and the content it pins (sdk), and the lock (the tool, the content, the hash of each
+            file); lists the files that change. --check writes nothing and exits 1 when one would. A file changed by hand
+            stops the run (exit 3) until --force discards it.
+  update    pins another content, the version named or the newest stable one, and generates; exit 1, 2 or 3: nothing changed.
   test      checks the copy as its CI does: generate --check, the package (packed to a scratch folder, or --package) and
             a repository that restores it, the one shape of every check, a docs section per code, and the test projects
             in tests/ (with DA_SDK_PACKAGE and DA_SDK_VERSION set). Exit 1: a check failed.
@@ -22,10 +24,11 @@ usage: da-sdk generate <config> [--check] [--force]
             the VersionPrefix of Directory.Version.props beside it).
   docs      writes codes.md and properties.md of the copy (default out: dist/docs/), for MkDocs or any Markdown engine.
   migrate   changes a git repository to the SDK as migration.yml beside the configuration says: folders, names, check
-            codes, switches. Without --config: from the kit's releases before 11.0.0. Files that ship in a package are
-            only reported (exit 3), and so are what conflicts, left in place (exit 4). --dry-run writes nothing;
-            --force takes a repository with uncommitted changes.
-  --kit <checkout>  the kit to use instead of the one inside the tool, for every command.
+            codes, switches. Without --config: from the releases before 11.0.0 to the version its global.json pins. Files that
+            ship in a package are only reported (exit 3), and so are what conflicts, left in place (exit 4). --dry-run
+            writes nothing; --force takes a repository with uncommitted changes.
+  --kit <checkout>  the content of a checkout instead of the pinned package DragoAnt.Build.Sdk, which NuGet restores with
+            the repository's own sources and credentials; for every command but update.
 """;
 
     public static int Main(string[] args) => Run(args, Console.Out, Console.Error);
@@ -50,6 +53,7 @@ usage: da-sdk generate <config> [--check] [--force]
         (string[] Values, string[] Flags, int Most) takes = args[0] switch
         {
             "generate" => ([], ["--check", "--force"], 1),
+            "update" => ([], [], 2),
             "test" => (["--package"], [], 1),
             "pack" => (["--out"], [], 2),
             "docs" => (["--out"], [], 1),
@@ -62,7 +66,7 @@ usage: da-sdk generate <config> [--check] [--force]
         for (var i = 1; i < args.Length; i++)
         {
             var a = args[i];
-            if (a == "--kit" || takes.Values.Contains(a))
+            if (a == "--kit" && args[0] != "update" || takes.Values.Contains(a))
             {
                 if (i + 1 >= args.Length) return Wrong($"{a} needs a value");
                 values[a] = args[++i];
@@ -72,16 +76,19 @@ usage: da-sdk generate <config> [--check] [--force]
             else positional.Add(a);
         }
         if (positional.Count == 0 || positional.Count > takes.Most) return Wrong($"{args[0]}: name one {(args[0] == "migrate" ? "repository" : "configuration file")}");
-        var kit = values.GetValueOrDefault("--kit");
         try
         {
+            if (args[0] == "update") return Content.Update(positional[0], positional.ElementAtOrDefault(1), output, error);
+            var (config, checkout) = (args[0] == "migrate" ? values.GetValueOrDefault("--config") : positional[0], values.GetValueOrDefault("--kit"));
+            // Before anything else of the configuration is read, for every command: a tool too old for the content says so and nothing more.
+            var kit = config == null && checkout == null ? Kit.OfPackage(Content.PinnedBy(positional[0]), positional[0]) : Kit.Of(config ?? "", checkout);
             return args[0] switch
             {
                 "generate" => Generator.Run(new GenerateOptions(positional[0], kit, values.ContainsKey("--check"), values.ContainsKey("--force")), output, error),
                 "test" => TestSdk.Run(positional[0], values.GetValueOrDefault("--package"), kit, output),
                 "pack" => Pack.Run(positional[0], positional.ElementAtOrDefault(1), values.GetValueOrDefault("--out"), output, error),
                 "docs" => Docs.Run(positional[0], values.GetValueOrDefault("--out"), kit, output),
-                _ => Migrate.Run(positional[0], values.GetValueOrDefault("--config"), kit, values.ContainsKey("--dry-run"), values.ContainsKey("--force"), output),
+                _ => Migrate.Run(positional[0], config, kit, values.ContainsKey("--dry-run"), values.ContainsKey("--force"), output),
             };
         }
         catch (ConfigException e)

@@ -6,12 +6,12 @@ namespace DragoAnt.Build.Sdk.Tool.Tests;
 internal static class TestKit
 {
     public static readonly string Root = FindRoot();
-    public static readonly Kit Kit = Kit.Load(Root);
+    public static readonly Kit Kit = Kit.OfCheckout(Root);
 
     static string FindRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "sdk.yml")) && File.Exists(Path.Combine(dir.FullName, "kit", "kit.modules")))
+            if (File.Exists(Path.Combine(dir.FullName, "sdk.yml")) && File.Exists(Path.Combine(dir.FullName, "template", "kit.modules")))
                 return dir.FullName;
         throw new InvalidOperationException("no kit checkout above " + AppContext.BaseDirectory);
     }
@@ -105,11 +105,12 @@ internal static class TestKit
     public static string KitCopy(Scratch scratch, string name)
     {
         var dir = scratch.Dir(name);
-        TemplateRunner.CopyTree(Path.Combine(Root, "kit"), Path.Combine(dir, "kit"));
-        Directory.CreateDirectory(Path.Combine(dir, "tools"));
-        File.Copy(Path.Combine(Root, "tools", "kit-names"), Path.Combine(dir, "tools", "kit-names"));
-        File.Copy(Path.Combine(Root, "LICENSE"), Path.Combine(dir, "LICENSE"));
-        File.Copy(Path.Combine(Root, "sdk.yml"), Path.Combine(dir, "sdk.yml"));
+        TemplateRunner.CopyTree(Path.Combine(Root, "template"), Path.Combine(dir, "template"));
+        foreach (var f in new[] { "LICENSE", "sdk.yml", "migration.yml", "docs/reference/properties.md" })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dir, f))!);
+            File.Copy(Path.Combine(Root, f), Path.Combine(dir, f));
+        }
         return dir;
     }
 

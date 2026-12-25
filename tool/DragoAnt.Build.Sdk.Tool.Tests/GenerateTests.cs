@@ -67,17 +67,6 @@ public sealed class GenerateTests : IDisposable
     }
 
     [Fact]
-    public void The_kit_inside_the_tool_generates_without_a_checkout()
-    {
-        var c = TestKit.Sample(scratch, "c");
-        var o = new StringWriter();
-        var e = new StringWriter();
-        Assert.True(Program.Run(["generate", c], o, e) == 0, o + e.ToString());
-        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "kitroot", "kit", "kit.modules")));
-        Assert.Contains("Contoso.Build.Core/Core.props", TestKit.Files(TestKit.Gen(c)));
-    }
-
-    [Fact]
     public void A_copy_holds_no_marker_and_no_name_of_the_kit()
     {
         var c = TestKit.Sample(scratch, "c");
@@ -189,10 +178,10 @@ public sealed class GenerateTests : IDisposable
             "help-url https://example.test/codes.md", "module Roslyn on", "module EF on", "module Microsoft on");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var gen = TestKit.Gen(c);
-        foreach (var src in Directory.EnumerateFiles(Path.Combine(TestKit.Root, "kit"), "*.*", SearchOption.AllDirectories)
+        foreach (var src in Directory.EnumerateFiles(Path.Combine(TestKit.Root, "template"), "*.*", SearchOption.AllDirectories)
                      .Where(f => Path.GetFileName(f) is not ("Sdk.props" or "Sdk.targets") && (f.EndsWith(".props") || f.EndsWith(".targets"))))
         {
-            var rel = Config.Normal(Path.GetRelativePath(Path.Combine(TestKit.Root, "kit"), src)).Replace("__N__", "Fabrikam.Kit");
+            var rel = Config.Normal(Path.GetRelativePath(Path.Combine(TestKit.Root, "template"), src)).Replace("__N__", "Fabrikam.Kit");
             var text = Regex.Replace(File.ReadAllText(src), @"<!--#if \((?!Feature_|Module_|!)[^)]*\) -->(?:(?!<!--#).)*?(?:<!--#else -->(?<b>(?:(?!<!--#).)*?))?<!--#endif -->", "${b}", RegexOptions.Singleline);
             text = Regex.Replace(text, @"<!--#else -->.*?<!--#endif -->", "", RegexOptions.Singleline);
             var want = Regex.Matches(text, @"Condition=""[^""]*""").Count;

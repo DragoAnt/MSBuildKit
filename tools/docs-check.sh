@@ -1,11 +1,11 @@
 #!/bin/sh
-# Keeps the documentation honest against the kit, read as the kit's own copy (the markers of kit/ replaced
+# Keeps the documentation honest against the kit, read as the kit's own copy (the markers of template/ replaced
 # with the names of sdk.yml, as da-sdk generate does): every property and item the kit defines has a row
 # in docs/reference/properties.md, every code it reports a section headed by the code id in
 # docs/reference/codes.md, every <Warning>/<Error> a HelpLink to that section, every name and code with
-# the kit's prefixes (tools/kit-names) the docs mention exists in the kit, no file spells a retired name
-# outside the history, every link resolves, and every module of kit/kit.modules is a folder that holds only
-# <name>.props, <name>.targets and res/ and is described on its doc page, and kit/ spells no name but as a marker.
+# the kit's prefixes (template/kit-names) the docs mention exists in the kit, no file spells a retired name
+# outside the history, every link resolves, and every module of template/kit.modules is a folder that holds only
+# <name>.props, <name>.targets and res/ and is described on its doc page, and template/ spells no name but as a marker.
 # Usage: sh tools/docs-check.sh [--root DIR] [--list properties|items|codes|diagnostics|modules|features]
 set -eu
 
@@ -21,23 +21,23 @@ while [ $# -gt 0 ]; do
 done
 case "$list" in ""|properties|items|codes|diagnostics|modules|features) ;; *) echo "docs-check: --list takes properties, items, codes, diagnostics, modules or features" >&2; exit 2 ;; esac
 
-[ -d "$root/kit" ] || { echo "docs-check: no kit at $root/kit" >&2; exit 2; }
-. "$root/tools/kit-names"
+[ -d "$root/template" ] || { echo "docs-check: no template at $root/template" >&2; exit 2; }
+. "$root/template/kit-names"
 conf() { tr -d '\r' < "$root/sdk.yml" | awk -v k="$1:" '$1 == k && !d { print $2; d = 1 }'; }
 pp=$(conf property-prefix) cp=$(conf code-prefix) ns=$(conf prefix) helpurl=$(conf help-url)
 [ "$pp" = "$kit_property_prefix" ] && [ "$cp" = "$kit_code_prefix" ] \
-  || { echo "docs-check: sdk.yml ($pp, $cp) and tools/kit-names ($kit_property_prefix, $kit_code_prefix) name different prefixes" >&2; exit 2; }
+  || { echo "docs-check: sdk.yml ($pp, $cp) and template/kit-names ($kit_property_prefix, $kit_code_prefix) name different prefixes" >&2; exit 2; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT INT TERM
 cd "$root"
 lcp=$(printf '%s' "$cp" | tr '[:upper:]' '[:lower:]')
 # The kit's own copy, as plain text: the markers replaced, module folders renamed; every module and feature kept.
 mkdir -p "$work/src"
-cp -R kit "$work/src/kit"
+cp -R template "$work/src/template"
 # The kit's own layer (company/ of its configuration) defines and reads names too.
 [ -d company ] && cp -R company "$work/src/company" || mkdir "$work/src/company"
-for d in "$work"/src/kit/__N__.*; do [ -d "$d" ] && mv "$d" "$work/src/kit/$ns.${d##*/__N__.}"; done
-find "$work/src/kit" -type f \( -name '*.props' -o -name '*.targets' -o -name '*.ps1' \) | while IFS= read -r f; do
+for d in "$work"/src/template/__N__.*; do [ -d "$d" ] && mv "$d" "$work/src/template/$ns.${d##*/__N__.}"; done
+find "$work/src/template" -type f \( -name '*.props' -o -name '*.targets' -o -name '*.ps1' \) | while IFS= read -r f; do
   sed -e "s#___P__#_$pp#g; s#__P__#$pp#g; s#__C__#$cp#g; s#__c__#$lcp#g; s#__N__#$ns#g; s#__HELP_URL__#$helpurl#g" "$f" > "$f.new" && mv "$f.new" "$f"
 done
 
@@ -49,7 +49,7 @@ done
 # BuildDiagnosticDescriptor item, "F <where> <item> <code> <metadata> <value>" an item named after a
 # code (what a task with a computed Code reports), "X <where> <Project>" an import and
 # "Q <file> <name> <value>" a one-line private property (a task text kept in one).
-(cd "$work/src" && find kit company -type f \( -name '*.props' -o -name '*.targets' \) -exec awk -v pp="$pp" -v cp="$cp" '
+(cd "$work/src" && find template company -type f \( -name '*.props' -o -name '*.targets' \) -exec awk -v pp="$pp" -v cp="$cp" '
   FNR == 1 { incomment = 0; pg = 0; ig = 0; inel = 0 }
   { sub(/\r$/, "") }
   FILENAME ~ /\.cs\.txt$/ {
@@ -120,16 +120,16 @@ done
     if (!match(s, "[[:space:]]" name "=\"[^\"]*\"")) return "-"
     v = substr(s, RSTART, RLENGTH); sub(/^[[:space:]]*[A-Za-z]+="/, "", v); sub(/"$/, "", v)
     return v == "" ? "-" : v
-  }' {} +) | sed "s#kit/$(printf '%s' "$ns" | sed 's/\./\\./g')\\.#kit/__N__.#g" > "$work/raw"
+  }' {} +) | sed "s#template/$(printf '%s' "$ns" | sed 's/\./\\./g')\\.#template/__N__.#g" > "$work/raw"
 # The module switches the generator writes into Sdk.props.
-tr -d '\r' < kit/kit.modules | sed 's/#.*//' | awk -v pp="$pp" 'NF && $1 != "feature" && $2 != "required" { print "P", pp "Module_" $1, "kit/kit.modules:" NR }' >> "$work/raw"
-# The check lint (tools/check-lint.sh): every check of the kit in the one shape of kit/kit.checks.
+tr -d '\r' < template/kit.modules | sed 's/#.*//' | awk -v pp="$pp" 'NF && $1 != "feature" && $2 != "required" { print "P", pp "Module_" $1, "template/kit.modules:" NR }' >> "$work/raw"
+# The check lint (tools/check-lint.sh): every check of the kit in the one shape of template/kit.checks.
 sh "$root/tools/check-lint.sh" --root "$root" > "$work/lint" 2>&1 || true
 # The codes the EF scripts print, by their __CHECK:<code>__ messages.
-find kit -type f -name '*.ps1' -exec awk -v cp="$cp" 'match($0, /__CHECK:[A-Z]+[0-9][0-9][0-9]__/) { print "C", cp substr($0, RSTART + 8, RLENGTH - 10), FILENAME ":" FNR }' {} + >> "$work/raw"
+find template -type f -name '*.ps1' -exec awk -v cp="$cp" 'match($0, /__CHECK:[A-Z]+[0-9][0-9][0-9]__/) { print "C", cp substr($0, RSTART + 8, RLENGTH - 10), FILENAME ":" FNR }' {} + >> "$work/raw"
 # A code only the generator writes (from a configuration's lines): the heading comment of a target whose body is a
 # generator placeholder, <!-- __C__<CODE>: ... --> within three lines above <!-- generator:<name> -->.
-find kit -type f \( -name '*.props' -o -name '*.targets' \) -exec awk -v cp="$cp" '
+find template -type f \( -name '*.props' -o -name '*.targets' \) -exec awk -v cp="$cp" '
   FNR == 1 { head = ""; at = 0 }
   match($0, /<!-- __C__[A-Z]+[0-9][0-9][0-9]:/) { head = substr($0, RSTART + 10, RLENGTH - 11); at = FNR; next }
   /<!-- generator:/ && head != "" && FNR - at <= 3 { print "C", cp head, FILENAME ":" at; head = "" }' {} + >> "$work/raw"
@@ -158,20 +158,20 @@ awk -v dir="$work" -v pp="$pp" '
     for (n in read) if (!(n in set)) print n "\t" read[n] "\tread" > (dir "/properties")
   }' "$work/raw"
 touch "$work/elements"
-# Modules (kit/kit.modules): "<name> <required|default|optional> <doc page>".
-[ -f kit/kit.modules ] && tr -d '\r' < kit/kit.modules | sed 's/#.*//' | awk 'NF && $1 != "feature" { print $1 "\t" $2 "\t" $3 "\t" $4 }' > "$work/modules"
-# Features: "feature <Module>.<Feature> <doc page>" lines of kit/kit.modules.
-[ -f kit/kit.modules ] && tr -d '\r' < kit/kit.modules | sed 's/#.*//' | awk '$1 == "feature" { print $2 "\t" $3 }' > "$work/features"
+# Modules (template/kit.modules): "<name> <required|default|optional> <doc page>".
+[ -f template/kit.modules ] && tr -d '\r' < template/kit.modules | sed 's/#.*//' | awk 'NF && $1 != "feature" { print $1 "\t" $2 "\t" $3 "\t" $4 }' > "$work/modules"
+# Features: "feature <Module>.<Feature> <doc page>" lines of template/kit.modules.
+[ -f template/kit.modules ] && tr -d '\r' < template/kit.modules | sed 's/#.*//' | awk '$1 == "feature" { print $2 "\t" $3 }' > "$work/features"
 for k in properties items codes diagnostics modules features; do touch "$work/$k"; sort -o "$work/$k" "$work/$k"; done
 
 if [ -n "$list" ]; then cat "$work/$list"; exit 0; fi
 
-# Retired names (retired_* in tools/kit-names: the names of the releases before 11.0.0) and a code spelled
+# Retired names (retired_* in template/kit-names: the names of the releases before 11.0.0) and a code spelled
 # with an underscore after a prefix appear only in released changelog sections, in migration.yml, in the kit's guard
 # that stops on them (company/init.targets) and, as bare prefixes, in Markdown.
 if [ -e .git ]; then git ls-files -co --exclude-standard
 else find . \( -name .git -o -name bin -o -name obj -o -name dist -o -name .claude -o -name node_modules \) -prune \
-  -o -type f -print | sed 's|^\./||'; fi | grep -v -e '^tools/kit-names$' -e '^migration\.yml$' -e '^company/init\.targets$' > "$work/files"
+  -o -type f -print | sed 's|^\./||'; fi | grep -v -e '^template/kit-names$' -e '^migration\.yml$' -e '^company/init\.targets$' > "$work/files"
 released=$(grep -n '^## \[[0-9]' CHANGELOG.md 2>/dev/null | sed -n '1,1p' | cut -d: -f1)
 rstem=${retired_property_prefix%_}
 lrcp=$(printf '%s' "$retired_code_prefix" | tr '[:upper:]' '[:lower:]')
@@ -195,7 +195,7 @@ find . \( -name .git -o -name bin -o -name obj -o -name dist -o -name .claude -o
 find . \( -name .git -o -name bin -o -name obj -o -name dist -o -name .claude -o -name node_modules \) -prune -o -type d -print \
   | sed 's|^\./||' > "$work/dirs"
 # A real name in the kit's source: it is written as a marker (__N__, __P__, __C__, __c__) there.
-grep -rnIF -e "$ns" -e "${pp%_}" -e "$cp" -e "$lcp" kit 2> /dev/null | while IFS= read -r rn_line; do
+grep -rnIF -e "$ns" -e "${pp%_}" -e "$cp" -e "$lcp" --exclude=kit-names template 2> /dev/null | while IFS= read -r rn_line; do
   echo "docs-check: ${rn_line%%:*}:$(printf '%s' "${rn_line#*:}" | cut -d: -f1): a real name in the kit's source; write it as a marker (CONTRIBUTING.md)"
 done > "$work/realnames" || true
 
@@ -269,7 +269,7 @@ done
 # Features: each declared feature names a module of kit.modules, has a region (<!--#if (Feature_<Module>_<Feature>) -->
 # to its <!--#endif -->, every #if closed (an expression of several symbols included), a feature never inside another) in the kit's files, and is named on its doc
 # page as `<Module>.<Feature>`; every region is declared.
-find kit -type f \( -name '*.props' -o -name '*.targets' \) -exec awk '
+find template -type f \( -name '*.props' -o -name '*.targets' \) -exec awk '
   FNR == 1 { if (n > 0) print "U\t" prev "\t" stack[n]; n = 0; feat = 0 } { prev = FILENAME }
   match($0, /<!--#if \([^)]*\) -->/) {
     m = substr($0, RSTART + 9, RLENGTH - 14); stack[++n] = m
@@ -283,13 +283,13 @@ while IFS="$(printf '\t')" read -r fr_kind fr_where fr_name; do
     E) sdk_problem "$fr_where: an #endif without its #if" ;;
     U) sdk_problem "$fr_where: #if ($fr_name) is not closed" ;;
     R) awk -v f="$fr_name" -F'\t' '{ s = "Feature_" $1; gsub(/\./, "_", s) } s == f { found = 1 } END { exit !found }' "$work/features" \
-         || sdk_problem "$fr_where: a region of feature $fr_name, which kit/kit.modules does not declare" ;;
+         || sdk_problem "$fr_where: a region of feature $fr_name, which template/kit.modules does not declare" ;;
   esac
 done < "$work/regions"
 while IFS="$(printf '\t')" read -r fd_name fd_doc; do
-  awk -v m="${fd_name%%.*}" -F'\t' '$1 == m { found = 1 } END { exit !found }' "$work/modules" || sdk_problem "kit/kit.modules: feature $fd_name names no module"
-  grep -q "	Feature_$(printf '%s' "$fd_name" | tr . _)\$" "$work/regions" || sdk_problem "kit/kit.modules: feature $fd_name has no region in the kit's files"
-  if [ -z "$fd_doc" ] || [ ! -f "$fd_doc" ]; then sdk_problem "kit/kit.modules: feature $fd_name has no doc page ('$fd_doc')"
+  awk -v m="${fd_name%%.*}" -F'\t' '$1 == m { found = 1 } END { exit !found }' "$work/modules" || sdk_problem "template/kit.modules: feature $fd_name names no module"
+  grep -q "	Feature_$(printf '%s' "$fd_name" | tr . _)\$" "$work/regions" || sdk_problem "template/kit.modules: feature $fd_name has no region in the kit's files"
+  if [ -z "$fd_doc" ] || [ ! -f "$fd_doc" ]; then sdk_problem "template/kit.modules: feature $fd_name has no doc page ('$fd_doc')"
   elif ! grep -qF "\`$fd_name\`" "$fd_doc"; then sdk_problem "$fd_doc: does not name feature \`$fd_name\`"; fi
 done < "$work/features"
 
@@ -306,7 +306,7 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
   }
   function problem(m) { print "docs-check: " m; problems++ }
   function fileof(w) { sub(/:[0-9]+$/, "", w); return w }
-  function partof(w) { sub(/^kit\//, "", w); return sub(/\/.*$/, "", w) ? w : "" }
+  function partof(w) { sub(/^template\//, "", w); return sub(/\/.*$/, "", w) ? w : "" }
   function unxml(t) { gsub(/&lt;/, "<", t); gsub(/&gt;/, ">", t); gsub(/&quot;/, "\"", t); gsub(/&apos;/, "\047", t); gsub(/&amp;/, "\\&", t); return t }
   function squeeze(t) { gsub(/[[:space:]]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t); return t }
   # A task text with every MSBuild expression as {}, and a message format with every {n} as {}.
@@ -362,10 +362,10 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
     for (i = 1; i <= nold; i++) {
       split(old[i], o, "\t")
       if ((o[3] == "docs/how-tos/migrating-to-sdk.md" || o[3] == "CHANGELOG.md") && index(o[2], rpp) == 1 && !((pp substr(o[2], length(rpp) + 1)) in known)) continue
-      problem(o[1] ": " o[2] " is a retired or old spelling; use the kit'"'"'s names (tools/kit-names)")
+      problem(o[1] ": " o[2] " is a retired or old spelling; use the kit'"'"'s names (template/kit-names)")
     }
     # Every check message names at least one property, file or argument to change, so one line is enough to fix it;
-    # a message of kit/kit.checks (__CHECK__) is checked by tools/check-lint.sh.
+    # a message of template/kit.checks (__CHECK__) is checked by tools/check-lint.sh.
     for (i = 1; i <= nt; i++) {
       t = ttext[i]
       if (t == "-" || t ~ /^\$\(_/ || t ~ /^__CHECK/) continue
@@ -384,28 +384,28 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
       else if (h != want) problem(dwhere[i] ": " c " has HelpLink=\"" h "\"; expected \"" want "\"")
       if (anchor != "" && !(("docs/reference/codes.md#" anchor) in slug)) problem(dwhere[i] ": HelpLink anchor #" anchor " has no heading in docs/reference/codes.md")
     }
-    # Modules: a folder per kit/kit.modules line and no other, only <name>.props, <name>.targets and res/
+    # Modules: a folder per template/kit.modules line and no other, only <name>.props, <name>.targets and res/
     # in it, a switch in the entry points with the listed default, and a doc page with a heading that starts with its name.
-    if (nm == 0) problem("kit/kit.modules lists no module")
+    if (nm == 0) problem("template/kit.modules lists no module")
     for (i = 1; i <= nm; i++) {
-      m = mname[i]; d = "kit/" ns "." m
-      if (!(d in exists)) { problem("kit/kit.modules: module " m " has no folder " d); continue }
+      m = mname[i]; d = "template/" ns "." m
+      if (!(d in exists)) { problem("template/kit.modules: module " m " has no folder " d); continue }
       if (!((d "/" m ".props") in exists) && !((d "/" m ".targets") in exists)) problem(d ": module " m " has neither " m ".props nor " m ".targets")
-      if (mstate[i] !~ /^(required|default|optional)$/) problem("kit/kit.modules: module " m " is \047" mstate[i] "\047; use required, default or optional")
-      if (mimports[i] !~ /^(props|targets|props\+targets)$/) problem("kit/kit.modules: module " m " imports \047" mimports[i] "\047; use props, targets or props+targets")
-      if (mimports[i] ~ /props/ && !((d "/" m ".props") in exists)) problem("kit/kit.modules: module " m " imports props, but " d " has no " m ".props")
-      if (mimports[i] ~ /targets/ && !((d "/" m ".targets") in exists)) problem("kit/kit.modules: module " m " imports targets, but " d " has no " m ".targets")
-      if (mdoc[i] == "" || !(mdoc[i] in exists)) problem("kit/kit.modules: module " m " has no doc page (\047" mdoc[i] "\047)")
+      if (mstate[i] !~ /^(required|default|optional)$/) problem("template/kit.modules: module " m " is \047" mstate[i] "\047; use required, default or optional")
+      if (mimports[i] !~ /^(props|targets|props\+targets)$/) problem("template/kit.modules: module " m " imports \047" mimports[i] "\047; use props, targets or props+targets")
+      if (mimports[i] ~ /props/ && !((d "/" m ".props") in exists)) problem("template/kit.modules: module " m " imports props, but " d " has no " m ".props")
+      if (mimports[i] ~ /targets/ && !((d "/" m ".targets") in exists)) problem("template/kit.modules: module " m " imports targets, but " d " has no " m ".targets")
+      if (mdoc[i] == "" || !(mdoc[i] in exists)) problem("template/kit.modules: module " m " has no doc page (\047" mdoc[i] "\047)")
       else if (!((mdoc[i] "#" tolower(m)) in headword)) problem(mdoc[i] ": no heading starts with the name of module " m)
       listed[m] = 1
     }
-    for (k in exists) if (k ~ ("^kit/" nsre "\\.[^/]+/")) {
-      split(substr(k, length("kit/") + 1), seg, "/"); m = substr(seg[1], length(ns) + 2)
-      if (!(m in listed)) { if (!(seg[1] in reported)) problem("kit/" seg[1] ": a module folder kit/kit.modules does not list"); reported[seg[1]] = 1; continue }
+    for (k in exists) if (k ~ ("^template/" nsre "\\.[^/]+/")) {
+      split(substr(k, length("template/") + 1), seg, "/"); m = substr(seg[1], length(ns) + 2)
+      if (!(m in listed)) { if (!(seg[1] in reported)) problem("template/" seg[1] ": a module folder template/kit.modules does not list"); reported[seg[1]] = 1; continue }
       if (seg[2] == "res" || (seg[3] == "" && (seg[2] == m ".props" || seg[2] == m ".targets"))) continue
       if (seg[3] == "" && !(k in isdir)) problem(k ": a module holds only " m ".props, " m ".targets and res/")
     }
-    for (k in exists) if (k ~ "^kit/[^/]+$" && k !~ /^kit\/(Sdk\.props|Sdk\.targets|kit\.modules|kit\.checks)$/ && !(k in isdir)) problem(k ": kit/ holds Sdk.props, Sdk.targets, kit.modules, kit.checks and the module folders only")
+    for (k in exists) if (k ~ "^template/[^/]+$" && k !~ /^template\/(Sdk\.props|Sdk\.targets|kit\.modules|kit\.checks|kit-names|tool-version)$/ && !(k in isdir)) problem(k ": template/ holds Sdk.props, Sdk.targets, kit.modules, kit.checks, kit-names, tool-version and the module folders only")
     relative = 0
     for (i = 1; i <= nl; i++) {
       split(links[i], l, "\t"); src = l[2]; ln = l[3]; base = l[4]; target = l[5]

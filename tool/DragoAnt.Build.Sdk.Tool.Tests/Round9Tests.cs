@@ -58,7 +58,7 @@ public sealed class Round9Tests : IDisposable
         Assert.Equal(manifest.Order(StringComparer.Ordinal), manifest);
 
         var kit = TestKit.KitCopy(scratch, "kit");
-        foreach (var f in new[] { "kit/__N__.Core/Core.targets", "kit/Sdk.props", "kit/__N__.EF/res/init.ps1" })
+        foreach (var f in new[] { "template/__N__.Core/Core.targets", "template/Sdk.props", "template/__N__.EF/res/init.ps1" })
             File.WriteAllText(Path.Combine(kit, f), File.ReadAllText(Path.Combine(kit, f)).Replace("\r\n", "\n").Replace("\n", "\r\n"));
         var b = TestKit.Sample(scratch, "b");
         var r = TestKit.DaSdk("generate", b, "--kit", kit);

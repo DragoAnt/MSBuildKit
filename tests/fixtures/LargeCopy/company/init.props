@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">Fabrikam</ManufacturerName>
+  </PropertyGroup>
+</Project>

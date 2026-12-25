@@ -90,6 +90,6 @@ public sealed class Round10Tests : IDisposable
         Assert.Contains("msbuildkit", names);
         Assert.DoesNotContain("build", names);
         Assert.Equal("DragoAnt.Build.Sdk", TestKit.Kit.OwnConfig.PackageId);
-        Assert.Equal("DragoAnt.Build.Sdk.Tool", TestKit.Kit.ToolPackage);
+        Assert.Equal("DragoAnt.Build.Sdk.Tool", Kit.ToolPackage);
     }
 }

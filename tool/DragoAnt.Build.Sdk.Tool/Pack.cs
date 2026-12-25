@@ -18,7 +18,7 @@ internal static class Pack
         _ = Layout.PackageFiles(config).Count();
         version ??= VersionOf(config.Directory);
         version = version.TrimStart('v');
-        if (!Regex.IsMatch(version, @"^(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}(-(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$")) throw new ConfigException($"da-sdk pack: '{version}' is not a SemVer 2.0 version");
+        if (!Regex.IsMatch(version, Config.SemVer + @"(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$")) throw new ConfigException($"da-sdk pack: '{version}' is not a SemVer 2.0 version");
         var dist = Path.GetFullPath(outDir ?? Path.Combine(config.Directory, "dist"));
         Directory.CreateDirectory(dist);
         var file = Path.Combine(dist, $"{config.PackageId}.{version.Split('+')[0]}.nupkg");

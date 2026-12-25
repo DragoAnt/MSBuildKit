@@ -61,7 +61,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dist/nuget-shared
-          key: nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-${{ hashFiles('kit/**/*.targets', 'tool/**/*.csproj', 'samples/**/*.csproj', 'samples/**/*.props', 'tests/fixtures/**/*.csproj', 'tests/fixtures/**/*.props') }}
+          key: nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-${{ hashFiles('template/**/*.targets', 'tool/**/*.csproj', 'samples/**/*.csproj', 'samples/**/*.props', 'tests/fixtures/**/*.csproj', 'tests/fixtures/**/*.props') }}
           restore-keys: |
             nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-
 
@@ -69,20 +69,36 @@ jobs:
         shell: bash
         run: sh tests/run.sh --sdk ${{ matrix.sdk }}
 
+      - name: The versions of this run
+        id: versions
+        if: matrix.packages
+        shell: bash
+        run: sh tools/ci.sh versions "$GITHUB_RUN_NUMBER"
+
       - name: Pack the SDK and tool packages
         if: matrix.packages
         shell: bash
-        run: sh tools/pack-sdk.sh "0.0.0-ci.$GITHUB_RUN_NUMBER" dist/sdk --tool
+        run: sh tools/ci.sh pack "${{ steps.versions.outputs.sdk }}" "${{ steps.versions.outputs.tool }}" dist/sdk
 
-      - name: Check the SDK package
+      - name: Check the packages
         if: matrix.packages
         shell: bash
-        run: sh tools/ci.sh check-packages "0.0.0-ci.$GITHUB_RUN_NUMBER" dist/sdk
+        run: sh tools/ci.sh check-packages "${{ steps.versions.outputs.sdk }}" "${{ steps.versions.outputs.tool }}" dist/sdk
 
       - name: The packed tool, used as a repository uses it
         if: matrix.packages
         shell: bash
-        run: sh tools/ci.sh tool-first-user "0.0.0-ci.$GITHUB_RUN_NUMBER" dist/sdk
+        run: sh tools/ci.sh tool-first-user "${{ steps.versions.outputs.sdk }}" "${{ steps.versions.outputs.tool }}" dist/sdk
+
+      - name: The released tool on this content
+        if: matrix.packages && runner.os == 'Linux'
+        shell: bash
+        run: sh tools/compat.sh tool
+
+      - name: This tool on the released contents
+        if: matrix.packages && runner.os == 'Linux'
+        shell: bash
+        run: sh tools/compat.sh content
 
       - name: The sample copy's manifest on this OS
         if: matrix.packages

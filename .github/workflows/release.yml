@@ -21,7 +21,10 @@ jobs:
       contents: read
       id-token: write
     outputs:
+      id: ${{ steps.version.outputs.id }}
       version: ${{ steps.version.outputs.version }}
+      sdk: ${{ steps.version.outputs.sdk }}
+      tool: ${{ steps.version.outputs.tool }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,7 +34,7 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
           PRERELEASE: ${{ github.event.release.prerelease }}
-        run: sh tools/ci.sh release-version "$TAG" "$PRERELEASE"
+        run: sh tools/ci.sh release-version "$TAG" "$PRERELEASE" "$GITHUB_RUN_NUMBER"
 
       - name: Log in to nuget.org, so a missing policy fails before the tests
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
@@ -47,14 +50,14 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   release:
-    name: Publish the SDK package
+    name: Publish ${{ needs.preflight.outputs.id }}
     needs:
       - preflight
       - self-test
     runs-on: ubuntu-latest
     environment:
       name: nuget
-      url: https://www.nuget.org/packages/DragoAnt.Build.Sdk/${{ needs.preflight.outputs.version }}
+      url: https://www.nuget.org/packages/${{ needs.preflight.outputs.id }}/${{ needs.preflight.outputs.version }}
     permissions:
       contents: write
       id-token: write
@@ -74,10 +77,13 @@ jobs:
           dotnet-version: ${{ steps.newest.outputs.version }}
 
       - name: Pack the SDK and tool packages
-        run: sh tools/pack-sdk.sh "${{ needs.preflight.outputs.version }}" dist/sdk --tool
+        run: sh tools/ci.sh pack "${{ needs.preflight.outputs.sdk }}" "${{ needs.preflight.outputs.tool }}" dist/sdk
 
-      - name: The packed tool at the released version, used as a repository uses it
-        run: sh tools/ci.sh tool-first-user "${{ needs.preflight.outputs.version }}" dist/sdk
+      - name: Check the packages
+        run: sh tools/ci.sh check-packages "${{ needs.preflight.outputs.sdk }}" "${{ needs.preflight.outputs.tool }}" dist/sdk
+
+      - name: The packages at the released version, used as a repository uses it
+        run: sh tools/ci.sh tool-first-user "${{ needs.preflight.outputs.sdk }}" "${{ needs.preflight.outputs.tool }}" dist/sdk
 
       - name: Log in to nuget.org
         id: nuget
@@ -85,13 +91,14 @@ jobs:
         with:
           user: ${{ secrets.NUGET_USER }}
 
-      - name: Publish the SDK and tool packages to nuget.org
+      - name: Publish the package of the tag to nuget.org
         env:
           NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
-        run: sh tools/ci.sh push-packages "${{ needs.preflight.outputs.version }}" dist/sdk
+        run: sh tools/ci.sh push-package "${{ needs.preflight.outputs.id }}" "${{ needs.preflight.outputs.version }}" dist/sdk
 
       - name: Release notes from the changelog
         env:
           GH_TOKEN: ${{ github.token }}
+          ID: ${{ needs.preflight.outputs.id }}
           VERSION: ${{ needs.preflight.outputs.version }}
-        run: sh tools/ci.sh release-notes "$VERSION" "${GITHUB_REF_NAME}"
+        run: sh tools/ci.sh release-notes "$ID" "$VERSION" "${GITHUB_REF_NAME}"

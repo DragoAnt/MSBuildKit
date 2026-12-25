@@ -3,8 +3,8 @@
 The repository of your own copy of the SDK ([Generating it](../how-tos/generate-sdk.md)) holds the configuration, your files, the generated package project and a short CI file of your own. Nothing else: no rename script, no name map, no check script of your own.
 
 ```text
-sdk.yml                     the configuration of the generator: names, modules, features
-sdk.lock                    written by generate: the tool that wrote gen/, and each file's hash
+sdk.yml                     the configuration of the generator: the content's version, names, modules, features
+sdk.lock                    written by generate: the tool and the content that wrote gen/, and each file's hash
 migration.yml               what a repository changes when it moves to your SDK
 company/                    everything of the company, packed whole: MSBuild files, scripts, package.icon.png, folder-readme.md
 gen/                        written by da-sdk generate, committed, never edited by hand
@@ -12,7 +12,8 @@ gen/                        written by da-sdk generate, committed, never edited 
   Contoso.Build.Core/ ...   one folder per module the copy keeps
   Contoso.Build.Sdk.csproj  the package project, with Directory.Build.props and .targets that import the SDK beside it
 tests/                      your own test projects, run by da-sdk test
-.config/dotnet-tools.json   the tool, at the exact version that generated gen/
+.config/dotnet-tools.json   the tool, at an exact version
+nuget.config                your feed, which has to hold DragoAnt.Build.Sdk
 Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk pack
 .gitlab-ci.yml              GitLab, or .github/workflows/sdk.yml: test, pack, publish
 ```
@@ -25,7 +26,7 @@ The folder is `gen/` unless the configuration names another with [`generated-fol
 
 ## The tool manifest
 
-`dotnet new tool-manifest` and `dotnet tool install --local DragoAnt.Build.Sdk.Tool` write it; `dotnet tool restore` gives the CI and your colleagues the same tool. `sdk.lock` names the tool that wrote `gen/`, so `generate --check` fails when the manifest has another version: generate again with the new one.
+`dotnet new tool-manifest` and `dotnet tool install --local DragoAnt.Build.Sdk.Tool` write it; `dotnet tool restore` gives the CI and your colleagues the same tool. `sdk.lock` names the tool and the content that wrote `gen/`, so `generate --check` fails when the manifest or `sdk.yml` has another version: generate again.
 
 ## The CI
 
@@ -112,6 +113,6 @@ Publish the [reference pages](../how-tos/generate-sdk.md#the-reference-pages) wi
 
 ## Updating to a new kit release
 
-1. Install the new tool: `dotnet tool update --local DragoAnt.Build.Sdk.Tool --version <version>`.
-2. Run `da-sdk generate sdk.yml`, read `git diff`, and run `da-sdk test sdk.yml`.
-3. Commit `gen/`, `sdk.lock` and the manifest, bump `Directory.Version.props`, and tag.
+1. Run `da-sdk update sdk.yml`: it pins the newest stable content and generates ([Updating](../how-tos/generate-sdk.md#updating)). When it says that the tool is too old, run `dotnet tool update --local DragoAnt.Build.Sdk.Tool` first.
+2. Read `git diff`, and run `da-sdk test sdk.yml`.
+3. Commit `gen/`, `sdk.yml`, `sdk.lock` and the manifest, bump `Directory.Version.props`, and tag.

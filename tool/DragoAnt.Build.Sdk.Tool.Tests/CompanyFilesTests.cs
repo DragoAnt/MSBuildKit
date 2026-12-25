@@ -65,32 +65,76 @@ public sealed class CompanyFilesTests : IDisposable
     }
 
     [Fact]
-    public void A_team_adds_its_tags_to_the_companys_and_a_project_keeps_its_own()
+    public void Tags_add_up_from_the_company_to_the_team_and_a_project_keeps_its_own()
     {
-        var c = Copy("c", ("init.props", TestKit.Values(("NWB_DefaultPackageTags", "portal"), ("IsPackable", "true"))), ("teams/payments.props", TestKit.Values(("NWB_TeamPackageTags", "team:pay;money"))));
-        Assert.Equal("portal", Eval(ConsumerWinsTests.Repo(c, "none", []), "PackageTags"));
-        var repo = ConsumerWinsTests.Repo(c, "repo", [("NWB_Team", "payments")]);
-        Assert.Equal("portal;team:pay;money", Eval(repo, "PackageTags"));
-        Assert.Equal("portal;mine", Eval(ConsumerWinsTests.Repo(c, "other", [("NWB_Team", "payments"), ("NWB_TeamPackageTags", "mine")]), "PackageTags"));
-        Assert.Equal("own", Eval(ConsumerWinsTests.Repo(c, "own", [("NWB_Team", "payments")], "    <PackageTags>own</PackageTags>\n"), "PackageTags"));
-        var packed = ConsumerWinsTests.Run(repo, null, "pack", "Probe.csproj", "-nologo", "-p:GenerateNuspec=true", "-p:NuspecOutputPath=" + Path.Combine(repo, "spec") + Path.DirectorySeparatorChar);
-        Assert.True(packed.Code == 0, packed.Output);
-        Assert.Contains("<tags>portal team:pay money</tags>", File.ReadAllText(Directory.EnumerateFiles(Path.Combine(repo, "spec"), "*.nuspec").Single(f => !f.Contains(".symbols."))));
+        static string Level(string tag, string import = "") => $"<Project>\n  <PropertyGroup>\n    <NWB_LevelPackageTags>{tag};$(NWB_LevelPackageTags)</NWB_LevelPackageTags>\n  </PropertyGroup>\n{import}</Project>\n";
+        static string Up(string file) => $"  <Import Project=\"$(MSBuildThisFileDirectory)../{file}\" />\n";
+        static string Team(string own, string up) => $"<Project>\n{(own.Length > 0 ? $"  <PropertyGroup>\n    <NWB_TeamPackageTags Condition=\"'$(NWB_TeamPackageTags)'==''\">{own}</NWB_TeamPackageTags>\n  </PropertyGroup>\n" : "")}{up}</Project>\n";
+        var c = Copy("c", ("init.props", TestKit.Values(("NWB_DefaultPackageTags", "nw"), ("IsPackable", "true"))),
+            ("chapters/shop.props", Level("shop")), ("chapters/shop.money.props", Level("team:money", Up("chapters/shop.props"))),
+            ("teams/plain.props", Team("", "")), ("teams/own.props", Team("own;api", "")), ("teams/web.props", Team("", Up("chapters/shop.props"))),
+            ("teams/pay.props", Team("", Up("chapters/shop.money.props"))), ("teams/pay-api.props", Team("payments-api", Up("chapters/shop.money.props"))));
+        (string Team, string Tags, (string, string)[] Set, string Csproj)[] cases =
+        [
+            ("", "nw", [], ""),
+            ("plain", "nw;team:plain", [], ""),
+            ("PLAIN", "nw;team:plain", [], ""),
+            ("own", "nw;team:own;own;api", [], ""),
+            ("web", "nw;shop;team:web", [], ""),
+            ("pay", "nw;shop;team:money;team:pay", [], ""),
+            ("pay-api", "nw;shop;team:money;team:pay-api;payments-api", [], ""),
+            ("pay-api", "nw;shop;team:money;team:pay-api;repository", [("NWB_TeamPackageTags", "repository")], ""),
+            ("pay-api", "nw;shop;team:money;payments-api", [("NWB_TeamNameTag", "false")], ""),
+            ("pay", "x;y", [], "    <PackageTags>x;y</PackageTags>\n"),
+        ];
+        var n = 0;
+        foreach (var (team, tags, set, csproj) in cases)
+        {
+            var repo = ConsumerWinsTests.Repo(c, "repo" + ++n, team.Length > 0 ? [("NWB_Team", team), .. set] : set, csproj);
+            Assert.Equal((n, tags), (n, Eval(repo, "PackageTags")));
+        }
+
+        // Also where nothing stands behind the levels' last separator.
+        foreach (var (team, off, tags) in new[] { ("pay-api", "true", "nw shop team:money team:pay-api payments-api"), ("pay", "false", "nw shop team:money") })
+        {
+            var repo = ConsumerWinsTests.Repo(c, "packed" + off, [("NWB_Team", team), ("NWB_TeamNameTag", off)]);
+            var packed = ConsumerWinsTests.Run(repo, null, "pack", "Probe.csproj", "-nologo", "-p:NuspecOutputPath=" + Path.Combine(repo, "spec") + Path.DirectorySeparatorChar);
+            Assert.True(packed.Code == 0, packed.Output);
+            Assert.Contains($"<tags>{tags}</tags>", File.ReadAllText(Directory.EnumerateFiles(Path.Combine(repo, "spec"), "*.nuspec").Single(f => !f.Contains(".symbols."))));
+        }
+    }
+
+    [Fact]
+    public void The_SDKs_own_package_is_one_of_the_team_the_configuration_names()
+    {
+        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "team Platform"]), ("teams/platform.props", TestKit.Values(("Description", "The team's."))));
+        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+        Assert.Contains("<NWB_Team>Platform</NWB_Team>", TestKit.Read(c, "Directory.Build.props"));
+        var packed = TestKit.DaSdk("pack", c, "1.2.3");
+        Assert.True(packed.Code == 0, packed.All);
+        using var zip = System.IO.Compression.ZipFile.OpenRead(packed.Output.Trim());
+        using var nuspec = new StreamReader(zip.GetEntry("Northwind.Build.Sdk.nuspec")!.Open());
+        var text = nuspec.ReadToEnd();
+        Assert.Contains("<tags>msbuild sdk team:platform</tags>", text);
+        Assert.Contains("<description>The team's.</description>", text);
+        var wrong = TestKit.DaSdk("generate", TestKit.Config(scratch, "wrong", [.. TestKit.Minimal, "team a/b"]));
+        Assert.Equal(1, wrong.Code);
+        Assert.Contains("team 'a/b': ", wrong.Error);
     }
 
     /// <summary>A level between team and company is an import at the end of the file below it: what the lower file set stays.</summary>
     [Fact]
     public void A_level_between_team_and_company_is_an_import_at_the_end_of_the_teams_file()
     {
-        static string Level(string name, string import, params (string, string)[] values) => TestKit.Values(values).Replace("</Project>", $"  <PropertyGroup>\n    <NWB_TeamPackageTags>{name};$(NWB_TeamPackageTags)</NWB_TeamPackageTags>\n  </PropertyGroup>\n{import}</Project>");
+        static string Level(string import, params (string, string)[] values) => TestKit.Values(values).Replace("</Project>", import + "</Project>");
         static string Up(string file) => $"  <Import Project=\"$(MSBuildThisFileDirectory)../{file}\" />\n";
-        var c = Copy("c", ("init.props", TestKit.Values(("A", "company"), ("B", "company"), ("C", "company"), ("D", "company"), ("NWB_DefaultPackageTags", "nw"), ("IsPackable", "true"))),
-            ("teams/payments.props", TestKit.Values(("A", "team"), ("NWB_TeamPackageTags", "team")).Replace("</Project>", Up("groups/money.props") + "</Project>")),
-            ("groups/money.props", Level("group", Up("chapters/shop.props"), ("A", "group"), ("B", "group"))),
-            ("chapters/shop.props", Level("chapter", "", ("A", "chapter"), ("B", "chapter"), ("C", "chapter"))));
-        string[] names = ["A", "B", "C", "D", "PackageTags"];
+        var c = Copy("c", ("init.props", TestKit.Values(("A", "company"), ("B", "company"), ("C", "company"), ("D", "company"))),
+            ("teams/payments.props", TestKit.Values(("A", "team")).Replace("</Project>", Up("groups/money.props") + "</Project>")),
+            ("groups/money.props", Level(Up("chapters/shop.props"), ("A", "group"), ("B", "group"))),
+            ("chapters/shop.props", Level("", ("A", "chapter"), ("B", "chapter"), ("C", "chapter"))));
+        string[] names = ["A", "B", "C", "D"];
         var got = ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(c, "repo", [("NWB_Team", "payments")]), null, names);
-        Assert.Equal(["team", "group", "chapter", "company", "nw;chapter;group;team"], names.Select(n => got[n]));
+        Assert.Equal(["team", "group", "chapter", "company"], names.Select(n => got[n]));
         Assert.Equal("repository", Eval(ConsumerWinsTests.Repo(c, "own", [("NWB_Team", "payments"), ("B", "repository")]), "B"));
         Assert.Contains("its teams: payments.", Validate(ConsumerWinsTests.Repo(c, "group", [("NWB_Team", "money")])));
     }

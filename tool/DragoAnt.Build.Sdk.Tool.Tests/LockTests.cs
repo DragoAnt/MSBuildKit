@@ -24,7 +24,7 @@ public sealed class LockTests : IDisposable
     {
         var c = Generated("c");
         var text = TestKit.Lock(c);
-        Assert.Matches("^# Written by the SDK generator from [^\n]+\ntool: [^\n]+\nfiles:\n(  [^\n]+: [0-9a-f]{64}\n)+$", text);
+        Assert.Matches("^# Written by the SDK generator from [^\n]+\ntool: [^\n]+\nsdk: checkout\\+[^\n]+\nfiles:\n(  [^\n]+: [0-9a-f]{64}\n)+$", text);
         Assert.Equal(TestKit.Files(TestKit.Gen(c)).Count(), text.Split('\n').Count(l => l.StartsWith("  ", StringComparison.Ordinal)));
         foreach (var args in new string[][] { ["generate", c], ["generate", c, "--check"] })
         {

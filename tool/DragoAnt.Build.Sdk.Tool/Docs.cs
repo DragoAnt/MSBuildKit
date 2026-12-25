@@ -11,10 +11,9 @@ namespace DragoAnt.Build.Sdk.Tool;
 /// </summary>
 internal static class Docs
 {
-    public static int Run(string configPath, string? outDir, string? kitRoot, TextWriter output)
+    public static int Run(string configPath, string? outDir, Kit kit, TextWriter output)
     {
         var config = Config.Load(configPath);
-        var kit = Kit.Load(kitRoot);
         if (!File.Exists(Path.Combine(config.GeneratedPath, "Sdk.props"))) throw new ConfigException($"{Config.Normal(config.GeneratedPath)}: no generated copy; run da-sdk generate {configPath} first");
         var to = Path.GetFullPath(outDir ?? Path.Combine(config.Directory, "dist", "docs"));
         Directory.CreateDirectory(to);

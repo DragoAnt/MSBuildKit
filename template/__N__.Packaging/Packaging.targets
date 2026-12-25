@@ -6,21 +6,28 @@
     <___P__PackagingOn>$(IsPackable)</___P__PackagingOn>
   </PropertyGroup>
 
-  <!-- Tags: a project's own PackageTags as written; else __P__DefaultPackageTags, the team's __P__TeamPackageTags, the Roslyn kind's
-       tags (__P__RoslynPackageTags) and the ticket of a feature branch, each from its own property. Plain concatenation only: a
-       property function's result is stored escaped, and pack would read ';' as part of one tag. -->
+  <!-- Tags: a project's own PackageTags as written; else, in this order and each from its own property, the company's __P__DefaultPackageTags,
+       those of the levels above the team (__P__LevelPackageTags, a level puts its own before the ones there, so the list ends with ';'),
+       team:<the team's name> unless __P__TeamNameTag is false, the team's own __P__TeamPackageTags, the Roslyn kind's
+       (__P__RoslynPackageTags) and the ticket of a feature branch. Plain concatenation only: a property function's result is
+       stored escaped, and pack would read ';' as part of one tag. -->
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
     <__P__TicketPackageTag Condition="'$(__P__TicketPackageTag)'=='' AND '$(___P__BranchTicketMatch)'!='' AND '$(__P__DeferredVersion)'!='true' AND '$(__P__IsStableBranch)'!='true' AND '$(__P__IsReleaseTag)'!='True'">ticket:$(___P__BranchTicketMatch)</__P__TicketPackageTag>
+    <___P__TeamNameTag Condition="'$(___P__LoadedTeam)'!='' AND '$(__P__TeamNameTag)'!='false'">team:$(___P__LoadedTeam.ToLowerInvariant())</___P__TeamNameTag>
     <___P__TagsOwn>$(PackageTags)</___P__TagsOwn>
   </PropertyGroup>
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(___P__TagsOwn)'==''">
     <PackageTags>$(__P__DefaultPackageTags)</PackageTags>
-    <PackageTags Condition="'$(__P__TeamPackageTags)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(__P__TeamPackageTags)</PackageTags>
-    <PackageTags Condition="'$(__P__TeamPackageTags)'!='' AND '$(PackageTags)'==''">$(__P__TeamPackageTags)</PackageTags>
-    <PackageTags Condition="'$(__P__RoslynPackageTags)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(__P__RoslynPackageTags)</PackageTags>
-    <PackageTags Condition="'$(__P__RoslynPackageTags)'!='' AND '$(PackageTags)'==''">$(__P__RoslynPackageTags)</PackageTags>
-    <PackageTags Condition="'$(__P__TicketPackageTag)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(__P__TicketPackageTag)</PackageTags>
-    <PackageTags Condition="'$(__P__TicketPackageTag)'!='' AND '$(PackageTags)'==''">$(__P__TicketPackageTag)</PackageTags>
+    <PackageTags Condition="'$(__P__LevelPackageTags)'!='' AND '$(PackageTags)'!='' AND !$(PackageTags.EndsWith(';'))">$(PackageTags);</PackageTags>
+    <PackageTags>$(PackageTags)$(__P__LevelPackageTags)</PackageTags>
+    <PackageTags Condition="'$(___P__TeamNameTag)'!='' AND '$(PackageTags)'!='' AND !$(PackageTags.EndsWith(';'))">$(PackageTags);</PackageTags>
+    <PackageTags>$(PackageTags)$(___P__TeamNameTag)</PackageTags>
+    <PackageTags Condition="'$(__P__TeamPackageTags)'!='' AND '$(PackageTags)'!='' AND !$(PackageTags.EndsWith(';'))">$(PackageTags);</PackageTags>
+    <PackageTags>$(PackageTags)$(__P__TeamPackageTags)</PackageTags>
+    <PackageTags Condition="'$(__P__RoslynPackageTags)'!='' AND '$(PackageTags)'!='' AND !$(PackageTags.EndsWith(';'))">$(PackageTags);</PackageTags>
+    <PackageTags>$(PackageTags)$(__P__RoslynPackageTags)</PackageTags>
+    <PackageTags Condition="'$(__P__TicketPackageTag)'!='' AND '$(PackageTags)'!='' AND !$(PackageTags.EndsWith(';'))">$(PackageTags);</PackageTags>
+    <PackageTags>$(PackageTags)$(__P__TicketPackageTag)</PackageTags>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">

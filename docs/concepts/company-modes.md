@@ -9,7 +9,7 @@
 | You publish | a company SDK: your defaults and two imports | the kit under your package id, from `da-sdk generate` and one `sdk.yml` |
 | Your builds load | your SDK and `DragoAnt.Build.Sdk` | your copy only |
 | You maintain | your defaults; the kit version you import | `sdk.yml` and `company/`; regenerate from each kit release |
-| A kit fix reaches you | bump the version your SDK imports and republish | regenerate from the release that has it, read the diff, republish ([Regenerating](../how-tos/generate-sdk.md#regenerating)) |
+| A kit fix reaches you | bump the version your SDK imports and republish | regenerate from the release that has it, read the diff, republish ([Updating](../how-tos/generate-sdk.md#updating)) |
 | Property and code prefixes | the kit's: `DASDK_`, `DASDK` | yours (`property-prefix`, `code-prefix`) |
 | Docs and help links | this documentation | your own, at `help-url` |
 

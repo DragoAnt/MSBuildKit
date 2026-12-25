@@ -20,8 +20,7 @@ internal static class TemplateRunner
         try
         {
             CopyTree(kit.Source, work);
-            File.Delete(Path.Combine(work, "kit.modules"));
-            File.Delete(Path.Combine(work, "kit.checks"));
+            foreach (var own in new[] { "kit.modules", "kit.checks", "kit-names", "tool-version" }) File.Delete(Path.Combine(work, own));
             // The template engine evaluates the Condition attributes of MSBuild files and drops what it can decide;
             // under a neutral extension only the replacements and the #if regions below apply.
             foreach (var f in Directory.EnumerateFiles(work, "*", SearchOption.AllDirectories).Where(IsMsBuild).ToList())

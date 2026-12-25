@@ -4,12 +4,12 @@ Some organisations cannot build on a third-party SDK package: every package thei
 
 ## The da-sdk tool
 
-`da-sdk` is the [`DragoAnt.Build.Sdk.Tool`](https://www.nuget.org/packages/DragoAnt.Build.Sdk.Tool) package, a .NET tool of the same version as the SDK; the kit ships inside it, so no checkout of the kit is needed. It is for the maintainers of a copy: a repository that **uses** an SDK, the kit's or a copy, needs nothing but its `global.json` pin, and the tool once, to [move to it](#moving-a-repository). Install it as a local tool of the copy's repository; the tool manifest then says which version generates `gen/`:
+`da-sdk` is the [`DragoAnt.Build.Sdk.Tool`](https://www.nuget.org/packages/DragoAnt.Build.Sdk.Tool) package, a .NET tool with [a version of its own](#the-tool-and-the-content). What it generates from, the **content**, is the package `DragoAnt.Build.Sdk` at the version your `sdk.yml` pins. It is for the maintainers of a copy: a repository that **uses** an SDK, the kit's or a copy, needs nothing but its `global.json` pin, and the tool once, to [move to it](#moving-a-repository). Install it as a local tool of the copy's repository; the tool manifest then pins the tool, and `sdk.yml` the content:
 
 ```sh
 cd contoso-build-sdk
 dotnet new tool-manifest
-dotnet tool install --local DragoAnt.Build.Sdk.Tool --version 11.0.0
+dotnet tool install --local DragoAnt.Build.Sdk.Tool --version 1.0.0
 dotnet tool run da-sdk generate sdk.yml
 dotnet tool run da-sdk test sdk.yml
 dotnet tool run da-sdk pack sdk.yml 1.0.0
@@ -20,10 +20,13 @@ dotnet tool run da-sdk pack sdk.yml 1.0.0
 | `da-sdk generate <config>` | writes `gen/` (or the folder [`generated-folder`](#the-name-of-the-generated-folder) names) and the lock beside the configuration, and lists the files that changed |
 | `da-sdk generate <config> --check` | writes nothing: `0` when `gen/` is what this tool and configuration generate, `1` when a file or the lock differs |
 | `da-sdk generate <config> --force` | writes over the generated files that were changed by hand (otherwise exit `3`); a file the generator did not write stops the run with or without it |
+| `da-sdk update <config> [<version>]` | pins another content, the newest stable one unless you name a version, and generates ([Updating](#updating)) |
 | `da-sdk test <config> [--package <nupkg>]` | checks the copy and its package, your own tests included ([Testing a copy](#testing-a-copy)); `1` when a check fails |
 | `da-sdk pack <config> [<version>] [--out <dir>]` | packs `gen/` into `dist/<id>.<version>.nupkg` beside the configuration; the version defaults to the `VersionPrefix` of a `Directory.Version.props` beside the configuration |
 | `da-sdk docs <config> [--out <dir>]` | writes the reference pages of the copy, `dist/docs/` by default ([The reference pages](#the-reference-pages)) |
 | `da-sdk migrate <repository> [--config <config>] [--dry-run]` | moves a repository to the SDK ([Moving a repository](#moving-a-repository)) |
+
+`--kit <checkout>` takes the content of a checkout of the kit instead of the pinned package, for every command but `update`; it is for work on the kit itself.
 
 Exit codes of `generate`: `0` written or unchanged, `1` a configuration error, `2` a name it cannot rename or kit text left in the output, `3` `gen/` holds something a run would lose.
 
@@ -31,7 +34,7 @@ Exit codes of `generate`: `0` written or unchanged, `1` a configuration error, `
 
 ```text
 sdk.yml             the configuration: everything the generator needs
-sdk.lock            written by generate: the tool, and the hash of each file of gen/
+sdk.lock            written by generate: the tool, the content, and the hash of each file of gen/
 company/            everything of the company, packed whole: MSBuild files, scripts, the icon
 gen/                the generated package project: never edited by hand, and no copy of a company file
   Sdk.props         the SDK's entry points, one flat list of imports each
@@ -52,6 +55,7 @@ A YAML file of keys. Paths are relative to its folder and stay inside it. The lo
 
 | Key | Value | Required |
 | --- | --- | --- |
+| `sdk` | the content: one exact version of `DragoAnt.Build.Sdk`, `11.0.0`; never a range or "latest" | yes |
 | `prefix` | the prefix of the package id and the module folders, `Contoso.Build`: the package is `Contoso.Build.Sdk`, the folders `Contoso.Build.Core`, … | yes |
 | `property-prefix` | your property prefix, `CTSDK_` (a letter, letters, digits or `_`, ending in `_`) | yes |
 | `code-prefix` | your warning and error code prefix, `CTSDK` | yes |
@@ -65,6 +69,7 @@ A YAML file of keys. Paths are relative to its folder and stay inside it. The lo
 | `docs-url` | the root of your docs site: the folder README links it, and `help-url` defaults to its `codes.html` | no |
 | `tests-csproj-switch` | `read` (the default) or `refuse`: a csproj's own `<IsTestsProject>` is not read and fails with `<CODE>TEST013`; a test project is one by its name or by importing `$(TestsProjectCommonPropsPath)` | no |
 | `readme` | the package readme, instead of the generated one | no |
+| `team` | the team the SDK's own package belongs to: its file in `company/teams/` is loaded for the package, which gets the tag `team:<team>` | no |
 | `notice` | `keep` or `omit`: the licence notice ([The licence](#the-licence)); `keep` by default | no |
 
 A key the tool does not know stops the run with its line and the list of keys.
@@ -119,11 +124,29 @@ Every module and feature of the kit is in the copy unless the configuration says
 
 **A name that looks like sources.** People edit a folder called `src`. So in a folder with a name of its own, every text file but the licence notice says at its top that it is generated. The files in `gen/` say nothing of it; there the folder's name does.
 
-## Regenerating
+## The tool and the content
 
-Regenerate after every kit release, with that release's tool: `dotnet tool update --local DragoAnt.Build.Sdk.Tool`, then `generate`. It lists the files it added, changed and removed; `git diff` shows the rest, a changed default included.
+| | Package | Pinned in | Version |
+| --- | --- | --- | --- |
+| the tool | `DragoAnt.Build.Sdk.Tool` | `.config/dotnet-tools.json` | its own, from 1.0.0 on |
+| the content: the modules, their checks and their docs | `DragoAnt.Build.Sdk` | `sdk.yml`, the key `sdk` | follows .NET: 11.0.x is made for the .NET 11 SDK |
 
-**The lock.** `generate` writes one file beside the configuration, named after it: the tool's version (with the kit's commit when it is no release) and the SHA-256 of every generated file. Commit it with the generated folder. By it the tool tells its own files from yours: a generated file changed by hand and a file it did not write stop the run, and nothing is written. `--force` discards changes to generated files; it never deletes a file of yours. A lock that is edited or half merged stops the run too: restore it from source control.
+- **A new content seldom needs a new tool.** Each states the oldest tool that reads it, in its file `template/tool-version`; `1.0` means tool 1.0 or any later one. For people the same version is a tag of the package, `da-sdk-tool-1.0`.
+- **A newer tool reads every older content**, from tool 1.0 on; the prereleases of 1.0 promise nothing. The tool's major version rises when the structure of the content changes.
+- **A tool too old for the content** writes nothing, exits with `1` and says which version it needs: `dotnet tool update dragoant.build.sdk.tool`.
+- **NuGet fetches the content**, with an ordinary restore: the sources, the source mapping, the credentials and the packages folder are the ones the `nuget.config` files above your `sdk.yml` give. Your feed or its upstream has to hold `DragoAnt.Build.Sdk`. Once the version is in the packages folder, no command needs the network for it.
+
+## Updating
+
+```sh
+dotnet tool run da-sdk update sdk.yml          # the newest stable content; a prerelease only when you name it
+dotnet tool run da-sdk update sdk.yml 11.0.2   # this one
+dotnet tool run da-sdk test sdk.yml
+```
+
+`update` changes the key `sdk` and generates. It lists the files it added, changed and removed; `git diff` shows the rest, a changed default included. When the copy cannot be generated, `sdk.yml` stays as it was. `dotnet tool update --local DragoAnt.Build.Sdk.Tool` updates the tool; generate afterwards, since the lock names it.
+
+**The lock.** `generate` writes one file beside the configuration, named after it: the versions of the tool and the content, and the SHA-256 of every generated file. `generate --check` fails when the lock, the pin in `sdk.yml` and the generated files do not agree. Commit it with the generated folder. By it the tool tells its own files from yours: a generated file changed by hand and a file it did not write stop the run, and nothing is written. `--force` discards changes to generated files; it never deletes a file of yours. A lock that is edited or half merged stops the run too: restore it from source control.
 
 ## Moving a repository
 
@@ -161,7 +184,7 @@ metadata:                     # an attribute of a PackageReference, by package: 
 - A folder moves with `git mv`. When the new one is there already, a file with the same content is dropped and one with other content stays as a `conflict` (exit `4`). A link moves as it is, and nothing behind it; one that would name another place from the new folder is a `conflict`, and so is a read-only file.
 - `left:` lines name what needs a person: a removed name, a switch in another shape or outside an MSBuild element (`-p:<name>=true`, a CI variable, `$(<name>)`), an old name in a UTF-16 file.
 
-Without `--config` the tool moves a repository from the kit's releases before 11.0.0 ([Migrating to the SDK](./migrating-to-sdk.md)).
+Without `--config` the tool moves a repository from the kit's releases before 11.0.0 to the version of `DragoAnt.Build.Sdk` its `global.json` pins ([Migrating to the SDK](./migrating-to-sdk.md)).
 
 ## Testing a copy
 

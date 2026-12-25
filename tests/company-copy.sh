@@ -68,7 +68,7 @@ gn_want="ManufacturerName=Contoso Authors=Contoso CTSDK_Module_GitLab=true CTSDK
   || bad "company copy: sample properties: $(tr '\n' ' ' < "$gn_out/sample.props") (see $sdk_out/props.err)"
 # The company layer of the three (neutral and the owner's: tests/direct-use.sh): what company/ says, nothing of the kit's owner.
 sdk_props "$gn_lib" TreatWarningsAsErrors IsPackable CTSDK_DefaultPackageTags CTSDK_TeamPackageTags CTSDK_VersionStrategy CTSDK_PrereleasePackagePrefix PackageLicenseExpression NoWarn -p:CTSDK_IsDevEnv=False > "$gn_out/layer.props"
-gn_want="TreatWarningsAsErrors=true IsPackable=true CTSDK_DefaultPackageTags=contoso CTSDK_TeamPackageTags=team:payments CTSDK_VersionStrategy=ReleaseTag CTSDK_PrereleasePackagePrefix= PackageLicenseExpression=MIT NoWarn=1701;1702 "
+gn_want="TreatWarningsAsErrors=true IsPackable=true CTSDK_DefaultPackageTags=contoso CTSDK_TeamPackageTags=money CTSDK_VersionStrategy=ReleaseTag CTSDK_PrereleasePackagePrefix= PackageLicenseExpression=MIT NoWarn=1701;1702 "
 [ "$(grep -v '^MSBuildProjectName=' "$gn_out/layer.props" | tr '\n' ' ')" = "$gn_want" ] \
   && pass "company copy: warnings are errors and packing is on as the company says, the version strategy too, and no prefix or NoWarn of the kit's owner" \
   || bad "company copy: the layer: $(tr '\n' ' ' < "$gn_out/layer.props"), expected $gn_want"

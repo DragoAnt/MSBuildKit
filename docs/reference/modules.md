@@ -55,7 +55,7 @@ Releases before modules had eighteen parts:
 
 ## Load order
 
-`Directory.Build.props` imports the SDK's `Sdk.props`, and `Directory.Build.targets` its `Sdk.targets`; each is one flat list of every import of its phase, in load order, written by the generator from the order of `kit/kit.modules` (its last column says whether a module has props, targets or both to import) and the SDK's configuration. A module that is off is skipped; a module a copy leaves out is not in the list.
+`Directory.Build.props` imports the SDK's `Sdk.props`, and `Directory.Build.targets` its `Sdk.targets`; each is one flat list of every import of its phase, in load order, written by the generator from the order of `template/kit.modules` (its last column says whether a module has props, targets or both to import) and the SDK's configuration. A module that is off is skipped; a module a copy leaves out is not in the list.
 
 | Phase | Order |
 | --- | --- |

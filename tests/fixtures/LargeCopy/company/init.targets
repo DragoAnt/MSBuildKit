@@ -1,0 +1,6 @@
+<Project>
+  <!-- A check with a code of the SDK: the SDK's own leaves the copy. -->
+  <Target Name="FabrikamVersion" BeforeTargets="CoreCompile">
+    <Warning Code="FBSDKVER001" HelpLink="$(FBSDK_CodesHelpBaseUrl)#fbsdkver001" File="$(MSBuildProjectFullPath)" Condition="'$(ProjectVersion)'!=''" Text="A version of its own." />
+  </Target>
+</Project>

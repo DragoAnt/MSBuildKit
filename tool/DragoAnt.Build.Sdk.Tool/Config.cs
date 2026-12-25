@@ -9,7 +9,7 @@ internal sealed class ConfigException(string message) : Exception(message);
 internal sealed class Config
 {
     static readonly string[] SingleKeys =
-        ["prefix", "property-prefix", "code-prefix", "help-url", "docs-url", "readme", "notice", "generated-folder", "local-folder", "tests-csproj-switch"];
+        ["sdk", "prefix", "property-prefix", "code-prefix", "help-url", "docs-url", "readme", "notice", "generated-folder", "local-folder", "tests-csproj-switch", "team"];
 
     static readonly string[] ListKeys = ["ci", "module", "feature", "rename"];
 
@@ -39,6 +39,8 @@ internal sealed class Config
     public bool HelpFromDocs { get; init; }
     /// <summary>A csproj's own &lt;IsTestsProject&gt;: read in the props phase (read), or refused with TEST013 (refuse).</summary>
     public string TestsCsprojSwitch { get; init; } = "read";
+    /// <summary>The team the SDK's own package is one of.</summary>
+    public string Team { get; init; } = "";
     /// <summary>The docs site of the SDK, derived from help-url: its index page when help-url names codes.html.</summary>
     public string DocsUrl => DocsRoot.Length > 0 ? DocsRoot : HelpUrl.EndsWith("/codes.html", StringComparison.Ordinal) ? HelpUrl[..^"codes.html".Length] + "index.html"
         : HelpUrl.EndsWith("/reference/codes.md", StringComparison.Ordinal) ? HelpUrl[..^"reference/codes.md".Length] + "README.md" : HelpUrl;
@@ -53,6 +55,19 @@ internal sealed class Config
     public string Icon => System.IO.Path.Combine(CompanyFolder, "package.icon.png");
 
     public string FullPath(string relative) => System.IO.Path.GetFullPath(System.IO.Path.Combine(Directory, relative));
+
+    /// <summary>The content version a configuration pins, read before anything else of the file: only the content's tool knows the rest.</summary>
+    public static string PinOf(string file)
+    {
+        if (!System.IO.File.Exists(file)) throw new ConfigException($"no configuration file '{file}'");
+        return Exact(YamlLines.Read(file).FirstOrDefault(l => l.Key == "sdk").Value ?? "");
+    }
+
+    /// <summary>One exact version, SemVer 2.0 without build metadata: a pin that moves by itself would change a copy nobody changed.</summary>
+    public static string Exact(string version) => Regex.IsMatch(version, SemVer + "$") ? version
+        : throw new ConfigException($"'sdk' is one exact version of {Content.Package}, 'sdk: 11.0.0', not '{version}'");
+
+    public const string SemVer = @"^(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}(-(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?";
 
     public static Config Load(string file, bool checkFiles = true)
     {
@@ -152,6 +167,9 @@ internal sealed class Config
         if (testsSwitch.Length == 0) testsSwitch = "read";
         if (testsSwitch is not ("read" or "refuse")) errors.Add($"tests-csproj-switch '{testsSwitch}': read or refuse");
 
+        var team = Get("team");
+        if (!Regex.IsMatch(team, "^[A-Za-z0-9._-]*$")) errors.Add($"team '{team}': letters, digits and . _ - only");
+
         var generatedFolder = Get("generated-folder");
         if (generatedFolder.Length == 0) generatedFolder = Tool.GeneratedFolder.Default;
         if (Tool.GeneratedFolder.Problem(generatedFolder, [Normal(readme).Split('/')[0], System.IO.Path.GetFileName(full), System.IO.Path.GetFileName(LockFile.PathOf(full))], localFolder) is { } problem) errors.Add(problem);
@@ -164,7 +182,7 @@ internal sealed class Config
             PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, HelpFromDocs = helpFromDocs, Readme = readme.Length > 0 ? readme : null,
             KeepNotice = notice != "omit", Ci = vendors, Modules = modules, Features = features,
             Renames = renames, GeneratedFolder = generatedFolder, LocalFolder = localFolder,
-            DocsRoot = docsRoot, TestsCsprojSwitch = testsSwitch,
+            DocsRoot = docsRoot, TestsCsprojSwitch = testsSwitch, Team = team,
             Lines = all,
         };
         if (checkFiles) config.CheckFiles();

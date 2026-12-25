@@ -59,12 +59,14 @@ A repository names its team above the `Sdk.props` import, in any case; the files
 <Project>
   <PropertyGroup>
     <DASDK_VersionStrategy Condition="'$(DASDK_VersionStrategy)'==''">SemVer</DASDK_VersionStrategy>
-    <DASDK_TeamPackageTags Condition="'$(DASDK_TeamPackageTags)'==''">team:payments</DASDK_TeamPackageTags>
+    <DASDK_TeamPackageTags Condition="'$(DASDK_TeamPackageTags)'==''">money</DASDK_TeamPackageTags>
   </PropertyGroup>
 </Project>
 ```
 
-`DASDK_TeamPackageTags` are added to the company's `DASDK_DefaultPackageTags`; a project's own `PackageTags` stay as written. A name without a file, or one set too late, stops the build with [`DASDKTEAM001`](../reference/codes.md#dasdkteam001), which lists the teams. A repository without a team gets the company's defaults.
+**Tags.** The packages of a team get the tag `team:<team>`, `team:payments` here, with nothing to write; an empty team file is enough. The tags add up from the outside in: the company's `DASDK_DefaultPackageTags`, those of the [levels above the team](#levels-between-team-and-company), `team:payments`, then the team's own `DASDK_TeamPackageTags`. `DASDK_TeamNameTag=false`, in a repository, a team's file or the company's, leaves the pattern's tag out. A project's own `PackageTags` stay exactly as written.
+
+A name without a file, or one set too late, stops the build with [`DASDKTEAM001`](../reference/codes.md#dasdkteam001), which lists the teams. A repository without a team gets the company's defaults.
 
 ### Levels between team and company
 
@@ -73,9 +75,6 @@ A chapter, a department, a group of teams: the SDK knows none of them. Give each
 ```xml
 <!-- company/teams/payments.props -->
 <Project>
-  <PropertyGroup>
-    <DASDK_TeamPackageTags Condition="'$(DASDK_TeamPackageTags)'==''">team:payments</DASDK_TeamPackageTags>
-  </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)../chapters/shop.checkout.props" />
 </Project>
 ```
@@ -91,13 +90,15 @@ A chapter, a department, a group of teams: the SDK knows none of them. Give each
 ```
 
 ```xml
-<!-- company/chapters/shop.props: a tag of its own before the team's -->
+<!-- company/chapters/shop.props -->
 <Project>
   <PropertyGroup>
-    <DASDK_TeamPackageTags>chapter:shop;$(DASDK_TeamPackageTags)</DASDK_TeamPackageTags>
+    <DASDK_LevelPackageTags>shop;$(DASDK_LevelPackageTags)</DASDK_LevelPackageTags>
   </PropertyGroup>
 </Project>
 ```
+
+A level puts its tags in front of `DASDK_LevelPackageTags`, in this form and without a condition: the file below it was read first. A package of the team has `shop;team:payments;money`.
 
 ### Rule severities
 

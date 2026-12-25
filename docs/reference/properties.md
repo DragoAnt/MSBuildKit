@@ -101,10 +101,12 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `IsPackable` | set | `false`; `False` for test projects and code fixes | A test project or code fix is packed only by a line of its own csproj, with [`DASDKOVR002`](./codes.md#dasdkovr002) / [`DASDKOVR003`](./codes.md#dasdkovr003) |
-| `PackageTags` | set | empty | A project's own tags, used as written; empty: `DASDK_DefaultPackageTags`, `DASDK_TeamPackageTags`, the Roslyn kind's tags and `DASDK_TicketPackageTag` |
+| `PackageTags` | set | empty | A project's own tags, used as written; empty: `DASDK_DefaultPackageTags`, `DASDK_LevelPackageTags`, `team:<team>`, `DASDK_TeamPackageTags`, the Roslyn kind's tags and `DASDK_TicketPackageTag` |
 | `DASDK_ScaffoldPackageFiles` | set | empty (off) | `True` writes the missing readme and changes stubs of a packed project on a developer build ([Packaging](./packaging.md#features)) |
 | `DASDK_DefaultPackageTags` | set | empty | The tags of every package that sets no `PackageTags`, set once in `Directory.Build.props` |
-| `DASDK_TeamPackageTags` | set | empty | Added to the default tags by a team's file ([Teams](../how-tos/customizing.md#teams)) |
+| `DASDK_LevelPackageTags` | set | empty | The tags of the levels above the team, each put in front by the level's file ([Teams](../how-tos/customizing.md#levels-between-team-and-company)) |
+| `DASDK_TeamNameTag` | set | `true` | `false` leaves out the tag `team:<team>` that the packages of a team get ([Teams](../how-tos/customizing.md#teams)) |
+| `DASDK_TeamPackageTags` | set | empty | The team's own tags, after `team:<team>` ([Teams](../how-tos/customizing.md#teams)) |
 | `DASDK_TicketPackageTag` | set | `ticket:ABC-123` on a branch whose name holds a ticket: no stable branch, no release tag, no deferred build | Added to the default tags |
 | `PackageIconPath` | set | none | The icon (PNG or JPEG), packed as `icon<extension, lowercased>` |
 | `DASDK_DefaultPackageIconUrl` | set | empty (off) | A URL of the same icon, written as `PackageIconUrl` next to the kit's embedded icon for older clients; ignored when the project sets `PackageIcon` or `PackageIconUrl` ([Packaging](./packaging.md#package-metadata)) |

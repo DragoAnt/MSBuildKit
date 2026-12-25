@@ -3,6 +3,7 @@
 # Every key is described in docs/how-tos/generate-sdk.md. The company's values are no keys: company/init.props has them
 # (docs/how-tos/customizing.md).
 
+sdk: 11.0.0-beta.5
 prefix: Contoso.Build
 property-prefix: CTSDK_
 code-prefix: CTSDK
