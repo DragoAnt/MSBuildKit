@@ -24,7 +24,7 @@ internal static class CiSnippets
             var entry = tools?.FirstOrDefault(t => string.Equals(t.Key, kit.ToolPackage, StringComparison.OrdinalIgnoreCase)).Value;
             return entry?["commands"]?.AsArray().FirstOrDefault()?.GetValue<string>();
         }
-        catch (System.Text.Json.JsonException) { return null; }
+        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException) { return null; }
     }
 
     public static void Write(Kit kit, Config config, string stage)

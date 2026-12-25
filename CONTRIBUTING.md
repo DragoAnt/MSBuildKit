@@ -67,7 +67,7 @@ When a .NET SDK ships (12, say), the next kit line supports it and the line befo
 
 1. `tools/sdk-lines`: add `12` and remove `10`; CI and the release workflow pick the new cells up from it.
 2. The sample's `global.json` and `TargetFrameworks` (`net12.0`), a `tests/fixtures/TfmConstants/Net12.Tests` fixture, and `net12.0` in `TfmConstants` if it is not there yet.
-3. A `DASDK_MicrosoftPackagesVersion_Net<N>` property for the new framework (`Net12`) and its line in `kit/msbuild/DragoAnt.Build.Microsoft/Microsoft.targets` ([Implicit packages](./docs/implicit-packages.md)), with every id checked on nuget.org at that version.
+3. A `DASDK_MicrosoftPackagesVersion_Net<N>` property for the new framework (`Net12`) and its line in `kit/msbuild/__N__.Microsoft/Microsoft.targets` ([Implicit packages](./docs/implicit-packages.md)), with every id checked on nuget.org at that version.
 4. The table under [Supported .NET SDKs](./docs/sdk.md#supported-net-sdks), the README line, and the `global.json` examples in the docs.
 
 `sh tools/docs-check.sh` fails until the docs and the README agree with `tools/sdk-lines`; the self-test fails when an SDK of the list is not installed.

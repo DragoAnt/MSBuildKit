@@ -39,6 +39,7 @@ internal static class Generator
     {
         var kit = Kit.Load(o.Kit);
         var config = Config.Load(o.Config);
+        ToolManifest.Check(kit, config);
         var selection = Selection.Of(kit, config);
         var own = kit.IsOwn(config);
         if (!own) CheckOwnNames(kit, config);
@@ -77,26 +78,6 @@ internal static class Generator
                 return 1;
             }
         }
-        if (!o.Check) GeneratedFolder.CheckOwner(config, locked, o.Force);
-        if (!o.Check && previous == null && locked != null && GeneratedFolder.Edits(locked, gen).Where(e => e.Kind == "added").Select(e => e.Path).ToList() is { Count: > 0 } added)
-        {
-            error.WriteLine($"da-sdk-gen generate: {folder}/ holds files the generator did not write, and it is rewritten on every run; nothing was written. Move them out (your own MSBuild goes into a company file): {string.Join(", ", added)}");
-            return 3;
-        }
-        if (!o.Force && !o.Check && locked != null)
-        {
-            // A move deletes only what the generator wrote, so an added or a missing file does not stop it.
-            var edits = GeneratedFolder.Edits(locked, previous ?? gen).Where(e => previous == null || e.Kind == "changed").ToList();
-            if (edits.Count > 0)
-            {
-                var edited = previousName ?? folder;
-                error.WriteLine($"da-sdk-gen generate: {edited}/ was changed since it was generated; nothing was written:");
-                foreach (var e in edits) error.WriteLine($"  {e.Kind,-8} {edited}/{e.Path}");
-                error.WriteLine($"da-sdk-gen generate: {edited}/ is regenerated on every run. Move your changes to a custom file of the configuration, or pass --force to discard them.");
-                return 3;
-            }
-        }
-
         var stage = Path.Combine(Path.GetTempPath(), "da-sdk-gen-gen-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -111,6 +92,8 @@ internal static class Generator
             Layout.NormalizeLineEnds(stage);
             GeneratedFolder.Mark(config, stage);
             CheckOutput(kit, config, selection, stage, own);
+            var files = LockFile.Hashes(stage);
+            if (!o.Check && Refused(config, locked, previousName, files, o.Force, error)) return 3;
 
             var rc = Upgrade.Report(kit, config, locked, previous ?? gen, stage, features, output);
             if (o.Check)
@@ -133,9 +116,8 @@ internal static class Generator
                 error.WriteLine("da-sdk-gen generate: nothing was written: change the configuration or the custom files above, or pass --accept-upgrade");
                 return 4;
             }
-            var files = LockFile.Hashes(stage);
-            GeneratedFolder.Replace(stage, gen);
-            LockFile.Write(kit, config, selection, files);
+            if (GeneratedFolder.Replace(stage, gen, () => LockFile.Write(kit, config, selection, files)) is { } left)
+                error.WriteLine($"da-sdk-gen generate: WARNING: the old copy could not be deleted and is in {Path.GetFileName(left)}/; delete it");
             if (ConfigHistory.Write(config)) output.WriteLine($"da-sdk-gen generate: {Path.GetFileName(config.File)}: config-version {ConfigHistory.Current} written");
             ToolManifest.Update(kit, config, output);
             output.WriteLine(rc switch
@@ -157,6 +139,26 @@ internal static class Generator
         {
             if (Directory.Exists(stage)) Directory.Delete(stage, recursive: true);
         }
+    }
+
+    /// <summary>True, with the reason said, when the folder holds edits or files a run would lose.</summary>
+    static bool Refused(Config config, LockFile? locked, string? previousName, IReadOnlyDictionary<string, string> files, bool force, TextWriter error)
+    {
+        GeneratedFolder.CheckOwner(config, locked, files, force);
+        if (locked == null) return false;
+        var edited = previousName ?? config.GeneratedFolder;
+        // A move deletes only what the generator wrote, so an added or a missing file does not stop it.
+        var edits = GeneratedFolder.Edits(locked, Path.Combine(config.Directory, edited), files).Where(e => previousName == null || e.Kind == "changed").ToList();
+        if (edits.Where(e => e.Kind == "added").Select(e => e.Path).ToList() is { Count: > 0 } added)
+        {
+            error.WriteLine($"da-sdk-gen generate: {edited}/ holds files the generator did not write, and it is rewritten on every run; nothing was written. Move them out (your own MSBuild goes into a company file): {string.Join(", ", added)}");
+            return true;
+        }
+        if (force || edits.Count == 0) return false;
+        error.WriteLine($"da-sdk-gen generate: {edited}/ was changed since it was generated; nothing was written:");
+        foreach (var e in edits) error.WriteLine($"  {e.Kind,-8} {edited}/{e.Path}");
+        error.WriteLine($"da-sdk-gen generate: {edited}/ is regenerated on every run. Move your changes to a custom file of the configuration, or pass --force to discard them.");
+        return true;
     }
 
     /// <summary>
@@ -920,7 +922,9 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
             {
                 var rel = Config.Normal(Path.GetRelativePath(stage, file));
                 if (rel == "THIRD-PARTY-NOTICES.txt") continue;
-                var lines = File.ReadAllLines(file);
+                // What the configuration says itself (a URL, a description) may name the vendor.
+                var said = config.Lines.Select(l => l.Value).Where(v => v.Contains(vendor, StringComparison.OrdinalIgnoreCase)).ToList();
+                var lines = File.ReadAllLines(file).Select(l => said.Aggregate(l, (x, v) => x.Replace(v, "", StringComparison.Ordinal))).ToArray();
                 for (var i = 0; i < lines.Length; i++)
                     // A retired name is an old name the copy refuses, not a part of that vendor.
                     if (lines[i].Contains(vendor, StringComparison.OrdinalIgnoreCase) && !lines[i].Contains($"_{config.PropertyPrefix}RetiredNameSet", StringComparison.Ordinal))

@@ -143,7 +143,8 @@ internal static class Verify
                 Check(r.Code == 0 && File.Exists(readme) && (config.DocsUrl.Length == 0 || File.ReadAllText(readme).Contains(config.DocsUrl, StringComparison.Ordinal)),
                     $"{config.LocalFolder}/README.md is written, with the docs link", r.Output);
             }
-            var reached = CustomFiles.Files(config, []);
+            var always = new HashSet<string>(StringComparer.Ordinal);
+            var reached = CustomFiles.Files(config, [], always);
             if (reached.Count > 0)
             {
                 var pre = Path.Combine(scratch, "preprocessed.xml");
@@ -151,7 +152,7 @@ internal static class Verify
                 var text = File.Exists(pre) ? File.ReadAllText(pre).Replace('\\', '/') : "";
                 var at = (config.CustomHooks == null
                         ? config.Custom.OrderBy(c => Array.IndexOf(Config.Hooks, c.Hook)).ThenBy(c => c.Line).Select(c => Config.Normal(c.Path))
-                        : reached)
+                        : reached.Where(always.Contains))
                     .Select(p => (Path: p, Index: text.IndexOf("/custom/" + p, StringComparison.OrdinalIgnoreCase))).ToList();
                 Check(r.Code == 0 && at.All(x => x.Index >= 0), "every custom file is imported", r.Output + string.Concat(at.Where(x => x.Index < 0).Select(x => "\nnot imported: " + x.Path)));
                 if (config.CustomHooks == null)
@@ -187,6 +188,9 @@ internal static class Verify
     <clear />
     <add key="sdk" value="{feed}" />
   </packageSources>
+  <packageSourceMapping><clear /></packageSourceMapping>
+  <disabledPackageSources><clear /></disabledPackageSources>
+  <fallbackPackageFolders><clear /></fallbackPackageFolders>
 </configuration>
 
 """);
@@ -202,7 +206,7 @@ internal static class Verify
         var args = new List<string> { "Probe.csproj" };
         args.AddRange(properties.Select(p => "-getProperty:" + p));
         args.AddRange(items.Select(i => "-getItem:" + i));
-        if (properties.Length + items.Length == 1) args.Add("-getProperty:MSBuildProjectName");
+        if (properties.Length + items.Length <= 1) args.Add("-getProperty:MSBuildProjectName");
         args.AddRange(extra);
         var r = Build(dir, [.. args.Skip(1)]);
         JsonNode? json = null;

@@ -150,6 +150,10 @@ internal sealed class Config
     {
         var full = System.IO.Path.GetFullPath(file);
         if (!System.IO.File.Exists(full)) throw new ConfigException($"no configuration file '{file}'");
+        // The name as the folder has it: Windows opens SDK.CONF for sdk.conf.
+        full = System.IO.Directory.EnumerateFiles(System.IO.Path.GetDirectoryName(full)!).FirstOrDefault(f => f == full)
+            ?? System.IO.Directory.EnumerateFiles(System.IO.Path.GetDirectoryName(full)!).FirstOrDefault(f => string.Equals(f, full, StringComparison.OrdinalIgnoreCase)) ?? full;
+        if (Regex.IsMatch(System.IO.File.ReadAllText(full), @"\r(?!\n)")) throw new ConfigException($"{System.IO.Path.GetFileName(full)}: a carriage return without a line feed; save the file with LF or CRLF line ends");
         // The generated CI and the scripts write the name as it is.
         if (!Regex.IsMatch(System.IO.Path.GetFileName(full), @"^[A-Za-z0-9_.-]+$")) throw new ConfigException($"{System.IO.Path.GetFileName(full)}: name the configuration with letters, digits and . _ - only");
         var dir = System.IO.Path.GetDirectoryName(full)!;
@@ -310,6 +314,7 @@ internal sealed class Config
             { errors.Add($"line {line}: retired <old full name>[|<other spelling>...] <new full name> [<code>], or retired <old> - [<code> <what to do instead>]"); continue; }
             var code = p.Length >= 3 ? CodeOk(p[2], line) : null;
             var note = withNote ? Decode(string.Join(' ', p.Skip(3))) : null;
+            if (olds.Contains(now)) { errors.Add($"line {line}: retired {now}: the old and the new name are the same"); continue; }
             foreach (var old in olds) retired.Add(new RetiredName(old, now == "-" ? null : now, code, note, olds[0], item));
         }
 

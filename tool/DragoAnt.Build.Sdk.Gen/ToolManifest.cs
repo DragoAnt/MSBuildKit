@@ -21,6 +21,23 @@ internal static class ToolManifest
         return there.FirstOrDefault(f => File.ReadAllText(f).Contains('"' + kit.ToolPackage + '"', StringComparison.OrdinalIgnoreCase)) ?? there.FirstOrDefault() ?? places[0];
     }
 
+    /// <summary>Refuses a tool manifest that is none (conflict markers, a list of tools), before anything is written.</summary>
+    public static void Check(Kit kit, Config config)
+    {
+        var file = PathOf(kit, config);
+        if (!File.Exists(file)) return;
+        try
+        {
+            if (JsonNode.Parse(File.ReadAllText(file)) is JsonObject root && (root["tools"] is null or JsonObject))
+            {
+                Set(File.ReadAllText(file), kit.ToolPackage, Kit.ToolVersion, Kit.ToolCommand);
+                return;
+            }
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException) { }
+        throw new ConfigException($"{Config.Normal(Path.GetRelativePath(config.Directory, file))} is not a tool manifest; correct it, or delete it and run dotnet new tool-manifest");
+    }
+
     public static void Update(Kit kit, Config config, TextWriter output)
     {
         var file = PathOf(kit, config);

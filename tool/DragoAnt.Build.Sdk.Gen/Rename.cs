@@ -41,20 +41,26 @@ internal static class Rename
         var tc = o.ToCode ?? kit.OwnConfig.CodePrefix;
         foreach (var v in new[] { fp, tp })
             if (!Regex.IsMatch(v, "^[A-Za-z][A-Za-z0-9_]*_$")) throw new ConfigException($"property prefix '{v}': a letter, then letters, digits or '_', ending with '_'");
+        CheckNames(o, fc, tc);
+        if (fp == tp && fc == tc && o.FromSdk == null) throw new ConfigException("the prefixes to rename from and to are the same");
+        if (tp.Length > fp.Length && tp.StartsWith(fp, StringComparison.Ordinal))
+            throw new ConfigException($"--to-property-prefix '{tp}' starts with '{fp}'; a second run would rename it again");
+
+        var renamer = new Renamer(fp == tp ? null : fp, tp, fc == tc ? null : fc, tc, o.FromSdk, o.ToSdk);
+        return Apply(o, Path.GetFullPath(o.Repo), renamer, KitFolders(kit), output);
+    }
+
+    /// <summary>The code prefixes and SDK ids to rename, checked the same way with and without a configuration.</summary>
+    static void CheckNames(RenameOptions o, string? fc, string tc)
+    {
         foreach (var v in new[] { fc, tc })
-            if (!Regex.IsMatch(v, "^[A-Z][A-Z0-9]*$")) throw new ConfigException($"code prefix '{v}': upper-case letters and digits, starting with a letter");
+            if (v != null && !Regex.IsMatch(v, "^[A-Z][A-Z0-9]*$")) throw new ConfigException($"code prefix '{v}': upper-case letters and digits, starting with a letter");
+        if (fc != null && tc.Length > fc.Length && tc.StartsWith(fc, StringComparison.Ordinal))
+            throw new ConfigException($"--to-code-prefix '{tc}' starts with '{fc}'; a second run would rename it again");
         if ((o.FromSdk == null) != (o.ToSdk == null) || o.FromSdk != null && o.FromSdk == o.ToSdk)
             throw new ConfigException("--from-sdk and --to-sdk go together and differ");
         foreach (var v in new[] { o.FromSdk, o.ToSdk })
             if (v != null && !Regex.IsMatch(v, @"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$")) throw new ConfigException($"SDK id '{v}': letters, digits, '_' and '.' only");
-        if (fp == tp && fc == tc && o.FromSdk == null) throw new ConfigException("the prefixes to rename from and to are the same");
-        if (tp.Length > fp.Length && tp.StartsWith(fp, StringComparison.Ordinal))
-            throw new ConfigException($"--to-property-prefix '{tp}' starts with '{fp}'; a second run would rename it again");
-        if (tc.Length > fc.Length && tc.StartsWith(fc, StringComparison.Ordinal))
-            throw new ConfigException($"--to-code-prefix '{tc}' starts with '{fc}'; a second run would rename it again");
-
-        var renamer = new Renamer(fp == tp ? null : fp, tp, fc == tc ? null : fc, tc, o.FromSdk, o.ToSdk);
-        return Apply(o, Path.GetFullPath(o.Repo), renamer, KitFolders(kit), output);
     }
 
     /// <summary>The local-file folders of the releases before 11.0, moved to the repository folder (.msbuild/).</summary>
@@ -86,24 +92,31 @@ internal static class Rename
             Directory.Delete(view, true);
         }
         var tc = o.ToCode ?? config.CodePrefix;
-        if (o.FromCode != null && !Regex.IsMatch(o.FromCode, "^[A-Z][A-Z0-9]*$")) throw new ConfigException($"code prefix '{o.FromCode}': upper-case letters and digits, starting with a letter");
-        if ((o.FromSdk == null) != (o.ToSdk == null)) throw new ConfigException("--from-sdk and --to-sdk go together and differ");
+        if (o.ToCode != null && o.FromCode == null) throw new ConfigException("--to-code-prefix goes with --from-code-prefix");
+        CheckNames(o, o.FromCode, tc);
         var renamer = new Renamer(null, config.PropertyPrefix, o.FromCode == null || o.FromCode == tc ? null : o.FromCode, tc, o.FromSdk, o.ToSdk, names, removed);
         var folders = KitFolders(kit, config.LocalFolder);
         folders.AddRange(config.OldLocalFolders.Select(f => (f.Old, f.New)));
         folders.AddRange(config.RetiredFolders.Select(f => (f.Old, f.New)));
-        return Apply(o, Path.GetFullPath(o.Repo!), renamer, folders, output);
+        // In the copy's own repository the configuration and the copy name the old names on purpose.
+        string[] mine = [config.File, LockFile.PathOf(config.File), config.GeneratedPath + Path.DirectorySeparatorChar];
+        return Apply(o, Path.GetFullPath(o.Repo!), renamer, folders, output, mine);
     }
 
-    static int Apply(RenameOptions o, string root, Renamer renamer, List<(string Old, string New)> folders, TextWriter output)
+    static int Apply(RenameOptions o, string root, Renamer renamer, List<(string Old, string New)> folders, TextWriter output, string[]? leave = null)
     {
         var conflicts = Folders.Move(root, folders, o.DryRun, output);
-        var all = Files(root).ToList();
+        var all = Files(root).Where(f => Path.GetFullPath(Path.Combine(root, f)) is var full && leave?.Any(l => l.EndsWith(Path.DirectorySeparatorChar) ? full.StartsWith(l, StringComparison.Ordinal) : full == l) != true).ToList();
         var review = ShippedFiles(root, all);
         int changes = 0, held = 0, written = 0;
         foreach (var rel in all)
         {
             var bytes = File.ReadAllBytes(Path.Combine(root, rel));
+            if (bytes is [0xFF, 0xFE, ..] or [0xFE, 0xFF, ..])
+            {
+                output.WriteLine($"not read: {rel} is UTF-16; save it as UTF-8 and run again, or check it by hand");
+                continue;
+            }
             if (bytes.AsSpan(0, Math.Min(bytes.Length, 8000)).Contains((byte)0)) continue;
             var text = Encoding.Latin1.GetString(bytes);
             if (!renamer.Mentions(text)) continue;
@@ -126,17 +139,17 @@ internal static class Rename
         return conflicts > 0 ? 4 : held > 0 ? 3 : 0;
     }
 
-    /// <summary>Every file of the repository, .git, bin and obj never read.</summary>
-    static IEnumerable<string> Files(string root)
+    /// <summary>Every file of the repository, .git, bin and obj never read, and no link followed: what it names is not this repository's, or is read in its place.</summary>
+    public static IEnumerable<string> Files(string root)
     {
         var pending = new Stack<string>([root]);
         while (pending.Count > 0)
         {
             var dir = pending.Pop();
             foreach (var d in Directory.EnumerateDirectories(dir))
-                if (Path.GetFileName(d) is not (".git" or "bin" or "obj")) pending.Push(d);
+                if (Path.GetFileName(d) is not (".git" or "bin" or "obj") && !File.GetAttributes(d).HasFlag(FileAttributes.ReparsePoint)) pending.Push(d);
             foreach (var f in Directory.EnumerateFiles(dir))
-                if (Path.GetFileName(f) != ".git") yield return Config.Normal(Path.GetRelativePath(root, f));
+                if (Path.GetFileName(f) != ".git" && !File.GetAttributes(f).HasFlag(FileAttributes.ReparsePoint)) yield return Config.Normal(Path.GetRelativePath(root, f));
         }
     }
 
@@ -185,8 +198,9 @@ internal static class Rename
 internal sealed class Renamer(string? fp, string tp, string? fc, string tc, string? fromSdk, string? toSdk,
     IReadOnlyDictionary<string, string>? names = null, IReadOnlyList<string>? removed = null)
 {
-    readonly IReadOnlyDictionary<string, string> names = names ?? new Dictionary<string, string>();
-    readonly HashSet<string> removed = new(removed ?? [], StringComparer.Ordinal);
+    // MSBuild reads a property's name in any case.
+    readonly Dictionary<string, string> names = new(names ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> removed = new(removed ?? [], StringComparer.OrdinalIgnoreCase);
 
     readonly string? lfc = fc?.ToLowerInvariant();
     readonly string ltc = tc.ToLowerInvariant();
@@ -194,7 +208,7 @@ internal sealed class Renamer(string? fp, string tp, string? fc, string tc, stri
     static bool Word(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';
 
     public bool Mentions(string text) =>
-        names.Keys.Concat(removed).Any(n => text.Contains(n, StringComparison.Ordinal))
+        names.Keys.Concat(removed).Any(n => text.Contains(n, StringComparison.OrdinalIgnoreCase))
         || fp != null && text.Contains(fp.TrimEnd('_'), StringComparison.Ordinal)
         || fc != null && (text.Contains(fc, StringComparison.Ordinal) || text.Contains(lfc!, StringComparison.Ordinal))
         || fromSdk != null && text.Contains(fromSdk, StringComparison.Ordinal);
@@ -296,7 +310,7 @@ internal static class Folders
         var conflicts = 0;
         var git = Git(root, "rev-parse", "--is-inside-work-tree").Out.Trim() == "true";
         var roots = new SortedSet<string>(StringComparer.Ordinal) { "" };
-        foreach (var gj in Directory.EnumerateFiles(root, "global.json", SearchOption.AllDirectories))
+        foreach (var gj in Rename.Files(root).Where(f => Path.GetFileName(f) == "global.json").Select(f => Path.Combine(root, f)))
         {
             var rel = Config.Normal(Path.GetRelativePath(root, Path.GetDirectoryName(gj)!));
             if (rel.Split('/').Any(p => p is ".git" or "bin" or "obj" or "node_modules")) continue;

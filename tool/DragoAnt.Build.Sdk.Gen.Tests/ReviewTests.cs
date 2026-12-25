@@ -48,6 +48,7 @@ public sealed class ReviewTests : IDisposable
     [Theory]
     [InlineData("True")]
     [InlineData("true")]
+    [InlineData("TRUE")]
     public void Source_paths_the_repository_asks_for_stay_on_a_project_that_is_not_packed(string value)
     {
         var dir = ConsumerWinsTests.Repo(TestKit.OwnCopy(scratch), "repo", [("DeterministicSourcePaths", value)]);
@@ -64,8 +65,11 @@ public sealed class ReviewTests : IDisposable
         Assert.True(r.Code == 0, r.Output);
     }
 
-    [Fact]
-    public void Packing_an_analyzer_alone_on_a_clean_checkout_builds_its_code_fixes()
+    [Theory]
+    [InlineData("pack", "Probe.Analyzers/Probe.Analyzers.csproj", "-p:PackageId=My.Pkg")]
+    [InlineData("pack", "Probe.slnx", "-p:Any=1")]
+    [InlineData("build", "Probe.Analyzers/Probe.Analyzers.csproj", "-p:Any=1")]
+    public void Packing_an_analyzer_on_a_clean_checkout_builds_its_code_fixes(string verb, string what, string argument)
     {
         var dir = ConsumerWinsTests.Repo(TestKit.OwnCopy(scratch), "repo", [("IsPackable", "true"), ("DASDK_Module_Roslyn", "true")]);
         foreach (var (name, kind) in new[] { ("Probe.Analyzers", "CodeAnalyzer"), ("Probe.CodeFixes", "CodeFixer") })
@@ -74,9 +78,15 @@ public sealed class ReviewTests : IDisposable
             File.WriteAllText(Path.Combine(dir, name, name + ".csproj"), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <Import Project=\"$({kind}CommonPropsPath)\" />\n  <ItemGroup>\n    <PackageReference Update=\"Microsoft.CodeAnalysis.Common;Microsoft.CodeAnalysis.CSharp;Microsoft.CodeAnalysis.Workspaces.Common\" Version=\"4.14.0\" />\n    <PackageReference Update=\"Microsoft.CodeAnalysis.Analyzers\" Version=\"3.11.0\" />\n  </ItemGroup>\n</Project>\n");
             File.WriteAllText(Path.Combine(dir, name, "A.cs"), $"namespace {name};\n\n/// <summary>A type.</summary>\npublic static class A;\n");
         }
-        var r = ConsumerWinsTests.Run(dir, null, "pack", "Probe.Analyzers/Probe.Analyzers.csproj", "-nologo", "-o", "out", "-p:TreatWarningsAsErrors=false");
+        // The code-fix project references its analyzer, and a build with GeneratePackageOnBuild packs.
+        TestKit.Edit(Path.Combine(dir, "Probe.CodeFixes/Probe.CodeFixes.csproj"), "  <ItemGroup>\n", "  <ItemGroup>\n    <ProjectReference Include=\"../Probe.Analyzers/Probe.Analyzers.csproj\" />\n");
+        TestKit.Edit(Path.Combine(dir, "Probe.Analyzers/Probe.Analyzers.csproj"), "  <ItemGroup>\n",
+            $"  <PropertyGroup>\n    <PackageOutputPath>../out</PackageOutputPath>\n    <GeneratePackageOnBuild>{(verb == "build" ? "true" : "false")}</GeneratePackageOnBuild>\n  </PropertyGroup>\n  <ItemGroup>\n");
+        File.WriteAllText(Path.Combine(dir, "Probe.slnx"), "<Solution>\n  <Project Path=\"Probe.Analyzers/Probe.Analyzers.csproj\" />\n  <Project Path=\"Probe.CodeFixes/Probe.CodeFixes.csproj\" />\n</Solution>\n");
+        var r = ConsumerWinsTests.Run(dir, null, verb, what, argument, "-nologo", "-p:TreatWarningsAsErrors=false");
+
         Assert.True(r.Code == 0, r.Output);
-        using var zip = ZipFile.OpenRead(Directory.EnumerateFiles(Path.Combine(dir, "out"), "*.nupkg").Single());
+        using var zip = ZipFile.OpenRead(Directory.EnumerateFiles(Path.Combine(dir, "out"), "*.nupkg").Single(f => !f.Contains("CodeFixes", StringComparison.Ordinal)));
         Assert.Equal(["analyzers/dotnet/cs/Probe.Analyzers.dll", "analyzers/dotnet/cs/Probe.CodeFixes.dll"],
             zip.Entries.Select(e => e.FullName).Where(e => e.EndsWith(".dll", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
     }

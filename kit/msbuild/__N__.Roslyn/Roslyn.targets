@@ -22,20 +22,24 @@
   </ItemGroup>
 
   <!-- Packs the sibling code-fix dll into analyzers/dotnet/cs/ through the SDK's
-       TargetsForTfmSpecificContentInPackage hook, so both dlls are in one package. A pack of the
-       analyzer project alone restores and builds its code-fix project; a solution's build has it already, and under
-       NoBuild=true, where Build trips NETSDK1085, it was built before: those ask for the path only. -->
+       TargetsForTfmSpecificContentInPackage hook, so both dlls are in one package. It restores (when
+       it never was) and builds the code-fix project first, with the properties a solution's build has, so the two share one
+       build; under NoBuild=true, where Build trips NETSDK1085, it was built before and only its path is asked for. -->
   <Target Name="___P__AddCodeFixesToAnalyzerPackage" DependsOnTargets="BuildOnlySettings">
     <PropertyGroup>
-      <___P__BuildCodeFixer Condition="'$(NoBuild)'!='true' AND ('$(SolutionPath)'=='' OR '$(SolutionPath)'=='*Undefined*')">True</___P__BuildCodeFixer>
+      <___P__CodeFixerAssets>$([System.IO.Path]::GetDirectoryName('$(__P__CodeFixer)'))/obj/project.assets.json</___P__CodeFixerAssets>
+      <___P__CodeFixerProperties>Configuration=$(Configuration)</___P__CodeFixerProperties>
+      <!-- Else a build that packs would pack again from the code-fix project's reference to its analyzer. -->
+      <___P__CodeFixerProperties Condition="'$(GeneratePackageOnBuild)'=='true'">$(___P__CodeFixerProperties);GeneratePackageOnBuild=false</___P__CodeFixerProperties>
+      <!-- Of this project's pack alone. -->
+      <___P__CodeFixerRemove>TargetFramework;PackageId;OutputPath;PackageOutputPath;NoRestore</___P__CodeFixerRemove>
     </PropertyGroup>
-    <MSBuild Condition="'$(___P__BuildCodeFixer)'=='True'" Projects="$(__P__CodeFixer)" Targets="Restore"
-             Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
-    <MSBuild Condition="'$(___P__BuildCodeFixer)'=='True'" Projects="$(__P__CodeFixer)" Targets="Build"
-             Properties="Configuration=$(Configuration)" />
-    <MSBuild Projects="$(__P__CodeFixer)"
-             Targets="GetTargetPath"
-             Properties="Configuration=$(Configuration)">
+    <MSBuild Condition="'$(NoBuild)'!='true' AND !Exists('$(___P__CodeFixerAssets)')"
+             Projects="$(__P__CodeFixer)" Targets="Restore" RemoveProperties="$(___P__CodeFixerRemove)"
+             Properties="$(___P__CodeFixerProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Condition="'$(NoBuild)'!='true'" Projects="$(__P__CodeFixer)" Targets="Build" RemoveProperties="$(___P__CodeFixerRemove)"
+             Properties="$(___P__CodeFixerProperties)" />
+    <MSBuild Projects="$(__P__CodeFixer)" Targets="GetTargetPath" RemoveProperties="$(___P__CodeFixerRemove)" Properties="$(___P__CodeFixerProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="___P__CodeFixesTargetPath" />
     </MSBuild>
     <ItemGroup>

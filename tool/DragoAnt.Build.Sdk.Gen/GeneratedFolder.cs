@@ -25,18 +25,24 @@ internal static class GeneratedFolder
         return null;
     }
 
-    /// <summary>Refuses a folder with files of somebody else, or of another configuration; locked: this configuration's lock.</summary>
-    public static void CheckOwner(Config config, LockFile? locked, bool force)
+    /// <summary>
+    /// Refuses a folder with files of somebody else, or of another configuration; locked: this configuration's lock, fresh:
+    /// the files of the copy to write. Files that are already as they would be written are the generator's: a run that
+    /// stopped before it wrote the lock left them.
+    /// </summary>
+    public static void CheckOwner(Config config, LockFile? locked, IReadOnlyDictionary<string, string> fresh, bool force)
     {
         var dir = config.GeneratedPath;
         var name = config.GeneratedFolder;
         if (File.Exists(dir)) throw new ConfigException($"{dir} is a file; the copy needs a folder of that name");
-        if (locked?.Folder == name || !Directory.Exists(dir) || Files(dir).FirstOrDefault() is not { } foreign) return;
+        if (locked?.Folder == name || !Directory.Exists(dir)) return;
         var mine = LockFile.PathOf(config.File);
-        foreach (var other in Directory.EnumerateFiles(config.Directory, "*.lock").Where(f => !string.Equals(f, mine, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
-            if (OtherLock(other) is { } l && l.Folder == name)
-                throw new ConfigException($"{name}/ was generated from {l.Configuration}, not from {Path.GetFileName(config.File)}; choose another generated-folder, or rename {Path.GetFileName(other)} to {Path.GetFileName(mine)} when the configuration was renamed");
-        if (name != Default || locked != null)
+        var other = LockFile.Hashes(dir).Where(f => fresh.GetValueOrDefault(f.Key) != f.Value).Select(f => f.Key).ToList();
+        if (other.Count == 0) return;
+        foreach (var lockFile in Directory.EnumerateFiles(config.Directory, "*.lock").Where(f => !string.Equals(f, mine, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
+            if (OtherLock(lockFile) is { } l && l.Folder == name)
+                throw new ConfigException($"{name}/ was generated from {l.Configuration}, not from {Path.GetFileName(config.File)}; choose another generated-folder, or rename {Path.GetFileName(lockFile)} to {Path.GetFileName(mine)} when the configuration was renamed");
+        if (other.FirstOrDefault(f => !fresh.ContainsKey(f)) is { } foreign)
             throw new ConfigException($"{name}/ holds files the generator did not write ({foreign}), and a generated folder is rewritten on every run; choose another generated-folder, or move them away");
         if (!force) throw new ConfigException($"{dir} exists but was not written by this tool (no {Path.GetFileName(mine)}); move it away or pass --force");
     }
@@ -51,8 +57,12 @@ internal static class GeneratedFolder
     static IEnumerable<string> Files(string dir) =>
         Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Select(f => Config.Normal(Path.GetRelativePath(dir, f))).Order(StringComparer.Ordinal);
 
-    /// <summary>What changed in a generated folder since it was generated.</summary>
-    public static List<LockFile.Difference> Edits(LockFile locked, string dir) => LockFile.Compare(locked.Files, LockFile.Hashes(dir)).ToList();
+    /// <summary>What changed in a generated folder since it was generated, but for files that are as the new copy (fresh) has them.</summary>
+    public static List<LockFile.Difference> Edits(LockFile locked, string dir, IReadOnlyDictionary<string, string>? fresh = null)
+    {
+        var now = LockFile.Hashes(dir);
+        return LockFile.Compare(locked.Files, now).Where(e => fresh == null || !now.TryGetValue(e.Path, out var hash) || fresh.GetValueOrDefault(e.Path) != hash).ToList();
+    }
 
     /// <summary>
     /// Deletes the files of the previous folder its lock lists, and the folders that leaves empty. Returns the files that
@@ -69,25 +79,41 @@ internal static class GeneratedFolder
     }
 
     /// <summary>
-    /// Puts the new copy in the folder's place: copied beside it first, then swapped by two renames, so a file somebody
-    /// holds open or a full disk stops the run while the old copy is still whole.
+    /// Puts the new copy in the folder's place: copied beside it first, then swapped by two renames and locked, so a file
+    /// somebody holds open or a full disk stops the run while the old copy is whole. Returns the old copy's folder when it
+    /// cannot be deleted.
     /// </summary>
-    public static void Replace(string stage, string dir)
+    public static string? Replace(string stage, string dir, Action writeLock)
     {
         var (fresh, old) = (dir + ".new~", dir + ".old~");
-        foreach (var left in new[] { fresh, old }.Where(Directory.Exists)) Directory.Delete(left, recursive: true);
         try
         {
+            Delete(fresh);
+            Delete(old);
             TemplateRunner.CopyTree(stage, fresh);
             if (Directory.Exists(dir)) Directory.Move(dir, old);
+            try { Directory.Move(fresh, dir); }
+            catch when (Directory.Exists(old) && !Directory.Exists(dir))
+            {
+                Directory.Move(old, dir);
+                throw;
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            if (Directory.Exists(fresh)) Directory.Delete(fresh, recursive: true);
             throw new ConfigException($"{dir} cannot be replaced, and nothing was written: {e.Message} Close what holds a file of it open, then generate again");
         }
-        Directory.Move(fresh, dir);
-        if (Directory.Exists(old)) Directory.Delete(old, recursive: true);
+        writeLock();
+        try { Delete(old); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return old; }
+        return null;
+    }
+
+    static void Delete(string dir)
+    {
+        if (!Directory.Exists(dir)) return;
+        foreach (var f in new DirectoryInfo(dir).EnumerateFiles("*", SearchOption.AllDirectories).Where(f => f.IsReadOnly)) f.IsReadOnly = false;
+        Directory.Delete(dir, recursive: true);
     }
 
     static string Statement(Config config) =>

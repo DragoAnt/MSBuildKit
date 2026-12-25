@@ -13,6 +13,7 @@
          written 'TRUE': Sdk.targets takes them back, spelled so, from a project that is not packed. -->
     <___P__CiBuildDefault Condition="'$(ContinuousIntegrationBuild)'=='' AND '$(__P__IsDevEnv)'!='True'">true</___P__CiBuildDefault>
     <ContinuousIntegrationBuild Condition="'$(___P__CiBuildDefault)'=='true'">TRUE</ContinuousIntegrationBuild>
+    <___P__SourcePathsDefault Condition="'$(___P__CiBuildDefault)'=='true' AND '$(DeterministicSourcePaths)'==''">true</___P__SourcePathsDefault>
     <DeterministicSourcePaths Condition="'$(___P__CiBuildDefault)'=='true' AND '$(DeterministicSourcePaths)'==''">TRUE</DeterministicSourcePaths>
 
     <!--#if (Feature_Packaging_NuGetAudit) -->
