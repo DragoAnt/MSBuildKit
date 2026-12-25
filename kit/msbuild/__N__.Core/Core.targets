@@ -18,7 +18,7 @@
   <!-- A value the SDK sets for a reason that the repository sets instead: the repository's value wins, and a warning names
        what the SDK would have set (silenced with NoWarn). -->
   <Target Name="___P__ProtectedValues">
-    <Warning Condition="'$(__P__IsDevEnv)'=='True' AND '$(___P__RepositoryVersionStrategy)'!='' AND '$(___P__RepositoryVersionStrategy)'!='DevEnv'" Code="__C__OVR001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr001"
+    <Warning Condition="'$(__P__VersionStrategy)'=='DevEnv' AND '$(___P__RepositoryVersionPrefix)'!=''" Code="__C__OVR001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr001"
              File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 <!--#if (Module_Testing) -->
     <Warning Condition="'$(___P__TestCsprojPacks)'=='True'" Code="__C__OVR002" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr002"
@@ -149,10 +149,20 @@
 
   <!-- The consumer's PackageVersion, from the csproj or before it. NuGet's pack targets load later and default an
        unset one to Version; where they are already loaded (as a package), a value equal to Version is that default.
-       One equal to the first version is $(Version) as the csproj read it. -->
+       One equal to the first version is $(Version) as the csproj read it, unless the csproj spells it out. -->
   <PropertyGroup>
     <___P__ExplicitPackageVersion Condition="'$(NuGetPackTaskAssemblyFile)'=='' OR '$(PackageVersion)'!='$(Version)'">$(PackageVersion)</___P__ExplicitPackageVersion>
-    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)'"></___P__ExplicitPackageVersion>
+    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)' AND !$(___P__CsprojCode.Contains('&lt;PackageVersion&gt;$(PackageVersion)&lt;/PackageVersion&gt;'))"></___P__ExplicitPackageVersion>
+  </PropertyGroup>
+
+  <!-- The csproj sets Version, which stays: the text has it in a PropertyGroup (a package's Version is in an
+       ItemGroup). Under a Condition, its own, its group's or a When's, it counts when the value is that text, or neither the
+       props phase's nor the .NET SDK's default from VersionPrefix. -->
+  <PropertyGroup>
+    <___P__OutsideChoose>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojCode), '&lt;Choose[\s\S]*?&lt;/Choose&gt;', ''))</___P__OutsideChoose>
+    <___P__VersionElement>((?!&lt;/PropertyGroup&gt;)[\s\S])*?&lt;Version</___P__VersionElement>
+    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__OutsideChoose), '&lt;PropertyGroup\s*&gt;$(___P__VersionElement)\s*&gt;'))">True</___P__CsprojSetsVersion>
+    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;PropertyGroup[^&gt;]*&gt;$(___P__VersionElement)[\s&gt;]')) AND ($(___P__CsprojCode.Contains('&gt;$(Version)&lt;/Version&gt;')) OR ('$(Version)'!='$(___P__PropsVersion)' AND '$(Version)'!='$(VersionPrefix)'))">True</___P__CsprojSetsVersion>
   </PropertyGroup>
 
   <!-- Core.props renders the version statically so -getProperty:Version works, but before the csproj
@@ -184,8 +194,8 @@
       <___P__Rendered>$(___P__Rendered.Replace('{prNumber}', '$(___P__Ph_prNumber)'))</___P__Rendered>
       <___P__Rendered>$(___P__Rendered.Replace('{commitShaShort}', '$(___P__Ph_commitShaShort)'))</___P__Rendered>
 
-      <Version>$(___P__Rendered)</Version>
-      <PackageVersion Condition="'$(___P__ExplicitPackageVersion)'==''">$(___P__Rendered)</PackageVersion>
+      <Version Condition="'$(___P__CsprojSetsVersion)'!='True'">$(___P__Rendered)</Version>
+      <PackageVersion Condition="'$(___P__ExplicitPackageVersion)'==''">$(Version)</PackageVersion>
     </PropertyGroup>
 
   </Target>
@@ -386,23 +396,10 @@
   </Target>
   <!--#endif -->
 
-  <!-- __C__VER001: <Version> declared in the csproj while a template strategy is active. -->
-  <Target Name="RestrictManualVersion"
-          Condition="'$(__P__VersionStrategy)'!='Manual'"
-          BeforeTargets="Restore;Build;CoreCompile">
-    <PropertyGroup>
-      <___P__GuardXmlPeek Condition="'$(__P__GuardXmlPeekAudit)'!='False'">True</___P__GuardXmlPeek>
-      <___P__RMV_CsprojText Condition="'$(___P__GuardXmlPeek)'=='True'">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__RMV_CsprojText>
-      <___P__HasVersion Condition="'$(___P__GuardXmlPeek)'!='True'">True</___P__HasVersion>
-      <___P__HasVersion Condition="'$(___P__GuardXmlPeek)'=='True' AND ($(___P__RMV_CsprojText.Contains('&lt;Version&gt;')) OR $(___P__RMV_CsprojText.Contains('&lt;Version ')))">True</___P__HasVersion>
-    </PropertyGroup>
-
-    <XmlPeek Condition="'$(___P__HasVersion)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup/Version/text()">
-      <Output TaskParameter="Result" ItemName="___P__VersionCheckNode" />
-    </XmlPeek>
-
-    <Error Condition="@(___P__VersionCheckNode->Count()) &gt; 0" Code="__C__VER001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver001"
-           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  <!-- __C__VER001: <Version> declared in the csproj while a template strategy is active; the csproj's wins. -->
+  <Target Name="RestrictManualVersion" BeforeTargets="Restore;Build;CoreCompile">
+    <Warning Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(___P__CsprojSetsVersion)'=='True'" Code="__C__VER001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver001"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
   </Target>
 
   <!-- __C__VER002: a template uses a placeholder the engine does not know (__C__VER003 is reserved, never reported). -->

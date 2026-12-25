@@ -1,4 +1,4 @@
-<Project>
+<Project InitialTargets="___P__CreatePackageReadme;___P__CreatePackageChanges">
 
   <!-- nuget.org metadata defaults for a project that is packable when the kit's targets load. Every value
        yields to one you set in the csproj or Directory.Build.props. -->
@@ -7,22 +7,25 @@
   </PropertyGroup>
 
   <!-- Tags: a project's own PackageTags as written; else the repository's __P__DefaultPackageTags, the Roslyn kind's
-       tags and the ticket of a feature-branch CI build, each from its own property. Plain concatenation only: a
+       tags (__P__RoslynPackageTags) and the ticket of a feature branch, each from its own property. Plain concatenation only: a
        property function's result is stored escaped, and pack would read ';' as part of one tag. -->
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
-    <__P__TicketPackageTag Condition="'$(__P__TicketPackageTag)'=='' AND '$(__P__IsDevEnv)'!='True' AND '$(__P__IsStableBranch)'!='true' AND '$(__P__IsReleaseTag)'!='True'">$(___P__BranchTicketMatch)</__P__TicketPackageTag>
+    <__P__TicketPackageTag Condition="'$(__P__TicketPackageTag)'=='' AND '$(___P__BranchTicketMatch)'!='' AND '$(__P__DeferredVersion)'!='true' AND '$(__P__IsStableBranch)'!='true' AND '$(__P__IsReleaseTag)'!='True'">ticket:$(___P__BranchTicketMatch)</__P__TicketPackageTag>
     <___P__TagsOwn>$(PackageTags)</___P__TagsOwn>
   </PropertyGroup>
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(___P__TagsOwn)'==''">
     <PackageTags>$(__P__DefaultPackageTags)</PackageTags>
-    <PackageTags Condition="'$(___P__KindPackageTags)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(___P__KindPackageTags)</PackageTags>
-    <PackageTags Condition="'$(___P__KindPackageTags)'!='' AND '$(PackageTags)'==''">$(___P__KindPackageTags)</PackageTags>
+    <PackageTags Condition="'$(__P__RoslynPackageTags)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(__P__RoslynPackageTags)</PackageTags>
+    <PackageTags Condition="'$(__P__RoslynPackageTags)'!='' AND '$(PackageTags)'==''">$(__P__RoslynPackageTags)</PackageTags>
     <PackageTags Condition="'$(__P__TicketPackageTag)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(__P__TicketPackageTag)</PackageTags>
     <PackageTags Condition="'$(__P__TicketPackageTag)'!='' AND '$(PackageTags)'==''">$(__P__TicketPackageTag)</PackageTags>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
     <PackageId Condition="'$(PackageId)'==''">$(MSBuildProjectName)</PackageId>
+    <Description Condition="'$(Description)'==''">$(MSBuildProjectName)</Description>
+    <!-- Source Link (built into the .NET 8+ SDK) records the commit and repository URL. -->
+    <PublishRepositoryUrl Condition="'$(PublishRepositoryUrl)'==''">true</PublishRepositoryUrl>
     <PackageRequireLicenseAcceptance Condition="'$(PackageRequireLicenseAcceptance)'==''">false</PackageRequireLicenseAcceptance>
     <RepositoryType Condition="'$(RepositoryType)'==''">git</RepositoryType>
     <PackageProjectUrl Condition="'$(PackageProjectUrl)'=='' AND '$(RepositoryUrl)'!=''">$(RepositoryUrl)</PackageProjectUrl>
@@ -52,6 +55,16 @@
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageReadmeFile)'!='' AND '$(___P__PacksReadme)'!='True' AND '$(__P__PackageReadmeSourcePath)'==''">
     <__P__PackageReadmeSourcePath>$(MSBuildProjectDirectory)/$(PackageReadmeFile)</__P__PackageReadmeSourcePath>
   </PropertyGroup>
+  <!--#endif -->
+
+  <!--#if (Feature_Packaging_Changes) -->
+  <!-- PackageChangesFileEnabled=true packs the project's changes file, package.CHANGES.md, as CHANGES.md. -->
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
+    <PackageChangesProjectFileName Condition="'$(PackageChangesProjectFileName)'==''">package.CHANGES.md</PackageChangesProjectFileName>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageChangesFileEnabled)'=='true' AND Exists('$(PackageChangesProjectFileName)')">
+    <None Include="$(PackageChangesProjectFileName)" Pack="true" PackagePath="\CHANGES.md" />
+  </ItemGroup>
   <!--#endif -->
 
   <!--#if (Feature_Packaging_Icon) -->
@@ -85,6 +98,19 @@
     <None Include="buildMultiTargeting/**" PackagePath="buildMultiTargeting/" Pack="true" />
     <None Include="buildTransitive/**" PackagePath="buildTransitive/" Pack="true" />
   </ItemGroup>
+
+  <!--#if (Feature_Packaging_Scaffold) -->
+  <!-- Opt-in scaffold: __P__ScaffoldPackageFiles=True writes a packed project's missing readme, and its changes file where
+       that is packed, on a local build, to fill in. -->
+  <Target Name="___P__CreatePackageReadme"
+          Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__ScaffoldPackageFiles)'=='True' AND '$(__P__IsDevEnv)'=='True' AND '$(IsPackable)'=='True' AND '$(PackageReadmeFile)'=='' AND !Exists('package.readme.md') AND !Exists('README.md')">
+    <WriteLinesToFile File="package.readme.md" Overwrite="true" Lines="# $(MSBuildProjectName);;$(Description)" />
+  </Target>
+  <Target Name="___P__CreatePackageChanges"
+          Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__ScaffoldPackageFiles)'=='True' AND '$(__P__IsDevEnv)'=='True' AND '$(IsPackable)'=='True' AND '$(PackageChangesFileEnabled)'=='true' AND !Exists('$(PackageChangesProjectFileName)')">
+    <WriteLinesToFile File="$(PackageChangesProjectFileName)" Overwrite="true" Lines="# Changes" />
+  </Target>
+  <!--#endif -->
 
   <!-- Repository and project URLs are only final after Source Link has read the git remote,
        so the defaults that depend on them are resolved in a target. -->

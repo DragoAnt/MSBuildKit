@@ -37,9 +37,9 @@
   <PropertyGroup>
     <__P__CodeAnalyzerPackageTags Condition="'$(__P__CodeAnalyzerPackageTags)'==''">roslyn;code-analysis;analyzer</__P__CodeAnalyzerPackageTags>
     <__P__SourceGeneratorPackageTags Condition="'$(__P__SourceGeneratorPackageTags)'==''">roslyn;code-analysis;source-generator</__P__SourceGeneratorPackageTags>
-    <___P__KindPackageTags Condition="'$(IsCodeAnalyzer)'=='True'">$(__P__CodeAnalyzerPackageTags)</___P__KindPackageTags>
-    <___P__KindPackageTags Condition="'$(IsSourceGenerator)'=='true' AND '$(IsCodeAnalyzer)'!='True'">$(__P__SourceGeneratorPackageTags)</___P__KindPackageTags>
-    <___P__KindPackageTags Condition="'$(IsSourceGenerator)'=='true' AND '$(IsCodeAnalyzer)'=='True'">$(__P__CodeAnalyzerPackageTags);source-generator</___P__KindPackageTags>
+    <__P__RoslynPackageTags Condition="'$(__P__RoslynPackageTags)'=='' AND '$(IsSourceGenerator)'=='true' AND '$(IsCodeAnalyzer)'=='True'">$(__P__CodeAnalyzerPackageTags);source-generator</__P__RoslynPackageTags>
+    <__P__RoslynPackageTags Condition="'$(__P__RoslynPackageTags)'=='' AND '$(IsCodeAnalyzer)'=='True'">$(__P__CodeAnalyzerPackageTags)</__P__RoslynPackageTags>
+    <__P__RoslynPackageTags Condition="'$(__P__RoslynPackageTags)'=='' AND '$(IsSourceGenerator)'=='true'">$(__P__SourceGeneratorPackageTags)</__P__RoslynPackageTags>
   </PropertyGroup>
 
   <ItemGroup>

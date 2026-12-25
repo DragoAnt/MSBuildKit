@@ -41,14 +41,14 @@ module = EF
 intro = The errors the EF scripts print. Background: [EF](../how-tos/ef.md).
 
 [VER001]
-severity = error
+severity = warning
 family = Versioning
 title = `Version` is declared in the project
-when = the csproj declares `<Version>` while a template strategy renders the version, so the value would be ignored
-text = $(MSBuildProjectFile) sets <Version>, which __P__VersionStrategy='$(__P__VersionStrategy)' ignores.
-fix = remove that line from the csproj and declare the version in Directory.Version.props: <VersionPrefix>1.2.0</VersionPrefix>
-or = set <__P__VersionStrategy>Manual</__P__VersionStrategy> in Directory.Build.props above the SDK import to set the version by hand
-silence = none
+when = the csproj declares `<Version>` while a template strategy renders the version; the csproj's value wins, with no suffix
+text = $(MSBuildProjectFile) sets <Version>$(Version)</Version>, which wins over the version __P__VersionStrategy='$(__P__VersionStrategy)' renders.
+fix = remove that line from $(MSBuildProjectFile) and declare the version in Directory.Version.props: <VersionPrefix>1.2.0</VersionPrefix>
+or = set <__P__VersionStrategy>Manual</__P__VersionStrategy> in Directory.Build.props above the SDK import to set every version by hand
+silence = nowarn
 
 [VER002]
 severity = error
@@ -243,10 +243,11 @@ silence = nowarn
 [OVR001]
 severity = warning
 family = Protected values
-title = The repository chooses the version strategy of a developer build
-when = a developer build whose repository sets `__P__VersionStrategy` above the SDK import: the SDK would use `DevEnv` (`9999.0.0`), so a local build never looks like a release
-text = __P__VersionStrategy='$(__P__VersionStrategy)' from the repository replaces DevEnv on this developer machine, so the local build carries version $(Version).
-fix = keep it if the developer builds must carry real versions; else remove <__P__VersionStrategy> from Directory.Build.props and set it for CI only: <__P__VersionStrategy Condition="'%24(CI)'=='true'">SemVer</__P__VersionStrategy>
+title = The repository sets the version of a developer build
+when = a developer build whose repository sets `VersionPrefix` above the SDK import: the SDK would use `9999.0.0`, which no published package has
+text = VersionPrefix '$(VersionPrefix)' set above the SDK import wins over 9999.0.0, the version of every developer build, so a local package of $(MSBuildProjectFile) can meet a published one.
+fix = move <VersionPrefix> from Directory.Build.props to Directory.Version.props, which versions the CI builds only
+or = pass -p:Version=1.2.0 for one local build
 silence = nowarn
 
 [OVR002]
@@ -272,8 +273,8 @@ silence = nowarn
 severity = warning
 family = Protected values
 title = The repository sets `VersionPrefix` of a date-based version
-when = `__P__VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import: the SDK would use the build date
-text = VersionPrefix '$(VersionPrefix)' from the repository replaces the build date of __P__VersionStrategy=DateBased.
+when = `__P__VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import: the versions render from it, not from the build date
+text = VersionPrefix '$(VersionPrefix)' set above the SDK import wins over the build date __P__VersionStrategy=DateBased versions $(MSBuildProjectFile) with.
 fix = remove <VersionPrefix> from Directory.Build.props, or use another strategy: <__P__VersionStrategy>SemVer</__P__VersionStrategy>
 silence = nowarn
 

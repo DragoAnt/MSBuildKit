@@ -22,15 +22,15 @@ Background: [Versioning](./versioning.md).
 
 **`Version` is declared in the project**
 
-`DASDKVER001` (error) — the csproj declares `<Version>` while a template strategy renders the version, so the value would be ignored.
+`DASDKVER001` (warning) — the csproj declares `<Version>` while a template strategy renders the version; the csproj's value wins, with no suffix.
 
-**Message:** the csproj sets &lt;Version&gt;, which DASDK_VersionStrategy='&lt;value&gt;' ignores.
+**Message:** the csproj sets &lt;Version&gt;$(Version)&lt;/Version&gt;, which wins over the version DASDK_VersionStrategy='&lt;value&gt;' renders.
 
 **Fix:** Remove that line from the csproj and declare the version in Directory.Version.props: `<VersionPrefix>1.2.0</VersionPrefix>`
 
-**Or:** Set `<DASDK_VersionStrategy>Manual</DASDK_VersionStrategy>` in Directory.Build.props above the SDK import to set the version by hand.
+**Or:** Set `<DASDK_VersionStrategy>Manual</DASDK_VersionStrategy>` in Directory.Build.props above the SDK import to set every version by hand.
 
-It cannot be switched off.
+**Silence:** `<NoWarn>$(NoWarn);DASDKVER001</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ### DASDKVER002
 
@@ -298,13 +298,15 @@ A value the SDK sets for a reason, set by the repository instead: the repository
 
 ### DASDKOVR001
 
-**The repository chooses the version strategy of a developer build**
+**The repository sets the version of a developer build**
 
-`DASDKOVR001` (warning) — a developer build whose repository sets `DASDK_VersionStrategy` above the SDK import: the SDK would use `DevEnv` (`9999.0.0`), so a local build never looks like a release.
+`DASDKOVR001` (warning) — a developer build whose repository sets `VersionPrefix` above the SDK import: the SDK would use `9999.0.0`, which no published package has.
 
-**Message:** DASDK_VersionStrategy='&lt;value&gt;' from the repository replaces DevEnv on this developer machine, so the local build carries version &lt;value&gt;.
+**Message:** VersionPrefix '&lt;value&gt;' set above the SDK import wins over 9999.0.0, the version of every developer build, so a local package of the csproj can meet a published one.
 
-**Fix:** Keep it if the developer builds must carry real versions; else remove &lt;DASDK_VersionStrategy&gt; from Directory.Build.props and set it for CI only: `<DASDK_VersionStrategy Condition="'$(CI)'=='true'">SemVer</DASDK_VersionStrategy>`
+**Fix:** Move &lt;VersionPrefix&gt; from Directory.Build.props to Directory.Version.props, which versions the CI builds only.
+
+**Or:** Pass -p:Version=1.2.0 for one local build.
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKOVR001</NoWarn>` in the csproj or `Directory.Build.props`.
 
@@ -338,9 +340,9 @@ A value the SDK sets for a reason, set by the repository instead: the repository
 
 **The repository sets `VersionPrefix` of a date-based version**
 
-`DASDKOVR004` (warning) — `DASDK_VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import: the SDK would use the build date.
+`DASDKOVR004` (warning) — `DASDK_VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import: the versions render from it, not from the build date.
 
-**Message:** VersionPrefix '&lt;value&gt;' from the repository replaces the build date of DASDK_VersionStrategy=DateBased.
+**Message:** VersionPrefix '&lt;value&gt;' set above the SDK import wins over the build date DASDK_VersionStrategy=DateBased versions the csproj with.
 
 **Fix:** Remove &lt;VersionPrefix&gt; from Directory.Build.props, or use another strategy: `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>`
 

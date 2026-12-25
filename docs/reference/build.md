@@ -40,7 +40,7 @@ Set `DASDK_IsDevEnv` yourself to build "as CI" locally (`-p:DASDK_IsDevEnv=False
 | `DASDK_ToolkitDir`, `DASDK_ToolkitMSBuildDir` | the SDK package's `Sdk/` and `Sdk/msbuild/` in the NuGet packages folder; absolute, ending with `/` |
 | `DASDK_ProjectObjDir` | the project's `obj` folder, absolute |
 | `DASDK_Branch` | on GitHub Actions `GITHUB_HEAD_REF` (pull requests) or `GITHUB_REF_NAME`; on GitLab CI `CI_COMMIT_REF_NAME` ([CI](./ci.md)); else read from `.git/HEAD`; else `unknown-branch` |
-| `DASDK_IsStableBranch` | `true` when `DASDK_Branch` matches `DASDK_IsStableBranchRegex` (case-insensitive), `^main$` by default |
+| `DASDK_IsStableBranch` | `true` when `DASDK_Branch` matches `DASDK_IsStableBranchRegex` (case-insensitive), `^main$` by default; never for a pull request |
 | `DASDK_CommitSha` | `GITHUB_SHA` on CI, empty on a developer machine |
 
 The kit imports these files from `DASDK_SlnFileDirectory` when they exist: `Directory.Version.props`, `Directory.GlobalUsings.props` / `.targets` and `Directory.Packages.Metadata.targets` ([Customizing](../how-tos/customizing.md#extension-files)).

@@ -100,8 +100,9 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | --- | --- | --- | --- |
 | `IsPackable` | set | `false`; `False` for test projects and code fixes | A test project or code fix is packed only by a line of its own csproj, with [`DASDKOVR002`](./codes.md#dasdkovr002) / [`DASDKOVR003`](./codes.md#dasdkovr003) |
 | `PackageTags` | set | empty | A project's own tags, used as written; empty: `DASDK_DefaultPackageTags`, the Roslyn kind's tags and `DASDK_TicketPackageTag` |
+| `DASDK_ScaffoldPackageFiles` | set | empty (off) | `True` writes the missing readme and changes stubs of a packed project on a developer build ([Packaging](./packaging.md#features)) |
 | `DASDK_DefaultPackageTags` | set | empty | The tags of every package that sets no `PackageTags` (a team, a department), set once in `Directory.Build.props` |
-| `DASDK_TicketPackageTag` | set | the ticket of a feature-branch CI build (`ABC-123` in the branch name) | Added to the default tags; empty leaves it out |
+| `DASDK_TicketPackageTag` | set | `ticket:ABC-123` on a branch whose name holds a ticket: no stable branch, no release tag, no deferred build | Added to the default tags |
 | `PackageIconPath` | set | none | The icon (PNG or JPEG), packed as `icon<extension, lowercased>` |
 | `DASDK_DefaultPackageIconUrl` | set | empty (off) | A URL of the same icon, written as `PackageIconUrl` next to the kit's embedded icon for older clients; ignored when the project sets `PackageIcon` or `PackageIconUrl` ([Packaging](./packaging.md#package-metadata)) |
 | `DASDK_PackageIconSourcePath` | out | | The icon file that is packed |
@@ -136,6 +137,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `IsCodeAnalyzer`, `IsCodeFixer`, `IsSourceGenerator` | set | from the props the csproj imports | The role ([Roslyn](../how-tos/roslyn.md#wiring-a-project)) |
 | `IsRoslynComponent` | out | `True` in a Roslyn project | |
 | `CodeAnalyzerCommonPropsPath`, `CodeFixerCommonPropsPath`, `SourceGeneratorCommonPropsPath`, `RoslynComponentCommonPropsPath` | out | | `Roslyn.props`, which a Roslyn project imports; the property it imports through names the role |
+| `DASDK_RoslynPackageTags` | set | the kind's, from the row below | The Roslyn tags of a package that sets no `PackageTags` |
 | `DASDK_CodeAnalyzerPackageTags`, `DASDK_SourceGeneratorPackageTags` | set | `roslyn;code-analysis;analyzer`, `roslyn;code-analysis;source-generator` | The kind's tags of a package that sets no `PackageTags` |
 | `DASDK_HasCodeFixer` | set | `True` | Look for the sibling code-fix project |
 | `DASDK_CodeFixer` | set | `../<Name>.CodeFixes/<Name>.CodeFixes.csproj` | The code-fix project packed with the analyzer |

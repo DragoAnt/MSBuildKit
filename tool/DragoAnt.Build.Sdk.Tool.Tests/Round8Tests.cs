@@ -73,9 +73,9 @@ public sealed class Round8Tests : IDisposable
         var env = new Dictionary<string, string> { ["GITLAB_CI"] = "true", ["CI_PIPELINE_ID"] = "777", ["CI_PIPELINE_IID"] = "7", ["CI_COMMIT_REF_NAME"] = "feature/ABC-123-orders" };
         (string Name, (string, string)[] Set, string Tags)[] cases =
         [
-            ("default", [("NWB_DefaultPackageTags", "team-a")], "<tags>team-a ABC-123</tags>"),
+            ("default", [("NWB_DefaultPackageTags", "team-a")], "<tags>team-a ticket:ABC-123</tags>"),
             ("own", [("NWB_DefaultPackageTags", "team-a"), ("PackageTags", "mine")], "<tags>mine</tags>"),
-            ("noticket", [("NWB_DefaultPackageTags", "team-a"), ("NWB_TicketPackageTag", "")], "<tags>team-a ABC-123</tags>"),
+            ("noticket", [("NWB_DefaultPackageTags", "team-a"), ("NWB_TicketPackageTag", "")], "<tags>team-a ticket:ABC-123</tags>"),
         ];
         foreach (var (name, set, tags) in cases)
         {
@@ -93,19 +93,19 @@ public sealed class Round8Tests : IDisposable
     public void B_a_protected_value_the_repository_sets_wins_with_a_warning_that_NoWarn_silences()
     {
         var c = Copy("c", "module Roslyn on");
-        (string Code, (string, string)[] Set, string Project, string Body, string Property, string Want)[] cases =
+        (string Code, (string, string)[] Set, string Project, string DevEnv, string Property, string Want)[] cases =
         [
-            ("NWBOVR001", [("NWB_VersionStrategy", "SemVer")], "Probe.csproj", "", "NWB_VersionStrategy", "SemVer"),
-            ("NWBOVR004", [("NWB_VersionStrategy", "DateBased"), ("VersionPrefix", "5.0.0")], "Probe.csproj", "", "VersionPrefix", "5.0.0"),
+            ("NWBOVR001", [("NWB_VersionStrategy", "SemVer"), ("VersionPrefix", "5.0.0")], "Probe.csproj", "True", "Version", "5.0.0"),
+            ("NWBOVR004", [("NWB_VersionStrategy", "DateBased"), ("VersionPrefix", "5.0.0")], "Probe.csproj", "False", "VersionPrefix", "5.0.0"),
         ];
-        foreach (var (code, set, project, body, property, want) in cases)
+        foreach (var (code, set, project, dev, property, want) in cases)
         {
             foreach (var silenced in new[] { false, true })
             {
                 var dir = ConsumerWinsTests.Repo(c, code + silenced, silenced ? [.. set, ("NoWarn", $"$(NoWarn);{code}")] : set);
-                File.WriteAllText(Path.Combine(dir, project), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n{body}</Project>\n");
+                File.WriteAllText(Path.Combine(dir, project), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
                 Assert.Equal(want, ConsumerWinsTests.Evaluate(dir, null, [property], project)[property]);
-                var r = Run(dir, "msbuild", project, "-nologo", "-t:_NWB_ProtectedValues", "-p:NWB_IsDevEnv=True");
+                var r = Run(dir, "msbuild", project, "-nologo", "-t:_NWB_ProtectedValues", $"-p:NWB_IsDevEnv={dev}");
                 if (silenced) Assert.DoesNotContain($"warning {code}", r.Output);
                 else Assert.Contains($"warning {code}:", r.Output);
             }

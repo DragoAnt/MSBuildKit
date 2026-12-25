@@ -104,4 +104,46 @@ public sealed class RepositoryWinsTests : IDisposable
         Assert.Equal("", Codes(dir, "App.Tests.csproj", "ValidateTestApplication", "-p:DesignTimeBuild=true"));
         Assert.Equal("", Codes(dir, "App.Tests.csproj", "ValidateTestApplication", "-p:IsTestingPlatformApplication=true"));
     }
+
+    [Fact]
+    public void A_Version_of_the_csproj_is_the_package_version_with_a_warning_and_a_prefix_above_the_import_versions_the_build()
+    {
+        var c = Copy("c");
+        const string SemVer = Net10 + "<NWB_VersionStrategy>SemVer</NWB_VersionStrategy>", DateBased = Net10 + "<NWB_VersionStrategy>DateBased</NWB_VersionStrategy>";
+        (string Name, string Shared, string Set, string Dev, string Want, string Code)[] cases =
+        [
+            ("own", SemVer, "<Version>3.2.1</Version>", "False", "3.2.1 3.2.1", "warning NWBVER001"),
+            ("off", SemVer, "<Version Condition=\"'x'=='y'\">3.2.1</Version>", "False", "1.0.0 1.0.0", ""),
+            ("own-local", SemVer, "<Version>3.2.1</Version>", "True", "3.2.1 3.2.1", "warning NWBVER001"),
+            ("csproj-prefix-local", SemVer, "<VersionPrefix>2.0.0</VersionPrefix>", "True", "9999.0.0 9999.0.0", ""),
+            ("literal", SemVer, "<VersionPrefix>2.0.0</VersionPrefix><PackageVersion>1.0.0</PackageVersion>", "False", "1.0.0 2.0.0", ""),
+            ("prefix-local", SemVer + "<VersionPrefix>5.4.3</VersionPrefix>", "", "True", "5.4.3 5.4.3", "warning NWBOVR001"),
+            ("prefix-date", DateBased + "<VersionPrefix>5.4.3</VersionPrefix>", "", "False", "5.4.3.7 5.4.3.7", "warning NWBOVR004"),
+        ];
+        foreach (var (name, shared, set, dev, want, code) in cases)
+        {
+            var dir = Repo(c, name, "App.csproj", shared, "", set);
+            string[] args = [$"-p:NWB_IsDevEnv={dev}", "-p:NWB_IsStableBranch=true", "-p:NWB_CIPipelineId=7"];
+            var got = System.Text.Json.Nodes.JsonNode.Parse(ConsumerWinsTests.Run(dir, null, ["msbuild", "App.csproj", "-nologo", "-t:RenderVersionFromTemplate", "-getProperty:PackageVersion", "-getProperty:Version", .. args]).Output is { } o ? o[o.IndexOf('{')..(o.LastIndexOf('}') + 1)] : "")!["Properties"]!;
+            Assert.Equal((name, want), (name, $"{got["PackageVersion"]} {got["Version"]}"));
+            Assert.Equal((name, code), (name, Codes(dir, "App.csproj", "RestrictManualVersion", args)));
+        }
+    }
+
+    [Fact]
+    public void A_packed_project_alone_gets_documentation_and_its_stubs_when_the_repository_asks()
+    {
+        var c = Copy("c");
+        string Docs(string name, string shared, string set) => ConsumerWinsTests.Evaluate(Repo(c, name, "App.csproj", Net10 + shared, "", set), null, ["GenerateDocumentationFile"], "App.csproj")["GenerateDocumentationFile"].ToLowerInvariant();
+        Assert.Equal(["false", "true", "true", "false"], [Docs("app", "", ""), Docs("packed", "<IsPackable>True</IsPackable>", ""), Docs("csproj", "", "<IsPackable>true</IsPackable>"), Docs("own", "<IsPackable>True</IsPackable><GenerateDocumentationFile>false</GenerateDocumentationFile>", "")]);
+        Assert.Equal("false", ConsumerWinsTests.Evaluate(Repo(Copy("d", "feature Packaging.CsprojDocumentation out"), "csproj", "App.csproj", Net10, "", "<IsPackable>true</IsPackable>"), null, ["GenerateDocumentationFile"], "App.csproj")["GenerateDocumentationFile"].ToLowerInvariant());
+
+        foreach (var scaffold in new[] { "", "True" })
+        {
+            var dir = Repo(c, "stubs" + scaffold, "App.csproj", Net10 + $"<IsPackable>True</IsPackable><PackageChangesFileEnabled>true</PackageChangesFileEnabled><NWB_ScaffoldPackageFiles>{scaffold}</NWB_ScaffoldPackageFiles>", "", "");
+            foreach (var readme in Directory.GetFiles(dir, "README.md")) File.Delete(readme);
+            ConsumerWinsTests.Run(dir, null, "msbuild", "App.csproj", "-nologo", "-t:RestrictManualVersion", "-p:NWB_IsDevEnv=True");
+            Assert.Equal((scaffold == "True", scaffold == "True"), (File.Exists(Path.Combine(dir, "package.readme.md")), File.Exists(Path.Combine(dir, "package.CHANGES.md"))));
+        }
+    }
 }
