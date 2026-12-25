@@ -13,8 +13,8 @@
     <RootNamespace>DragoAnt.Build.Sdk.Tool</RootNamespace>
     <Version Condition="'$(Version)'==''">0.0.0-local</Version>
     <Authors>DragoAnt</Authors>
-    <Description>Maintainer tool of DragoAnt.Build.Sdk: generates an MSBuild SDK package from the kit and one configuration file, reports upgrades, renames a repository and scans a copy for the kit's names.</Description>
-    <PackageTags>msbuild sdk generator</PackageTags>
+    <Description>da-sdk, the tool of DragoAnt.Build.Sdk: generates a company's own copy of the MSBuild SDK from one YAML file, tests, packs and documents it, and migrates a git repository to an SDK.</Description>
+    <PackageTags>msbuild sdk generator migration</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/DragoAnt/MSBuildKit</PackageProjectUrl>
     <RepositoryUrl>https://github.com/DragoAnt/MSBuildKit</RepositoryUrl>

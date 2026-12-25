@@ -9,7 +9,7 @@
 #   shell-syntax                    sh -n on every script of tools/ and tests/
 #   step-summary <major>            the self-test totals and the coverage summary into the step summary
 #   tool-tests                      build the da-sdk tool and run its tests
-#   check-packages <version> <dir>  the SDK package's files, type and readme links, and the kit inside the tool
+#   check-packages <version> <dir>  the SDK package's files, type, readme links and pin, and the kit inside the tool
 #   tool-first-user <version> <dir> use the packed tool from <dir> as a repository does (tools/tool-first-user.sh)
 #   sample-manifest <out>           generate samples/CompanyCopy with the checkout and write the file hashes of its lock to <out>
 #   same-manifests <a> <b>          fail unless the two manifests (two OSes) are byte for byte the same
@@ -62,6 +62,8 @@ case "$step" in
     grep '<packageType name="MSBuildSdk"' "$dir/nuspec.xml" > /dev/null || fail "the package type is not MSBuildSdk"
     zip_cat "$nupkg" README.md > "$dir/readme.md"
     ! grep '](\./' "$dir/readme.md" > /dev/null || fail "the package README has relative links"
+    pins=$(grep -o '"DragoAnt\.Build\.Sdk": "[^"]*"' "$dir/readme.md" | sort -u)
+    [ "$pins" = "\"DragoAnt.Build.Sdk\": \"$version\"" ] || fail "the package README pins ${pins:-no version}, not $version"
     zip_list "$dir/DragoAnt.Build.Sdk.Tool.$version.nupkg" > "$dir/tool-files.txt"
     grep 'tools/net10.0/any/kitroot/kit/kit.modules' "$dir/tool-files.txt" > /dev/null || fail "the tool package does not carry the kit" ;;
   tool-first-user) sh "$here/tools/tool-first-user.sh" "$1" "$2" || fail "the packed tool does not work as a repository uses it" ;;

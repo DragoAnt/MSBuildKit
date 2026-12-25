@@ -119,6 +119,8 @@ fi
 if sdk_meta=$(sh "$here/tools/pack-sdk.sh" "$sdk_version+build.7" "$sdk_out/meta" 2> "$sdk_out/pack-meta.log") \
     && [ "$sdk_meta" = "$sdk_out/meta/DragoAnt.Build.Sdk.$sdk_version.nupkg" ] && [ -f "$sdk_meta" ]; then
   pass "sdk: tools/pack-sdk.sh names a version with build metadata the way NuGet writes it (without +...)"
+  zip_cat "$sdk_meta" README.md | grep -F "\"DragoAnt.Build.Sdk\": \"$sdk_version\"" > /dev/null \
+    && pass "sdk: the package README pins the packed version, without build metadata" || bad "sdk: the package README does not pin $sdk_version"
 else
   bad "sdk: tools/pack-sdk.sh $sdk_version+build.7 gave '${sdk_meta:-}' (see $sdk_out/pack-meta.log)"
 fi

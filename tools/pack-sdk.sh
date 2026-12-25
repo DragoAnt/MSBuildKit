@@ -3,7 +3,8 @@
 # da-sdk tool, at one version: <out>/DragoAnt.Build.Sdk.<version>.nupkg and
 # <out>/DragoAnt.Build.Sdk.Tool.<version>.nupkg, build metadata (+...) left out of the file names as NuGet does.
 # The SDK's package README is the repository's README.md with its relative links made absolute, pinned to the
-# commit, so they resolve on nuget.org. Prints the SDK package's path; --tool also packs the tool and prints its path.
+# commit, so they resolve on nuget.org, and its global.json pin naming the packed version. Prints the SDK package's
+# path; --tool also packs the tool and prints its path.
 # Usage: sh tools/pack-sdk.sh <version> [out-dir] [--tool]
 set -eu
 
@@ -25,7 +26,9 @@ cp "$here/sdk.yml" "$work/sdk.yml"
 cp -R "$here/company" "$work/company"
 repo=$(tr -d '\r' < "$here/sdk.yml" | awk '$1 == "package-url:" && !d { print $2; d = 1 }')
 ref=$(git -C "$here" rev-parse HEAD 2> /dev/null || echo main)
-sed "s#](\./#]($repo/blob/$ref/#g" "$here/README.md" > "$work/README.md"
+pin="\"$id\": \"${version%%+*}\""
+sed -e "s#](\./#]($repo/blob/$ref/#g" -e "s#\"$id\": \"[^\"]*\"#$pin#" "$here/README.md" > "$work/README.md"
+grep -qF "$pin" "$work/README.md" || { echo "pack-sdk: README.md pins no version of $id" >&2; exit 1; }
 ! grep -q '](\./' "$work/README.md" || { echo "pack-sdk: README.md keeps a relative link" >&2; exit 1; }
 conf=$work/sdk.yml
 ! command -v cygpath > /dev/null 2>&1 || conf=$(cygpath -m "$conf")
