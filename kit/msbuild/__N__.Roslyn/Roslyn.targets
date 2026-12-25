@@ -26,7 +26,7 @@
        code-fix project first, with the properties a solution's build has, so the two share one
        build; under NoBuild=true, where Build trips NETSDK1085, it was built before and only its path is asked for. -->
   <Target Name="___P__RestoreCodeFixes" AfterTargets="Restore" Condition="'$(IsCodeAnalyzer)'=='True' AND '$(__P__CodeFixer)'!='' AND Exists('$(__P__CodeFixer)')">
-    <!-- A restore of the analyzer alone; a solution's restore reaches both projects without this target. -->
+    <!-- A restore of the analyzer alone. A solution's restore reaches both projects without this target. -->
     <MSBuild Projects="$(__P__CodeFixer)" Targets="Restore" RemoveProperties="PackageId" />
   </Target>
   <Target Name="___P__AddCodeFixesToAnalyzerPackage" DependsOnTargets="BuildOnlySettings">
@@ -37,6 +37,12 @@
       <!-- Of this project's pack alone. -->
       <___P__CodeFixerRemove>TargetFramework;PackageId;PackageOutputPath</___P__CodeFixerRemove>
     </PropertyGroup>
+    <!-- A solution that does not list the code-fix project never restored it. -->
+    <PropertyGroup Condition="'$(SolutionPath)'!='' AND '$(SolutionPath)'!='*Undefined*'">
+      <___P__CodeFixerAssets>$([System.IO.Path]::GetDirectoryName('$(__P__CodeFixer)'))/obj/project.assets.json</___P__CodeFixerAssets>
+    </PropertyGroup>
+    <MSBuild Condition="'$(NoBuild)'!='true' AND '$(___P__CodeFixerAssets)'!='' AND !Exists('$(___P__CodeFixerAssets)')" Projects="$(__P__CodeFixer)"
+             Targets="Restore" RemoveProperties="$(___P__CodeFixerRemove)" Properties="$(___P__CodeFixerProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
     <MSBuild Condition="'$(NoBuild)'!='true'" Projects="$(__P__CodeFixer)" Targets="Build" RemoveProperties="$(___P__CodeFixerRemove)"
              Properties="$(___P__CodeFixerProperties)" />
     <MSBuild Projects="$(__P__CodeFixer)" Targets="GetTargetPath" RemoveProperties="$(___P__CodeFixerRemove)" Properties="$(___P__CodeFixerProperties)">

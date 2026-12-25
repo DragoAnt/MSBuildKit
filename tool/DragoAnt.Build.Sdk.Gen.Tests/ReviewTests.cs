@@ -75,6 +75,7 @@ public sealed class ReviewTests : IDisposable
     [Theory]
     [InlineData("pack", "Probe.Analyzers/Probe.Analyzers.csproj", "-p:PackageId=My.Pkg")]
     [InlineData("pack", "Probe.slnx", "-p:Any=1")]
+    [InlineData("pack", "Alone.slnx", "-p:Any=1")]
     [InlineData("build", "Probe.Analyzers/Probe.Analyzers.csproj", "-p:Any=1")]
     public void Packing_an_analyzer_on_a_clean_checkout_builds_its_code_fixes(string verb, string what, string argument)
     {
@@ -90,6 +91,7 @@ public sealed class ReviewTests : IDisposable
         TestKit.Edit(Path.Combine(dir, "Probe.Analyzers/Probe.Analyzers.csproj"), "  <ItemGroup>\n",
             $"  <PropertyGroup>\n    <PackageOutputPath>../out</PackageOutputPath>\n    <GeneratePackageOnBuild>{(verb == "build" ? "true" : "false")}</GeneratePackageOnBuild>\n  </PropertyGroup>\n  <ItemGroup>\n");
         File.WriteAllText(Path.Combine(dir, "Probe.slnx"), "<Solution>\n  <Project Path=\"Probe.Analyzers/Probe.Analyzers.csproj\" />\n  <Project Path=\"Probe.CodeFixes/Probe.CodeFixes.csproj\" />\n</Solution>\n");
+        File.WriteAllText(Path.Combine(dir, "Alone.slnx"), "<Solution>\n  <Project Path=\"Probe.Analyzers/Probe.Analyzers.csproj\" />\n</Solution>\n");
         var r = ConsumerWinsTests.Run(dir, null, verb, what, argument, "-nologo", "-p:TreatWarningsAsErrors=false");
 
         Assert.True(r.Code == 0, r.Output);
