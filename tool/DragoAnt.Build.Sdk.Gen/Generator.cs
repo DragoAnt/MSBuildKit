@@ -280,8 +280,6 @@ internal static class Generator
             ["targets-after"] = Hook("targets-after"),
         });
 
-        if (selection.Has("Families")) WriteFamilies(config, Path.Combine(msbuild, $"{config.Prefix}.Families", "Families.targets"));
-        if (config.PackageVersionsAlways && !selection.Has("Microsoft") && !selection.Has("Families")) throw new ConfigException("package-versions always is given, but the Microsoft and Families modules are out");
 
         var files = MsBuildFilePaths(sdk);
         foreach (var file in files) Rewrite(file, t => RenameWhole(t, config.Renames.Select(r => (pp + r.Name, r.NewName))));
@@ -305,10 +303,6 @@ internal static class Generator
             ["local-folder-readme"] = LocalFolderReadme(config),
         }, "retired-guard", "retired-guard-errors", "old-part-switches", "retired-folders", "local-folder-readme");
         GuardOrder(core, pp);
-        if (selection.Has("Catalog")) Placeholders(Path.Combine(msbuild, $"{config.Prefix}.Catalog", "Catalog.targets"), new()
-        {
-            ["catalog"] = Catalog(kit, config, selection, Inventory.Of(MsBuildFilePaths(sdk).Select(f => (Config.Normal(Path.GetRelativePath(stage, f)), File.ReadAllText(f))), pp, config.CodePrefix)),
-        });
         var efInit = Path.Combine(msbuild, $"{config.Prefix}.EF", "res", "init.ps1");
         if (File.Exists(efInit)) Rewrite(efInit, text => text.Replace("# generator:ef-old-init-folders", OldInitFolders(kit, config)));
         RefuseRetiredNamesTheSdkSets(config, inventory, files);
@@ -539,32 +533,6 @@ internal static class Generator
         return text[..target.Groups["body"].Index] + newBody + text[(target.Groups["body"].Index + target.Groups["body"].Length)..];
     });
 
-    /// <summary>The catalog: one item per check the copy reports, from kit.checks (the variant the configuration picks).</summary>
-    static string Catalog(Kit kit, Config config, Selection selection, Inventory inventory)
-    {
-        var pp = config.PropertyPrefix;
-        var cp = config.CodePrefix;
-        var codes = inventory.Codes.Select(c => (Code: c.Key, Module: Regex.Match(c.Value, @"msbuild/[^/]+\.(?<m>[A-Za-z0-9]+)/") is { Success: true } m ? m.Groups["m"].Value : "Core")).ToList();
-        if (selection.Has("EF")) codes.AddRange(kit.Checks.All.Where(c => c.IsScript).Select(c => (cp + c.Code, "EF")));
-        var sb = new StringBuilder();
-        var own = OwnChecks.Raised(config);
-        var taken = OwnChecks.Taken(kit, config);
-        codes.AddRange(taken.Where(c => codes.All(x => x.Code != cp + c)).ToList().Select(c => (cp + c, kit.Checks.Families.First(f => f.Name == Docs.Writer.CheckOf(kit, config, c)!.Family).Module)));
-        foreach (var (code, module) in codes.Distinct().OrderBy(c => c.Item1, StringComparer.Ordinal))
-        {
-            var check = code.StartsWith(cp, StringComparison.Ordinal) ? Docs.Writer.CheckOf(kit, config, code[cp.Length..]) : null;
-            // The company's check has a severity and a fix of its own; the fix is in its message.
-            if (check != null && taken.Contains(check.Code) && own.TryGetValue(code, out var company)) check = check with { Severity = company.Kind == "Error" ? "error" : "warning", Fix = "", Silence = company.Kind == "Error" ? "none" : "nowarn" };
-            var title = Checks.Names(check?.Title ?? "A name or folder the configuration retired", kit, config).Replace("`", "");
-            var fix = check == null ? "" : Checks.Names(check.Fix, kit, config).Replace("%24", "$");
-            static string Literal(string v) => v.Replace("%", "%25").Replace("$", "%24").Replace("@", "%40").Replace(";", "%3B").Replace("*", "%2A").Replace("?", "%3F");
-            title = Literal(title);
-            fix = Literal(fix);
-            sb.Append($"    <{pp}Diagnostic Include=\"{code}\" Severity=\"{check?.Severity ?? "error"}\" Module=\"{module}\" Title=\"{Checks.Xml(title)}\" HelpLink=\"$({pp}CodesHelpBaseUrl)#{code.ToLowerInvariant()}\" Silence=\"{Checks.Names(check?.Silence ?? "none", kit, config)}\" Fix=\"{Checks.Xml(fix)}\" />\n");
-        }
-        return sb.ToString();
-    }
-
     /// <summary>
     /// The EF scripts refuse init folders of earlier layouts: .toolkit/.init/, the kit's before 11.0 (spelled in two
     /// pieces, so the copy holds no name of the kit), and the .init/ of each old-local-folder and retired-folder line.
@@ -620,35 +588,6 @@ internal static class Generator
                 var kept = m.Groups[2].Value.Split(';', StringSplitOptions.RemoveEmptyEntries).Where(defined.Contains).ToList();
                 return kept.Count == 0 ? "<Project" : $"<Project{m.Groups[1].Value}InitialTargets=\"{string.Join(";", kept)}\"";
             }));
-    }
-
-    static void WriteFamilies(Config config, string file)
-    {
-        var pp = config.PropertyPrefix;
-        var sb = new StringBuilder();
-        sb.Append("<Project>\n\n");
-        sb.Append($"  <!-- Implicit package families, generated from {Path.GetFileName(config.File)}: every package of a family gets a central PackageVersion\n");
-        sb.Append("       at the family's version property; a family without a default applies once a repository sets its property.\n");
-        sb.Append(config.PackageVersionsAlways
-            ? "       NuGet reads the items under central package management only; package-versions always writes them for every project. -->\n"
-            : "       Central package management only: without it, a PackageReference carries its own version. -->\n");
-        var withDefault = config.Families.Where(f => f.DefaultVersion != null).ToList();
-        if (withDefault.Count > 0)
-        {
-            sb.Append("  <PropertyGroup>\n");
-            foreach (var f in withDefault)
-                sb.Append($"    <{f.VersionProperty} Condition=\"'$({f.VersionProperty})'==''\">{f.DefaultVersion}</{f.VersionProperty}>\n");
-            sb.Append("  </PropertyGroup>\n");
-        }
-        foreach (var f in config.Families)
-        {
-            sb.Append($"\n  <ItemGroup Condition=\"'$({pp}ImplicitPackageVersions)'=='True' {(config.PackageVersionsAlways ? "" : "AND '$(ManagePackageVersionsCentrally)'=='true' ")}AND '$({f.VersionProperty})'!=''\">\n");
-            foreach (var id in config.FamilyPackages[f.Name])
-                sb.Append($"    <PackageVersion Include=\"{id}\" Version=\"$({f.VersionProperty})\" ControlledBy=\"{config.Prefix}.Families\" VersionProperty=\"{f.VersionProperty}\" />\n");
-            sb.Append("  </ItemGroup>\n");
-        }
-        sb.Append("\n</Project>\n");
-        File.WriteAllText(file, sb.ToString());
     }
 
     static void WritePackage(Kit kit, Config config, Selection selection, string stage)

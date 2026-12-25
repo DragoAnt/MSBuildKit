@@ -33,7 +33,7 @@ internal sealed class Kit
     public required string RetiredCodePrefix { get; init; }
     /// <summary>The kit's own configuration (sdk.conf): its names, which no other copy may carry.</summary>
     public required Config OwnConfig { get; init; }
-    /// <summary>kit/kit.checks: every check's message, docs and catalog entry.</summary>
+    /// <summary>kit/kit.checks: every check's message and docs.</summary>
     public required Checks Checks { get; init; }
     public required string Describe { get; init; }
     public required string Commit { get; init; }

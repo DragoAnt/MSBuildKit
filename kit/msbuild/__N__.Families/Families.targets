@@ -1,7 +1,0 @@
-<Project>
-
-  <!-- Implicit package families: each family is a version property and the ids of the packages that share it,
-       and every id becomes a central PackageVersion at that version. tools/generate-sdk.sh writes this file in a
-       company copy from the families its configuration lists; the kit itself declares none. -->
-
-</Project>

@@ -1,4 +1,4 @@
-# Every check of the SDK, in one shape: the one source of its message, its docs section and its catalog entry.
+# Every check of the SDK, in one shape: the one source of its message and of its docs section.
 # A block is [<AREA><nnn>] or [<AREA><nnn> <variant>] (the variant a configuration chooses), then key = value lines:
 #   severity  error | warning | script (an error a shipped script prints)
 #   family    the section of the codes page; a [family <Name>] block gives its module and background line

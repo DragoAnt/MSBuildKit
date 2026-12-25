@@ -157,7 +157,6 @@ public sealed class GenerateTests : IDisposable
     [InlineData("module Core out", "the SDK cannot work without it")]
     [InlineData("module GitHub on", "choose the CI vendor with 'ci'")]
     [InlineData("feature Core.NoSuch out", "feature Core.NoSuch: no such feature")]
-    [InlineData("family Empty CTSDK_EmptyVersion", "family Empty: no family-packages line")]
     [InlineData("rename NoSuchProperty CTSDK_X", "rename NoSuchProperty: the copy has no property CTSDK_NoSuchProperty")]
     [InlineData("custom props-before company/missing.props", "custom company/missing.props: no such file")]
     [InlineData("resource ../outside.txt", "a path inside the configuration's folder")]
@@ -200,7 +199,7 @@ public sealed class GenerateTests : IDisposable
     public void Every_MSBuild_condition_of_the_kit_survives_the_template_engine()
     {
         var c = TestKit.Config(scratch, "c", "prefix Fabrikam.Kit", "manufacturer X", "property-prefix PX_", "code-prefix PX", "ci github gitlab",
-            "help-url https://example.test/codes.md", "retired-prefix Old_", "old-part-switches all", "module Roslyn on", "module EF on", "module Microsoft on", "module Families on");
+            "help-url https://example.test/codes.md", "retired-prefix Old_", "old-part-switches all", "module Roslyn on", "module EF on", "module Microsoft on");
         Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
         var gen = TestKit.Gen(c);
         foreach (var src in Directory.EnumerateFiles(Path.Combine(TestKit.Root, "kit", "msbuild"), "*.*", SearchOption.AllDirectories)
@@ -212,7 +211,7 @@ public sealed class GenerateTests : IDisposable
             var want = Regex.Matches(text, @"Condition=""[^""]*""").Count;
             var got = Regex.Matches(File.ReadAllText(Path.Combine(gen, rel["msbuild/".Length..])), @"Condition=""[^""]*""").Count;
             if (rel.EndsWith("Core.targets")) Assert.True(got >= want, rel);
-            else if (!rel.EndsWith("Families.targets")) Assert.True(want == got, $"{rel}: {want} conditions in the kit, {got} in the copy");
+            else Assert.True(want == got, $"{rel}: {want} conditions in the kit, {got} in the copy");
         }
     }
 

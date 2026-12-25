@@ -82,7 +82,6 @@ public sealed class OwnCheckTests : IDisposable
     {
         var r = Generate("c", Check("Own", "Error", "NWBPRE001"), "feature Core.PrereleaseCheck out");
         Assert.True(r.Code == 0, r.All);
-        Assert.Matches("Include=\"NWBPRE001\" Severity=\"error\"", Gen("c", "Northwind.Build.Catalog/Catalog.targets"));
     }
 
     [Theory]
@@ -91,13 +90,12 @@ public sealed class OwnCheckTests : IDisposable
     [InlineData("package-versions always", "1")]
     public void The_versions_without_central_package_management(string line, string expected)
     {
-        string[] lines = ["module Microsoft on", "module Families on", "family Acme NWB_AcmeVersion 1.2.3", "family-packages Acme Acme.Core", line];
+        string[] lines = ["module Microsoft on", line];
         var r = Generate("c", "", lines.Where(l => l.Length > 0).ToArray());
         Assert.True(r.Code == 0, r.All);
         var repo = ConsumerWinsTests.Repo(Path.Combine(scratch.Path, "c", "sdk.conf"), "repo", []);
         var got = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-getItem:PackageVersion");
         Assert.True(got.Code == 0, got.Output);
-        Assert.Equal(expected, Regex.Matches(got.Output, "\"Identity\": \"Acme.Core\"").Count.ToString());
         Assert.Equal(expected, Regex.Matches(got.Output, "\"Identity\": \"Microsoft.EntityFrameworkCore\"").Count.ToString());
     }
 
@@ -110,18 +108,7 @@ public sealed class OwnCheckTests : IDisposable
     }
 
     [Fact]
-    public void Versions_always_need_no_Microsoft_module()
-    {
-        var r = Generate("c", "", "module Microsoft out", "module Families on", "family Acme NWB_AcmeVersion 1.2.3", "family-packages Acme Acme.Core", "package-versions always");
-        Assert.True(r.Code == 0, r.All);
-        Assert.DoesNotContain("ManagePackageVersionsCentrally", Inventory.StripComments(Gen("c", "Northwind.Build.Families/Families.targets")));
-        var none = Generate("none", "", "module Microsoft out", "module Families out", "package-versions always");
-        Assert.Equal(1, none.Code);
-        Assert.Contains("the Microsoft and Families modules are out", none.Error);
-    }
-
-    [Fact]
-    public void The_docs_site_and_the_catalog_list_the_check_with_the_companys_text()
+    public void The_docs_site_lists_the_check_with_the_companys_text()
     {
         const string company = "<Target Name=\"RestrictManualVersion\" BeforeTargets=\"CoreCompile\">\n    <!-- doc: A version by hand. The tag gives it. -->\n    "
             + "<Warning Code=\"NWBVER001\" Text=\"company &lt;text&gt;\" />\n    <Error Condition=\"false\" Code=\"NWBOWN001\" Text=\"A rule of ours. Do it.\" /><Warning Code=\"NWBOVR004\" Text=\"dates\" /></Target>";
@@ -135,8 +122,6 @@ public sealed class OwnCheckTests : IDisposable
         Assert.Contains("<p>Warning message:</p>\n<pre><code>company &lt;text&gt;</code></pre>", codes);
         Assert.Contains("<strong>A rule of ours.</strong>", codes);
         Assert.Contains("id=\"nwbovr004\"", codes);
-        Assert.Matches("Include=\"NWBVER001\" Severity=\"warning\" Module=\"Core\"[^>]*Silence=\"nowarn\"", Gen("c", "Northwind.Build.Catalog/Catalog.targets"));
-        Assert.Contains("Include=\"NWBOVR004\" Severity=\"warning\"", Gen("c", "Northwind.Build.Catalog/Catalog.targets"));
     }
 
     [Fact]

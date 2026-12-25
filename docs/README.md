@@ -14,7 +14,7 @@ Read in this order; each page stands on its own, so jump to the one you need.
 | 7 | [CI modules](./ci.md) | read the version and repository metadata from GitHub Actions or GitLab CI |
 | 8 | [Locals: local files and secrets](./local-files.md) | keep secrets and machine-only source files out of the repository |
 | 9 | [Packaging](./packaging.md) | understand the nuget.org defaults and the packaging features |
-| 10 | [Implicit packages](./implicit-packages.md) | let the kit pin Microsoft packages and your own package families |
+| 10 | [Implicit packages](./implicit-packages.md) | let the kit pin Microsoft packages |
 | 11 | [Testing](./testing.md) | set up test projects, assertions, mocking and coverage |
 | 12 | [Roslyn components](./roslyn.md) | build analyzers, code fixes and source generators |
 | 13 | [EF migrations](./ef.md) | run Entity Framework migrations from scripts |

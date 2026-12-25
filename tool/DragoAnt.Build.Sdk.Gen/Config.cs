@@ -7,8 +7,6 @@ internal sealed class ConfigException(string message) : Exception(message);
 
 internal sealed record CustomFile(string Hook, string Path, int Line);
 
-internal sealed record Family(string Name, string VersionProperty, string? DefaultVersion);
-
 /// <summary>A retired name: its new name (null: removed, nothing replaces it) and the code that reports it (null: CORE005).</summary>
 internal sealed record RetiredName(string Old, string? New, string? Code, string? Note = null, string? First = null, bool IsItem = false);
 
@@ -27,7 +25,7 @@ internal sealed class Config
          "copyright", "ci-host", "build-number", "package-url", "package-description", "package-tags", "generated-folder", "local-folder",
          "local-folder-readme", "deferred-version", "tests-csproj-switch", "docs-url", "config-version", "custom-hooks", "owner-defaults", "warnings-as-errors", "packable", "stable-branches", "version-strategy", "package-versions", "packing-files"];
 
-    static readonly string[] ListKeys = ["module", "feature", "family", "family-packages", "rename", "retired", "retired-prefix", "old-part-switches", "custom", "resource", "custom-private", "retired-folder", "docs-page"];
+    static readonly string[] ListKeys = ["module", "feature", "rename", "retired", "retired-prefix", "old-part-switches", "custom", "resource", "custom-private", "retired-folder", "docs-page"];
 
     public required string File { get; init; }
     public required string Directory { get; init; }
@@ -46,13 +44,11 @@ internal sealed class Config
     public required IReadOnlyList<string> Ci { get; init; }
     public required IReadOnlyDictionary<string, string> Modules { get; init; }
     public required IReadOnlyDictionary<string, string> Features { get; init; }
-    public required IReadOnlyList<Family> Families { get; init; }
-    public required IReadOnlyDictionary<string, List<string>> FamilyPackages { get; init; }
     public required IReadOnlyList<(string Name, string NewName)> Renames { get; init; }
     public required IReadOnlyList<RetiredName> Retired { get; init; }
     /// <summary>Old property prefixes: a public name set under one of them stops the build (CORE005, or its own code).</summary>
     public required IReadOnlyList<RetiredPrefix> RetiredPrefixes { get; init; }
-    /// <summary>package-versions always: the families and the Microsoft lists are PackageVersion items without central package management too.</summary>
+    /// <summary>package-versions always: the Microsoft lists are PackageVersion items without central package management too.</summary>
     public bool PackageVersionsAlways { get; init; }
     /// <summary>Renamed kit properties whose kit spelling under the copy's prefix is refused (rename ... refuse).</summary>
     public required IReadOnlySet<string> RefusedRenames { get; init; }
@@ -229,37 +225,6 @@ internal sealed class Config
             if (!features.TryAdd(p[0], p[1])) errors.Add($"line {line}: feature {p[0]} is listed twice");
         }
 
-        var families = new List<Family>();
-        foreach (var (v, line) in lists["family"])
-        {
-            var p = v.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (p.Length is < 2 or > 3) { errors.Add($"line {line}: family <Name> <version property> [<default version>]"); continue; }
-            if (!Regex.IsMatch(p[0], "^[A-Za-z][A-Za-z0-9]*$")) errors.Add($"line {line}: family {p[0]}: letters and digits only");
-            if (!Regex.IsMatch(p[1], "^[A-Za-z_][A-Za-z0-9_]*$")) errors.Add($"line {line}: family {p[0]}: the version property {p[1]} is not a property name");
-            if (p.Length == 3 && !Regex.IsMatch(p[2], @"^([0-9][0-9A-Za-z.+-]*|\$\([A-Za-z_][A-Za-z0-9_]*\))$"))
-                errors.Add($"line {line}: family {p[0]}: the default {p[2]} is neither a version nor $(Property)");
-            if (families.Any(f => f.Name == p[0])) errors.Add($"line {line}: family {p[0]} is listed twice");
-            families.Add(new Family(p[0], p[1], p.Length == 3 ? p[2] : null));
-        }
-
-        var familyPackages = new Dictionary<string, List<string>>();
-        var seenPackages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (v, line) in lists["family-packages"])
-        {
-            var p = v.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (p.Length < 2) { errors.Add($"line {line}: family-packages {v}: no package ids"); continue; }
-            if (families.All(f => f.Name != p[0])) errors.Add($"line {line}: family-packages {p[0]}: no such family");
-            var ids = familyPackages.TryGetValue(p[0], out var l) ? l : familyPackages[p[0]] = [];
-            foreach (var id in p.Skip(1))
-            {
-                if (!Regex.IsMatch(id, "^[A-Za-z0-9_][A-Za-z0-9_.-]*$")) errors.Add($"line {line}: {id} is not a package id");
-                if (!seenPackages.Add(id)) errors.Add($"line {line}: package {id} is in two families");
-                ids.Add(id);
-            }
-        }
-        foreach (var f in families.Where(f => !familyPackages.ContainsKey(f.Name)))
-            errors.Add($"family {f.Name}: no family-packages line");
-
         var renames = new List<(string, string)>();
         var refusedRenames = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (v, line) in lists["rename"])
@@ -429,7 +394,7 @@ internal sealed class Config
             File = full, Directory = dir, Prefix = prefix, Manufacturer = manufacturer, FullManufacturer = fullManufacturer,
             PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, License = license, Icon = icon, Readme = readme,
             PackageProps = packageProps, KeepNotice = notice != "omit", Ci = vendors, Modules = modules, Features = features,
-            Families = families, FamilyPackages = familyPackages, Renames = renames, Retired = retired, RetiredPrefixes = retiredPrefixes,
+            Renames = renames, Retired = retired, RetiredPrefixes = retiredPrefixes,
             PackageVersionsAlways = packageVersions == "always", PackingFiles = packingFiles != "out", RefusedRenames = refusedRenames, OldPartSwitches = oldParts, Custom = custom, CustomPrivate = customPrivate,
             Copyright = Get("copyright"), CiHost = ciHost, BuildNumber = buildNumber, PackageUrl = packageUrl,
             PackageDescription = Get("package-description"), PackageTags = Get("package-tags"),

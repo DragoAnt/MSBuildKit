@@ -1,6 +1,6 @@
 # A generated copy at work: da-sdk-gen generate writes the company copy of samples/CompanyCopy/sdk.conf (with a fixture
 # icon), gen/pack.sh packs it, and a subset of the Sdk-delivery checks runs against it under its own names: the
-# package, the sample's properties (owner, modules, renamed property, families, Microsoft versions, the order of the
+# package, the sample's properties (owner, modules, renamed property, Microsoft versions, the order of the
 # custom files), build, tests, a GitLab tag pack, and the guards. The generator's own cases: tool/*.Tests.
 # Sourced by tests/suite.sh after tests/sdk.sh: uses its sdk_* helpers, $sdk_feed and $sdk_version.
 
@@ -34,7 +34,7 @@ if [ -n "$gn_nupkg" ]; then
   zip_cat "$gn_nupkg" "$gn_id.nuspec" | tr -d '\r' > "$gn_out/nuspec"
   gn_missing=""
   for f in Sdk/Sdk.props Sdk/Sdk.targets Sdk/msbuild/Contoso.Build.Core/Core.props \
-      Sdk/msbuild/Contoso.Build.Families/Families.targets Sdk/custom/company/defaults.props Sdk/res/icon.png README.md THIRD-PARTY-NOTICES.txt; do
+      Sdk/custom/company/defaults.props Sdk/res/icon.png README.md THIRD-PARTY-NOTICES.txt; do
     [ "$(grep -cx "$f" "$gn_out/nupkg.files")" = 1 ] || gn_missing="$gn_missing $f"
   done
   [ -z "$gn_missing" ] && [ "$(grep -c '\.png$' "$gn_out/nupkg.files")" = 1 ] && [ "$(grep -c 'defaults\.props$' "$gn_out/nupkg.files")" = 1 ] \
@@ -72,11 +72,8 @@ gn_want="TreatWarningsAsErrors=true IsPackable=true CTSDK_VersionStrategy=Releas
 gn_items=$($clean_env $sdk_env dotnet msbuild "$gn_lib" -nologo -p:TargetFramework=net8.0 -getItem:PackageVersion 2> /dev/null | tr -d '\r' | tr -d ' \n')
 # One item per line, its metadata in any order (the order differs between SDK lines).
 gn_item() { printf '%s' "$gn_items" | tr '{' '\n' | grep -F "\"Identity\":\"$1\"" | grep -F "$2" | grep -F "$3" > /dev/null; }
-gn_item Contoso.Platform.Abstractions '"Version":"2.4.0"' '"ControlledBy":"Contoso.Build.Families"' && gn_f=1 || gn_f=0
-gn_item Contoso.Toolkit.Shared '"Identity"' '"Identity"' && gn_t=1 || gn_t=0
-gn_item Microsoft.AspNetCore.Authentication.JwtBearer '"Version":"8.0.' '"Identity"' && gn_m=1 || gn_m=0
-[ "$gn_f$gn_t$gn_m" = 101 ] && pass "company copy: a family with a default gives its versions, one without waits for its property, and the Microsoft module gives net8.0 the 8.0 line" \
-  || bad "company copy: package versions (family $gn_f, family without default $gn_t, Microsoft $gn_m)"
+gn_item Microsoft.AspNetCore.Authentication.JwtBearer '"Version":"8.0.' '"Identity"' \
+  && pass "company copy: the Microsoft module gives net8.0 the 8.0 line" || bad "company copy: the Microsoft package versions"
 
 $clean_env $sdk_env dotnet build "$gn_sample/MinimalLibrary.slnx" -c Release -nologo > "$gn_out/build.log" 2>&1 \
   && pass "company copy: the sample builds on $gn_id" || { bad "company copy: build (see $gn_out/build.log)"; grep -m 3 "error" "$gn_out/build.log"; }

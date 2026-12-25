@@ -84,16 +84,6 @@ internal static class Verify
                     Check(got == want, $"module {m.Name} defaults to {want}", $"got '{got}'");
                 }
 
-            if (config.Families.Count > 0)
-            {
-                var items = Evaluate(consumer, scratch, [], ["PackageVersion"],
-                    [.. config.Families.Where(f => f.DefaultVersion == null).Select(f => $"-p:{f.VersionProperty}=1.0.0"), "-p:ManagePackageVersionsCentrally=true"]);
-                var versions = (items.Json?["Items"]?["PackageVersion"] as JsonArray ?? []).Select(n => ((string)n!["Identity"]!, (string?)n!["VersionProperty"] ?? "")).ToList();
-                foreach (var f in config.Families)
-                    foreach (var pid in config.FamilyPackages[f.Name])
-                        Check(versions.Contains((pid, f.VersionProperty)), $"family {f.Name}: {pid} pinned by {f.VersionProperty}");
-            }
-
             var byCode = new Dictionary<string, string>();
             foreach (var (old, _, item, code, _) in Generator.RetiredNames(config, Generator.InventoryOf(sdk, config)))
                 if (!item) byCode.TryAdd(code ?? config.CodePrefix + "CORE005", old);

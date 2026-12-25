@@ -14,12 +14,10 @@ The kit is a handful of modules, one folder each under the SDK package's `Sdk/ms
 | `Roslyn` | optional | Analyzer, code-fix and source-generator projects | [Roslyn](./roslyn.md) |
 | `EF` | optional | Entity Framework migration scripts | [EF](./ef.md) |
 | `Microsoft` | optional | Central versions for ASP.NET Core, EF Core and the Microsoft.Extensions.* / System.* packages, one release line per target framework | [Implicit packages](./implicit-packages.md) |
-| `Families` | optional | Central versions for package families a company copy lists in its configuration | [Implicit packages](./implicit-packages.md) |
-| `Catalog` | default | The list of every warning and error the SDK can report, as items and a target that prints it | [Codes](./reference/codes.md) |
 
 ## Choosing modules
 
-Every module ships in the package; a property per module switches it, `DASDK_Module_<Module>`: `DASDK_Module_GitHub`, `DASDK_Module_GitLab`, `DASDK_Module_CiMetadata`, `DASDK_Module_Locals`, `DASDK_Module_Packaging`, `DASDK_Module_Testing`, `DASDK_Module_Roslyn`, `DASDK_Module_EF`, `DASDK_Module_Microsoft`, `DASDK_Module_Families` and `DASDK_Module_Catalog`. `Core` has no switch.
+Every module ships in the package; a property per module switches it, `DASDK_Module_<Module>`: `DASDK_Module_GitHub`, `DASDK_Module_GitLab`, `DASDK_Module_CiMetadata`, `DASDK_Module_Locals`, `DASDK_Module_Packaging`, `DASDK_Module_Testing`, `DASDK_Module_Roslyn`, `DASDK_Module_EF` and `DASDK_Module_Microsoft`. `Core` has no switch.
 
 Set them in `Directory.Build.props` **above** the `Sdk.props` import: the kit decides which modules to load while it imports, so a value set later, or in a csproj, comes too late.
 
@@ -62,7 +60,7 @@ Releases before modules had eighteen parts, each with a `DASDK_Part_<Name>` swit
 | Phase | Order |
 | --- | --- |
 | props | the configuration's `props-before` files (the kit's [`company/owner.props`](../company/owner.props), behind `DASDK_OwnerDefaults`) → `DASDK_BeforeInitProps` → the owner's defaults → GitHub → GitLab → Core (version engine last) → CiMetadata → Locals → Packaging → Testing → EF → `DASDK_AfterInitProps` → `props-after` files |
-| targets | `targets-before` files → `DASDK_BeforeInitTargets` → Core → Locals → Roslyn → Packaging → Testing → Microsoft → Families → `Directory.Packages.Metadata.targets` of the repository → `DASDK_AfterInitTargets` → `targets-after` files |
+| targets | `targets-before` files → `DASDK_BeforeInitTargets` → Core → Locals → Roslyn → Packaging → Testing → Microsoft → `Directory.Packages.Metadata.targets` of the repository → `DASDK_AfterInitTargets` → `targets-after` files |
 
 The CI modules load before Core: they map the CI's variables onto the properties Core's version engine reads. The Roslyn module's props are never imported into every project; the authoring csproj imports `Roslyn.props` itself ([Roslyn](./roslyn.md)).
 

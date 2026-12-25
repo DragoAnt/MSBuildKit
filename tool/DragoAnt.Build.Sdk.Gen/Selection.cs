@@ -39,8 +39,6 @@ internal sealed class Selection
             var wanted = config.Features.GetValueOrDefault(f.Name, "in") == "in";
             if (wanted && states.GetValueOrDefault(f.Module, "out") != "out") featuresIn.Add(f.Name);
         }
-        if (config.Families.Count > 0 && states.GetValueOrDefault("Families", "out") == "out")
-            errors.Add("families are listed, but the Families module is out");
         if (errors.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errors));
         return new Selection { Modules = states, FeaturesIn = featuresIn, Order = kit.Modules };
     }

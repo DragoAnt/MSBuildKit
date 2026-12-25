@@ -47,10 +47,10 @@ public sealed class UpgradeTests : IDisposable
     {
         var c = TestKit.Sample(scratch, "c");
         Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        TestKit.Edit(c, "CTSDK_PlatformPackagesVersion 2.4.0", "CTSDK_PlatformPackagesVersion 2.5.0");
+        TestKit.Edit(c, "(c) Contoso Ltd", "(c) Contoso");
         var check = TestKit.Dasdk("generate", c, "--check");
         Assert.Equal(1, check.Code);
-        Assert.Contains("changed  Contoso.Build.Families/Families.targets", check.Output);
+        Assert.Contains("changed  Sdk.props", check.Output);
     }
 
     [Fact]

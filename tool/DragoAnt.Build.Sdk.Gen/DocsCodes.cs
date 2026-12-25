@@ -45,7 +45,6 @@ internal static class DocsCodes
                 }
             }
         }
-        sb.Append($"\n## Catalog\n\nThe `Catalog` module (on by default, `{config.PropertyPrefix}Module_Catalog`) gives every project the codes of this page as `{config.PropertyPrefix}Diagnostic` items, from the same data: `Severity`, `Module`, `Title`, `HelpLink`, `Silence` and `Fix`. `dotnet msbuild -t:ListSdkDiagnostics` prints them; a copy can leave the module out (`module Catalog out`).\n");
         return sb.ToString();
     }
 

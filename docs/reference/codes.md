@@ -531,7 +531,3 @@ It cannot be switched off.
 **Fix:** Check that the NuGet feed is reachable, or set a major that exists in .msbuild/.init/ef-init.ps1: `$efToolMajorVersion = 10.
 
 It cannot be switched off.
-
-## Catalog
-
-The `Catalog` module (on by default, `DASDK_Module_Catalog`) gives every project the codes of this page as `DASDK_Diagnostic` items, from the same data: `Severity`, `Module`, `Title`, `HelpLink`, `Silence` and `Fix`. `dotnet msbuild -t:ListSdkDiagnostics` prints them; a copy can leave the module out (`module Catalog out`).

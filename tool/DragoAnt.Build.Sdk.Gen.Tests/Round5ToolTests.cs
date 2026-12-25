@@ -77,7 +77,7 @@ public sealed class Round5ToolTests : IDisposable
     [Fact]
     public void Pack_and_verify_pass_on_the_package_and_verify_catches_a_package_that_is_not_the_copy()
     {
-        var c = Generated(scratch, "c", "family Northwind NWB_NorthwindVersion 1.0.0", "family-packages Northwind Northwind.A", "module Families on");
+        var c = Generated(scratch, "c");
         var dir = Path.GetDirectoryName(c)!;
         File.WriteAllText(Path.Combine(dir, "Directory.Version.props"), "<Project><PropertyGroup><VersionPrefix>3.1.0</VersionPrefix></PropertyGroup></Project>\n");
         var p = TestKit.Dasdk("pack", c);
@@ -88,7 +88,6 @@ public sealed class Round5ToolTests : IDisposable
         Assert.True(v.Code == 0, v.All);
         Assert.Contains("ok:   retired NW_Old fails with NWBREN001", v.Output);
         Assert.Contains("ok:   the retired folder .init/ fails with NWBCORE006", v.Output);
-        Assert.Contains("ok:   family Northwind: Northwind.A pinned by NWB_NorthwindVersion", v.Output);
         Assert.Contains("ok:   module EF out", v.Output);
 
         File.AppendAllText(Path.Combine(dir, "gen", "Sdk.props"), "\n");

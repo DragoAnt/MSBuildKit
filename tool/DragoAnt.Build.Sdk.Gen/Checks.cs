@@ -17,7 +17,7 @@ internal sealed record CheckFamily(string Name, string Module, string Intro);
 
 /// <summary>
 /// kit/kit.checks: every check of the SDK in one shape, the one source of its message (the generator writes it into
-/// each Error, Warning and script error that names the code), its docs section and its catalog entry.
+/// each Error, Warning and script error that names the code) and of its docs section.
 /// </summary>
 internal sealed class Checks
 {

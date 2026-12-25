@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace DragoAnt.Build.Sdk.Gen.Tests;
 
-/// <summary>Round 8: one shape for every check, repository tags, protected values with a warning, the catalog, N1-N6, EF.</summary>
+/// <summary>Round 8: one shape for every check, repository tags, protected values with a warning, N1-N6, EF.</summary>
 public sealed class Round8Tests : IDisposable
 {
     readonly Scratch scratch = new();
@@ -123,21 +123,6 @@ public sealed class Round8Tests : IDisposable
                 else Assert.Contains($"warning {code}:", r.Output);
             }
         }
-    }
-
-    [Fact]
-    public void C_the_catalog_lists_every_code_of_the_copy_and_a_copy_can_leave_it_out()
-    {
-        var c = Copy("c", "module EF on");
-        var catalog = TestKit.Read(c, "Northwind.Build.Catalog/Catalog.targets");
-        var core = TestKit.Read(c, "Northwind.Build.Core/Core.targets");
-        foreach (Match m in Regex.Matches(core, @"Code=""(NWB[A-Z]+[0-9]{3})"""))
-            Assert.Contains($"<NWB_Diagnostic Include=\"{m.Groups[1].Value}\"", catalog);
-        Assert.Contains("<NWB_Diagnostic Include=\"NWBEF001\" Severity=\"script\" Module=\"EF\"", catalog);
-        var r = Run(ConsumerWinsTests.Repo(c, "repo", []), "msbuild", "Probe.csproj", "-nologo", "-t:ListSdkDiagnostics");
-        Assert.Contains("NWBVER001 (error, Core): Version is declared in the project https://docs.northwind.example/sdk/codes.html#nwbver001", r.Output);
-        var d = Copy("d", "module Catalog out");
-        Assert.False(Directory.Exists(Path.Combine(TestKit.Gen(d), "Northwind.Build.Catalog")));
     }
 
     static string Manifest(string version) =>
