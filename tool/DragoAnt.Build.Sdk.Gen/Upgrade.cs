@@ -41,17 +41,8 @@ internal static class Upgrade
         var renames = kit.Renames
             .Select(r => (From: Generator.CopyName(config, r.Old[Kit.P.Length..]), To: Generator.CopyName(config, r.New[Kit.P.Length..])))
             .ToDictionary(r => r.From, r => r.To);
-        // A code a company file raises in place of the kit (own-check) is still reported, under its own code or another.
-        foreach (var (code, own) in config.OwnChecks)
-        {
-            var (from, to) = (config.CodePrefix + code, config.CodePrefix + own);
-            if (from == to) (_, _) = (was.Remove(from), now.Remove(from));
-            else if (was.TryGetValue(from, out var kits))
-            {
-                renames[from] = to;
-                now.TryAdd(to, kits);
-            }
-        }
+        // A code a company file raises in place of the kit is still reported.
+        foreach (var code in OwnChecks.Taken(kit, config).Select(c => config.CodePrefix + c)) (_, _) = (was.Remove(code), now.Remove(code));
 
         var names = new List<(string Module, string What, string Name, string Display, string Feature)>();
         var done = new HashSet<string>();
@@ -95,8 +86,8 @@ internal static class Upgrade
 
         var uses = CustomFiles.Files(config, []).Concat(config.PackageProps is { } props ? [props] : []).Where(f => File.Exists(config.FullPath(f)))
             .Select(f => (File: Config.Normal(f), Lines: File.ReadAllLines(config.FullPath(f)).Select((text, i) => (Text: text, Line: i + 1)).ToList())).ToList();
-        // A retired or own-check line of the configuration refuses the name: a removed one is what it is for.
-        uses.Insert(0, (Path.GetFileName(config.File), config.Lines.Where(l => l.Key is not ("retired" or "retired-env-exempt" or "own-check")).Select(l => (l.Value, l.Line)).ToList()));
+        // A retired line of the configuration refuses the name: a removed one is what it is for.
+        uses.Insert(0, (Path.GetFileName(config.File), config.Lines.Where(l => l.Key is not ("retired" or "retired-env-exempt")).Select(l => (l.Value, l.Line)).ToList()));
         var decisions = new List<string>();
         foreach (var n in names.Where(n => n.What.EndsWith(" removed") || n.What.EndsWith(" renamed")))
             foreach (var (file, lines) in uses)

@@ -27,7 +27,7 @@ internal sealed class Config
          "copyright", "ci-host", "build-number", "package-url", "package-description", "package-tags", "generated-folder", "local-folder",
          "local-folder-readme", "deferred-version", "tests-csproj-switch", "docs-url", "deferred-text", "config-version", "custom-hooks", "owner-defaults", "warnings-as-errors", "packable", "stable-branches", "version-strategy", "package-versions", "packing-files"];
 
-    static readonly string[] ListKeys = ["module", "feature", "family", "family-packages", "rename", "retired", "retired-prefix", "retired-env-exempt", "retired-text", "retired-per-name", "own-check", "old-part-switches", "custom", "resource", "custom-private", "microsoft", "microsoft-lists", "build-only-packages", "retired-folder", "old-local-folder", "docs-page", "verify", "deferred-variable", "rename-target"];
+    static readonly string[] ListKeys = ["module", "feature", "family", "family-packages", "rename", "retired", "retired-prefix", "retired-env-exempt", "retired-text", "retired-per-name", "old-part-switches", "custom", "resource", "custom-private", "microsoft", "microsoft-lists", "build-only-packages", "retired-folder", "old-local-folder", "docs-page", "verify", "deferred-variable", "rename-target"];
 
     public required string File { get; init; }
     public required string Directory { get; init; }
@@ -58,8 +58,6 @@ internal sealed class Config
     public required IReadOnlyDictionary<string, string> RetiredText { get; init; }
     /// <summary>The codes whose group reports one error per name instead of one listing them.</summary>
     public required IReadOnlySet<string> RetiredPerName { get; init; }
-    /// <summary>The kit's checks a company file raises instead (own-check), each with the code it raises, both without the code prefix: they leave the copy.</summary>
-    public required IReadOnlyDictionary<string, string> OwnChecks { get; init; }
     /// <summary>package-versions always: the families and the Microsoft lists are PackageVersion items without central package management too.</summary>
     public bool PackageVersionsAlways { get; init; }
     /// <summary>Renamed kit properties whose kit spelling under the copy's prefix is refused (rename ... refuse).</summary>
@@ -328,18 +326,6 @@ internal sealed class Config
         var perName = new HashSet<string>();
         foreach (var (v, line) in lists["retired-per-name"])
             foreach (var c in v.Split(' ', StringSplitOptions.RemoveEmptyEntries)) perName.Add(CodeOk(c, line));
-        var ownChecks = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (v, line) in lists["own-check"])
-        {
-            var p = v.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var asOther = p.Length > 1 && p[1] == "as";
-            if (p.Length == 0 || asOther && p.Length != 3) { errors.Add($"line {line}: own-check <code>..., or own-check <code> as <the code your file raises>"); continue; }
-            var bad = p.Where((_, i) => !asOther || i != 1).Where(c => !Regex.IsMatch(c, "^" + Regex.Escape(cp) + "[A-Z]+[0-9]{3}$")).ToList();
-            foreach (var c in bad) errors.Add($"line {line}: own-check {c}: a code of this SDK, {cp}<AREA><nnn>");
-            if (bad.Count > 0) continue;
-            foreach (var c in asOther ? p[..1] : p)
-                if (!ownChecks.TryAdd(c[cp.Length..], (asOther ? p[2] : c)[cp.Length..])) errors.Add($"line {line}: own-check {c} twice");
-        }
         var packageVersions = Get("package-versions");
         if (packageVersions is not ("" or "always" or "central")) errors.Add($"package-versions {packageVersions}: always or central");
         var packingFiles = Get("packing-files");
@@ -541,7 +527,7 @@ internal sealed class Config
             PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, License = license, Icon = icon, Readme = readme,
             PackageProps = packageProps, KeepNotice = notice != "omit", Ci = vendors, Modules = modules, Features = features,
             Families = families, FamilyPackages = familyPackages, Renames = renames, Retired = retired, RetiredPrefixes = retiredPrefixes,
-            RetiredEnvExempt = envExempt, RetiredText = retiredText, RetiredPerName = perName, OwnChecks = ownChecks, PackageVersionsAlways = packageVersions == "always", PackingFiles = packingFiles != "out", RefusedRenames = refusedRenames, OldPartSwitches = oldParts, Custom = custom, CustomPrivate = customPrivate,
+            RetiredEnvExempt = envExempt, RetiredText = retiredText, RetiredPerName = perName, PackageVersionsAlways = packageVersions == "always", PackingFiles = packingFiles != "out", RefusedRenames = refusedRenames, OldPartSwitches = oldParts, Custom = custom, CustomPrivate = customPrivate,
             MicrosoftLists = microsoft, MicrosoftReplace = microsoftReplace,
             Copyright = Get("copyright"), CiHost = ciHost, BuildNumber = buildNumber, PackageUrl = packageUrl,
             PackageDescription = Get("package-description"), PackageTags = Get("package-tags"), BuildOnlyPackages = buildOnly,

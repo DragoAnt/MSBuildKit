@@ -595,18 +595,13 @@ internal static class Generator
         if (selection.Has("EF")) codes.AddRange(kit.Checks.All.Where(c => c.IsScript).Select(c => (cp + c.Code, "EF")));
         var sb = new StringBuilder();
         var own = OwnChecks.Raised(config);
-        foreach (var (kitCode, now) in config.OwnChecks.OrderBy(c => c.Value, StringComparer.Ordinal))
-            if (own.TryGetValue(cp + now, out var raised) && codes.All(c => c.Code != cp + now))
-            {
-                var check = Docs.Writer.CheckOf(kit, config, kitCode)!;
-                codes.Add((cp + now, kit.Checks.Families.First(f => f.Name == check.Family).Module));
-            }
+        var taken = OwnChecks.Taken(kit, config);
+        codes.AddRange(taken.Where(c => codes.All(x => x.Code != cp + c)).ToList().Select(c => (cp + c, kit.Checks.Families.First(f => f.Name == Docs.Writer.CheckOf(kit, config, c)!.Family).Module)));
         foreach (var (code, module) in codes.Distinct().OrderBy(c => c.Item1, StringComparer.Ordinal))
         {
-            var companys = config.OwnChecks.FirstOrDefault(c => cp + c.Value == code).Key;
-            var check = code.StartsWith(cp, StringComparison.Ordinal) ? Docs.Writer.CheckOf(kit, config, companys ?? code[cp.Length..]) : null;
+            var check = code.StartsWith(cp, StringComparison.Ordinal) ? Docs.Writer.CheckOf(kit, config, code[cp.Length..]) : null;
             // The company's check has a severity and a fix of its own; the fix is in its message.
-            if (companys != null && own.TryGetValue(code, out var company)) check = check! with { Severity = company.Kind == "Error" ? "error" : "warning", Fix = "", Silence = company.Kind == "Error" ? "none" : "nowarn" };
+            if (check != null && taken.Contains(check.Code) && own.TryGetValue(code, out var company)) check = check with { Severity = company.Kind == "Error" ? "error" : "warning", Fix = "", Silence = company.Kind == "Error" ? "none" : "nowarn" };
             var title = Checks.Names(check?.Title ?? "A name or folder the configuration retired", kit, config).Replace("`", "");
             var fix = check == null ? "" : Checks.Names(check.Fix, kit, config).Replace("%24", "$");
             static string Literal(string v) => v.Replace("%", "%25").Replace("$", "%24").Replace("@", "%40").Replace(";", "%3B").Replace("*", "%2A").Replace("?", "%3F");

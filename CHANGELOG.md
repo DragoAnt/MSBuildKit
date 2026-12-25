@@ -40,7 +40,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - `generated-folder <name>` in a copy's configuration: the folder the copy is generated into, `gen` by default. Every command and the generated CI files follow it, a changed name moves the copy (files the generator did not write stay), and in a folder with a name of its own every file says that it is generated ([The name of the generated folder](./docs/generate-sdk.md#the-name-of-the-generated-folder)).
 - `packing-files out` in a copy's configuration leaves `ci/` and `pack.sh` out of the generated folder, for a company whose own CI packs the project.
-- `own-check <code>...` in a copy's configuration hands a check to the company: its `Error` or `Warning` leaves the copy, and a company file raises the code (with `own-check <code> as <your code>`, another one) with its own text, severity and condition. The run stops when no company file raises it, and the docs site lists the code with the company's text.
+- A company file that raises a code of the SDK (an `Error` or `Warning` with that `Code`) replaces the SDK's check of that code: the SDK's own leaves the copy, and the docs site lists the code with the company's text.
 - `package-versions always` in a copy's configuration: the packages of the families and of the Microsoft lists are `PackageVersion` items without central package management too.
 - The feature `Core.LocalVersionCheck` holds the check `DASDKVER009`, so a copy can leave it out.
 - The docs site's codes page lists the codes a company file raises, with their messages and a `<!-- doc: ... -->` comment right above the `Error` or `Warning`.

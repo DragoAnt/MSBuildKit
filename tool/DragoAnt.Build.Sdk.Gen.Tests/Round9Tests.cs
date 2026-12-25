@@ -100,9 +100,6 @@ public sealed class Round9Tests : IDisposable
         var p = TestKit.Dasdk("pack", c, "1.0.0");
         Assert.True(p.Code == 0, p.All);
         Assert.Contains("Sdk/custom/company/msbuild/inner/more.props", Entries(p.Output.Trim()));
-        var unreached = TestKit.Dasdk("generate", c, "--check");
-        Assert.Equal(1, unreached.Code);
-        Assert.Contains("company/msbuild/inner/more.props: under custom-hooks company/msbuild/, but no hook file imports it", unreached.All);
         File.Delete(Path.Combine(Path.GetDirectoryName(c)!, "company", "msbuild", "inner", "more.props"));
         var v = TestKit.Dasdk("verify", p.Output.Trim(), "--config", c);
         Assert.Contains("ok:   every custom file is imported", v.Output);

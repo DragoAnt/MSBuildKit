@@ -100,7 +100,6 @@ Nothing else of YAML is read: a value that starts with a YAML sign or holds `: `
 | `retired <old name>[\|<other spelling>...] <new name>\|- [<code>] [<what to do instead>]` | a name your repositories used before (each spelling after `\|` too): setting it fails with `<CODE>CORE005`, or the code you give, naming the new one (`-`: removed, nothing replaces it); it takes the name out of a `retired-prefix` group. A name the SDK sets itself is refused: `rename` that setting first | no |
 | `retired-text <code> <message>` | the message of a code's group: `{old}` and `{new}` (one error per name), `{list}` (the names), `{pairs}` (`old is now new; …`), `{removed}` (each as `name (what to do)`: the spelling that was set, and the first spelling of its `retired` line after it where they differ), or `{list:<format>}` with `%(Identity)`, `%(Shown)`, `%(Now)`, `%(Note)`; `\n` starts a line | no |
 | `retired-per-name <code>...` | these codes report one error per name instead of one listing the names; the default message names the old and the new spelling | no |
-| `own-check <code>...`, `own-check <code> as <your code>` | checks a file of yours raises instead of the SDK, with your own text, severity or condition ([A check of your own](#a-check-of-your-own)) | no |
 | `package-versions central\|always` | `always`: the packages of the families and of the Microsoft lists are `PackageVersion` items in every project, for a tool or a check that reads them; `central`, the default: only under central package management, where NuGet reads them. The Testing module's versions do not follow it: without central package management they go onto the references | no |
 | `retired-prefix <old prefix> [<code>]` | a property prefix your repositories used before: every public property and item set under it fails with `<CODE>CORE005`, or the code you give | no |
 | `retired-env-exempt <old name>...` | old names a CI still exports: refused when set, but not when the value is the environment variable's | no |
@@ -179,13 +178,13 @@ custom-hooks       company/msbuild
 </Project>
 ```
 
-The package carries the whole folder, so adding or reordering a file needs no tool run at all. The checks still apply whenever the tool runs (`generate`, `generate --check`, `verify`): they follow the hook files' `Import` elements (`$(MSBuildThisFileDirectory)` and relative paths) to find your files, report a `.props` or `.targets` file of the folder that no hook reaches and an import that leaves the folder, and refuse a redefined SDK target or a private SDK name as for a `custom` line. `custom-hooks` and `custom` / `resource` lines do not mix.
+The package carries the whole folder, so adding or reordering a file needs no tool run at all. The checks still apply whenever the tool runs (`generate`, `generate --check`, `verify`): they follow the hook files' `Import` elements (`$(MSBuildThisFileDirectory)` and relative paths) to find your files, report an import that leaves the folder, and refuse a redefined SDK target or a private SDK name as for a `custom` line. `custom-hooks` and `custom` / `resource` lines do not mix.
 
 **The `custom` lines are the recommended way**: the whole order is visible in one file, `sdk.conf`, and the docs site lists each file at its hook. Take the hook files when your files change more often than your SDK is regenerated.
 
 ### A check of your own
 
-`own-check CTSDKVER001` takes a check out of the SDK's hands: its `Error` or `Warning` is not in the copy, and a custom file of yours raises the code, with your own text, severity and condition. `own-check CTSDKOVR004 as CTSDKVER010` does the same for a file that raises it under a code of yours.
+Raise a code of the SDK in a custom file, and your check replaces the SDK's: its `Error` or `Warning` of that code is not in the copy, so yours decides the text, the severity and the condition. There is nothing to configure.
 
 ```xml
 <!-- company/checks.targets, a targets-after file -->
@@ -195,10 +194,10 @@ The package carries the whole folder, so adding or reordering a file needs no to
 </Target>
 ```
 
-- **A check never disappears in silence.** The run fails for a code the SDK does not have or this copy does not raise, and for one that no `Error` or `Warning` of a `custom` or `resource` file raises. To leave a check out, leave its feature out.
+- **To leave a check out**, leave its feature out.
 - **The target goes too** when it holds nothing but such checks and nothing else in the SDK uses it, so your file may define a target of its name. Otherwise it stays, and your target needs another name.
 - The codes page of the docs site lists the code with your message and your `doc` comment, and the upgrade report does not count it as removed.
-- The guards for old names, part switches and folders (`CORE005` to `CORE007`) take your code and text from their own lines, and the codes of the EF scripts stay with the scripts.
+- The guards for old names, part switches and folders (`CORE005` to `CORE007`) stay, and take a code and a text of yours from their own lines; the EF scripts keep their codes too.
 
 ### Modules and features
 

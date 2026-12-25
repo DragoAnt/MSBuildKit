@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace DragoAnt.Build.Sdk.Gen.Tests;
 
-/// <summary>own-check: a check the company raises instead of the kit, and the two ways it may not vanish. package-versions: the implicit versions without central package management.</summary>
+/// <summary>A check a company file raises replaces the kit's check of that code. package-versions: the implicit versions without central package management.</summary>
 public sealed class OwnCheckTests : IDisposable
 {
     readonly Scratch scratch = new();
@@ -25,11 +25,7 @@ public sealed class OwnCheckTests : IDisposable
     [Fact]
     public void The_kits_check_and_its_target_leave_and_the_company_defines_both()
     {
-        var kept = Generate("kept", Check("RestrictManualVersion", "Warning", "NWBVER001"));
-        Assert.Equal(1, kept.Code);
-        Assert.Contains("redefines the SDK's target RestrictManualVersion", kept.Error);
-
-        var r = Generate("c", Check("RestrictManualVersion", "Warning", "NWBVER001"), "own-check NWBVER001");
+        var r = Generate("c", Check("RestrictManualVersion", "Warning", "NWBVER001"));
         Assert.True(r.Code == 0, r.All);
         var core = Gen("c", "Northwind.Build.Core/Core.targets");
         Assert.DoesNotContain("NWBVER001", core);
@@ -47,7 +43,7 @@ public sealed class OwnCheckTests : IDisposable
     [Fact]
     public void A_target_with_another_check_keeps_the_rest()
     {
-        var r = Generate("c", Check("CompanyTag", "Warning", "NWBVER007"), "own-check NWBVER007");
+        var r = Generate("c", Check("CompanyTag", "Warning", "NWBVER007"));
         Assert.True(r.Code == 0, r.All);
         var core = Gen("c", "Northwind.Build.Core/Core.targets");
         Assert.Contains("Name=\"ValidateReleaseTag\"", core);
@@ -62,52 +58,31 @@ public sealed class OwnCheckTests : IDisposable
         Assert.True(before.Code == 0, before.All);
         Assert.Matches("InitialTargets=\"[^\"]*_NWB_ProtectedValues", Gen("before", "Northwind.Build.Core/Core.targets"));
         string[] codes = ["NWBOVR001", "NWBOVR002", "NWBOVR003", "NWBOVR004"];
-        var r = Generate("c", string.Concat(codes.Select(c => Check("Company" + c, "Warning", c))), "own-check " + string.Join(' ', codes));
+        var r = Generate("c", string.Concat(codes.Select(c => Check("Company" + c, "Warning", c))));
         Assert.True(r.Code == 0, r.All);
         Assert.DoesNotContain("_NWB_ProtectedValues", Gen("c", "Northwind.Build.Core/Core.targets"));
     }
 
-    [Fact]
-    public void A_check_raised_under_another_code()
-    {
-        var gone = Generate("gone", Check("CompanyDate", "Warning", "NWBVER010"), "own-check NWBOVR004 as NWBVER011");
-        Assert.Equal(1, gone.Code);
-        Assert.Contains("own-check NWBOVR004: no company file raises NWBVER011", gone.Error);
-
-        var r = Generate("c", Check("CompanyDate", "Warning", "NWBVER010"), "own-check NWBOVR004 as NWBVER010", "feature Core.LocalVersionCheck out");
-        Assert.True(r.Code == 0, r.All);
-        var core = Gen("c", "Northwind.Build.Core/Core.targets");
-        Assert.DoesNotContain("NWBOVR004", core);
-        Assert.Contains("Code=\"NWBOVR001\"", core);
-        Assert.DoesNotContain("NWBVER009", core);
-    }
-
     [Theory]
-    [InlineData("own-check NWBVER001 as", "", "own-check <code> as <the code your file raises>")]
-    [InlineData("own-check", "", "own-check <code>...")]
-    [InlineData("own-check NWBVER001 as X", "", "own-check X: a code of this SDK, NWB<AREA><nnn>")]
-    [InlineData("own-check NWBVER001 as NWBVER002", "<Target Name=\"T\"><Error Code=\"NWBVER002\" Text=\"x\" /></Target>", "NWBVER002 is another check of this SDK")]
-    [InlineData("own-check NWBCORE005", "<Target Name=\"T\"><Error Code=\"NWBCORE005\" Text=\"x\" /></Target>", "own-check NWBCORE005: the configuration lists what it refuses")]
-    [InlineData("own-check NWBEF001", "<Target Name=\"T\"><Error Code=\"NWBEF001\" Text=\"x\" /></Target>", "own-check NWBEF001: a script of the SDK reports it")]
-    [InlineData("own-check NWBVER001", "", "own-check NWBVER001: no company file raises it")]
-    [InlineData("own-check NWBVER001", "<!-- <Error Code=\"NWBVER001\" Text=\"off\" /> -->", "own-check NWBVER001: no company file raises it")]
-    [InlineData("own-check NWBVER999", "<Target Name=\"T\"><Error Code=\"NWBVER999\" Text=\"x\" /></Target>", "own-check NWBVER999: the kit has no such check")]
-    [InlineData("own-check VER001", "", "own-check VER001: a code of this SDK, NWB<AREA><nnn>")]
-    [InlineData("own-check NWBVER001 NWBVER001", "", "own-check NWBVER001 twice")]
-    public void A_check_cannot_disappear_in_silence(string line, string company, string message)
+    [InlineData("", "a code no company file raises")]
+    [InlineData("<!-- <Error Code=\"NWBVER001\" Text=\"off\" /> -->", "a commented check")]
+    [InlineData("<Target Name=\"T\"><Error Code=\"NWBCORE005\" Text=\"x\" /></Target>", "a guard the configuration fills")]
+    [InlineData("<Target Name=\"T\"><Error Code=\"NWBOWN001\" Text=\"x\" /></Target>", "a code of the company's own")]
+    public void Nothing_else_leaves(string company, string why)
     {
-        var r = Generate("c", company, line);
-        Assert.Equal(1, r.Code);
-        Assert.Contains(message, r.Error);
-        Assert.False(Directory.Exists(Path.Combine(scratch.Path, "c", "gen")));
+        var r = Generate("c", company);
+        Assert.True(r.Code == 0, why + ": " + r.All);
+        var plain = Generate("plain", "");
+        Assert.True(plain.Code == 0, plain.All);
+        Assert.Equal(Gen("plain", "Northwind.Build.Core/Core.targets"), Gen("c", "Northwind.Build.Core/Core.targets"));
     }
 
     [Fact]
-    public void A_check_the_copy_left_out_needs_no_line()
+    public void A_check_the_copy_left_out_is_the_companys_alone()
     {
-        var r = Generate("c", Check("Own", "Error", "NWBPRE001"), "feature Core.PrereleaseCheck out", "own-check NWBPRE001");
-        Assert.Equal(1, r.Code);
-        Assert.Contains("own-check NWBPRE001: this copy does not raise it", r.Error);
+        var r = Generate("c", Check("Own", "Error", "NWBPRE001"), "feature Core.PrereleaseCheck out");
+        Assert.True(r.Code == 0, r.All);
+        Assert.Matches("Include=\"NWBPRE001\" Severity=\"error\"", Gen("c", "Northwind.Build.Catalog/Catalog.targets"));
     }
 
     [Theory]
@@ -149,8 +124,8 @@ public sealed class OwnCheckTests : IDisposable
     public void The_docs_site_and_the_catalog_list_the_check_with_the_companys_text()
     {
         const string company = "<Target Name=\"RestrictManualVersion\" BeforeTargets=\"CoreCompile\">\n    <!-- doc: A version by hand. The tag gives it. -->\n    "
-            + "<Warning Code=\"NWBVER001\" Text=\"company &lt;text&gt;\" />\n    <Error Condition=\"false\" Code=\"NWBOWN001\" Text=\"A rule of ours. Do it.\" /><Warning Code=\"NWBVER010\" Text=\"dates\" /></Target>";
-        var r = Generate("c", company, "own-check NWBVER001", "own-check NWBOVR004 as NWBVER010");
+            + "<Warning Code=\"NWBVER001\" Text=\"company &lt;text&gt;\" />\n    <Error Condition=\"false\" Code=\"NWBOWN001\" Text=\"A rule of ours. Do it.\" /><Warning Code=\"NWBOVR004\" Text=\"dates\" /></Target>";
+        var r = Generate("c", company);
         Assert.True(r.Code == 0, r.All);
         var dir = Path.Combine(scratch.Path, "c");
         var docs = TestKit.Dasdk("docs", Path.Combine(dir, "sdk.conf"), "--out", Path.Combine(dir, "site"));
@@ -159,10 +134,9 @@ public sealed class OwnCheckTests : IDisposable
         Assert.Contains("<h2 id=\"nwbver001\">NWBVER001</h2>\n<p><strong>A version by hand.</strong> (<code>company/checks.targets</code>)</p>", codes);
         Assert.Contains("<p>Warning message:</p>\n<pre><code>company &lt;text&gt;</code></pre>", codes);
         Assert.Contains("<strong>A rule of ours.</strong>", codes);
-        Assert.Contains("id=\"nwbver010\"", codes);
-        Assert.DoesNotContain("id=\"nwbovr004\"", codes);
+        Assert.Contains("id=\"nwbovr004\"", codes);
         Assert.Matches("Include=\"NWBVER001\" Severity=\"warning\" Module=\"Core\"[^>]*Silence=\"nowarn\"", Gen("c", "Northwind.Build.Catalog/Catalog.targets"));
-        Assert.Contains("Include=\"NWBVER010\" Severity=\"warning\"", Gen("c", "Northwind.Build.Catalog/Catalog.targets"));
+        Assert.Contains("Include=\"NWBOVR004\" Severity=\"warning\"", Gen("c", "Northwind.Build.Catalog/Catalog.targets"));
     }
 
     [Fact]
@@ -170,12 +144,11 @@ public sealed class OwnCheckTests : IDisposable
     {
         Assert.Equal(0, Generate("c", "").Code);
         var c = Path.Combine(scratch.Path, "c", "sdk.conf");
-        File.WriteAllText(Path.Combine(scratch.Path, "c", "company", "checks.targets"), $"<Project>{Check("RestrictManualVersion", "Warning", "NWBVER001")}{Check("Dates", "Warning", "NWBVER010")}</Project>");
-        File.AppendAllLines(c, ["own-check NWBVER001", "own-check NWBOVR004 as NWBVER010"]);
+        File.WriteAllText(Path.Combine(scratch.Path, "c", "company", "checks.targets"), $"<Project>{Check("RestrictManualVersion", "Warning", "NWBVER001")}{Check("Dates", "Warning", "NWBOVR004")}</Project>");
         var r = TestKit.Dasdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         Assert.DoesNotContain("NWBVER001", r.Output);
-        Assert.Contains("code renamed      NWBOVR004 -> NWBVER010", r.Output);
+        Assert.DoesNotContain("NWBOVR004", r.Output);
         Assert.Contains("no change", TestKit.Dasdk("generate", c).Output);
         Assert.Equal(0, TestKit.Dasdk("generate", c, "--check").Code);
     }
@@ -187,16 +160,16 @@ public sealed class OwnCheckTests : IDisposable
         var codes = TestKit.Kit.Checks.All.Where(c => !c.IsScript && !configured.Contains(c.Code)).Select(c => c.Code).Distinct().ToList();
         Assert.True(codes.Count > 25, codes.Count.ToString());
         // Each code alone, on the module files: whatever leaves, no target is named that is not there.
-        var one = Generate("all", string.Concat(codes.Select(c => Check("Company" + c, "Warning", "NWB" + c, "false"))));
+        var one = Generate("all", "");
         Assert.True(one.Code == 0, one.All);
         var conf = Path.Combine(scratch.Path, "all", "sdk.conf");
         var sources = Directory.EnumerateFiles(Path.Combine(scratch.Path, "all", "gen"), "*.targets", SearchOption.AllDirectories).ToList();
-        var before = File.ReadAllText(conf);
+        void Raise(IEnumerable<string> raise) => File.WriteAllText(Path.Combine(scratch.Path, "all", "company", "checks.targets"), $"<Project>{string.Concat(raise.Select(c => Check("Company" + c, "Warning", "NWB" + c, "false")))}</Project>");
         HashSet<string> Targets(string text) => Regex.Matches(text, @"<Target\b[^>]*?\bName=""([^""]+)""").Select(m => m.Groups[1].Value).ToHashSet();
         var all = Targets(string.Concat(sources.Select(f => Inventory.StripComments(File.ReadAllText(f)))));
         foreach (var code in codes)
         {
-            File.WriteAllText(conf, before + "own-check NWB" + code + "\n");
+            Raise([code]);
             var dir = scratch.Dir("one-" + code);
             foreach (var f in sources) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)));
             OwnChecks.Apply(TestKit.Kit, global::DragoAnt.Build.Sdk.Gen.Config.Load(conf), dir);
@@ -208,7 +181,7 @@ public sealed class OwnCheckTests : IDisposable
                     Assert.True(defined.Contains(t) || !all.Contains(t), $"{code}: {t} is not there any more");
         }
         // All of them together, in a real build.
-        File.WriteAllText(conf, before + "own-check " + string.Join(' ', codes.Select(c => "NWB" + c)) + "\n");
+        Raise(codes);
         var r = TestKit.Dasdk("generate", conf);
         Assert.True(r.Code == 0, r.All);
         var repo = ConsumerWinsTests.Repo(conf, "repo", []);

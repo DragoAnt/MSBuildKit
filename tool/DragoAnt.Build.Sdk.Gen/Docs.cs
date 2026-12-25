@@ -64,7 +64,7 @@ internal static class Docs
     {
         var problems = new List<string>();
         var codes = File.ReadAllText(Path.Combine(site, "codes.html"));
-        foreach (var code in docs.Inventory.Codes.Keys.Concat(config.OwnChecks.Values.Select(c => config.CodePrefix + c)))
+        foreach (var code in docs.Inventory.Codes.Keys.Concat(OwnChecks.Taken(kit, config).Select(c => config.CodePrefix + c)))
             if (!codes.Contains($"id=\"{code.ToLowerInvariant()}\"", StringComparison.Ordinal)) problems.Add($"codes.html: no anchor for {code}");
         var props = File.ReadAllText(Path.Combine(site, "properties.html"));
         foreach (var name in docs.Inventory.Properties.Keys.Concat(docs.Inventory.Items.Keys))
@@ -343,10 +343,10 @@ pre {"{"} padding: .6rem; overflow-x: auto; white-space: pre-wrap; {"}"}
             Check? Doc(string code) => code.StartsWith(cp, StringComparison.Ordinal) ? CheckOf(kit, config, code[cp.Length..]) : null;
             var scripts = selection.Has("EF") ? kit.Checks.All.Where(c => c.IsScript).Select(c => cp + c.Code) : [];
             var codes = Inventory.Codes.Select(c => (Code: c.Key, Module: ModuleOf(c.Value))).Concat(scripts.Select(c => (Code: c, Module: "EF"))).ToList();
-            // The codes the company's files raise: in place of a check of the kit (own-check), or checks of the company's own.
+            // The codes the company's files raise: in place of a check of the kit, or checks of the company's own.
             var company = OwnChecks.Raised(config).Where(c => c.Key.StartsWith(cp, StringComparison.Ordinal) && codes.All(x => x.Code != c.Key)).ToList();
             string CompanyTitle(string code, CompanyCheck c) => c.Doc.Length > 0 ? FirstSentence(c.Doc)
-                : config.OwnChecks.FirstOrDefault(o => cp + o.Value == code).Key is { } kitCode ? Checks.Names(CheckOf(kit, config, kitCode)!.Title, kit, config) : FirstSentence(c.Text);
+                : CheckOf(kit, config, code[cp.Length..]) is { } kits ? Checks.Names(kits.Title, kit, config) : FirstSentence(c.Text);
             var sb = new StringBuilder();
             sb.Append($"<p>Every warning and error of this SDK. A code's <code>HelpLink</code> points at its section here when <code>{pp}CodesHelpBaseUrl</code> names this page.</p>\n");
             sb.Append("<table>\n<thead><tr><th>Code</th><th>Module</th><th>Title</th></tr></thead>\n<tbody>\n");

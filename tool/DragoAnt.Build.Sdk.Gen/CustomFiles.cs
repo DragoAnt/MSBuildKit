@@ -40,8 +40,8 @@ internal static class CustomFiles
 
     /// <summary>
     /// The company's MSBuild files the SDK imports, relative to the configuration: the custom lines in order, or (custom-hooks)
-    /// the hook files and every file they import, in the order they are reached. A file under the hooks folder that no hook
-    /// reaches, and an import that leaves the folder or names no file, is a problem. always: the ones reached without a
+    /// the hook files and every file they import, in the order they are reached. An import
+    /// that leaves the folder or names no file is a problem. always: the ones reached without a
     /// Condition on the way.
     /// </summary>
     public static IReadOnlyList<string> Files(Config config, List<string> problems, HashSet<string>? always = null)
@@ -79,10 +79,6 @@ internal static class CustomFiles
         }
         foreach (var hook in Layout.HookFiles)
             if (File.Exists(Path.Combine(root, hook))) Visit(Path.GetFullPath(Path.Combine(root, hook)));
-        if (Directory.Exists(root))
-            foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-                if ((f.EndsWith(".props", StringComparison.Ordinal) || f.EndsWith(".targets", StringComparison.Ordinal)) && !seen.Contains(Path.GetFullPath(f)))
-                    problems.Add($"{Rel(f)}: under custom-hooks {config.CustomHooks}/, but no hook file imports it ({string.Join(", ", Layout.HookFiles)})");
         return reached;
     }
 
