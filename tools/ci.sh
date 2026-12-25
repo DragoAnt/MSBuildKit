@@ -15,7 +15,6 @@
 #   same-manifests <a> <b>          fail unless the two manifests (two OSes) are byte for byte the same
 #   release-version <tag> <pre>     the release tag as a version (step output version), or an error; <pre> is the
 #                                   release's pre-release tick, true or false, which must agree with the tag's suffix
-#   nuget-key                       fails when the publishing key ($NUGET_API_KEY) is not set
 #   push-packages <version> <dir>   push the SDK and tool packages to nuget.org ($NUGET_API_KEY)
 #   release-notes <version> <tag>   the changelog section as the release's notes, unless it has notes already;
 #                                   a pre-release without a section of its own takes Unreleased
@@ -93,8 +92,6 @@ case "$step" in
       *) fail "release-version: the second argument is the release's pre-release tick, true or false, not '$pre'." ;;
     esac
     out "version=$version" ;;
-  nuget-key)
-    [ -n "${NUGET_API_KEY:-}" ] || fail "The secret NUGET_ORG_API_KEY is not set for this repository, so nothing could be published. Give the repository access to the organisation secret (organisation Settings > Secrets and variables > Actions), then re-run this workflow." ;;
   push-packages)
     for id in DragoAnt.Build.Sdk DragoAnt.Build.Sdk.Tool; do
       dotnet nuget push "$2/$id.$1.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

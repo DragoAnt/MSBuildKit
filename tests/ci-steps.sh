@@ -32,11 +32,6 @@ if [ "$(cs_cells push)" = "$(cs_want few)" ] && [ "$(cs_cells pull_request)" = "
   pass "CI cells: a push and a pull request run every SDK line on Linux and the newest on Windows, a release every line on both"
 else bad "CI cells: push gives '$(cs_cells push)', release gives '$(cs_cells release)'"; fi
 
-cs_v=$(NUGET_API_KEY='' sh "$here/tools/ci.sh" nuget-key 2>&1) && cs_rc=0 || cs_rc=$?
-case "$cs_rc/$cs_v" in 1/*NUGET_ORG_API_KEY*) cs_set=1 ;; *) cs_set=0 ;; esac
-[ "$cs_set" -eq 1 ] && NUGET_API_KEY=x sh "$here/tools/ci.sh" nuget-key > /dev/null 2>&1 \
-  && pass "release: a missing publishing key stops the workflow by name, before the self-test" || bad "release: nuget-key without the key: exit $cs_rc, '$cs_v'"
-
 # gh is a stub here: the release has no notes yet, and an edit prints the file it would send.
 cs_gh=$(mktemp -d)
 printf '#!/bin/sh\ncase "$*" in *--notes-file*) for f; do :; done; cat "$f" ;; esac\n' > "$cs_gh/gh"; chmod +x "$cs_gh/gh"
