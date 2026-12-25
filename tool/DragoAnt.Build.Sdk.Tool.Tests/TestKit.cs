@@ -181,14 +181,16 @@ internal sealed class Scratch : IDisposable
             f.Attributes = FileAttributes.Normal;
             f.Delete();
         }
-        foreach (var d in dir.GetDirectories().Where(d => !IsLink(d))) Empty(d);
+        // A link goes first: once its target is gone, Linux lists it as a file, not a folder.
+        foreach (var d in dir.GetDirectories())
+            if (IsLink(d)) d.Delete();
+            else Empty(d);
     }
 
     static bool Remove(DirectoryInfo dir)
     {
         var empty = true;
-        if (!IsLink(dir))
-            foreach (var d in dir.GetDirectories()) empty &= Remove(d);
+        foreach (var d in dir.GetDirectories()) empty &= Remove(d);
         if (!empty) return false;
         try { dir.Delete(); }
         catch (IOException) when (!dir.EnumerateFileSystemInfos().Any()) { return false; }
