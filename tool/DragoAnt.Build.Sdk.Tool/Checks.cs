@@ -10,7 +10,7 @@ internal sealed record Check(string Code, string? Variant, string Severity, stri
     public string Area => Regex.Match(Code, "^[A-Z]+").Value;
     public bool IsWarning => Severity == "warning";
     public bool IsScript => Severity == "script";
-    public string? SkipSwitch => Silence.StartsWith("skip ", StringComparison.Ordinal) ? Silence[5..].Trim() : null;
+    public bool CanSkip => Silence == "skip __P__SkipErrors";
 }
 
 internal sealed record CheckFamily(string Name, string Module, string Intro);
@@ -53,8 +53,8 @@ internal sealed class Checks
                     One("title"), One("when"), One("text"), One("fix"), keys.GetValueOrDefault("or") ?? [], One("silence"));
                 if (!Severities.Contains(check.Severity)) errors.Add($"kit.checks:{headLine}: {check.Code}: severity is error, warning or script");
                 if (check.IsWarning && check.Silence != "nowarn") errors.Add($"kit.checks:{headLine}: {check.Code}: a warning is silenced with NoWarn (silence = nowarn)");
-                if (!check.IsWarning && check.Silence != "none" && (check.SkipSwitch == null || !Regex.IsMatch(check.SkipSwitch, @"^__P__SkipAudit_[A-Za-z]+$")))
-                    errors.Add($"kit.checks:{headLine}: {check.Code}: an error cannot be switched off (silence = none) or has a __P__SkipAudit_<Name> switch");
+                if (!check.IsWarning && check.Silence != "none" && !check.CanSkip)
+                    errors.Add($"kit.checks:{headLine}: {check.Code}: an error cannot be switched off (silence = none) or is skipped by its code (silence = skip __P__SkipErrors)");
                 all.Add(check);
             }
             head = null;
@@ -96,7 +96,7 @@ internal sealed class Checks
         {
             "nowarn" => $"Silence: <NoWarn>%24(NoWarn);__C__{check.Code}</NoWarn> in the csproj or Directory.Build.props.",
             "none" => "Cannot be switched off.",
-            _ => $"Skip: <{check.SkipSwitch}>True</{check.SkipSwitch}> in Directory.Build.props above the SDK import.",
+            _ => $"Skip: <__P__SkipErrors>%24(__P__SkipErrors);__C__{check.Code}</__P__SkipErrors> in the csproj or Directory.Build.props.",
         });
         if (hasHelpUrl) sb.Append(" Docs: ").Append(docsUrl ?? "$(__P__CodesHelpBaseUrl)").Append("#__c__").Append(check.Code.ToLowerInvariant());
         return sb.ToString();

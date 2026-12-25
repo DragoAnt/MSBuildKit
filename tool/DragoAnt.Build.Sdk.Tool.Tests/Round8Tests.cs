@@ -39,7 +39,7 @@ public sealed class Round8Tests : IDisposable
                 Assert.Contains(" Fix: ", text);
                 Assert.EndsWith($" Docs: $(NWB_CodesHelpBaseUrl)#{code.ToLowerInvariant()}", text);
                 if (m.Groups["k"].Value == "Warning") Assert.Contains($"Silence: &lt;NoWarn&gt;%24(NoWarn);{code}&lt;/NoWarn&gt;", text);
-                else Assert.True(text.Contains("Cannot be switched off.") || text.Contains("Skip: &lt;NWB_SkipAudit_"), $"{code}: {text}");
+                else Assert.True(text.Contains("Cannot be switched off.") || text.Contains("Skip: &lt;NWB_SkipErrors&gt;%24(NWB_SkipErrors);"), $"{code}: {text}");
             }
         Assert.True(count >= 30, $"{count} checks");
         foreach (var f in Directory.EnumerateFiles(Path.Combine(sdk, "Northwind.Build.EF", "res"), "*.ps1"))
