@@ -1,9 +1,0 @@
-# Names this release of the kit renamed: <old name> <new name>, under the kit's prefixes. The generator
-# reports a copy's upgrade with them, so a rename reads as one, not as a removal and an addition.
-__P__Part_Vcs_GitHub __P__Module_GitHub
-__P__Part_Vcs_GitLab __P__Module_GitLab
-__P__Part_Packaging __P__Module_Packaging
-__P__Part_Testing __P__Module_Testing
-__P__Part_Locals_Secrets __P__Module_Locals
-__P__Part_Project_RoslynComponent __P__Module_Roslyn
-__P__Part_EF __P__Module_EF

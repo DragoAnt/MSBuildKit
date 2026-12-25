@@ -1,0 +1,10 @@
+<Project InitialTargets="ContosoRetiredNames">
+
+  <!-- A name the repositories set before the SDK: ignored in silence without this check. migration.yml renames it. -->
+  <Target Name="ContosoRetiredNames">
+    <!-- CTSDKREN001: CT_PackageGitLabel is set, which the SDK does not read. -->
+    <Error Condition="'$(CT_PackageGitLabel)'!=''" Code="CTSDKREN001" HelpLink="$(CTSDK_CodesHelpBaseUrl)#ctsdkren001" File="$(MSBuildProjectFullPath)"
+           Text="CT_PackageGitLabel is set and ignored. Fix: rename it to &lt;CTSDK_PackageGitLabel&gt; where it is set. Cannot be switched off. Docs: $(CTSDK_CodesHelpBaseUrl)#ctsdkren001" />
+  </Target>
+
+</Project>

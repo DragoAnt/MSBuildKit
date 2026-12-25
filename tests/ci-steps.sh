@@ -31,3 +31,19 @@ if [ "$(cs_cells push)" = "$(cs_want few)" ] && [ "$(cs_cells pull_request)" = "
   && [ "$(cs_cells release)" = "$(cs_want all)" ] && [ "$(cs_cells workflow_dispatch)" = "$(cs_want all)" ]; then
   pass "CI cells: a push and a pull request run every SDK line on Linux and the newest on Windows, a release every line on both"
 else bad "CI cells: push gives '$(cs_cells push)', release gives '$(cs_cells release)'"; fi
+
+cs_v=$(NUGET_API_KEY='' sh "$here/tools/ci.sh" nuget-key 2>&1) && cs_rc=0 || cs_rc=$?
+case "$cs_rc/$cs_v" in 1/*NUGET_ORG_API_KEY*) cs_set=1 ;; *) cs_set=0 ;; esac
+[ "$cs_set" -eq 1 ] && NUGET_API_KEY=x sh "$here/tools/ci.sh" nuget-key > /dev/null 2>&1 \
+  && pass "release: a missing publishing key stops the workflow by name, before the self-test" || bad "release: nuget-key without the key: exit $cs_rc, '$cs_v'"
+
+# gh is a stub here: the release has no notes yet, and an edit prints the file it would send.
+cs_gh=$(mktemp -d)
+printf '#!/bin/sh\ncase "$*" in *--notes-file*) for f; do :; done; cat "$f" ;; esac\n' > "$cs_gh/gh"; chmod +x "$cs_gh/gh"
+cs_v=$(PATH="$cs_gh:$PATH" sh "$here/tools/ci.sh" release-notes 99.0.0-beta.1 v99.0.0-beta.1 2>&1 || true)
+cs_rc=0; cs_n=$(PATH="$cs_gh:$PATH" sh "$here/tools/ci.sh" release-notes 99.0.0 v99.0.0 2>&1) || cs_rc=$?
+rm -rf "${cs_gh:?}"
+case "$cs_rc/$cs_n/$cs_v" in
+  1/*"no '## [99.0.0]' section"*/*"Package: https://www.nuget.org/packages/DragoAnt.Build.Sdk/99.0.0-beta.1"*) pass "release notes: a pre-release takes the Unreleased section, a release needs its own" ;;
+  *) bad "release notes: 99.0.0 exits $cs_rc with '$cs_n', 99.0.0-beta.1 gives '$cs_v'" ;;
+esac

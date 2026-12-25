@@ -25,25 +25,4 @@ The runtime packages no longer ship on every .NET 8 patch, so on `net8.0` they d
 
 ### The lists
 
-The module has the ids in four lists: framework-bound, runtime, first released with .NET 10 (`new10`), and without an 11.x release (`no11`). A [generated copy](../how-tos/generate-sdk.md) moves an id to another list, or adds one, with `microsoft <list> <id>...`; with `microsoft-lists replace` its lines are the only ids. A company whose repositories already split the two kinds otherwise keeps its split, and the module replaces its own family lines:
-
-```text
-module             Microsoft on
-microsoft          framework Microsoft.Extensions.Validation Microsoft.AspNetCore.JsonPatch.SystemTextJson Microsoft.EntityFrameworkCore.Tasks
-microsoft          runtime System.Drawing.Common Microsoft.Windows.Compatibility Microsoft.Net.Http.Headers
-```
-
-## Families
-
-The optional `Families` module declares the versions of package **families**: packages a company releases together, sharing one version property. The kit itself declares none; a [generated copy](../how-tos/generate-sdk.md) lists its families in its configuration, and the generator writes the module from them:
-
-```text
-family             Platform CTSDK_PlatformPackagesVersion 2.4.0
-family-packages    Platform Contoso.Platform.Abstractions Contoso.Platform.Hosting
-family             Toolkit CTSDK_ToolkitPackagesVersion
-family-packages    Toolkit Contoso.Toolkit.Shared Contoso.Toolkit.Testing
-```
-
-Every package of a family gets a `PackageVersion` at the family's version property. A family with a default version applies to every repository; a family without one applies once a repository sets its property, for example `<CTSDK_ToolkitPackagesVersion>3.1.0</CTSDK_ToolkitPackagesVersion>` in `Directory.Build.props`. A default may also name another family's property, `$(CTSDK_ToolkitPackagesVersion)`, to keep two families in step.
-
-Like every implicit version, a family applies under central package management only, by design: a `PackageVersion` item means nothing to a repository without it, where each `PackageReference` carries its own `Version`.
+The module has the ids in four lists: framework-bound, runtime, first released with .NET 10 (`new10`), and without an 11.x release (`no11`). A company with ids of its own adds `PackageVersion` items in a file of its own: `<PackageVersion Include="Contoso.Platform.Hosting" Version="$(CTSDK_PlatformPackagesVersion)" />`.

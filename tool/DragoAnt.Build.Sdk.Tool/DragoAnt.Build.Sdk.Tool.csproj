@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RollForward>Major</RollForward>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>da-sdk</ToolCommandName>
+    <PackageId>DragoAnt.Build.Sdk.Tool</PackageId>
+    <AssemblyName>da-sdk</AssemblyName>
+    <RootNamespace>DragoAnt.Build.Sdk.Tool</RootNamespace>
+    <Version Condition="'$(Version)'==''">0.0.0-local</Version>
+    <Authors>DragoAnt</Authors>
+    <Description>Maintainer tool of DragoAnt.Build.Sdk: generates an MSBuild SDK package from the kit and one configuration file, reports upgrades, renames a repository and scans a copy for the kit's names.</Description>
+    <PackageTags>msbuild sdk generator</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/DragoAnt/MSBuildKit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/DragoAnt/MSBuildKit</RepositoryUrl>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- NU5107, NU5110, NU5111: the kit's EF scripts travel in the tool as template files, not as NuGet scripts. -->
+    <NoWarn>$(NoWarn);NU5107;NU5110;NU5111</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.TemplateEngine.Edge" Version="10.0.405" />
+    <PackageReference Include="Microsoft.TemplateEngine.Orchestrator.RunnableProjects" Version="10.0.405" />
+    <PackageReference Include="Microsoft.TemplateEngine.IDE" Version="10.0.405" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DragoAnt.Build.Sdk.Tool.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <!-- The kit ships inside the tool (kitroot/), so da-sdk generate needs no checkout of it. -->
+  <PropertyGroup>
+    <KitRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../').TrimEnd('\').TrimEnd('/'))</KitRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(KitRoot)/kit/**" Link="kitroot/kit/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(KitRoot)/tools/kit-names" Link="kitroot/tools/kit-names" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(KitRoot)/docs/**/*.md" Link="kitroot/docs/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(KitRoot)/LICENSE;$(KitRoot)/sdk.yml;$(KitRoot)/migration.yml" Link="kitroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- kitroot/source.txt: the kit commit the tool carries, for the lock. -->
+  <Target Name="WriteKitSource" BeforeTargets="AssignTargetPaths">
+    <Exec Command="git -C &quot;$(KitRoot)&quot; rev-parse --short=12 HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="KitCommit" />
+    </Exec>
+    <WriteLinesToFile File="$(IntermediateOutputPath)kitroot/source.txt" Lines="$(KitCommit)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <None Include="$(IntermediateOutputPath)kitroot/source.txt" Link="kitroot/source.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+</Project>

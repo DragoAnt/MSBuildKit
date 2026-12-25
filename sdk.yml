@@ -1,0 +1,26 @@
+# The kit's own SDK package, DragoAnt.Build.Sdk, generated from the kit like any other copy: the kit is the
+# first user of its generator. tools/pack-sdk.sh runs `da-sdk generate sdk.yml` and packs gen/. Keys: docs/how-tos/generate-sdk.md.
+# company/ holds the owner's defaults and the guard of the names before 11.0.0; migration.yml has those names for `migrate`.
+
+prefix: DragoAnt.Build
+manufacturer: DragoAnt
+property-prefix: DASDK_
+code-prefix: DASDK
+help-url: https://github.com/DragoAnt/MSBuildKit/blob/main/docs/reference/codes.md
+license: MIT
+readme: README.md
+package-url: https://github.com/DragoAnt/MSBuildKit
+package-description: 'MSBuild SDK: versioning, packaging defaults, testing defaults and local files for every project of a repository.'
+package-tags: msbuild sdk nuget packaging versioning
+notice: omit
+
+# Both CI vendors, each on by default: a module reads only its own CI.
+ci:
+  - github
+  - gitlab
+
+# The published package is neutral: what is built with it carries no name, licence or icon of this owner and gets no
+# rule of his. His own repositories set DASDK_OwnerDefaults to true (company/before-sdk.props).
+owner-defaults: none
+warnings-as-errors: unset
+packable: false

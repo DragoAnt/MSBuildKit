@@ -2,7 +2,7 @@
 
 The kit ships as [`DragoAnt.Build.Sdk`](https://www.nuget.org/packages/DragoAnt.Build.Sdk), an [MSBuild project SDK](https://learn.microsoft.com/visualstudio/msbuild/how-to-use-project-sdk): a NuGet package that MSBuild downloads and imports while it loads your projects.
 
-One entry in `global.json` pins it, two import lines load it, and nothing of the kit is committed to your repository; `.msbuild/.local/` holds only your own local-file templates ([Local files](../reference/local-files.md)). No tool is needed either: the kit's [`da-sdk-gen` tool](../how-tos/generate-sdk.md#the-da-sdk-gen-tool) is for the maintainers of a copy of the SDK, never for a repository that uses one.
+One entry in `global.json` pins it, two import lines load it, and nothing of the kit is committed to your repository; `.msbuild/.local/` holds only your own local-file templates ([Local files](../reference/local-files.md)). No tool is needed either: the kit's [`da-sdk` tool](../how-tos/generate-sdk.md#the-da-sdk-tool) is for the maintainers of a copy of the SDK, never for a repository that uses one.
 
 **What it needs:** the kit's MSBuild files are not in your repository, and loading a project needs the package. On a machine or CI runner that has never restored it, the feed in your `nuget.config` (nuget.org by default) must be reachable before the first build can even evaluate a project. A company layer goes into a company SDK that imports this one ([Publishing a company SDK](../how-tos/company-sdk.md)).
 

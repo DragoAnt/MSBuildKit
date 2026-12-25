@@ -1,6 +1,5 @@
-# Retired names: the kit's own copy guards every public property and item under its spelling before 11.0.0
-# (retired-prefix in sdk.conf; da-sdk-gen generate writes the lines), so a name set under it stops the build, from a
-# project file, the command line or the environment, naming the new spelling.
+# Retired names: the kit's own copy stops on every public name of the releases before 11.0.0 (company/before-sdk.targets),
+# set in a project file, on the command line or in the environment, and says the new one.
 # Sourced by tests/suite.sh after tests/sdk.sh: uses its sdk_* helpers, $sdk_out, $sample_src and $clean_env.
 
 rn_rp=$retired_property_prefix
@@ -18,7 +17,7 @@ rn_check clean clean -- && pass "retired names: a repository with the new names 
   || { bad "retired names: the guard failed a clean repository (see $sdk_out/retired-clean.log)"; grep -m 3 error "$sdk_out/retired-clean.log"; }
 # rn_expect <label> <log> <retired name> <new name>: the guard named both.
 rn_expect() {
-  if grep "error ${kit_code_prefix}CORE005: Ignored old names are set" "$sdk_out/retired-$2.log" | grep -F " $3 (now $4)" > /dev/null; then pass "retired names: $1 fails with ${kit_code_prefix}CORE005 naming $4"
+  if grep "error ${kit_code_prefix}CORE005: Names of releases before 11.0.0 are set and ignored" "$sdk_out/retired-$2.log" | grep -F " $3 (set $4)" > /dev/null; then pass "retired names: $1 fails with ${kit_code_prefix}CORE005 naming $4"
   else bad "retired names: $1: no ${kit_code_prefix}CORE005 for $3 (see $sdk_out/retired-$2.log)"; grep -m 3 error "$sdk_out/retired-$2.log"; fi
 }
 rn_check "-p:" cmdline -- "-p:${rn_rp}Branch=main" || :

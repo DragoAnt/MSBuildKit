@@ -16,7 +16,7 @@
     <__P__Templates Condition="'$(__P__Templates)'==''">$(__P__SlnFileDirectory)__LOCAL_FOLDER__/.local/</__P__Templates>
   </PropertyGroup>
 
-  <!-- generator:props-before -->
+  <Import Project="$(MSBuildThisFileDirectory)custom/company/before-sdk.props" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/before-sdk.props')" />
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__BeforeInitProps)" Condition="'$(__P__BeforeInitProps)' != '' and Exists('$(__P__BeforeInitProps)')" />
   <!--#endif -->
@@ -66,7 +66,7 @@
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__AfterInitProps)" Condition="'$(__P__AfterInitProps)' != '' and Exists('$(__P__AfterInitProps)')" />
   <!--#endif -->
-  <!-- generator:props-after -->
+  <Import Project="$(MSBuildThisFileDirectory)custom/company/after-sdk.props" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/after-sdk.props')" />
 
   <PropertyGroup>
     <___P__SdkIsPackable>$(IsPackable)</___P__SdkIsPackable>

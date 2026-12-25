@@ -14,8 +14,6 @@ Packaging default docs/reference/packaging.md props+targets
 Testing default docs/reference/testing.md props+targets
 EF optional docs/how-tos/ef.md props
 Microsoft optional docs/reference/implicit-packages.md targets
-Families optional docs/reference/implicit-packages.md targets
-Catalog default docs/reference/codes.md targets
 
 # Features: feature <Module>.<Feature> <doc page>. A feature is the text between <!--#if (Feature_<Module>_<Feature>) -->
 # and its <!--#endif --> in the kit's files; a generated copy can leave it out, and then nothing of it is left.

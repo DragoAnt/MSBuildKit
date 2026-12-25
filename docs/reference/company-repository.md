@@ -1,53 +1,47 @@
-# What a company repository contains
+# Contents of a company repository
 
-The repository of your own copy of the SDK ([Your own copy of the SDK](../how-tos/generate-sdk.md)) holds the configuration, your files, the generated package project and a short CI file of your own. Nothing else: no rename script, no name map, no package settings file, no pipeline script of your own.
+The repository of your own copy of the SDK ([Generating it](../how-tos/generate-sdk.md)) holds the configuration, your files, the generated package project and a short CI file of your own. Nothing else: no rename script, no name map, no check script of your own.
 
 ```text
-sdk.conf                    the configuration: names, modules, retired names and folders, docs pages, checks
-sdk.lock                    written by generate: the kit and tool that wrote gen/, each module's version, each file's hash
-company/                    your custom .props/.targets, resources, icon, readme, docs pages and verify scripts
-gen/                        written by da-sdk-gen generate, committed, never edited by hand
+sdk.yml                     the configuration: names, modules, features, defaults
+sdk.lock                    written by generate: the tool that wrote gen/, and each file's hash
+migration.yml               what a repository changes when it moves to your SDK
+company/                    your own MSBuild files and scripts, packed whole
+gen/                        written by da-sdk generate, committed, never edited by hand
   Sdk.props, Sdk.targets    the SDK's entry points: the load order, one flat list each
   Contoso.Build.Core/ ...   one folder per module the copy keeps
   res/                      the kit's package icon (when you give none)
   Contoso.Build.Sdk.csproj  the package project: packs gen/ and your company files from where they are
-  pack.sh                   packs dist/<id>.<version>.nupkg
-  ci/                       the one CI job, kept current by every generate
-.config/dotnet-tools.json   the tool at the exact version that generated gen/ (generate writes it)
-Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk-gen pack
-.gitlab-ci.yml              GitLab: includes gen/ci/gitlab-ci.yml, plus your publish job
-.github/workflows/sdk.yml   GitHub: calls gen/ci/github, plus your publish job
+tests/                      your own test projects, run by da-sdk test
+.config/dotnet-tools.json   the tool, at the exact version that generated gen/
+Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk pack
+.gitlab-ci.yml              GitLab, or .github/workflows/sdk.yml: test, pack, publish
 ```
 
-The folder is `gen/` unless the configuration names another with [`generated-folder`](../how-tos/generate-sdk.md#the-name-of-the-generated-folder); with `generated-folder src`, read `src/` for `gen/` on this page, in the CI lines too.
+The folder is `gen/` unless the configuration names another with [`generated-folder`](../how-tos/generate-sdk.md#the-name-of-the-generated-folder).
 
-`gen/` holds no copy of your files: the package project includes them by link, at their package paths (`Sdk/custom/<path>`, the icon in `Sdk/res/`, the readme at the root). Editing a company file needs no generate: `generate --check` still says no change, and the next package carries the edit. The nupkg keeps the layout the MSBuild SDK resolver reads: `Sdk/Sdk.props`, `Sdk/Sdk.targets`, `Sdk/msbuild/<module>/`.
+`gen/` holds no copy of your files: the package project includes them by link, at their package paths (`Sdk/custom/company/`, the icon in `Sdk/res/`, the readme at the root). Editing a company file needs no generate: `generate --check` still says no change, and the next package carries the edit. The nupkg keeps the layout the MSBuild SDK resolver reads: `Sdk/Sdk.props`, `Sdk/Sdk.targets`, `Sdk/msbuild/<module>/`.
 
 ## The tool manifest
 
-`da-sdk-gen generate` writes `.config/dotnet-tools.json` (or updates its line in the manifest you have, keeping your other tools; `dotnet new tool-manifest` puts it at the repository root as `dotnet-tools.json`) with the tool package and the exact version that generated `gen/`, so the CI restores that tool. Only a released tool is written there: a local build of the tool is on no feed, so `generate` leaves the manifest alone and says to install a released version with `dotnet tool install --local` and generate again.
-
-`sdk.lock` records the kit and the tool that wrote `gen/` (the tool with the SHA-256 of its content), the modules and features, and the SHA-256 of every generated file. `generate --check` names a generated file that was edited, added or removed by hand, and fails when `gen/` was written by a different build of the same tool version.
+`dotnet new tool-manifest` and `dotnet tool install --local DragoAnt.Build.Sdk.Tool` write it; `dotnet tool restore` gives the CI and your colleagues the same tool. `sdk.lock` names the tool that wrote `gen/`, so `generate --check` fails when the manifest has another version: generate again with the new one.
 
 ## The CI
 
-`da-sdk-gen generate` writes ONE job for the vendors of your `ci` key: it restores the tool, runs `generate --check`, packs `dist/` and runs `verify` on the package (your own `verify` checks included). Publishing is yours: your CI file includes the generated job and adds its publish job.
-
-The generated files never spell the command: they run `dotnet tool run "$(sh gen/ci/tool-command.sh)" …`, and `tool-command.sh` reads the command from `.config/dotnet-tools.json`. Write your own README and scripts the same way, because `da-sdk-gen scan` reports the kit's names, and the word `da` anywhere but in the tool manifest. Without the manifest the job only packs, and you run these by hand before a release:
-
-```sh
-da-sdk-gen generate sdk.conf --check
-da-sdk-gen pack sdk.conf && da-sdk-gen verify dist/Contoso.Build.Sdk.1.0.0.nupkg --config sdk.conf
-da-sdk-gen docs sdk.conf --out public
-```
+Two commands: [`test`](../how-tos/generate-sdk.md#testing-a-copy) checks everything, your own test projects in `tests/` included, and `pack` writes the package to `dist/`. Test the package you publish: pack first, and give it to `test`.
 
 ### GitLab
 
-A whole `.gitlab-ci.yml`: the generated job `sdk` (stage `build`, image `mcr.microsoft.com/dotnet/sdk:10.0`, `dist/` as its artifact) and a publish job of your own on a tag:
-
 ```yaml
-include:
-  - local: gen/ci/gitlab-ci.yml
+sdk:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet tool restore
+    - dotnet tool run da-sdk pack sdk.yml "${CI_COMMIT_TAG:-0.0.0-ci.$CI_PIPELINE_IID}"
+    - dotnet tool run da-sdk test sdk.yml --package dist/*.nupkg
+  artifacts:
+    paths:
+      - dist/
 
 publish:
   stage: deploy
@@ -62,8 +56,6 @@ publish:
 ```
 
 ### GitHub
-
-A whole `.github/workflows/sdk.yml`: the generated composite action `gen/ci/github` and a publish job of your own on a `v*` tag:
 
 ```yaml
 name: sdk
@@ -87,9 +79,11 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      - uses: ./gen/ci/github
-        with:
-          version: ${{ github.ref_type == 'tag' && github.ref_name || format('0.0.0-ci.{0}', github.run_number) }}
+      - run: dotnet tool restore
+      - run: dotnet tool run da-sdk pack sdk.yml "$VERSION"
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('0.0.0-ci.{0}', github.run_number) }}
+      - run: dotnet tool run da-sdk test sdk.yml --package dist/*.nupkg
       - uses: actions/upload-artifact@v5
         with:
           name: sdk
@@ -109,14 +103,14 @@ jobs:
       - run: dotnet nuget push "dist/*.nupkg" --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --api-key "${{ secrets.GITHUB_TOKEN }}"
 ```
 
-Pin the actions to commit SHAs in your own file, as your policy asks. The docs site is a job of your own too: `da-sdk-gen docs sdk.conf --out public` (GitLab Pages) or `--out site` with `actions/upload-pages-artifact` and `actions/deploy-pages` (GitHub Pages).
+Pin the actions to commit SHAs in your own file, as your policy asks.
 
 ## Pointing the codes at the site
 
-Set `help-url` to the `codes.html` of the published site, for example `https://contoso.gitlab.io/build/sdk/codes.html`: every warning and error then links to its own section of it.
+Publish the [reference pages](../how-tos/generate-sdk.md#the-reference-pages) with your docs engine: `da-sdk docs sdk.yml --out docs`, then `mkdocs build --no-directory-urls`, for example. Set `help-url` to the published `codes.html`, `https://contoso.gitlab.io/build/sdk/codes.html`: every warning and error then links to its own section of it.
 
 ## Updating to a new kit release
 
-1. Install the new tool: `dotnet tool update --local DragoAnt.Build.Sdk.Gen --version <version>`.
-2. Run `da-sdk-gen generate sdk.conf` and read the upgrade report ([Regenerating](../how-tos/generate-sdk.md#regenerating-and-the-upgrade-report)); a key of `sdk.conf` that changed since its `config-version` is reported with what to write instead, and `generate` then raises `config-version`.
-3. Commit `gen/`, `sdk.conf`, `sdk.lock` and the manifest, bump `Directory.Version.props`, and tag.
+1. Install the new tool: `dotnet tool update --local DragoAnt.Build.Sdk.Tool --version <version>`.
+2. Run `da-sdk generate sdk.yml`, read `git diff`, and run `da-sdk test sdk.yml`.
+3. Commit `gen/`, `sdk.lock` and the manifest, bump `Directory.Version.props`, and tag.

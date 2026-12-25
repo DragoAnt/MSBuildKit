@@ -12,7 +12,7 @@ Build, version, test and pack .NET libraries with one shared MSBuild SDK. New he
 | [Building Roslyn components](./how-tos/roslyn.md) | build analyzers, code fixes and source generators |
 | [Running EF migrations from scripts](./how-tos/ef.md) | add, apply and script Entity Framework migrations |
 | [Publishing a company SDK](./how-tos/company-sdk.md) | put your owner, icon and defaults on top of this SDK |
-| [Your own copy of the SDK](./how-tos/generate-sdk.md) | generate the kit under your own names from one configuration file |
+| [Generating your own copy of the SDK](./how-tos/generate-sdk.md) | generate the kit under your own names from one configuration file |
 | [Switching between company modes](./how-tos/switching-company-modes.md) | rename a repository, and move it between a company SDK and a copy |
 | [Migrating to the SDK](./how-tos/migrating-to-sdk.md) | leave the plain-files kit of 0.4.0 and earlier (`.mskit/` or `.toolkit/`) |
 | [Migrating from MSBuild.Routine](./how-tos/migrating-from-msbuild-routine.md) | leave the older submodule |
@@ -34,9 +34,9 @@ Build, version, test and pack .NET libraries with one shared MSBuild SDK. New he
 | [CI modules](./reference/ci.md) | what is read from GitHub Actions and GitLab CI |
 | [Locals: local files and secrets](./reference/local-files.md) | where secrets and machine-only source files live |
 | [Packaging defaults](./reference/packaging.md) | the nuget.org metadata the SDK sets |
-| [Implicit package versions](./reference/implicit-packages.md) | the versions of Microsoft packages and your own package families |
+| [Implicit package versions](./reference/implicit-packages.md) | the versions of the Microsoft packages |
 | [Testing defaults](./reference/testing.md) | test projects, assertions, mocking and coverage |
-| [What a company repository contains](./reference/company-repository.md) | the files and CI of a copy's repository |
+| [Contents of a company repository](./reference/company-repository.md) | the files and the CI of a copy |
 | [Property reference](./reference/properties.md) | every property the kit sets or reads |
 | [Code reference](./reference/codes.md) | every warning and error the kit reports |
 

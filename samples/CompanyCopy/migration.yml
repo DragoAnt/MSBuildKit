@@ -1,0 +1,5 @@
+# What a repository changes when it moves to this SDK (da-sdk migrate <repository> --config sdk.yml).
+names:
+  CT_PackageGitLabel: CTSDK_PackageGitLabel
+folders:
+  .init: .msbuild/.init

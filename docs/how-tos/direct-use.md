@@ -293,7 +293,5 @@ Every package, assembly and dependency between your projects gets that version. 
 | `DASDK_Module_Roslyn` | `false` | analyzers, code fixes, source generators |
 | `DASDK_Module_EF` | `false` | Entity Framework migration scripts |
 | `DASDK_Module_Microsoft` | `false` | central versions of the Microsoft packages |
-| `DASDK_Module_Families` | `false` | central versions of package families of your own |
-| `DASDK_Module_Catalog` | `true` | the list of every warning and error the SDK can report |
 
 Each is described in [Modules](../reference/modules.md). When several repositories need the same values, put them into [a company SDK](./company-sdk.md) instead of repeating them.

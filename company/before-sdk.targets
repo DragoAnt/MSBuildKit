@@ -1,0 +1,149 @@
+<Project InitialTargets="_DASDK_ValidateRetiredNames">
+
+  <!-- The names of the releases before 11.0.0: a build that still sets one would lose the setting in silence. migration.yml
+       has the same names for da-sdk migrate, and a test compares the two. -->
+  <Target Name="_DASDK_ValidateRetiredNames">
+    <ItemGroup>
+      <_DASDK_RetiredName Include="MSKit_AfterInitProps" Now="set DASDK_AfterInitProps" Condition="'$(MSKit_AfterInitProps)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_AfterInitTargets" Now="set DASDK_AfterInitTargets" Condition="'$(MSKit_AfterInitTargets)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_BeforeInitProps" Now="set DASDK_BeforeInitProps" Condition="'$(MSKit_BeforeInitProps)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_BeforeInitTargets" Now="set DASDK_BeforeInitTargets" Condition="'$(MSKit_BeforeInitTargets)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_Branch" Now="set DASDK_Branch" Condition="'$(MSKit_Branch)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_BuildDateTimeUtc" Now="set DASDK_BuildDateTimeUtc" Condition="'$(MSKit_BuildDateTimeUtc)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_BuildNumber" Now="set DASDK_BuildNumber" Condition="'$(MSKit_BuildNumber)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CIPipelineId" Now="set DASDK_CIPipelineId" Condition="'$(MSKit_CIPipelineId)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CodeFixer" Now="set DASDK_CodeFixer" Condition="'$(MSKit_CodeFixer)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CodesHelpBaseUrl" Now="set DASDK_CodesHelpBaseUrl" Condition="'$(MSKit_CodesHelpBaseUrl)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CommitSha" Now="set DASDK_CommitSha" Condition="'$(MSKit_CommitSha)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CopySecretsToProject" Now="set DASDK_CopySecretsToProject" Condition="'$(MSKit_CopySecretsToProject)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CopyUserSecretsIdToOutput" Now="set DASDK_CopyUserSecretsIdToOutput" Condition="'$(MSKit_CopyUserSecretsIdToOutput)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CopyUserSecretsIdToPublish" Now="set DASDK_CopyUserSecretsIdToPublish" Condition="'$(MSKit_CopyUserSecretsIdToPublish)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_DeclaredVersionPrefix" Now="set DASDK_DeclaredVersionPrefix" Condition="'$(MSKit_DeclaredVersionPrefix)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_DefaultPackageIconUrl" Now="set DASDK_DefaultPackageIconUrl" Condition="'$(MSKit_DefaultPackageIconUrl)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_DefaultReleaseNotes" Now="set DASDK_DefaultReleaseNotes" Condition="'$(MSKit_DefaultReleaseNotes)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_DisableTestsLibProjectAutoDetect" Now="set DASDK_DisableTestsLibProjectAutoDetect" Condition="'$(MSKit_DisableTestsLibProjectAutoDetect)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_DisableTestsProjectAutoDetect" Now="set DASDK_DisableTestsProjectAutoDetect" Condition="'$(MSKit_DisableTestsProjectAutoDetect)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_EFScriptsDir" Now="set DASDK_EFScriptsDir" Condition="'$(MSKit_EFScriptsDir)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ExplicitVersion" Now="set DASDK_ExplicitVersion" Condition="'$(MSKit_ExplicitVersion)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_GitRoot" Now="set DASDK_GitRoot" Condition="'$(MSKit_GitRoot)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_GuardXmlPeekAudit" Now="set DASDK_GuardXmlPeekAudit" Condition="'$(MSKit_GuardXmlPeekAudit)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_GuardXmlPeekRoutine" Now="set DASDK_GuardXmlPeekRoutine" Condition="'$(MSKit_GuardXmlPeekRoutine)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_HasCodeFixer" Now="set DASDK_HasCodeFixer" Condition="'$(MSKit_HasCodeFixer)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ImplicitPackageVersions" Now="set DASDK_ImplicitPackageVersions" Condition="'$(MSKit_ImplicitPackageVersions)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IncludeCodeAnalysisGlobalUsings" Now="set DASDK_IncludeCodeAnalysisGlobalUsings" Condition="'$(MSKit_IncludeCodeAnalysisGlobalUsings)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsDevEnv" Now="set DASDK_IsDevEnv" Condition="'$(MSKit_IsDevEnv)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsGitHubCI" Now="set DASDK_IsGitHubCI" Condition="'$(MSKit_IsGitHubCI)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsReleaseTag" Now="set DASDK_IsReleaseTag" Condition="'$(MSKit_IsReleaseTag)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsReleaseTagValid" Now="set DASDK_IsReleaseTagValid" Condition="'$(MSKit_IsReleaseTagValid)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsStableBranch" Now="set DASDK_IsStableBranch" Condition="'$(MSKit_IsStableBranch)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsStableBranchRegex" Now="set DASDK_IsStableBranchRegex" Condition="'$(MSKit_IsStableBranchRegex)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsTestsLibProjectAutoDetected" Now="set DASDK_IsTestsLibProjectAutoDetected" Condition="'$(MSKit_IsTestsLibProjectAutoDetected)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsTestsProjectAutoDetected" Now="set DASDK_IsTestsProjectAutoDetected" Condition="'$(MSKit_IsTestsProjectAutoDetected)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_LocalSecretsBaseDirectory" Now="set DASDK_LocalSecretsBaseDirectory" Condition="'$(MSKit_LocalSecretsBaseDirectory)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageIconSourcePath" Now="set DASDK_PackageIconSourcePath" Condition="'$(MSKit_PackageIconSourcePath)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageReadmeSourcePath" Now="set DASDK_PackageReadmeSourcePath" Condition="'$(MSKit_PackageReadmeSourcePath)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageReferenceNotAllowed" Now="set DASDK_PackageReferenceNotAllowed" Condition="'@(MSKit_PackageReferenceNotAllowed)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageValidationBaselineVersion" Now="set DASDK_PackageValidationBaselineVersion" Condition="'$(MSKit_PackageValidationBaselineVersion)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_AwesomeAssertions" Now="set DASDK_PackageVersion_AwesomeAssertions" Condition="'$(MSKit_PackageVersion_AwesomeAssertions)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_FluentAssertions" Now="set DASDK_PackageVersion_FluentAssertions" Condition="'$(MSKit_PackageVersion_FluentAssertions)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_MicrosoftNetTestSdk" Now="set DASDK_PackageVersion_MicrosoftNetTestSdk" Condition="'$(MSKit_PackageVersion_MicrosoftNetTestSdk)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_MicrosoftTestingExtensionsCodeCoverage" Now="set DASDK_PackageVersion_MicrosoftTestingExtensionsCodeCoverage" Condition="'$(MSKit_PackageVersion_MicrosoftTestingExtensionsCodeCoverage)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_MicrosoftTestingExtensionsTrxReport" Now="set DASDK_PackageVersion_MicrosoftTestingExtensionsTrxReport" Condition="'$(MSKit_PackageVersion_MicrosoftTestingExtensionsTrxReport)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_NSubstitute" Now="set DASDK_PackageVersion_NSubstitute" Condition="'$(MSKit_PackageVersion_NSubstitute)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_NSubstituteAnalyzersCSharp" Now="set DASDK_PackageVersion_NSubstituteAnalyzersCSharp" Condition="'$(MSKit_PackageVersion_NSubstituteAnalyzersCSharp)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_Shouldly" Now="set DASDK_PackageVersion_Shouldly" Condition="'$(MSKit_PackageVersion_Shouldly)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_XunitRunnerVisualStudio" Now="set DASDK_PackageVersion_XunitRunnerVisualStudio" Condition="'$(MSKit_PackageVersion_XunitRunnerVisualStudio)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_XunitV3" Now="set DASDK_PackageVersion_XunitV3" Condition="'$(MSKit_PackageVersion_XunitV3)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_XunitV3Assert" Now="set DASDK_PackageVersion_XunitV3Assert" Condition="'$(MSKit_PackageVersion_XunitV3Assert)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_XunitV3ExtensibilityCore" Now="set DASDK_PackageVersion_XunitV3ExtensibilityCore" Condition="'$(MSKit_PackageVersion_XunitV3ExtensibilityCore)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PrereleasePackagePrefix" Now="set DASDK_PrereleasePackagePrefix" Condition="'$(MSKit_PrereleasePackagePrefix)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ProjectObjDir" Now="set DASDK_ProjectObjDir" Condition="'$(MSKit_ProjectObjDir)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ProjectReferenceNotAllowed" Now="set DASDK_ProjectReferenceNotAllowed" Condition="'@(MSKit_ProjectReferenceNotAllowed)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PullRequestNumber" Now="set DASDK_PullRequestNumber" Condition="'$(MSKit_PullRequestNumber)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PullRequestVersionTemplate" Now="set DASDK_PullRequestVersionTemplate" Condition="'$(MSKit_PullRequestVersionTemplate)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ReleaseTag" Now="set DASDK_ReleaseTag" Condition="'$(MSKit_ReleaseTag)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ReleaseTagRaw" Now="set DASDK_ReleaseTagRaw" Condition="'$(MSKit_ReleaseTagRaw)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ReleaseTagRegex" Now="set DASDK_ReleaseTagRegex" Condition="'$(MSKit_ReleaseTagRegex)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ReleaseVersionTemplate" Now="set DASDK_ReleaseVersionTemplate" Condition="'$(MSKit_ReleaseVersionTemplate)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ReleasesUrl" Now="set DASDK_ReleasesUrl" Condition="'$(MSKit_ReleasesUrl)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_RestrictPackageReference" Now="set DASDK_RestrictPackageReference" Condition="'@(MSKit_RestrictPackageReference)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_RestrictPackageReferences" Now="set DASDK_RestrictPackageReferences" Condition="'$(MSKit_RestrictPackageReferences)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_RestrictProjectReferences" Now="set DASDK_RestrictProjectReferences" Condition="'$(MSKit_RestrictProjectReferences)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_RestrictReferences" Now="set DASDK_RestrictReferences" Condition="'$(MSKit_RestrictReferences)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ScaffoldTestConfig" Now="set DASDK_ScaffoldTestConfig" Condition="'$(MSKit_ScaffoldTestConfig)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SkipAudit_ImplicitPackageDuplicates" Now="set DASDK_SkipAudit_ImplicitPackageDuplicates" Condition="'$(MSKit_SkipAudit_ImplicitPackageDuplicates)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SkipAudit_TreatWarningsAsErrors" Now="set DASDK_SkipAudit_TreatWarningsAsErrors" Condition="'$(MSKit_SkipAudit_TreatWarningsAsErrors)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SlnFileDirectory" Now="set DASDK_SlnFileDirectory" Condition="'$(MSKit_SlnFileDirectory)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SlnFileName" Now="set DASDK_SlnFileName" Condition="'$(MSKit_SlnFileName)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_StableVersionTemplate" Now="set DASDK_StableVersionTemplate" Condition="'$(MSKit_StableVersionTemplate)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TargetFramework_Proj" Now="set DASDK_TargetFramework_Proj" Condition="'$(MSKit_TargetFramework_Proj)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TargetFramework_Shared" Now="set DASDK_TargetFramework_Shared" Condition="'$(MSKit_TargetFramework_Shared)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TargetFrameworks_Proj" Now="set DASDK_TargetFrameworks_Proj" Condition="'$(MSKit_TargetFrameworks_Proj)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TargetFrameworks_Shared" Now="set DASDK_TargetFrameworks_Shared" Condition="'$(MSKit_TargetFrameworks_Shared)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_Templates" Now="set DASDK_Templates" Condition="'$(MSKit_Templates)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TestingFramework" Now="set DASDK_TestingFramework" Condition="'$(MSKit_TestingFramework)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TestsAssertions" Now="set DASDK_TestsAssertions" Condition="'$(MSKit_TestsAssertions)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TestsDir" Now="set DASDK_TestsDir" Condition="'$(MSKit_TestsDir)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TestsImplicitReferences" Now="set DASDK_TestsImplicitReferences" Condition="'$(MSKit_TestsImplicitReferences)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TestsLibProjectNameRegex" Now="set DASDK_TestsLibProjectNameRegex" Condition="'$(MSKit_TestsLibProjectNameRegex)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TestsMocking" Now="set DASDK_TestsMocking" Condition="'$(MSKit_TestsMocking)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TestsProjectNameRegex" Now="set DASDK_TestsProjectNameRegex" Condition="'$(MSKit_TestsProjectNameRegex)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ToolkitDir" Now="set DASDK_ToolkitDir" Condition="'$(MSKit_ToolkitDir)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ToolkitMSBuildDir" Now="set DASDK_ToolkitMSBuildDir" Condition="'$(MSKit_ToolkitMSBuildDir)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TreatWarningsAsErrors_Shared" Now="set DASDK_TreatWarningsAsErrors_Shared" Condition="'$(MSKit_TreatWarningsAsErrors_Shared)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_VersionStrategy" Now="set DASDK_VersionStrategy" Condition="'$(MSKit_VersionStrategy)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_VersionTemplate" Now="set DASDK_VersionTemplate" Condition="'$(MSKit_VersionTemplate)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_AutoDetectedProjectType" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'@(MSKit_AutoDetectedProjectType)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CodeAnalyzerProjectNameRegex" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_CodeAnalyzerProjectNameRegex)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CodeAnalyzerSatelliteAttached" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_CodeAnalyzerSatelliteAttached)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CodeFixerProjectNameRegex" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_CodeFixerProjectNameRegex)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_CodeFixerSatelliteAttached" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_CodeFixerSatelliteAttached)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_Diagnostic" Now="nothing replaces it: delete it" Condition="'@(MSKit_Diagnostic)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_DisableCodeAnalyzerAutoDetect" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_DisableCodeAnalyzerAutoDetect)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_DisableCodeFixerAutoDetect" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_DisableCodeFixerAutoDetect)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_DisableSourceGeneratorAutoDetect" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_DisableSourceGeneratorAutoDetect)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_GeneratedPackageReadmePath" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_GeneratedPackageReadmePath)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsCodeAnalyzerAutoDetected" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_IsCodeAnalyzerAutoDetected)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsCodeFixerAutoDetected" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_IsCodeFixerAutoDetected)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsSourceGeneratorAutoDetected" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_IsSourceGeneratorAutoDetected)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IssuesUrl" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_IssuesUrl)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_KitDirName" Now="nothing replaces it: delete it" Condition="'$(MSKit_KitDirName)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageAssets" Now="the package checks were removed: delete it" Condition="'$(MSKit_PackageAssets)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageChecksAsErrors" Now="the package checks were removed: delete it" Condition="'$(MSKit_PackageChecksAsErrors)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageDescriptionMinLength" Now="the package checks were removed: delete it" Condition="'$(MSKit_PackageDescriptionMinLength)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageIconSize" Now="the package checks were removed: delete it" Condition="'$(MSKit_PackageIconSize)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageReadmeAllowedImageHosts" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_PackageReadmeAllowedImageHosts)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageReadmeAllowedImageHostsFile" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_PackageReadmeAllowedImageHostsFile)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageReadmeFrom" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_PackageReadmeFrom)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageReadmeTitle" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_PackageReadmeTitle)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageReferenceAsPrivateAssets" Now="set PrivateAssets=&quot;all&quot; on the references instead" Condition="'$(MSKit_PackageReferenceAsPrivateAssets)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_MicrosoftCodeAnalysis" Now="declare the Microsoft.CodeAnalysis versions in Directory.Packages.props" Condition="'$(MSKit_PackageVersion_MicrosoftCodeAnalysis)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PackageVersion_MicrosoftCodeAnalysisAnalyzers" Now="declare the Microsoft.CodeAnalysis versions in Directory.Packages.props" Condition="'$(MSKit_PackageVersion_MicrosoftCodeAnalysisAnalyzers)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_PrereleasePackageCheckAsWarning" Now="DASDKPRE001 is a warning: &lt;WarningsAsErrors&gt;%24(WarningsAsErrors);DASDKPRE001&lt;/WarningsAsErrors&gt; makes it an error" Condition="'$(MSKit_PrereleasePackageCheckAsWarning)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ProjectReferenceAsPrivateAssets" Now="set PrivateAssets=&quot;all&quot; on the references instead" Condition="'$(MSKit_ProjectReferenceAsPrivateAssets)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_RepoBlobUrlTemplate" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_RepoBlobUrlTemplate)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_RepoProvider" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_RepoProvider)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_RepoRawUrlTemplate" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_RepoRawUrlTemplate)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_RepositoryVisibility" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_RepositoryVisibility)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SecretsCleanUp" Now="no build deletes secrets.json any more: delete it, or remove the file in a step of the CI job" Condition="'$(MSKit_SecretsCleanUp)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SemVerRegex" Now="nothing replaces it: delete it" Condition="'$(MSKit_SemVerRegex)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SkipAudit_ReleaseTagPrefix" Now="silence DASDKVER007 with &lt;NoWarn&gt;%24(NoWarn);DASDKVER007&lt;/NoWarn&gt;" Condition="'$(MSKit_SkipAudit_ReleaseTagPrefix)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SkipAudit_TargetFrameworkOverride" Now="silence DASDKSHARED008 and DASDKSHARED009 with &lt;NoWarn&gt;%24(NoWarn);DASDKSHARED008;DASDKSHARED009&lt;/NoWarn&gt;" Condition="'$(MSKit_SkipAudit_TargetFrameworkOverride)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SkipPackageChecks" Now="the package checks were removed: delete it" Condition="'$(MSKit_SkipPackageChecks)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SlnSecretsCleanUp" Now="solution-wide secrets were removed: delete it" Condition="'$(MSKit_SlnSecretsCleanUp)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SlnSecretsId" Now="solution-wide secrets were removed: delete it" Condition="'$(MSKit_SlnSecretsId)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SourceGeneratorProjectNameRegex" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_SourceGeneratorProjectNameRegex)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SourceGeneratorSatelliteAttached" Now="no project gets a Roslyn kind by its name any more: import the kind's props in the csproj (docs/how-tos/roslyn.md)" Condition="'$(MSKit_SourceGeneratorSatelliteAttached)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TestingFrameworkAttached" Now="nothing replaces it: delete it" Condition="'$(MSKit_TestingFrameworkAttached)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TestingFramework_CommonPropsPath" Now="for a test framework of your own set DASDK_TestingFramework to None and reference it" Condition="'$(MSKit_TestingFramework_CommonPropsPath)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_TestingFramework_LibCommonPropsPath" Now="for a test framework of your own set DASDK_TestingFramework to None and reference it" Condition="'$(MSKit_TestingFramework_LibCommonPropsPath)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_UseSlnSecretsProps" Now="solution-wide secrets were removed: delete it" Condition="'$(MSKit_UseSlnSecretsProps)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_UseSlnSecretsTargets" Now="solution-wide secrets were removed: delete it" Condition="'$(MSKit_UseSlnSecretsTargets)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_VcsProvider" Now="the package readme generator was removed: pack a package.readme.md of the project" Condition="'$(MSKit_VcsProvider)'!=''" />
+    </ItemGroup>
+    <!-- DASDKCORE005: a property or item is set under a name of a release before 11.0.0, which the SDK no longer reads. The check sees a property set in a project file, an imported file, a `-p:` argument or an environment variable. -->
+    <Error Condition="'@(_DASDK_RetiredName)'!=''" Code="DASDKCORE005" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore005" File="$(MSBuildProjectFullPath)"
+           Text="Names of releases before 11.0.0 are set and ignored: @(_DASDK_RetiredName-&gt;'%(Identity) (%(Now))', '; '). Fix: Change each where it is set (csproj, Directory.Build.props or .targets, a -p: argument or an environment variable); dnx DragoAnt.Build.Sdk.Tool migrate . does it. Cannot be switched off. Docs: $(DASDK_CodesHelpBaseUrl)#dasdkcore005" />
+  </Target>
+
+</Project>

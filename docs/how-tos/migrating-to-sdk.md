@@ -53,14 +53,14 @@ Everything you set above and below the old imports stays where it is.
 
 ## 4 Rename the properties, turn your optional parts into modules
 
-The plain-files releases named their properties `MSKit_*` and their codes `MSKIT*`; from 11.0.0 they are `DASDK_*` and `DASDK*`, and a build that still sets an old name stops with [`DASDKCORE005`](../reference/codes.md#dasdkcore005). Rename them all with the kit's tool, run once without installing it (`dnx` comes with the .NET 10 SDK and later), at the release you pin:
+The plain-files releases named their properties `MSKit_*` and their codes `MSKIT*`; from 11.0.0 they are `DASDK_*` and `DASDK*`, and a build that still sets an old name stops with [`DASDKCORE005`](../reference/codes.md#dasdkcore005). Change them all with the kit's tool, run once without installing it (`dnx` comes with the .NET 10 SDK and later), at the release you pin:
 
 ```sh
-dnx DragoAnt.Build.Sdk.Gen@11.0.0 rename --repo . --dry-run   # every change, as file:line: old -> new
-dnx DragoAnt.Build.Sdk.Gen@11.0.0 rename --repo .
+dnx DragoAnt.Build.Sdk.Tool@11.0.0 migrate . --dry-run   # every change, as file:line: old -> new
+dnx DragoAnt.Build.Sdk.Tool@11.0.0 migrate .
 ```
 
-It changes your `Directory.Build.*` files, project files, scripts and CI files, and lists files that ship inside your packages without changing them ([Renaming a repository](./switching-company-modes.md#renaming-a-repository)).
+It moves the old local-file folders ([step 5](#5-move-the-local-files-delete-the-kit-folder)), changes your MSBuild files, scripts, CI files, configuration and Markdown, rewrites the switches 11.0 replaced, and lists what needs you: a removed setting with what to do instead, and files that ship inside your packages ([Moving a repository](./generate-sdk.md#moving-a-repository)).
 
 Each name in the `parts` array of `kit.json` maps to a module, switched on by a property above the `Sdk.props` import ([the table in Modules](../reference/modules.md#from-parts-to-modules)):
 
@@ -76,7 +76,7 @@ Default modules need nothing. `PackageAsProj` and `ProjMetadata` have no success
 ## 5 Move the local files, delete the kit folder
 
 ```sh
-git mv <kit>/.local .msbuild/.local        # only if you have local-file templates
+git mv <kit>/.local .msbuild/.local        # only for a kit folder of another name: step 4 moved .mskit/ and .toolkit/
 git rm -r <kit>
 ```
 
