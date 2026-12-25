@@ -4,15 +4,14 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.Build.Sdk.Gen;
 
 /// <summary>
-/// da-sdk-gen pack: gen/pack.sh without a POSIX shell. Packs gen/&lt;id&gt;.csproj into &lt;out&gt;/&lt;id&gt;.&lt;version&gt;.nupkg (default
+/// da-sdk-gen pack: packs gen/&lt;id&gt;.csproj into &lt;out&gt;/&lt;id&gt;.&lt;version&gt;.nupkg (default
 /// out: dist/ beside the configuration), build output in a scratch folder; the version is the argument, else the
 /// VersionPrefix of Directory.Version.props beside the configuration. Prints the package path.
 /// </summary>
 internal static class Pack
 {
-    public static int Run(string? configPath, string? version, string? outDir, TextWriter output, TextWriter error)
+    public static int Run(string configPath, string? version, string? outDir, TextWriter output, TextWriter error)
     {
-        if (configPath == null) throw new ConfigException("da-sdk-gen pack: name one configuration file (see da-sdk-gen --help)");
         var config = Config.Load(configPath, checkFiles: false);
         var project = Path.Combine(config.GeneratedPath, config.PackageId + ".csproj");
         if (!File.Exists(project)) throw new ConfigException($"{Config.Normal(project)}: no generated copy; run da-sdk-gen generate {configPath} first");

@@ -34,7 +34,6 @@ The values the SDK does not let a repository override, and why:
 | The IDE still builds with the old kit after you changed `global.json` | the IDE resolved the SDK when it loaded the solution | close and reopen the solution. A command-line build picked up the new pin without anything else (measured); `dotnet build-server shutdown` may help an IDE or a long-lived build server (not verified) ([Pinning and updating](./sdk.md#pinning-and-updating)) |
 | A repacked local SDK changes nothing | that version is already in the NuGet packages folder and is not downloaded again | pack under a new version ([Testing a local build](./sdk.md#testing-a-local-build)) |
 | `DASDK_Module_<Name>` has no effect | it is set below the `Sdk.props` import or in a csproj, after the kit chose its modules | set it in `Directory.Build.props` above the import ([Choosing modules](./modules.md#choosing-modules)) |
-| The build fails with [`DASDKCORE007`](./reference/codes.md#dasdkcore007) | a `DASDK_Part_<Name>` switch of an earlier release is set | use the module the message names, or remove the setting ([Modules](./modules.md)) |
 | Local-file templates or `Directory.Version.props` are not found in one folder of the repository | a `global.json` below the root makes that folder the root for its projects | set `DASDK_SlnFileDirectory` ([The repository root](./sdk.md#the-repository-root)) |
 | `MSB4236` with "no version specified in the project or global.json" for one folder | a nested `global.json` without the `msbuild-sdks` entry | add the entry there too |
 | The kit version is not the one in `global.json` | a [company SDK](./company-sdk.md) imports the kit with a `Version` of its own; that `Version` wins and the `global.json` entry is ignored without a warning | remove the kit's entry from `global.json`; the company SDK names the version |
@@ -45,7 +44,7 @@ The values the SDK does not let a repository override, and why:
 | --- | --- | --- |
 | The build fails with [`DASDKCORE003`](./reference/codes.md#dasdkcore003) | the local-file templates are still in `.toolkit/.local/` or `.mskit/.local/` | move them to `.msbuild/.local/`, or set `DASDK_Templates` ([Local files](./local-files.md)) |
 | Extension files next to the `.slnx` are not found | the root is now the `global.json` folder, not the `.slnx` folder | move `global.json` next to the `.slnx`, or set `DASDK_SlnFileDirectory` ([The repository root](./sdk.md#the-repository-root)) |
-| `NoWarn`, `WarningsAsErrors` or `WarningsNotAsErrors` no longer affect a kit code (from 0.2.1 or earlier) | codes lost the underscore after the prefix (`DASDKVER006`) | rename the entries; each section of the [code reference](./reference/codes.md) names the code's former spelling |
+| `NoWarn`, `WarningsAsErrors` or `WarningsNotAsErrors` no longer affect a kit code (from 0.2.1 or earlier) | codes lost the underscore after the prefix (`DASDKVER006`) | rename the entries: `da-sdk-gen migrate` does it |
 
 ## Building
 

@@ -31,10 +31,10 @@ public sealed class Round6Tests : IDisposable
     [Fact]
     public void L1_a_Roslyn_kind_and_its_paths_yield_to_the_repository_and_an_analyzer_is_packable_by_default()
     {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "module Roslyn on", "custom props-before company/defaults.props"]);
+        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "module Roslyn on"]);
         var dir = Path.GetDirectoryName(c)!;
         Directory.CreateDirectory(Path.Combine(dir, "company"));
-        File.WriteAllText(Path.Combine(dir, "company", "defaults.props"),
+        File.WriteAllText(Path.Combine(dir, "company", "before-sdk.props"),
             "<Project>\n  <PropertyGroup>\n    <IsPackable Condition=\"'$(IsPackable)'==''\">False</IsPackable>\n  </PropertyGroup>\n</Project>\n");
         Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
         (string, string)[] set = [("IncludeSymbols", "True"), ("NoPackageAnalysis", "False"), ("EnforceExtendedAnalyzerRules", "False"),
@@ -151,7 +151,7 @@ public sealed class Round6Tests : IDisposable
     [Fact]
     public void Package_url_ci_takes_the_packing_runs_url_branch_and_commit()
     {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal.Where(l => !l.StartsWith("ci ", StringComparison.Ordinal)), "ci github gitlab", "package-url ci"]);
+        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal.Where(l => !l.StartsWith("ci ", StringComparison.Ordinal)), "ci github", "ci gitlab", "package-url ci"]);
         var r = TestKit.Dasdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         var gen = TestKit.Gen(c);

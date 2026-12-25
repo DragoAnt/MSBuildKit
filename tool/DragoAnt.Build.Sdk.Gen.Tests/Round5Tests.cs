@@ -111,28 +111,9 @@ public sealed class Round5Tests : IDisposable
     }
 
     [Fact]
-    public void A_retired_folder_fails_the_build_while_it_is_still_there()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "retired-folder .init .msbuild/.init", "retired-folder .old-local .msbuild/.local NWBREN009"]);
-        Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        var dir = Probe(c, string.Format(Sdk10, "    <TargetFramework>net10.0</TargetFramework>\n"));
-        var (code0, clean) = MsBuild(dir, "-t:_NWB_ValidateRetiredFolders", $"-p:NWB_SlnFileDirectory={dir.Replace('\\', '/')}/");
-        Assert.True(code0 == 0, clean);
-        Directory.CreateDirectory(Path.Combine(dir, ".init"));
-        Directory.CreateDirectory(Path.Combine(dir, ".old-local"));
-        var (code, output) = MsBuild(dir, "-t:_NWB_ValidateRetiredFolders", $"-p:NWB_SlnFileDirectory={dir.Replace('\\', '/')}/");
-        Assert.NotEqual(0, code);
-        Assert.Contains("error NWBCORE006: The folder .init/ is still in this repository, but this SDK reads .msbuild/.init/ instead.", output);
-        Assert.Contains("error NWBREN009: The folder .old-local/", output);
-        var d = TestKit.Config(scratch, "d", TestKit.Minimal);
-        Assert.Equal(0, TestKit.Dasdk("generate", d).Code);
-        Assert.DoesNotContain("ValidateRetiredFolders", TestKit.Read(d, "Northwind.Build.Core/Core.targets"));
-    }
-
-    [Fact]
     public void Nothing_the_consumer_does_not_read_is_written_or_shipped()
     {
-        var c = TestKit.Config(scratch, "c", ["prefix Northwind.Build", "manufacturer Northwind", "property-prefix NWB_", "code-prefix NWB", "ci github gitlab", "feature CiMetadata.Branch out", "feature CiMetadata.Commit out", "module Microsoft on"]);
+        var c = TestKit.Config(scratch, "c", ["prefix Northwind.Build", "manufacturer Northwind", "property-prefix NWB_", "code-prefix NWB", "ci github", "ci gitlab", "feature CiMetadata.Branch out", "feature CiMetadata.Commit out", "module Microsoft on"]);
         var r = TestKit.Dasdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         var gen = TestKit.Gen(c);
@@ -145,13 +126,5 @@ public sealed class Round5Tests : IDisposable
             foreach (Match m in Regex.Matches(text, @"<PackageVersion Include=""[^""]+""[^>]*ControlledBy=""[^""]+""[^>]*/>"))
                 Assert.Contains("VersionProperty=\"", m.Value);
         }
-    }
-
-    [Fact]
-    public void The_lock_says_whether_the_tool_was_a_release_or_a_local_build()
-    {
-        var c = TestKit.Config(scratch, "c", TestKit.Minimal);
-        Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        Assert.Contains(Kit.ToolIsRelease ? "\ntool-build: release\n" : "\ntool-build: local\n", TestKit.Lock(c));
     }
 }

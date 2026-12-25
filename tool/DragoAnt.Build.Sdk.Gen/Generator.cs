@@ -6,12 +6,12 @@ namespace DragoAnt.Build.Sdk.Gen;
 /// <summary>A name the generator cannot rename mechanically, or kit text left in the output (exit 2).</summary>
 internal sealed class CannotException(string message) : Exception(message);
 
-internal sealed record GenerateOptions(string Config, string? Kit, bool Check, bool AcceptUpgrade, bool Force);
+internal sealed record GenerateOptions(string Config, string? Kit, bool Check, bool Force);
 
 /// <summary>
 /// da-sdk-gen generate: a copy of the kit's SDK package project in &lt;config folder&gt;/gen (generated-folder), from the kit's template and one
 /// configuration. Exit: 0 written or unchanged, 1 a configuration error or (--check) gen/ differs, 2 a name it cannot
-/// rename, 3 gen/ was changed by hand, 4 the upgrade needs a decision (nothing written).
+/// rename, 3 gen/ holds what a run would lose (nothing written).
 /// </summary>
 internal static class Generator
 {
@@ -39,45 +39,11 @@ internal static class Generator
     {
         var kit = Kit.Load(o.Kit);
         var config = Config.Load(o.Config);
-        ToolManifest.Check(kit, config);
         var selection = Selection.Of(kit, config);
         var own = kit.IsOwn(config);
         if (!own) CheckOwnNames(kit, config);
-        foreach (var w in NearMisses(kit, config)) error.WriteLine("da-sdk-gen generate: WARNING: " + w);
 
-        var gen = config.GeneratedPath;
         var folder = config.GeneratedFolder;
-        // A deleted folder is generated anew; a lock that names another folder means the copy moves.
-        var locked = LockFile.Read(config) is { } l && Directory.Exists(Path.Combine(config.Directory, l.Folder)) ? l : null;
-        if (locked != null && locked.Folder != folder && string.Equals(locked.Folder, folder, StringComparison.OrdinalIgnoreCase))
-            throw new ConfigException($"generated-folder '{folder}' differs from the current {locked.Folder}/ only in letter case, which is one folder on Windows and macOS; choose another name");
-        var previousName = locked != null && locked.Folder != folder ? locked.Folder : null;
-        var previous = previousName != null ? Path.Combine(config.Directory, previousName) : null;
-        if (o.Check && previous != null)
-        {
-            output.WriteLine($"da-sdk-gen generate: --check: the generated copy is still in {previousName}/, but the configuration's folder is {folder}/; run da-sdk-gen generate {o.Config}, which moves it");
-            return 1;
-        }
-        if (o.Check && locked != null)
-        {
-            var edits = GeneratedFolder.Edits(locked, gen);
-            foreach (var e in edits) output.WriteLine($"da-sdk-gen generate: --check: {folder}/{e.Path} was {e.Kind} by hand since it was generated");
-            if (edits.Count > 0)
-            {
-                output.WriteLine($"da-sdk-gen generate: --check: {folder}/ is rewritten on every run; move the change into the configuration or a company file, then generate");
-                return 1;
-            }
-            if (locked.Stale(kit, config, selection) is { } stale)
-            {
-                output.WriteLine($"da-sdk-gen generate: --check: {Path.GetFileName(LockFile.PathOf(config.File))} {stale}; generate writes it");
-                return 1;
-            }
-            if (ToolMismatch(locked, folder) is { } tool)
-            {
-                output.WriteLine("da-sdk-gen generate: --check: " + tool);
-                return 1;
-            }
-        }
         var stage = Path.Combine(Path.GetTempPath(), "da-sdk-gen-gen-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -86,103 +52,48 @@ internal static class Generator
             Layout.NormalizeLineEnds(sdk);
             OwnChecks.Apply(kit, config, sdk);
             Checks.Fill(kit.Checks, kit, config, selection, sdk);
-            var features = FeatureMap(kit, config);
             Write(kit, config, selection, stage);
             Layout.Flatten(stage);
             Layout.NormalizeLineEnds(stage);
             GeneratedFolder.Mark(config, stage);
             CheckOutput(kit, config, selection, stage, own);
-            var files = LockFile.Hashes(stage);
-            if (!o.Check && Refused(config, locked, previousName, files, o.Force, error)) return 3;
 
-            var rc = Upgrade.Report(kit, config, locked, previous ?? gen, stage, features, output);
-            if (o.Check)
+            var locked = LockFile.Read(config.File);
+            if (File.Exists(config.GeneratedPath)) throw new ConfigException($"{config.GeneratedPath} is a file; the copy needs a folder of that name");
+            var now = LockFile.Hashes(config.GeneratedPath);
+            var fresh = new LockFile(kit.ToolStamp, LockFile.Hashes(stage));
+            if (GeneratedFolder.Refusal(config, locked, now, fresh.Files, o.Force && !o.Check) is { } refusal)
             {
-                switch (rc)
+                error.WriteLine("da-sdk-gen generate: nothing was written: " + refusal);
+                return 3;
+            }
+            var changes = fresh.Files.Where(f => now.GetValueOrDefault(f.Key) != f.Value).Select(f => (Kind: now.ContainsKey(f.Key) ? "changed" : "added", Path: f.Key))
+                .Concat(now.Keys.Where(f => !fresh.Files.ContainsKey(f)).Select(f => (Kind: "removed", Path: f))).ToList();
+            var lockText = fresh.Text(config.File);
+            var lockName = Path.GetFileName(LockFile.PathOf(config.File));
+            var stale = locked?.Text(config.File) != lockText;
+            foreach (var (kind, path) in changes) output.WriteLine($"  {kind,-8} {folder}/{path}");
+            if (o.Check && (changes.Count > 0 || stale))
+            {
+                output.WriteLine($"da-sdk-gen generate: --check: {(changes.Count > 0 ? $"{folder}/ is not what {Path.GetFileName(config.File)} and this tool generate" : $"{lockName} is {(locked == null ? "missing" : $"of tool {locked.Tool}, not of this one, {kit.ToolStamp}")}")}; run da-sdk-gen generate {o.Config}");
+                return 1;
+            }
+            if (!o.Check)
+            {
+                try { GeneratedFolder.Write(stage, config.GeneratedPath, changes); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    case Upgrade.NoChange: return 0;
-                    case Upgrade.Decide:
-                        output.WriteLine("da-sdk-gen generate: --check: the upgrade needs a decision (DECIDE above)");
-                        return 4;
-                    case Upgrade.First:
-                        throw new ConfigException($"--check: {gen} was never generated");
-                    default:
-                        output.WriteLine($"da-sdk-gen generate: --check: {folder}/ is not what {Path.GetFileName(config.File)} and this kit generate; regenerate with da-sdk-gen generate {o.Config}");
-                        return 1;
+                    throw new ConfigException($"{folder}/ is written in part: {e.Message} Close what holds the file open, then generate again");
                 }
+                File.WriteAllText(LockFile.PathOf(config.File), lockText);
             }
-            if (rc == Upgrade.Decide && !o.AcceptUpgrade)
-            {
-                error.WriteLine("da-sdk-gen generate: nothing was written: change the configuration or the custom files above, or pass --accept-upgrade");
-                return 4;
-            }
-            if (GeneratedFolder.Replace(stage, gen, () => LockFile.Write(kit, config, selection, files)) is { } left)
-                error.WriteLine($"da-sdk-gen generate: WARNING: the old copy could not be deleted and is in {Path.GetFileName(left)}/; delete it");
-            if (ConfigHistory.Write(config)) output.WriteLine($"da-sdk-gen generate: {Path.GetFileName(config.File)}: config-version {ConfigHistory.Current} written");
-            ToolManifest.Update(kit, config, output);
-            output.WriteLine(rc switch
-            {
-                Upgrade.NoChange => $"da-sdk-gen generate: rewrote {gen} from {kit.Describe}: no generated file changed",
-                Upgrade.First => $"da-sdk-gen generate: wrote {gen} ({files.Count} files) from {kit.Describe}, its first generation",
-                _ => $"da-sdk-gen generate: wrote {gen} ({files.Count} files) from {kit.Describe}",
-            });
-            if (previous != null)
-            {
-                var kept = GeneratedFolder.Remove(locked!, previous);
-                output.WriteLine($"da-sdk-gen generate: moved the generated copy from {previousName}/ to {folder}/; change what still names {previousName}/: the CI file that includes it, .gitignore, your scripts and readme");
-                if (kept.Count > 0)
-                    output.WriteLine($"da-sdk-gen generate: {previousName}/ keeps {kept.Count} file(s) the generator did not write or could not delete: {string.Join(", ", kept.Take(10))}{(kept.Count > 10 ? ", ..." : "")}; move them out (your own MSBuild goes into a company file) and delete the folder");
-            }
+            output.WriteLine(changes.Count == 0 ? $"da-sdk-gen generate: no change in {folder}/" : $"da-sdk-gen generate: wrote {folder}/ ({fresh.Files.Count} files, {changes.Count} changed)");
             return 0;
         }
         finally
         {
             if (Directory.Exists(stage)) Directory.Delete(stage, recursive: true);
         }
-    }
-
-    /// <summary>True, with the reason said, when the folder holds edits or files a run would lose.</summary>
-    static bool Refused(Config config, LockFile? locked, string? previousName, IReadOnlyDictionary<string, string> files, bool force, TextWriter error)
-    {
-        GeneratedFolder.CheckOwner(config, locked, files, force);
-        if (locked == null) return false;
-        var edited = previousName ?? config.GeneratedFolder;
-        // A move deletes only what the generator wrote, so an added or a missing file does not stop it.
-        var edits = GeneratedFolder.Edits(locked, Path.Combine(config.Directory, edited), files).Where(e => previousName == null || e.Kind == "changed").ToList();
-        if (edits.Where(e => e.Kind == "added").Select(e => e.Path).ToList() is { Count: > 0 } added)
-        {
-            error.WriteLine($"da-sdk-gen generate: {edited}/ holds files the generator did not write, and it is rewritten on every run; nothing was written. Move them out (your own MSBuild goes into a company file): {string.Join(", ", added)}");
-            return true;
-        }
-        if (force || edits.Count == 0) return false;
-        error.WriteLine($"da-sdk-gen generate: {edited}/ was changed since it was generated; nothing was written:");
-        foreach (var e in edits) error.WriteLine($"  {e.Kind,-8} {edited}/{e.Path}");
-        error.WriteLine($"da-sdk-gen generate: {edited}/ is regenerated on every run. Move your changes to a custom file of the configuration, or pass --force to discard them.");
-        return true;
-    }
-
-    /// <summary>
-    /// A retired prefix a character or two away from a prefix the tool knows (the kit's retired one, the kit's own) is
-    /// most likely a misspelling, often a character reference decoded to another letter: its guard would never fire. A
-    /// warning, not a failure: a company's own earlier prefix is one the tool cannot know.
-    /// </summary>
-    internal static IEnumerable<string> NearMisses(Kit kit, Config config)
-    {
-        string[] known = [kit.RetiredPropertyPrefix, kit.OwnConfig.PropertyPrefix];
-        foreach (var p in config.RetiredPrefixes)
-            foreach (var k in known.Where(k => !string.Equals(k, p.Prefix, StringComparison.OrdinalIgnoreCase) && Distance(k.ToLowerInvariant(), p.Prefix.ToLowerInvariant()) <= 2))
-                yield return $"retired-prefix {p.Prefix} is not {k}, but close to it; a guard under {p.Prefix} fires for nothing {k} named. Spell it as M&#83;Kit_ spells {kit.RetiredPropertyPrefix}: every character reference stands for one character.";
-    }
-
-    static int Distance(string a, string b)
-    {
-        var d = new int[a.Length + 1, b.Length + 1];
-        for (var i = 0; i <= a.Length; i++) d[i, 0] = i;
-        for (var j = 0; j <= b.Length; j++) d[0, j] = j;
-        for (var i = 1; i <= a.Length; i++)
-            for (var j = 1; j <= b.Length; j++)
-                d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
-        return d[a.Length, b.Length];
     }
 
     /// <summary>A copy carries no name of the kit: its prefixes and names are its own.</summary>
@@ -198,40 +109,6 @@ internal static class Generator
         if (errors.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errors));
     }
 
-    /// <summary>Each public name of the kit's source that only a feature's region sets, under the copy's names.</summary>
-    static Dictionary<string, string> FeatureMap(Kit kit, Config config)
-    {
-        var inside = new Dictionary<string, string>();
-        var outside = new HashSet<string>();
-        var ifLine = new Regex(@"<!--#if \((\w+)\) -->");
-        var name = new Regex(@"(?:<|[$@]\()(" + Kit.P + @"[A-Za-z0-9_]+)");
-        foreach (var file in Directory.EnumerateFiles(kit.Source, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".props") || f.EndsWith(".targets")))
-        {
-            var stack = new Stack<string?>();
-            foreach (var line in File.ReadLines(file))
-            {
-                var m = ifLine.Match(line);
-                if (m.Success)
-                {
-                    var f = kit.Features.FirstOrDefault(x => x.Symbol == m.Groups[1].Value);
-                    stack.Push(f?.Name);
-                    continue;
-                }
-                if (line.Contains("<!--#endif")) { if (stack.Count > 0) stack.Pop(); continue; }
-                var feature = stack.FirstOrDefault(s => s != null);
-                foreach (Match n in name.Matches(line))
-                {
-                    if (feature == null) outside.Add(n.Groups[1].Value);
-                    else inside.TryAdd(n.Groups[1].Value, feature);
-                }
-            }
-        }
-        var map = new Dictionary<string, string>();
-        foreach (var (marker, feature) in inside)
-            if (!outside.Contains(marker)) map[CopyName(config, marker[Kit.P.Length..])] = feature;
-        return map;
-    }
-
     /// <summary>A kit property name (without the prefix) under the copy's names, renames applied.</summary>
     internal static string CopyName(Config config, string bare) =>
         config.Renames.FirstOrDefault(r => r.Name == bare) is { NewName: { } n } ? n : config.PropertyPrefix + bare;
@@ -242,16 +119,7 @@ internal static class Generator
         var msbuild = Path.Combine(sdk, "msbuild");
         var pp = config.PropertyPrefix;
 
-        // The flat import lists: the modules a copy keeps, in kit.modules order, the custom files at their hooks
-        // (custom-hooks: the hook file of each hook, when the company has it).
-        string Hook(string hook)
-        {
-            if (config.CustomHooks == null)
-                return string.Concat(config.Custom.Where(c => c.Hook == hook)
-                    .Select(c => $"  <Import Project=\"$(MSBuildThisFileDirectory)custom/{Config.Normal(c.Path)}\" />\n"));
-            var file = $"$(MSBuildThisFileDirectory)custom/{Config.Normal(config.CustomHooks)}/{Layout.HookFiles[Array.IndexOf(Config.Hooks, hook)]}";
-            return $"  <Import Project=\"{file}\" Condition=\"Exists('{file}')\" />\n";
-        }
+        // The flat import lists: the modules a copy keeps, in kit.modules order. The company's hook files stand in the template.
         string Imports(string ext, Func<ModuleInfo, bool> imports) => string.Concat(selection.Kept.Where(imports).Select(m =>
         {
             var path = $"$(MSBuildThisFileDirectory)msbuild/{config.Prefix}.{m.Name}/{m.Name}.{ext}";
@@ -267,17 +135,13 @@ internal static class Generator
 
         Placeholders(Path.Combine(sdk, "Sdk.props"), new()
         {
-            ["props-before"] = Hook("props-before"),
             ["configured-defaults"] = ConfiguredDefaults(config),
             ["module-switches"] = switches,
             ["module-props"] = Imports("props", m => m.ImportsProps),
-            ["props-after"] = Hook("props-after"),
         });
         Placeholders(Path.Combine(sdk, "Sdk.targets"), new()
         {
-            ["targets-before"] = Hook("targets-before"),
             ["module-targets"] = Imports("targets", m => m.ImportsTargets),
-            ["targets-after"] = Hook("targets-after"),
         });
 
 
@@ -293,19 +157,10 @@ internal static class Generator
         // The copy's own names, before the guard is written, so the guard names what the copy has.
         var inventory = Inventory.Of(files.Select(f => (Config.Normal(Path.GetRelativePath(stage, f)), File.ReadAllText(f))), pp, config.CodePrefix);
         var core = Path.Combine(msbuild, $"{config.Prefix}.Core", "Core.targets");
-        var (guardLines, guardCodes) = Guard(config, inventory);
         Placeholders(core, new()
         {
-            ["retired-guard"] = guardLines,
-            ["retired-guard-errors"] = GuardErrors(File.ReadAllText(core), config, guardCodes),
-            ["old-part-switches"] = OldParts(kit, config, selection),
-            ["retired-folders"] = RetiredFolders(kit, config),
             ["local-folder-readme"] = LocalFolderReadme(config),
-        }, "retired-guard", "retired-guard-errors", "old-part-switches", "retired-folders", "local-folder-readme");
-        GuardOrder(core, pp);
-        var efInit = Path.Combine(msbuild, $"{config.Prefix}.EF", "res", "init.ps1");
-        if (File.Exists(efInit)) Rewrite(efInit, text => text.Replace("# generator:ef-old-init-folders", OldInitFolders(kit, config)));
-        RefuseRetiredNamesTheSdkSets(config, inventory, files);
+        }, "local-folder-readme");
         PruneInitialTargets(files);
         if (config.HelpUrl.Length == 0)
             foreach (var file in files) Rewrite(file, t => Regex.Replace(t, @" HelpLink=""[^""]*""", ""));
@@ -317,16 +172,10 @@ internal static class Generator
             if (!Directory.EnumerateFileSystemEntries(Path.Combine(sdk, "res")).Any()) Directory.Delete(Path.Combine(sdk, "res"));
             Rewrite(Path.Combine(sdk, "Sdk.props"), t => t.Replace("res/package.icon.png", "res/" + Path.GetFileName(config.Icon)));
         }
-        CustomFiles.Check(config, inventory, CustomFiles.SdkPrivate(files, pp));
+        CustomFiles.Check(config, inventory);
 
         WritePackage(kit, config, selection, stage);
-        if (config.PackingFiles) CiSnippets.Write(kit, config, stage);
     }
-
-    /// <summary>A generated folder that a released tool wrote, checked by a different build of that version (its content hash), or null.</summary>
-    static string? ToolMismatch(LockFile locked, string folder) =>
-        !Kit.ToolIsRelease || locked.ToolVersion != Kit.ToolVersion || locked.ToolHash == Kit.ToolHash ? null
-            : $"{folder}/ was generated by a tool {locked.ToolVersion} whose content differs from this one (sha256 {locked.ToolHash}, this one {Kit.ToolHash}): restore the released tool from .config/dotnet-tools.json";
 
     /// <summary>The defaults the configuration names for every repository; a value set above the import, or by a company file, wins.</summary>
     static string ConfiguredDefaults(Config config)
@@ -373,177 +222,9 @@ internal static class Generator
         return text;
     }
 
-    /// <summary>
-    /// The guard lines (CORE005, or a code of the configuration's): every public name of the copy under each retired
-    /// prefix (unless a retired line names it), the kit's spelling of a property renamed with "refuse", and the
-    /// configuration's own retired names. The old spelling is written with a character reference, so the copy never
-    /// spells it; a name a CI may export is refused only when its value is not the environment's.
-    /// </summary>
-    /// <summary>The names the configuration retires, each with its new name (null: removed) and its code.</summary>
-    internal static List<(string Old, string? New, bool Item, string? Code, string? Note)> RetiredNames(Config config, Inventory inventory)
-    {
-        var pp = config.PropertyPrefix;
-        var list = new List<(string Old, string? New, bool Item, string? Code, string? Note)>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        void Add(string old, string? now, bool item, string? code, string? note = null) { if (seen.Add(old)) list.Add((old, now, item, code, note)); }
-        foreach (var r in config.Retired)
-            Add(r.Old, r.New, r.IsItem || r.New != null && inventory.Items.ContainsKey(r.New), r.Code, r.Note);
-        var renamedFrom = config.Renames.ToDictionary(r => r.NewName, r => pp + r.Name);
-        foreach (var prefix in config.RetiredPrefixes)
-            foreach (var (name, item) in inventory.Properties.Keys.Select(n => (n, false)).Concat(inventory.Items.Keys.Select(n => (n, true))).OrderBy(x => x.Item1, StringComparer.Ordinal))
-            {
-                var bare = (renamedFrom.TryGetValue(name, out var kitName) ? kitName : name)[pp.Length..];
-                Add(prefix.Prefix + bare, name, item, prefix.Code);
-            }
-        foreach (var r in config.Renames.Where(r => config.RefusedRenames.Contains(r.Name)))
-            if (inventory.Properties.ContainsKey(r.NewName) || inventory.Items.ContainsKey(r.NewName))
-                Add(pp + r.Name, r.NewName, inventory.Items.ContainsKey(r.NewName), null);
-        return list;
-    }
-
-    /// <summary>A retired name that the copy's own files set stops every build of every repository, so generate refuses it.</summary>
-    static void RefuseRetiredNamesTheSdkSets(Config config, Inventory inventory, IReadOnlyList<string> files)
-    {
-        var set = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in files)
-        {
-            var text = File.ReadAllText(file);
-            foreach (var (name, item, line) in Inventory.Sets(text))
-                set.TryAdd((item ? "@" : "") + name, $"{Path.GetFileName(Path.GetDirectoryName(file))}/{Path.GetFileName(file)}:{line}");
-        }
-        var problems = new List<string>();
-        var pp = config.PropertyPrefix;
-        foreach (var r in RetiredNames(config, inventory))
-        {
-            if (!set.TryGetValue((r.Item ? "@" : "") + r.Old, out var where)) continue;
-            var bare = r.Old.StartsWith(pp, StringComparison.OrdinalIgnoreCase)
-                ? inventory.Properties.Keys.Concat(inventory.Items.Keys).FirstOrDefault(n => n.Equals(r.Old, StringComparison.OrdinalIgnoreCase))?[pp.Length..] : null;
-            problems.Add($"retired {r.Old}: the generated SDK sets it itself ({where}), so every build would stop with the message for it; "
-                + (bare != null ? $"add 'rename {bare} {r.New ?? "<new name>"}', which gives the SDK's setting another name, or delete the retired line" : "delete the retired line"));
-        }
-        if (problems.Count > 0) throw new ConfigException(string.Join("\n", problems));
-    }
-
     /// <summary>The public names of a generated copy, read from its Sdk/ folder in the package layout (Layout.View).</summary>
     internal static Inventory InventoryOf(string sdk, Config config) =>
         Inventory.Of(MsBuildFilePaths(sdk).Select(f => (Config.Normal(Path.GetRelativePath(Path.GetDirectoryName(sdk)!, f)), File.ReadAllText(f))), config.PropertyPrefix, config.CodePrefix);
-
-    static (string Lines, List<string> Codes) Guard(Config config, Inventory inventory)
-    {
-        var pp = config.PropertyPrefix;
-        var sb = new StringBuilder();
-        var codes = new List<string>();
-        var firstOf = config.Retired.Where(r => r.First != null).GroupBy(r => r.Old).ToDictionary(g => g.Key, g => g.First().First!);
-        static string Spell(string name) => "&#" + (int)name[0] + ";" + name[1..];
-        foreach (var (old, retiredAs, item, given, note) in RetiredNames(config, inventory))
-        {
-            var now = retiredAs ?? "nothing: " + (note ?? "it was removed");
-            var code = given;
-            var spelled = Spell(old);
-            var first = firstOf.GetValueOrDefault(old, old);
-            var shown = first == old ? spelled : $"{spelled} ({Spell(first)})";
-            var firstSpelled = Spell(first);
-            var read = (item ? "@(" : "$(") + spelled + ")";
-            var condition = $"'{read}'!=''";
-            if (code != null && !codes.Contains(code)) codes.Add(code);
-            sb.Append($"      <_{pp}RetiredNameSet{(code == null ? "" : "_" + code)} Include=\"{spelled}\" Now=\"{System.Security.SecurityElement.Escape(now)}\" Condition=\"{condition.Replace("\"", "&quot;")}\" Shown=\"{shown}\" First=\"{firstSpelled}\" Note=\"{System.Security.SecurityElement.Escape(note ?? retiredAs ?? "it was removed")}\" />\n");
-        }
-        return (sb.ToString(), codes);
-    }
-
-    /// <summary>
-    /// One Error per code of the configuration's, for its group of guard lines: the CORE005 wording, one error listing the names.
-    /// </summary>
-    static string GuardErrors(string coreTargets, Config config, List<string> codes)
-    {
-        var pp = config.PropertyPrefix;
-        var m = Regex.Match(coreTargets, @"    <Error Condition=""'@\(_" + Regex.Escape(pp) + @"RetiredNameSet\)'!=''"" Code=""[^""]+""(?<rest>.*?)/>\r?\n", RegexOptions.Singleline);
-        if (!m.Success) return "";
-        var sb = new StringBuilder();
-        foreach (var code in codes)
-        {
-            var set = $"_{pp}RetiredNameSet_{code}";
-            var rest = m.Groups["rest"].Value.Replace($"@(_{pp}RetiredNameSet->", $"@({set}->").Replace($"@(_{pp}RetiredNameSet-&gt;", $"@({set}-&gt;");
-            rest = Regex.Replace(rest, @"HelpLink=""\$\(" + Regex.Escape(pp) + @"CodesHelpBaseUrl\)#[a-z0-9]+""", $"HelpLink=\"$({pp}CodesHelpBaseUrl)#{code.ToLowerInvariant()}\"");
-            sb.Append($"    <Error Condition=\"'@({set})'!=''\" Code=\"{code}\"{rest}/>\n");
-        }
-        return sb.ToString();
-    }
-
-    /// <summary>
-    /// The folders the configuration retires and the earlier names of the repository folder (CORE006, or each line's
-    /// own code): one error per folder still there, or only while the new one is missing; the line's text, else the
-    /// kit's (kit.checks). Lines with one code and one text share one error, whose condition is any of theirs.
-    /// </summary>
-    static string RetiredFolders(Kit kit, Config config)
-    {
-        var pp = config.PropertyPrefix;
-        var errors = new List<(string Code, string Text, List<string> Conditions)>();
-        foreach (var (g, local) in config.RetiredFolders.Select(g => (g, false)))
-        {
-            var c = g.Code ?? config.CodePrefix + "CORE006";
-            var oldPath = $"$({pp}SlnFileDirectory){g.Old}/";
-            var newPath = $"$({pp}SlnFileDirectory){g.New}/";
-            string Fill(string t) => t.Replace("{old-path}", oldPath).Replace("{new-path}", newPath).Replace("{old}", g.Old).Replace("{new}", g.New);
-            var text = g.Text != null ? Checks.Xml(Fill(g.Text))
-                : Checks.Xml(Checks.Names(Fill(Checks.Message(kit.Checks.Find("CORE006", local ? "local" : "retired")!, config.HelpUrl.Length > 0)), kit, config));
-            var condition = $"Exists('$({pp}SlnFileDirectory){g.Old}')" + (g.WhenNewMissing ? $" AND !Exists('$({pp}SlnFileDirectory){g.New}')" : "")
-                + (local && g.New.EndsWith("/.local", StringComparison.Ordinal) ? $" AND '$(_{pp}TemplatesDefaulted)'=='true'" : "");
-            var same = errors.FindIndex(e => e.Code == c && e.Text == text);
-            if (same >= 0) errors[same].Conditions.Add(condition);
-            else errors.Add((c, text, [condition]));
-        }
-        var sb = new StringBuilder();
-        foreach (var (code, text, conditions) in errors)
-        {
-            var condition = conditions.Count == 1 ? conditions[0] : string.Join(" OR ", conditions.Select(x => $"({x})"));
-            sb.Append($"    <Error Condition=\"{condition}\" Code=\"{code}\" HelpLink=\"$({pp}CodesHelpBaseUrl)#{code.ToLowerInvariant()}\"\n");
-            sb.Append($"           File=\"$(MSBuildProjectFullPath)\" ContinueOnError=\"ErrorAndContinue\" Text=\"{text}\" />\n");
-        }
-        return sb.ToString();
-    }
-
-    /// <summary>
-    /// Every guard error reports, and the last one that fires stops the build: ErrorAndContinue while a later guard
-    /// will fire too, ErrorAndStop for the last. The conditions are chained from the last error back to the first.
-    /// </summary>
-    static void GuardOrder(string coreTargets, string pp) => Rewrite(coreTargets, text =>
-    {
-        var target = Regex.Match(text, $@"<Target Name=""_{Regex.Escape(pp)}ValidateGuards"">(?<body>.*?)</Target>", RegexOptions.Singleline);
-        if (!target.Success) return text;
-        var body = target.Groups["body"].Value;
-        var errors = Regex.Matches(body, @"<Error Condition=""(?<c>[^""]*)""(?:[^""/>]|""[^""]*"")*/>", RegexOptions.Singleline).ToList();
-        var chain = new StringBuilder();
-        if (errors.Count > 0)
-        {
-            chain.Append("    <PropertyGroup>\n");
-            for (var i = errors.Count - 1; i >= 0; i--)
-            {
-                var later = i == errors.Count - 1 ? "false" : $"'$(_{pp}GuardLater_{i + 1})'=='true' OR ({errors[i + 1].Groups["c"].Value})";
-                chain.Append($"      <_{pp}GuardLater_{i} Condition=\"{later}\">true</_{pp}GuardLater_{i}>\n");
-                chain.Append($"      <_{pp}GuardContinue_{i}>ErrorAndStop</_{pp}GuardContinue_{i}>\n");
-                chain.Append($"      <_{pp}GuardContinue_{i} Condition=\"'$(_{pp}GuardLater_{i})'=='true'\">ErrorAndContinue</_{pp}GuardContinue_{i}>\n");
-            }
-            chain.Append("    </PropertyGroup>\n");
-        }
-        var index = 0;
-        var newBody = Regex.Replace(body, @"<Error Condition=""[^""]*""(?:[^""/>]|""[^""]*"")*/>", m =>
-            Regex.Replace(m.Value, @"ContinueOnError=""[^""]*""", $"ContinueOnError=\"$(_{pp}GuardContinue_{index++})\""), RegexOptions.Singleline);
-        newBody = Regex.Replace(newBody, @"^[ \t]*<!-- generator:guard-order -->\r?\n", chain.ToString(), RegexOptions.Multiline);
-        return text[..target.Groups["body"].Index] + newBody + text[(target.Groups["body"].Index + target.Groups["body"].Length)..];
-    });
-
-    /// <summary>
-    /// The EF scripts refuse init folders of earlier layouts: .toolkit/.init/, the kit's before 11.0 (spelled in two
-    /// pieces, so the copy holds no name of the kit), and the .init/ of each old-local-folder and retired-folder line.
-    /// </summary>
-    static string OldInitFolders(Kit kit, Config config)
-    {
-        var stem = kit.RetiredPropertyPrefix.TrimEnd('_').ToLowerInvariant();
-        var list = new List<string> { "'.toolkit/.init'", $"('.' + '{stem[..1]}' + '{stem[1..]}/.init')" };
-        foreach (var g in config.RetiredFolders.Where(g => g.New == config.LocalFolder + "/.init")) list.Add($"'{g.Old}'");
-        return "$efOldInitFolders = @(" + string.Join(", ", list.Where(x => x.Length > 0).Distinct()) + ")";
-    }
 
     /// <summary>The company's README text for the repository folder, as one item whose escaped line breaks MSBuild writes back.</summary>
     static string LocalFolderReadme(Config config)
@@ -555,26 +236,6 @@ internal static class Generator
         foreach (var ch in text)
             escaped.Append(ch switch { '\n' => "%0A", '%' => "%25", ';' => "%3B", '$' => "%24", '@' => "%40", '\'' => "%27", '*' => "%2A", '?' => "%3F", _ => ch.ToString() });
         return $"      <_{config.PropertyPrefix}LocalFolderReadmeLine Include=\"{System.Security.SecurityElement.Escape(escaped.ToString())}\" />\n";
-    }
-
-    /// <summary>The old part switches the configuration refuses (CORE007), each naming its module or why it is gone.</summary>
-    static string OldParts(Kit kit, Config config, Selection selection)
-    {
-        var pp = config.PropertyPrefix;
-        var all = config.OldPartSwitches.Contains("all");
-        foreach (var part in config.OldPartSwitches.Where(p => p != "all"))
-            if (kit.OldParts.All(x => x.Part != part))
-                throw new ConfigException($"old-part-switches {part}: no such part; parts: all {string.Join(" ", kit.OldParts.Select(x => x.Part))}");
-        var sb = new StringBuilder();
-        foreach (var (part, module, why) in kit.OldParts.Where(x => all || config.OldPartSwitches.Contains(x.Part)))
-        {
-            if (module != null && Selection.Vendors.Contains(module) && !selection.Has(module)) continue;
-            var name = pp + "Part_" + part;
-            if (config.Renames.Any(r => r.NewName == name)) continue;
-            var now = module == null ? "nothing: " + why : selection.Has(module) ? CopyName(config, "Module_" + module) : $"nothing: this SDK leaves the {module} module out";
-            sb.Append($"      <_{pp}OldPartSwitch Include=\"{name}\" Now=\"{now}\" Condition=\"'$({name})'!=''\" />\n");
-        }
-        return sb.ToString();
     }
 
     /// <summary>InitialTargets keeps only the targets the copy defines, whatever the order of a Target's attributes.</summary>
@@ -599,14 +260,7 @@ internal static class Generator
             items.Append($"    <None Include=\"{module}/**\" Pack=\"true\" PackagePath=\"Sdk/msbuild/{module}/\" />\n");
         if (Directory.Exists(Path.Combine(sdk, "res"))) items.Append("    <None Include=\"res/**\" Pack=\"true\" PackagePath=\"Sdk/res/\" />\n");
         var company = new StringBuilder();
-        if (config.CustomHooks != null)
-        {
-            var exclude = Layout.HooksExcluded(config) is { Count: > 0 } x ? $" Exclude=\"{string.Join(";", x.Select(f => "../" + f))}\"" : "";
-            company.Append($"    <None Include=\"../{config.CustomHooks}/**\"{exclude} Pack=\"true\" PackagePath=\"Sdk/custom/{config.CustomHooks}/\" />\n");
-        }
-        else
-            foreach (var (source, to) in Layout.CompanyFiles(config).Where(c => c.PackagePath.StartsWith("Sdk/custom/", StringComparison.Ordinal)))
-                company.Append($"    <None Include=\"../{source}\" Pack=\"true\" PackagePath=\"{to[..(to.LastIndexOf('/') + 1)]}\" />\n");
+        if (Directory.Exists(config.CompanyFolder)) company.Append("    <None Include=\"../company/**\" Pack=\"true\" PackagePath=\"Sdk/custom/company/\" />\n");
         if (config.Icon != null) company.Append($"    <None Include=\"../{Config.Normal(config.Icon)}\" Pack=\"true\" PackagePath=\"Sdk/res/\" />\n");
         var readmeName = config.Readme != null ? Path.GetFileName(config.Readme) : "README.md";
         var root = new List<string> { config.Readme != null ? "../" + Config.Normal(config.Readme) : "README.md" };
@@ -672,29 +326,6 @@ internal static class Generator
 </Project>
 
 """.Replace("\r\n", "\n"));
-        if (config.PackingFiles) File.WriteAllText(Path.Combine(stage, "pack.sh"), $$"""
-#!/bin/sh
-# Builds <out>/{{id}}.<version>.nupkg (default out: the folder above {{config.GeneratedFolder}}/, dist/).
-# Usage: sh {{config.GeneratedFolder}}/pack.sh <version> [out-dir]
-set -eu
-
-[ $# -ge 1 ] || { echo "usage: sh {{config.GeneratedFolder}}/pack.sh <version> [out-dir]" >&2; exit 1; }
-version="${1#v}"
-here=$(cd "$(dirname "$0")" && pwd)
-out="${2:-$here/../dist}"
-mkdir -p "$out"
-out=$(cd "$out" && pwd)
-
-obj=$(mktemp -d)
-trap 'rm -rf "$obj"' EXIT INT TERM
-file="$out/{{id}}.${version%%+*}.nupkg"
-rm -f "$file"
-dotnet pack "$here/{{id}}.csproj" -nologo -c Release "-p:Version=$version" -o "$out" \
-  "-p:BaseIntermediateOutputPath=$obj/obj/" "-p:BaseOutputPath=$obj/bin/" >&2
-[ -f "$file" ] || { echo "pack: no package produced" >&2; exit 1; }
-echo "$file"
-
-""".Replace("\r\n", "\n"));
         var readme = Path.Combine(stage, "README.md");
         if (config.Readme == null)
             File.WriteAllText(readme, $"""
@@ -756,8 +387,7 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
                 var said = config.Lines.SelectMany(l => new[] { l.Value, System.Security.SecurityElement.Escape(l.Value) }).Distinct().Where(v => v.Contains(vendor, StringComparison.OrdinalIgnoreCase)).ToList();
                 var lines = File.ReadAllLines(file).Select(l => said.Aggregate(l, (x, v) => x.Replace(v, "", StringComparison.Ordinal))).ToArray();
                 for (var i = 0; i < lines.Length; i++)
-                    // A retired name is an old name the copy refuses, not a part of that vendor.
-                    if (lines[i].Contains(vendor, StringComparison.OrdinalIgnoreCase) && !lines[i].Contains($"_{config.PropertyPrefix}RetiredNameSet", StringComparison.Ordinal))
+                    if (lines[i].Contains(vendor, StringComparison.OrdinalIgnoreCase))
                         problems.Add($"{config.GeneratedFolder}/{rel}:{i + 1}: names {vendor}, a CI vendor this copy leaves out: {lines[i].Trim()}");
             }
         if (problems.Count > 0) throw new CannotException(string.Join(Environment.NewLine, problems));

@@ -11,7 +11,7 @@ internal static class TestKit
     static string FindRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "sdk.conf")) && File.Exists(Path.Combine(dir.FullName, "kit", "kit.modules")))
+            if (File.Exists(Path.Combine(dir.FullName, "sdk.yml")) && File.Exists(Path.Combine(dir.FullName, "kit", "kit.modules")))
                 return dir.FullName;
         throw new InvalidOperationException("no kit checkout above " + AppContext.BaseDirectory);
     }
@@ -50,20 +50,30 @@ internal static class TestKit
     public static string Sample(Scratch scratch, string name, params string[] extra)
     {
         var dir = scratch.Dir(name);
-        File.Copy(Path.Combine(Root, "samples", "CompanyCopy", "sdk.conf"), Path.Combine(dir, "sdk.conf"));
         TemplateRunner.CopyTree(Path.Combine(Root, "samples", "CompanyCopy", "company"), Path.Combine(dir, "company"));
-        if (extra.Length > 0) File.AppendAllLines(Path.Combine(dir, "sdk.conf"), extra);
-        return Path.Combine(dir, "sdk.conf");
+        return Yaml(Path.Combine(dir, "sdk.yml"), [.. YamlLines.Read(Path.Combine(Root, "samples", "CompanyCopy", "sdk.yml")).Select(l => $"{l.Key} {l.Value}"), .. extra]);
+    }
+
+    /// <summary>Company files beside a configuration, by path under company/.</summary>
+    public static string Company(string config, params (string File, string Text)[] files)
+    {
+        foreach (var (file, text) in files)
+        {
+            var path = Path.Combine(Path.GetDirectoryName(config)!, "company", file);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+        return config;
     }
 
     /// <summary>The kit's own configuration, generated in a folder of its own.</summary>
     public static string OwnCopy(Scratch scratch)
     {
         var dir = scratch.Dir("own");
-        File.Copy(Path.Combine(Root, "sdk.conf"), Path.Combine(dir, "sdk.conf"));
+        File.Copy(Path.Combine(Root, "sdk.yml"), Path.Combine(dir, "sdk.yml"));
         File.Copy(Path.Combine(Root, "README.md"), Path.Combine(dir, "README.md"));
         TemplateRunner.CopyTree(Path.Combine(Root, "company"), Path.Combine(dir, "company"));
-        var c = Path.Combine(dir, "sdk.conf");
+        var c = Path.Combine(dir, "sdk.yml");
         var r = Dasdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         return c;
@@ -73,8 +83,15 @@ internal static class TestKit
     public static string Config(Scratch scratch, string name, params string[] lines)
     {
         var dir = scratch.Dir(name);
-        File.WriteAllLines(Path.Combine(dir, "sdk.conf"), lines);
-        return Path.Combine(dir, "sdk.conf");
+        return Yaml(Path.Combine(dir, "sdk.yml"), lines);
+    }
+
+    /// <summary>Writes "&lt;key&gt; &lt;value&gt;" lines as YAML: a key given once is a value, more than once a list.</summary>
+    public static string Yaml(string file, params string[] lines)
+    {
+        string Quote(string s) => "'" + s.Replace("'", "''") + "'";
+        File.WriteAllLines(file, lines.Select(l => l.Split(' ', 2)).GroupBy(l => l[0]).SelectMany(g => g.Count() == 1 ? [$"{g.Key}: {Quote(g.First()[1])}"] : g.Select(l => $"  - {Quote(l[1])}").Prepend(g.Key + ":")));
+        return file;
     }
 
     public static readonly string[] Minimal =
@@ -88,9 +105,15 @@ internal static class TestKit
         Directory.CreateDirectory(Path.Combine(dir, "tools"));
         File.Copy(Path.Combine(Root, "tools", "kit-names"), Path.Combine(dir, "tools", "kit-names"));
         File.Copy(Path.Combine(Root, "LICENSE"), Path.Combine(dir, "LICENSE"));
-        File.Copy(Path.Combine(Root, "sdk.conf"), Path.Combine(dir, "sdk.conf"));
-        File.WriteAllText(Path.Combine(dir, "source.txt"), "version=next\ndescribe=next\ncommit=next\n");
+        File.Copy(Path.Combine(Root, "sdk.yml"), Path.Combine(dir, "sdk.yml"));
         return dir;
+    }
+
+    public static string Git(string dir, params string[] args)
+    {
+        var r = Migrate.Git(dir, ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", .. args]);
+        Assert.True(r.Code == 0, "git " + string.Join(" ", args));
+        return r.Out;
     }
 
     public static string Gen(string config) => Path.Combine(Path.GetDirectoryName(config)!, "gen");
@@ -99,7 +122,12 @@ internal static class TestKit
     public static string Sdk(string config)
     {
         var into = Path.Combine(Path.GetDirectoryName(config)!, "pkg-" + Guid.NewGuid().ToString("N")[..8]);
-        return Path.Combine(Layout.View(DragoAnt.Build.Sdk.Gen.Config.Load(config), Gen(config), into), "Sdk");
+        foreach (var (path, file) in Layout.PackageFiles(DragoAnt.Build.Sdk.Gen.Config.Load(config)))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(into, path))!);
+            File.Copy(file, Path.Combine(into, path));
+        }
+        return Path.Combine(into, "Sdk");
     }
 
     public static string Read(string config, string path) => File.ReadAllText(Path.Combine(Gen(config), path));

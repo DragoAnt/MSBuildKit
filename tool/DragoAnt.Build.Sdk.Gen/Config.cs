@@ -5,27 +5,15 @@ namespace DragoAnt.Build.Sdk.Gen;
 /// <summary>A configuration error: the message names the line or key at fault.</summary>
 internal sealed class ConfigException(string message) : Exception(message);
 
-internal sealed record CustomFile(string Hook, string Path, int Line);
-
-/// <summary>A retired name: its new name (null: removed, nothing replaces it) and the code that reports it (null: CORE005).</summary>
-internal sealed record RetiredName(string Old, string? New, string? Code, string? Note = null, string? First = null, bool IsItem = false);
-
-/// <summary>A folder a repository had before: its new place, the code, whether it fires only while the new one is missing, its text.</summary>
-internal sealed record FolderGuard(string Old, string New, string? Code, bool WhenNewMissing, string? Text);
-
-internal sealed record RetiredPrefix(string Prefix, string? Code);
-
-/// <summary>One configuration file: "&lt;key&gt; &lt;value&gt;" per line, '#' starts a comment; or the same keys as YAML (YamlLines).</summary>
+/// <summary>The configuration, a YAML file (YamlLines).
 internal sealed class Config
 {
-    public static readonly string[] Hooks = ["props-before", "props-after", "targets-before", "targets-after"];
-
     static readonly string[] SingleKeys =
-        ["prefix", "manufacturer", "full-manufacturer", "property-prefix", "code-prefix", "help-url", "license", "icon", "readme", "package-props", "notice", "ci",
+        ["prefix", "manufacturer", "full-manufacturer", "property-prefix", "code-prefix", "help-url", "license", "icon", "readme", "package-props", "notice",
          "copyright", "ci-host", "build-number", "package-url", "package-description", "package-tags", "generated-folder", "local-folder",
-         "local-folder-readme", "deferred-version", "tests-csproj-switch", "docs-url", "config-version", "custom-hooks", "owner-defaults", "warnings-as-errors", "packable", "stable-branches", "version-strategy", "package-versions", "packing-files"];
+         "local-folder-readme", "deferred-version", "tests-csproj-switch", "docs-url", "owner-defaults", "warnings-as-errors", "packable", "stable-branches", "version-strategy", "package-versions"];
 
-    static readonly string[] ListKeys = ["module", "feature", "rename", "retired", "retired-prefix", "old-part-switches", "custom", "resource", "custom-private", "retired-folder", "docs-page"];
+    static readonly string[] ListKeys = ["ci", "module", "feature", "rename"];
 
     public required string File { get; init; }
     public required string Directory { get; init; }
@@ -45,21 +33,8 @@ internal sealed class Config
     public required IReadOnlyDictionary<string, string> Modules { get; init; }
     public required IReadOnlyDictionary<string, string> Features { get; init; }
     public required IReadOnlyList<(string Name, string NewName)> Renames { get; init; }
-    public required IReadOnlyList<RetiredName> Retired { get; init; }
-    /// <summary>Old property prefixes: a public name set under one of them stops the build (CORE005, or its own code).</summary>
-    public required IReadOnlyList<RetiredPrefix> RetiredPrefixes { get; init; }
     /// <summary>package-versions always: the Microsoft lists are PackageVersion items without central package management too.</summary>
     public bool PackageVersionsAlways { get; init; }
-    /// <summary>Renamed kit properties whose kit spelling under the copy's prefix is refused (rename ... refuse).</summary>
-    public required IReadOnlySet<string> RefusedRenames { get; init; }
-    /// <summary>The sub-namespace of the SDK's private names a custom file may define: _&lt;property prefix&gt;&lt;this&gt;...</summary>
-    public string? CustomPrivate { get; init; }
-    /// <summary>The old part switches to refuse (CORE007): part names, or "all".</summary>
-    public required IReadOnlyList<string> OldPartSwitches { get; init; }
-    public required IReadOnlyList<CustomFile> Custom { get; init; }
-    public required IReadOnlyList<string> Resources { get; init; }
-    /// <summary>custom-hooks: the folder whose four hook files (Layout.HookFiles) the SDK imports when present; the company imports the rest from them.</summary>
-    public string? CustomHooks { get; init; }
     /// <summary>owner-defaults none: the SDK gives the packages built on it no name, copyright, licence or icon of its owner.</summary>
     public bool OwnerDefaults { get; init; } = true;
     /// <summary>The default TreatWarningsAsErrors of a repository: true unless the configuration says false or unset (null).</summary>
@@ -70,15 +45,9 @@ internal sealed class Config
     public string StableBranches { get; init; } = "";
     /// <summary>The default version strategy (empty: the kit's, ReleaseTag).</summary>
     public string VersionStrategy { get; init; } = "";
-    /// <summary>The keys the configuration writes, whatever their value.</summary>
-    public IReadOnlySet<string> Written { get; init; } = new HashSet<string>();
     static readonly string[] Strategies = ["ReleaseTag", "SemVer", "SemVer4", "DateBased", "VersionTag", "Manual"];
-    /// <summary>The version of the configuration's keys it was written for (config-version; none: 1).</summary>
-    public int ConfigVersion { get; init; } = 1;
     /// <summary>Every line of the configuration: its key, its value and where it stands.</summary>
     public required IReadOnlyList<(string Key, string Value, int Line)> Lines { get; init; }
-    /// <summary>A line as this configuration writes it.</summary>
-    public string Spell(string key, string value) => YamlLines.Is(File) ? $"{key}: {value}" : $"{key} {value}";
     /// <summary>The default Copyright of the packages built on the SDK (empty: "Copyright (c) year full-manufacturer").</summary>
     public string Copyright { get; init; } = "";
     /// <summary>The host of a self-hosted CI for Source Link (GitLab), when the CI's variables do not name it.</summary>
@@ -88,13 +57,9 @@ internal sealed class Config
     public string PackageUrl { get; init; } = "";
     public string PackageDescription { get; init; } = "";
     public string PackageTags { get; init; } = "";
-    /// <summary>Folders the repositories had before, the folder that replaced them, and the code that reports one.</summary>
-    public required IReadOnlyList<FolderGuard> RetiredFolders { get; init; }
     /// <summary>The folder beside the configuration the copy is generated into (generated-folder).</summary>
     public string GeneratedFolder { get; init; } = Gen.GeneratedFolder.Default;
     public string GeneratedPath => System.IO.Path.Combine(Directory, GeneratedFolder);
-    /// <summary>packing-files out: no ci/ and no pack.sh, for a company whose own CI packs the project.</summary>
-    public bool PackingFiles { get; init; } = true;
     /// <summary>The folder at a consumer repository's root that holds what the repository customizes (.local/, .init/).</summary>
     public string LocalFolder { get; init; } = ".msbuild";
     /// <summary>A company file whose text is the repository folder's README ({docs-url}, {package}, {folder}).</summary>
@@ -110,9 +75,8 @@ internal sealed class Config
     /// <summary>The docs site of the SDK, derived from help-url: its index page when help-url names codes.html.</summary>
     public string DocsUrl => DocsRoot.Length > 0 ? DocsRoot : HelpUrl.EndsWith("/codes.html", StringComparison.Ordinal) ? HelpUrl[..^"codes.html".Length] + "index.html"
         : HelpUrl.EndsWith("/reference/codes.md", StringComparison.Ordinal) ? HelpUrl[..^"reference/codes.md".Length] + "README.md" : HelpUrl;
-    public required IReadOnlyList<string> DocsPages { get; init; }
 
-    /// <summary>The folder of the company's own files: every file in it is listed by the configuration.</summary>
+    /// <summary>The folder of the company's own files (CustomFiles).</summary>
     public string CompanyFolder => System.IO.Path.Combine(Directory, "company");
 
     public string FullPath(string relative) => System.IO.Path.GetFullPath(System.IO.Path.Combine(Directory, relative));
@@ -121,10 +85,9 @@ internal sealed class Config
     {
         var full = System.IO.Path.GetFullPath(file);
         if (!System.IO.File.Exists(full)) throw new ConfigException($"no configuration file '{file}'");
-        // The name as the folder has it: Windows opens SDK.CONF for sdk.conf.
+        // The name as the folder has it: Windows opens SDK.CONF for sdk.yml.
         full = System.IO.Directory.EnumerateFiles(System.IO.Path.GetDirectoryName(full)!).FirstOrDefault(f => f == full)
             ?? System.IO.Directory.EnumerateFiles(System.IO.Path.GetDirectoryName(full)!).FirstOrDefault(f => string.Equals(f, full, StringComparison.OrdinalIgnoreCase)) ?? full;
-        if (Regex.IsMatch(System.IO.File.ReadAllText(full), @"\r(?!\n)")) throw new ConfigException($"{System.IO.Path.GetFileName(full)}: a carriage return without a line feed; save the file with LF or CRLF line ends");
         // The generated CI and the scripts write the name as it is.
         if (!Regex.IsMatch(System.IO.Path.GetFileName(full), @"^[A-Za-z0-9_.-]+$")) throw new ConfigException($"{System.IO.Path.GetFileName(full)}: name the configuration with letters, digits and . _ - only");
         var dir = System.IO.Path.GetDirectoryName(full)!;
@@ -132,12 +95,10 @@ internal sealed class Config
         var lists = ListKeys.ToDictionary(k => k, _ => new List<(string Value, int Line)>());
         var errors = new List<string>();
         var all = new List<(string Key, string Value, int Line)>();
-        foreach (var (key, value, line) in YamlLines.Is(full) ? YamlLines.Read(System.IO.File.ReadAllLines(full), errors) : PlainLines(System.IO.File.ReadAllLines(full)))
+        foreach (var (key, value, line) in YamlLines.Read(full))
         {
             all.Add((key, value, line));
-            if (ConfigHistory.Removed(key) is { } gone)
-                errors.Add($"line {line}: {gone}");
-            else if (SingleKeys.Contains(key))
+            if (SingleKeys.Contains(key))
             {
                 if (!single.TryAdd(key, (value, line))) errors.Add($"line {line}: '{key}' is set more than once");
             }
@@ -146,15 +107,6 @@ internal sealed class Config
         }
 
         string Get(string key) => single.TryGetValue(key, out var v) ? v.Value : "";
-        var configVersion = 1;
-        if (Get("config-version") is { Length: > 0 } cv)
-        {
-            if (!int.TryParse(cv, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out configVersion) || configVersion < 1)
-                errors.Add($"config-version '{cv}': a whole number from 1; this tool writes {ConfigHistory.Current}");
-            else if (configVersion > ConfigHistory.Current)
-                errors.Add($"config-version {configVersion}: this configuration is for a newer tool (this one knows up to {ConfigHistory.Current}); update the tool in .config/dotnet-tools.json");
-        }
-        errors.AddRange(ConfigHistory.Changed(configVersion, all));
         string Required(string key)
         {
             var v = Get(key);
@@ -168,7 +120,6 @@ internal sealed class Config
         if (fullManufacturer.Length == 0) fullManufacturer = manufacturer;
         var pp = Required("property-prefix");
         var cp = Required("code-prefix");
-        var ci = Required("ci");
         var helpUrl = Get("help-url");
         if (helpUrl.Length == 0 && Get("docs-url").Length > 0) helpUrl = Get("docs-url").TrimEnd('/') + "/codes.html";
         var license = Get("license");
@@ -190,12 +141,13 @@ internal sealed class Config
         if (notice is not ("" or "keep" or "omit"))
             errors.Add($"notice '{notice}': keep (the MIT licence requires it in every copy) or omit");
 
-        var vendors = ci.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        var vendors = lists["ci"].Select(v => v.Value).ToList();
+        if (vendors.Count == 0) errors.Add("'ci' is required");
         if (vendors is ["none"]) vendors.Clear();
-        else if (ci.Length > 0)
+        else
             foreach (var v in vendors)
                 if (v is not ("github" or "gitlab") || vendors.Count(x => x == v) > 1)
-                    errors.Add($"ci '{ci}': github, gitlab (one or both, the first on by default) or none");
+                    errors.Add($"ci '{string.Join(", ", vendors)}': github, gitlab (one or both, the first on by default) or none");
 
         string? PathOf(string key)
         {
@@ -226,93 +178,18 @@ internal sealed class Config
         }
 
         var renames = new List<(string, string)>();
-        var refusedRenames = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (v, line) in lists["rename"])
         {
             var p = v.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (p.Length is < 2 or > 3 || p.Length == 3 && p[2] != "refuse" || !Regex.IsMatch(p[0], "^[A-Za-z][A-Za-z0-9_]*$") || !Regex.IsMatch(p[1], "^[A-Za-z_][A-Za-z0-9_]*$"))
-            { errors.Add($"line {line}: rename <name without the prefix> <new full name> [refuse]"); continue; }
+            if (p.Length != 2 || !Regex.IsMatch(p[0], "^[A-Za-z][A-Za-z0-9_]*$") || !Regex.IsMatch(p[1], "^[A-Za-z_][A-Za-z0-9_]*$"))
+            { errors.Add($"line {line}: rename <name without the prefix> <new full name>"); continue; }
             if (renames.Any(r => r.Item1 == p[0])) errors.Add($"line {line}: rename {p[0]} twice");
             renames.Add((p[0], p[1]));
-            if (p.Length == 3) refusedRenames.Add(p[0]);
-        }
-
-        string CodeOk(string code, int line)
-        {
-            if (!Regex.IsMatch(code, "^" + Regex.Escape(cp) + "[A-Z]+[0-9]{3}$")) errors.Add($"line {line}: code {code}: {cp}<FAMILY><nnn>");
-            return code;
-        }
-        var retired = new List<RetiredName>();
-        foreach (var (v, line) in lists["retired"])
-        {
-            var p = v.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToArray();
-            var item = p.Length > 0 && p[0].StartsWith('@');
-            var olds = p.Length > 0 ? p[0].TrimStart('@').Split('|').Select(Decode).ToArray() : [];
-            var now = p.Length > 1 ? Decode(p[1]) : "";
-            var withNote = now == "-" && p.Length > 3;
-            if (p.Length < 2 || p.Length > 3 && !withNote || olds.Any(o => !Regex.IsMatch(o, "^[A-Za-z_][A-Za-z0-9_]*$")) || now != "-" && !Regex.IsMatch(now, "^[A-Za-z_][A-Za-z0-9_]*$"))
-            { errors.Add($"line {line}: retired <old full name>[|<other spelling>...] <new full name> [<code>], or retired <old> - [<code> <what to do instead>]"); continue; }
-            var code = p.Length >= 3 ? CodeOk(p[2], line) : null;
-            var note = withNote ? Decode(string.Join(' ', p.Skip(3))) : null;
-            if (olds.Contains(now)) { errors.Add($"line {line}: retired {now}: the old and the new name are the same"); continue; }
-            foreach (var old in olds) retired.Add(new RetiredName(old, now == "-" ? null : now, code, note, olds[0], item));
         }
 
         var packageVersions = Get("package-versions");
         if (packageVersions is not ("" or "always" or "central")) errors.Add($"package-versions {packageVersions}: always or central");
-        var packingFiles = Get("packing-files");
-        if (packingFiles is not ("" or "on" or "out")) errors.Add($"packing-files {packingFiles}: on or out");
 
-        var retiredPrefixes = new List<RetiredPrefix>();
-        foreach (var (v, line) in lists["retired-prefix"])
-        {
-            var p = v.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Decode).ToArray();
-            if (p.Length is < 1 or > 2 || !Regex.IsMatch(p[0], "^[A-Za-z][A-Za-z0-9_]*_$")) { errors.Add($"line {line}: retired-prefix <old property prefix, ending with '_'> [<code>]"); continue; }
-            if (p[0] == pp) { errors.Add($"line {line}: retired-prefix {p[0]} is this SDK's own prefix"); continue; }
-            retiredPrefixes.Add(new RetiredPrefix(p[0], p.Length == 2 ? CodeOk(p[1], line) : null));
-        }
-        var oldParts = new List<string>();
-        foreach (var (v, line) in lists["old-part-switches"])
-            foreach (var part in v.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            {
-                if (!Regex.IsMatch(part, "^[A-Za-z][A-Za-z0-9_]*$")) { errors.Add($"line {line}: old-part-switches all, or part names"); continue; }
-                oldParts.Add(part);
-            }
-
-        string? customPrivate = null;
-        foreach (var (v, line) in lists["custom-private"])
-        {
-            if (customPrivate != null) { errors.Add($"line {line}: 'custom-private' is set more than once"); continue; }
-            if (!Regex.IsMatch(v, "^[A-Za-z][A-Za-z0-9]*_$")) { errors.Add($"line {line}: custom-private <name>_: a letter, letters or digits, ending with '_'"); continue; }
-            customPrivate = v;
-        }
-
-        // The tail of a folder guard line: [<code>] [always|if-new-missing] [<text with {old} and {new}>].
-        (string? Code, bool? WhenNewMissing, string? Text) GuardTail(string[] rest, int line)
-        {
-            var i = 0;
-            string? code = null;
-            bool? mode = null;
-            if (i < rest.Length && Regex.IsMatch(rest[i], "^[A-Z][A-Z0-9]*[0-9]{3}$")) code = CodeOk(rest[i++], line);
-            if (i < rest.Length && rest[i] is "always" or "if-new-missing") mode = rest[i++] == "if-new-missing";
-            return (code, mode, i < rest.Length ? Decode(string.Join(' ', rest.Skip(i))) : null);
-        }
-        var folders = new List<FolderGuard>();
-        foreach (var (v, line) in lists["retired-folder"])
-        {
-            var p = v.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (p.Length < 2 || p.Take(2).Any(f => !Regex.IsMatch(f, @"^[A-Za-z0-9_.][A-Za-z0-9_./-]*$") || f.Contains("..")))
-            { errors.Add($"line {line}: retired-folder <old folder> <new folder> [<code>] [always|if-new-missing] [<text>], relative to the repository root"); continue; }
-            var (code, mode, text) = GuardTail(p[2..], line);
-            folders.Add(new FolderGuard(p[0].TrimEnd('/'), p[1].TrimEnd('/'), code, mode ?? false, text));
-        }
-        var docsPages = new List<string>();
-        foreach (var (v, line) in lists["docs-page"])
-        {
-            if (!v.EndsWith(".md", StringComparison.Ordinal) || v.Contains(' ')) { errors.Add($"line {line}: docs-page <file>.md"); continue; }
-            CheckInside(v, "docs-page", errors);
-            docsPages.Add(v);
-        }
         var buildNumber = Get("build-number");
         if (buildNumber.Length == 0) buildNumber = "counter";
         if (buildNumber is not ("counter" or "id")) errors.Add($"build-number '{buildNumber}': counter (the project's pipeline or run number) or id (the instance-wide id)");
@@ -323,7 +200,7 @@ internal sealed class Config
         if (ciHost.Length > 0 && !Regex.IsMatch(ciHost, "^[A-Za-z0-9.-]+(:[0-9]+)?$")) errors.Add($"ci-host '{ciHost}': a host name");
         var packageUrl = Get("package-url");
         if (packageUrl.Length > 0 && packageUrl != "ci" && !Regex.IsMatch(packageUrl, "^https?://[^ \"<>&']+$")) errors.Add($"package-url '{packageUrl}': an http(s) URL, or ci");
-        if (packageUrl == "ci" && (Get("ci").Length == 0 || Get("ci") == "none")) errors.Add("package-url ci: the configuration names no CI vendor (ci)");
+        if (packageUrl == "ci" && vendors.Count == 0) errors.Add("package-url ci: the configuration names no CI vendor (ci)");
         var docsRoot = Get("docs-url");
         if (docsRoot.Length > 0 && !Regex.IsMatch(docsRoot, "^https?://[^ \"<>&']+$")) errors.Add($"docs-url '{docsRoot}': an http(s) URL");
         var deferredVersion = Get("deferred-version");
@@ -335,26 +212,6 @@ internal sealed class Config
         var folderReadme = Get("local-folder-readme");
         if (folderReadme.Length > 0) CheckInside(folderReadme, "local-folder-readme", errors);
 
-        var custom = new List<CustomFile>();
-        foreach (var (v, line) in lists["custom"])
-        {
-            var p = v.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (p.Length != 2) { errors.Add($"line {line}: custom <hook> <file>, one file per line"); continue; }
-            if (!Hooks.Contains(p[0])) { errors.Add($"line {line}: custom '{p[0]}': {string.Join(", ", Hooks)}"); continue; }
-            if (!p[1].EndsWith(".props", StringComparison.Ordinal) && !p[1].EndsWith(".targets", StringComparison.Ordinal))
-            { errors.Add($"line {line}: custom {p[1]}: a .props or .targets file (a resource is listed with 'resource')"); continue; }
-            CheckInside(p[1], "custom", errors);
-            custom.Add(new CustomFile(p[0], p[1], line));
-        }
-        var resources = new List<string>();
-        foreach (var (v, line) in lists["resource"])
-        {
-            if (v.Contains(' ')) { errors.Add($"line {line}: resource <file>, one file per line"); continue; }
-            CheckInside(v, "resource", errors);
-            resources.Add(v);
-        }
-        foreach (var dup in custom.Select(c => c.Path).Concat(resources).GroupBy(x => x).Where(g => g.Count() > 1))
-            errors.Add($"listed twice: {dup.Key}");
         var ownerDefaults = Get("owner-defaults");
         if (ownerDefaults is not ("" or "keep" or "none")) errors.Add($"owner-defaults '{ownerDefaults}': keep (the default) or none");
         if (ownerDefaults == "none" && Get("copyright").Length > 0) errors.Add("copyright is a default of the packages built on the SDK, and owner-defaults none gives them none; delete one of the two lines");
@@ -370,19 +227,12 @@ internal sealed class Config
         var stableBranches = Get("stable-branches");
         try { _ = new Regex(stableBranches); }
         catch (ArgumentException e) { errors.Add($"stable-branches '{stableBranches}': not a regular expression ({e.Message})"); }
-        var hooks = Get("custom-hooks").TrimEnd('/');
-        if (hooks.Length > 0)
-        {
-            CheckInside(hooks, "custom-hooks", errors);
-            if (custom.Count > 0 || resources.Count > 0)
-                errors.Add($"custom-hooks {hooks} and custom/resource lines are two ways to register the company's files; keep one (the custom lines show the order in one file)");
-        }
 
         var generatedFolder = Get("generated-folder");
         if (generatedFolder.Length == 0) generatedFolder = Gen.GeneratedFolder.Default;
         {
-            var used = custom.Select(c => c.Path).Concat(resources).Concat(docsPages).Concat(new[] { icon, readme, packageProps, folderReadme }.OfType<string>())
-                .Select(Normal).Where(p => p.Contains('/')).Append(Normal(hooks)).Select(p => p.Split('/')[0])
+            var used = new[] { icon, readme, packageProps, folderReadme }.OfType<string>()
+                .Select(Normal).Where(p => p.Contains('/')).Select(p => p.Split('/')[0])
                 .Append(System.IO.Path.GetFileName(full)).Append(System.IO.Path.GetFileName(LockFile.PathOf(full)));
             if (Gen.GeneratedFolder.Problem(generatedFolder, used, localFolder) is { } problem) errors.Add(problem);
         }
@@ -394,35 +244,19 @@ internal sealed class Config
             File = full, Directory = dir, Prefix = prefix, Manufacturer = manufacturer, FullManufacturer = fullManufacturer,
             PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, License = license, Icon = icon, Readme = readme,
             PackageProps = packageProps, KeepNotice = notice != "omit", Ci = vendors, Modules = modules, Features = features,
-            Renames = renames, Retired = retired, RetiredPrefixes = retiredPrefixes,
-            PackageVersionsAlways = packageVersions == "always", PackingFiles = packingFiles != "out", RefusedRenames = refusedRenames, OldPartSwitches = oldParts, Custom = custom, CustomPrivate = customPrivate,
+            Renames = renames, 
+            PackageVersionsAlways = packageVersions == "always",
             Copyright = Get("copyright"), CiHost = ciHost, BuildNumber = buildNumber, PackageUrl = packageUrl,
             PackageDescription = Get("package-description"), PackageTags = Get("package-tags"),
-            RetiredFolders = folders, DocsPages = docsPages, GeneratedFolder = generatedFolder, LocalFolder = localFolder,
+            GeneratedFolder = generatedFolder, LocalFolder = localFolder,
             LocalFolderReadme = folderReadme.Length > 0 ? folderReadme : null, DeferredVersion = deferredVersion,
             DocsRoot = docsRoot, TestsCsprojSwitch = testsSwitch,
-            Resources = resources, Lines = all, CustomHooks = hooks.Length > 0 ? hooks : null, ConfigVersion = configVersion, OwnerDefaults = ownerDefaults != "none",
-            WarningsAsErrors = warningsAsErrors == "unset" ? null : warningsAsErrors, Packable = packable, StableBranches = stableBranches, VersionStrategy = versionStrategy, Written = single.Keys.ToHashSet(),
+            Lines = all, OwnerDefaults = ownerDefaults != "none",
+            WarningsAsErrors = warningsAsErrors == "unset" ? null : warningsAsErrors, Packable = packable, StableBranches = stableBranches, VersionStrategy = versionStrategy,
         };
         if (checkFiles) config.CheckFiles();
         return config;
     }
-
-    static IEnumerable<(string Key, string Value, int Line)> PlainLines(string[] text)
-    {
-        for (var i = 0; i < text.Length; i++)
-        {
-            var line = Regex.Replace(text[i], @"(^|\s)#.*$", "").Trim();
-            if (line.Length == 0) continue;
-            var parts = line.Split((char[])[' ', '\t'], 2, StringSplitOptions.RemoveEmptyEntries);
-            yield return (parts[0], parts.Length > 1 ? parts[1].Trim() : "", i + 1);
-        }
-    }
-
-    /// <summary>A name written with XML character references (&amp;#77;Kit_), so a configuration need not spell it.</summary>
-    internal static string Decode(string value) =>
-        Regex.Replace(value, "&#(x[0-9A-Fa-f]+|[0-9]+);", m => char.ConvertFromUtf32(m.Groups[1].Value.StartsWith('x')
-            ? Convert.ToInt32(m.Groups[1].Value[1..], 16) : int.Parse(m.Groups[1].Value)));
 
     static void CheckInside(string path, string key, List<string> errors)
     {
@@ -434,38 +268,20 @@ internal sealed class Config
     void CheckFiles()
     {
         var errors = new List<string>();
-        var listed = new HashSet<string>(StringComparer.Ordinal);
         void Need(string? path, string what)
         {
             if (path == null) return;
-            listed.Add(Normal(path));
             if (!System.IO.File.Exists(FullPath(path))) errors.Add($"{what} {path}: no such file");
         }
-        foreach (var c in Custom) Need(c.Path, "custom");
-        foreach (var r in Resources) Need(r, "resource");
-        foreach (var d in DocsPages) Need(d, "docs-page");
         Need(LocalFolderReadme, "local-folder-readme");
         Need(Icon, "icon");
         Need(Readme, "readme");
         Need(PackageProps, "package-props");
-        if (CustomHooks != null)
-        {
-            if (!System.IO.Directory.Exists(FullPath(CustomHooks))) errors.Add($"custom-hooks {CustomHooks}: no such folder");
-            else
-                foreach (var f in System.IO.Directory.EnumerateFiles(FullPath(CustomHooks), "*", SearchOption.AllDirectories))
-                    listed.Add(Normal(System.IO.Path.GetRelativePath(Directory, f)));
-        }
         if (Icon != null && System.IO.File.Exists(FullPath(Icon)))
         {
             var head = System.IO.File.ReadAllBytes(FullPath(Icon)).Take(8).ToArray();
             if (!head.SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) errors.Add($"icon {Icon}: not a PNG file");
         }
-        if (System.IO.Directory.Exists(CompanyFolder))
-            foreach (var f in System.IO.Directory.EnumerateFiles(CompanyFolder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-            {
-                var rel = Normal(System.IO.Path.GetRelativePath(Directory, f));
-                if (!listed.Contains(rel)) errors.Add($"{rel}: a file of the company folder the configuration does not list (custom, resource, icon, readme, package-props, or under custom-hooks)");
-            }
         if (errors.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errors));
     }
 

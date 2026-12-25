@@ -1,0 +1,218 @@
+# The names of the releases before 11.0.0, for da-sdk-gen migrate: the tool carries this file, so a repository needs no
+# configuration to move. company/before-sdk.targets stops a build that still sets one of them.
+
+# Text that starts with one of these and is no name below is listed, not changed.
+old-prefixes:
+  - MSKit
+  - MSKIT
+
+# The kit's own files in a repository: never changed.
+vendored:
+  - .toolkit
+  - .mskit
+
+folders:
+  .toolkit/.local: .msbuild/.local
+  .toolkit/.init: .msbuild/.init
+  .mskit/.local: .msbuild/.local
+  .mskit/.init: .msbuild/.init
+
+# <old name>: <new name>, whole names only.
+names:
+  MSKit_AfterInitProps: DASDK_AfterInitProps
+  MSKit_AfterInitTargets: DASDK_AfterInitTargets
+  MSKit_BeforeInitProps: DASDK_BeforeInitProps
+  MSKit_BeforeInitTargets: DASDK_BeforeInitTargets
+  MSKit_Branch: DASDK_Branch
+  MSKit_BuildDateTimeUtc: DASDK_BuildDateTimeUtc
+  MSKit_BuildNumber: DASDK_BuildNumber
+  MSKit_CIPipelineId: DASDK_CIPipelineId
+  MSKit_CodeFixer: DASDK_CodeFixer
+  MSKit_CodesHelpBaseUrl: DASDK_CodesHelpBaseUrl
+  MSKit_CommitSha: DASDK_CommitSha
+  MSKit_CopySecretsToProject: DASDK_CopySecretsToProject
+  MSKit_CopyUserSecretsIdToOutput: DASDK_CopyUserSecretsIdToOutput
+  MSKit_CopyUserSecretsIdToPublish: DASDK_CopyUserSecretsIdToPublish
+  MSKit_DeclaredVersionPrefix: DASDK_DeclaredVersionPrefix
+  MSKit_DefaultPackageIconUrl: DASDK_DefaultPackageIconUrl
+  MSKit_DefaultReleaseNotes: DASDK_DefaultReleaseNotes
+  MSKit_DisableTestsLibProjectAutoDetect: DASDK_DisableTestsLibProjectAutoDetect
+  MSKit_DisableTestsProjectAutoDetect: DASDK_DisableTestsProjectAutoDetect
+  MSKit_EFScriptsDir: DASDK_EFScriptsDir
+  MSKit_ExplicitVersion: DASDK_ExplicitVersion
+  MSKit_GitRoot: DASDK_GitRoot
+  MSKit_GuardXmlPeekAudit: DASDK_GuardXmlPeekAudit
+  MSKit_GuardXmlPeekRoutine: DASDK_GuardXmlPeekRoutine
+  MSKit_HasCodeFixer: DASDK_HasCodeFixer
+  MSKit_ImplicitPackageVersions: DASDK_ImplicitPackageVersions
+  MSKit_IncludeCodeAnalysisGlobalUsings: DASDK_IncludeCodeAnalysisGlobalUsings
+  MSKit_IsDevEnv: DASDK_IsDevEnv
+  MSKit_IsGitHubCI: DASDK_IsGitHubCI
+  MSKit_IsReleaseTag: DASDK_IsReleaseTag
+  MSKit_IsReleaseTagValid: DASDK_IsReleaseTagValid
+  MSKit_IsStableBranch: DASDK_IsStableBranch
+  MSKit_IsStableBranchRegex: DASDK_IsStableBranchRegex
+  MSKit_IsTestsLibProjectAutoDetected: DASDK_IsTestsLibProjectAutoDetected
+  MSKit_IsTestsProjectAutoDetected: DASDK_IsTestsProjectAutoDetected
+  MSKit_LocalSecretsBaseDirectory: DASDK_LocalSecretsBaseDirectory
+  MSKit_PackageIconSourcePath: DASDK_PackageIconSourcePath
+  MSKit_PackageReadmeSourcePath: DASDK_PackageReadmeSourcePath
+  MSKit_PackageReferenceNotAllowed: DASDK_PackageReferenceNotAllowed
+  MSKit_PackageValidationBaselineVersion: DASDK_PackageValidationBaselineVersion
+  MSKit_PackageVersion_AwesomeAssertions: DASDK_PackageVersion_AwesomeAssertions
+  MSKit_PackageVersion_FluentAssertions: DASDK_PackageVersion_FluentAssertions
+  MSKit_PackageVersion_MicrosoftNetTestSdk: DASDK_PackageVersion_MicrosoftNetTestSdk
+  MSKit_PackageVersion_MicrosoftTestingExtensionsCodeCoverage: DASDK_PackageVersion_MicrosoftTestingExtensionsCodeCoverage
+  MSKit_PackageVersion_MicrosoftTestingExtensionsTrxReport: DASDK_PackageVersion_MicrosoftTestingExtensionsTrxReport
+  MSKit_PackageVersion_NSubstitute: DASDK_PackageVersion_NSubstitute
+  MSKit_PackageVersion_NSubstituteAnalyzersCSharp: DASDK_PackageVersion_NSubstituteAnalyzersCSharp
+  MSKit_PackageVersion_Shouldly: DASDK_PackageVersion_Shouldly
+  MSKit_PackageVersion_XunitRunnerVisualStudio: DASDK_PackageVersion_XunitRunnerVisualStudio
+  MSKit_PackageVersion_XunitV3: DASDK_PackageVersion_XunitV3
+  MSKit_PackageVersion_XunitV3Assert: DASDK_PackageVersion_XunitV3Assert
+  MSKit_PackageVersion_XunitV3ExtensibilityCore: DASDK_PackageVersion_XunitV3ExtensibilityCore
+  MSKit_PrereleasePackagePrefix: DASDK_PrereleasePackagePrefix
+  MSKit_ProjectObjDir: DASDK_ProjectObjDir
+  MSKit_ProjectReferenceNotAllowed: DASDK_ProjectReferenceNotAllowed
+  MSKit_PullRequestNumber: DASDK_PullRequestNumber
+  MSKit_PullRequestVersionTemplate: DASDK_PullRequestVersionTemplate
+  MSKit_ReleaseTag: DASDK_ReleaseTag
+  MSKit_ReleaseTagRaw: DASDK_ReleaseTagRaw
+  MSKit_ReleaseTagRegex: DASDK_ReleaseTagRegex
+  MSKit_ReleaseVersionTemplate: DASDK_ReleaseVersionTemplate
+  MSKit_ReleasesUrl: DASDK_ReleasesUrl
+  MSKit_RestrictPackageReference: DASDK_RestrictPackageReference
+  MSKit_RestrictPackageReferences: DASDK_RestrictPackageReferences
+  MSKit_RestrictProjectReferences: DASDK_RestrictProjectReferences
+  MSKit_RestrictReferences: DASDK_RestrictReferences
+  MSKit_ScaffoldTestConfig: DASDK_ScaffoldTestConfig
+  MSKit_SkipAudit_ImplicitPackageDuplicates: DASDK_SkipAudit_ImplicitPackageDuplicates
+  MSKit_SkipAudit_TreatWarningsAsErrors: DASDK_SkipAudit_TreatWarningsAsErrors
+  MSKit_SlnFileDirectory: DASDK_SlnFileDirectory
+  MSKit_SlnFileName: DASDK_SlnFileName
+  MSKit_StableVersionTemplate: DASDK_StableVersionTemplate
+  MSKit_TargetFramework_Proj: DASDK_TargetFramework_Proj
+  MSKit_TargetFramework_Shared: DASDK_TargetFramework_Shared
+  MSKit_TargetFrameworks_Proj: DASDK_TargetFrameworks_Proj
+  MSKit_TargetFrameworks_Shared: DASDK_TargetFrameworks_Shared
+  MSKit_Templates: DASDK_Templates
+  MSKit_TestingFramework: DASDK_TestingFramework
+  MSKit_TestsAssertions: DASDK_TestsAssertions
+  MSKit_TestsDir: DASDK_TestsDir
+  MSKit_TestsImplicitReferences: DASDK_TestsImplicitReferences
+  MSKit_TestsLibProjectNameRegex: DASDK_TestsLibProjectNameRegex
+  MSKit_TestsMocking: DASDK_TestsMocking
+  MSKit_TestsProjectNameRegex: DASDK_TestsProjectNameRegex
+  MSKit_ToolkitDir: DASDK_ToolkitDir
+  MSKit_ToolkitMSBuildDir: DASDK_ToolkitMSBuildDir
+  MSKit_TreatWarningsAsErrors_Shared: DASDK_TreatWarningsAsErrors_Shared
+  MSKit_VersionStrategy: DASDK_VersionStrategy
+  MSKit_VersionTemplate: DASDK_VersionTemplate
+
+# Check codes, their help anchors in lower case too. The first releases put an underscore after the prefix.
+codes:
+  MSKITDUP001: DASDKDUP001
+  MSKIT_DUP001: DASDKDUP001
+  MSKITPRE001: DASDKPRE001
+  MSKIT_PRE001: DASDKPRE001
+  MSKITRES001: DASDKRES001
+  MSKIT_RES001: DASDKRES001
+  MSKITRES002: DASDKRES002
+  MSKIT_RES002: DASDKRES002
+  MSKITRES003: DASDKRES003
+  MSKIT_RES003: DASDKRES003
+  MSKITRES004: DASDKRES004
+  MSKIT_RES004: DASDKRES004
+  MSKITSHARED006: DASDKSHARED006
+  MSKIT_SHARED006: DASDKSHARED006
+  MSKITSHARED007: DASDKSHARED007
+  MSKIT_SHARED007: DASDKSHARED007
+  MSKITSHARED008: DASDKSHARED008
+  MSKIT_SHARED008: DASDKSHARED008
+  MSKITSHARED009: DASDKSHARED009
+  MSKIT_SHARED009: DASDKSHARED009
+  MSKITSHARED010: DASDKSHARED010
+  MSKIT_SHARED010: DASDKSHARED010
+  MSKITSHARED020: DASDKSHARED020
+  MSKIT_SHARED020: DASDKSHARED020
+  MSKITTEST005: DASDKTEST005
+  MSKIT_TEST005: DASDKTEST005
+  MSKITTEST013: DASDKTEST013
+  MSKIT_TEST013: DASDKTEST013
+  MSKITTEST014: DASDKTEST014
+  MSKIT_TEST014: DASDKTEST014
+  MSKITTEST026: DASDKTEST026
+  MSKIT_TEST026: DASDKTEST026
+  MSKITTEST031: DASDKTEST031
+  MSKIT_TEST031: DASDKTEST031
+  MSKITVER001: DASDKVER001
+  MSKIT_VER001: DASDKVER001
+  MSKITVER002: DASDKVER002
+  MSKIT_VER002: DASDKVER002
+  MSKITVER004: DASDKVER004
+  MSKIT_VER004: DASDKVER004
+  MSKITVER006: DASDKVER006
+  MSKIT_VER006: DASDKVER006
+  MSKITVER007: DASDKVER007
+  MSKIT_VER007: DASDKVER007
+
+# Nothing replaces these: each is listed with what to do.
+removed:
+  MSKit_AutoDetectedProjectType: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_CodeAnalyzerProjectNameRegex: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_CodeAnalyzerSatelliteAttached: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_CodeFixerProjectNameRegex: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_CodeFixerSatelliteAttached: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_Diagnostic: 'nothing replaces it: delete it'
+  MSKit_DisableCodeAnalyzerAutoDetect: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_DisableCodeFixerAutoDetect: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_DisableSourceGeneratorAutoDetect: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_GeneratedPackageReadmePath: 'the package readme generator was removed: pack a package.readme.md of the project'
+  MSKit_IsCodeAnalyzerAutoDetected: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_IsCodeFixerAutoDetected: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_IsSourceGeneratorAutoDetected: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_IssuesUrl: 'the package readme generator was removed: pack a package.readme.md of the project'
+  MSKit_KitDirName: 'nothing replaces it: delete it'
+  MSKit_PackageAssets: 'the package checks were removed: delete it'
+  MSKit_PackageChecksAsErrors: 'the package checks were removed: delete it'
+  MSKit_PackageDescriptionMinLength: 'the package checks were removed: delete it'
+  MSKit_PackageIconSize: 'the package checks were removed: delete it'
+  MSKit_PackageReadmeAllowedImageHosts: 'the package readme generator was removed: pack a package.readme.md of the project'
+  MSKit_PackageReadmeAllowedImageHostsFile: 'the package readme generator was removed: pack a package.readme.md of the project'
+  MSKit_PackageReadmeFrom: 'the package readme generator was removed: pack a package.readme.md of the project'
+  MSKit_PackageReadmeTitle: 'the package readme generator was removed: pack a package.readme.md of the project'
+  MSKit_PackageReferenceAsPrivateAssets: 'set PrivateAssets="all" on the references instead'
+  MSKit_PackageVersion_MicrosoftCodeAnalysis: 'declare the Microsoft.CodeAnalysis versions in Directory.Packages.props'
+  MSKit_PackageVersion_MicrosoftCodeAnalysisAnalyzers: 'declare the Microsoft.CodeAnalysis versions in Directory.Packages.props'
+  MSKit_ProjectReferenceAsPrivateAssets: 'set PrivateAssets="all" on the references instead'
+  MSKit_RepoBlobUrlTemplate: 'the package readme generator was removed: pack a package.readme.md of the project'
+  MSKit_RepoProvider: 'the package readme generator was removed: pack a package.readme.md of the project'
+  MSKit_RepoRawUrlTemplate: 'the package readme generator was removed: pack a package.readme.md of the project'
+  MSKit_RepositoryVisibility: 'the package readme generator was removed: pack a package.readme.md of the project'
+  MSKit_SemVerRegex: 'nothing replaces it: delete it'
+  MSKit_SkipPackageChecks: 'the package checks were removed: delete it'
+  MSKit_SlnSecretsCleanUp: 'solution-wide secrets were removed: delete it'
+  MSKit_SlnSecretsId: 'solution-wide secrets were removed: delete it'
+  MSKit_SourceGeneratorProjectNameRegex: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_SourceGeneratorSatelliteAttached: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/roslyn.md)'
+  MSKit_TestingFrameworkAttached: 'nothing replaces it: delete it'
+  MSKit_TestingFramework_CommonPropsPath: 'for a test framework of your own set DASDK_TestingFramework to None and reference it'
+  MSKit_TestingFramework_LibCommonPropsPath: 'for a test framework of your own set DASDK_TestingFramework to None and reference it'
+  MSKit_UseSlnSecretsProps: 'solution-wide secrets were removed: delete it'
+  MSKit_UseSlnSecretsTargets: 'solution-wide secrets were removed: delete it'
+  MSKit_VcsProvider: 'the package readme generator was removed: pack a package.readme.md of the project'
+
+# Switches a line of another kind replaces, by the value they have ("*": any): nowarn <codes>, warnaserror <codes>,
+# set <name>=<value>, or delete.
+switches:
+  MSKit_SkipAudit_ReleaseTagPrefix:
+    'true': nowarn DASDKVER007
+    'false': delete
+  MSKit_SkipAudit_TargetFrameworkOverride:
+    'true': nowarn DASDKSHARED008;DASDKSHARED009
+    'false': delete
+  MSKit_PrereleasePackageCheckAsWarning:
+    'true': delete
+    'false': warnaserror DASDKPRE001
+  MSKit_SecretsCleanUp:
+    '*': delete

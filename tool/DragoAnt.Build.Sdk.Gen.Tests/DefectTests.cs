@@ -32,51 +32,6 @@ public sealed class DefectTests : IDisposable
     }
 
     [Fact]
-    public void G2_without_retired_lines_a_copy_has_no_guard_and_spells_no_retired_prefix()
-    {
-        var c = TestKit.Config(scratch, "c", TestKit.Minimal);
-        var r = TestKit.Dasdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        var core = TestKit.Read(c, "Northwind.Build.Core/Core.targets");
-        Assert.DoesNotContain("ValidateRetiredNames", core);
-        Assert.DoesNotContain("ValidateModuleSwitches", core);
-        Assert.DoesNotContain("NWBCORE005", core);
-        var all = string.Concat(TestKit.Files(TestKit.Gen(c)).Where(f => !f.EndsWith(".png")).Select(f => File.ReadAllText(Path.Combine(TestKit.Gen(c), f))));
-        Assert.DoesNotContain(TestKit.Kit.RetiredPropertyPrefix, all, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void G2_the_guard_names_what_the_configuration_retires_spelled_with_a_character_reference()
-    {
-        var retired = TestKit.Kit.RetiredPropertyPrefix;
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, $"retired-prefix {retired}", "retired NW_OldSwitch NWB_DeferredVersion"]);
-        Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        var core = TestKit.Read(c, "Northwind.Build.Core/Core.targets");
-        var spelled = "&#" + (int)retired[0] + ";" + retired[1..];
-        Assert.Contains($"<_NWB_RetiredNameSet Include=\"{spelled}Branch\" Now=\"NWB_Branch\" Condition=\"'$({spelled}Branch)'!=''\"", core);
-        Assert.Contains($"Include=\"{spelled}RestrictPackageReference\" Now=\"NWB_RestrictPackageReference\" Condition=\"'@({spelled}RestrictPackageReference)'!=''\"", core);
-        Assert.Contains("Include=\"&#78;W_OldSwitch\" Now=\"NWB_DeferredVersion\"", core);
-        Assert.DoesNotContain(retired, core);
-    }
-
-    [Fact]
-    public void G2_a_company_keeps_an_old_part_switch_as_its_own_switch()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "module EF on", "rename Module_EF NWB_Part_EF", "old-part-switches all"]);
-        var r = TestKit.Dasdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        var core = TestKit.Read(c, "Northwind.Build.Core/Core.targets");
-        Assert.DoesNotContain("Include=\"NWB_Part_EF\"", core);
-        Assert.Contains("Include=\"NWB_Part_Packaging\" Now=\"NWB_Module_Packaging\"", core);
-        Assert.Contains("<NWB_Part_EF Condition=\"'$(NWB_Part_EF)'==''\">true</NWB_Part_EF>", TestKit.Read(c, "Sdk.props"));
-        var d = TestKit.Config(scratch, "d", [.. TestKit.Minimal, "old-part-switches Vcs_GitLab"]);
-        Assert.Equal(0, TestKit.Dasdk("generate", d).Code);
-        var only = TestKit.Read(d, "Northwind.Build.Core/Core.targets");
-        Assert.Contains("Include=\"NWB_Part_Vcs_GitLab\" Now=\"NWB_Module_GitLab\"", only);
-        Assert.DoesNotContain("NWB_Part_Packaging", only);
-    }
-
-    [Fact]
     public void G3_a_copy_gets_none_of_the_kits_owner_defaults()
     {
         var c = TestKit.Config(scratch, "c", TestKit.Minimal);
@@ -112,25 +67,14 @@ public sealed class DefectTests : IDisposable
     }
 
     [Fact]
-    public void Every_file_of_the_company_folder_is_listed()
+    public void A_company_file_may_not_redefine_a_target_of_the_SDK()
     {
         var c = TestKit.Sample(scratch, "c");
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "forgotten.props"), "<Project />");
+        var file = Path.Combine(Path.GetDirectoryName(c)!, "company", "after-sdk.targets");
+        File.WriteAllText(file, "<Project>\n  <Target Condition=\"true\" Name=\"CheckPrereleasePackages\" />\n  <Target Name=\"renderversionfromtemplate\" />\n</Project>\n");
         var r = TestKit.Dasdk("generate", c);
         Assert.Equal(1, r.Code);
-        Assert.Contains("company/forgotten.props: a file of the company folder the configuration does not list", r.Error);
-    }
-
-    [Fact]
-    public void A_custom_file_may_not_redefine_a_target_or_set_a_private_property()
-    {
-        var c = TestKit.Sample(scratch, "c");
-        var file = Path.Combine(Path.GetDirectoryName(c)!, "company", "packaging.targets");
-        File.WriteAllText(file, "<Project>\n  <PropertyGroup>\n    <_CTSDK_Ph_buildNumber>1</_CTSDK_Ph_buildNumber>\n  </PropertyGroup>\n  <Target Condition=\"true\" Name=\"CheckPrereleasePackages\" />\n  <Target Name=\"RenderVersionFromTemplate\" />\n</Project>\n");
-        var r = TestKit.Dasdk("generate", c);
-        Assert.Equal(1, r.Code);
-        Assert.Contains("company/packaging.targets:3: sets _CTSDK_Ph_buildNumber, a private property of the SDK", r.Error);
-        Assert.Contains("company/packaging.targets:6: redefines the SDK's target RenderVersionFromTemplate", r.Error);
+        Assert.Contains("company/after-sdk.targets:3: redefines the SDK's target RenderVersionFromTemplate", r.Error);
         Assert.DoesNotContain("CheckPrereleasePackages", r.Error);
     }
 

@@ -21,8 +21,6 @@ internal static class TemplateRunner
         {
             CopyTree(kit.Source, work);
             File.Delete(Path.Combine(work, "kit.modules"));
-            File.Delete(Path.Combine(work, "kit.renames"));
-            File.Delete(Path.Combine(work, "kit.oldparts"));
             File.Delete(Path.Combine(work, "kit.checks"));
             // The template engine evaluates the Condition attributes of MSBuild files and drops what it can decide;
             // under a neutral extension only the replacements and the #if regions below apply.
@@ -48,16 +46,13 @@ internal static class TemplateRunner
                 ["CiHost"] = config.CiHost,
                 ["HasCiHost"] = config.CiHost.Length > 0 ? "true" : "false",
                 ["BuildNumberFromId"] = config.BuildNumber == "id" ? "true" : "false",
-                ["HasRetiredFolders"] = config.RetiredFolders.Count > 0 ? "true" : "false",
                 ["LocalFolder"] = config.LocalFolder,
                 ["DeferredPacksPrefix"] = config.DeferredVersion == "version-prefix" ? "true" : "false",
                 ["TestsCsprojRefused"] = config.TestsCsprojSwitch == "refuse" ? "true" : "false",
                 ["CustomLocalFolderReadme"] = config.LocalFolderReadme != null ? "true" : "false",
                 ["DocsUrl"] = System.Security.SecurityElement.Escape(config.DocsUrl),
                 ["HasDocsUrl"] = config.DocsUrl.Length > 0 ? "true" : "false",
-                ["HasRetiredNames"] = config.Retired.Count > 0 || config.RetiredPrefixes.Count > 0 || config.RefusedRenames.Count > 0 ? "true" : "false",
                 ["PackageVersionsAlways"] = config.PackageVersionsAlways ? "true" : "false",
-                ["HasOldPartSwitches"] = config.OldPartSwitches.Count > 0 ? "true" : "false",
             };
             foreach (var m in kit.Modules) parameters["Module_" + m.Name] = selection.Has(m.Name) ? "true" : "false";
             foreach (var f in kit.Features) parameters[f.Symbol] = selection.FeaturesIn.Contains(f.Name) ? "true" : "false";
@@ -119,16 +114,13 @@ internal static class TemplateRunner
             ["CiHost"] = Text("__CI_HOST__"),
             ["HasCiHost"] = Bool(),
             ["BuildNumberFromId"] = Bool(),
-            ["HasRetiredFolders"] = Bool(),
             ["LocalFolder"] = Text("__LOCAL_FOLDER__"),
             ["DeferredPacksPrefix"] = Bool(),
             ["TestsCsprojRefused"] = Bool(),
             ["CustomLocalFolderReadme"] = Bool(),
             ["DocsUrl"] = Text("__DOCS_URL__"),
             ["HasDocsUrl"] = Bool(),
-            ["HasRetiredNames"] = Bool(),
             ["PackageVersionsAlways"] = Bool(),
-            ["HasOldPartSwitches"] = Bool(),
         };
         var modifiers = new JsonArray();
         foreach (var m in kit.Modules)

@@ -10,7 +10,6 @@
 #   or        an alternative, one clause (repeatable)
 #   silence   none | nowarn | skip <switch>: a warning is silenced with NoWarn; an error that may be skipped has a
 #             __P__SkipAudit_<Name> switch; any other error cannot be switched off
-#   former    yes: the code had the spellings of the releases before 11.0.0
 # The message is: <text> Fix: <fix> Or: <or>; <or>. <silence> Docs: <the code's docs URL>.
 
 [family Versioning]
@@ -29,17 +28,9 @@ intro = Background: [target frameworks declared once](../build.md#target-framewo
 module = Core
 intro = A value the SDK sets for a reason, set by the repository instead: the repository's value wins, and the warning says what the SDK would have set. Background: [A value is wrong](../troubleshooting.md#a-value-is-wrong-fix-it-in-your-repository-first).
 
-[family Modules]
-module = Core
-intro = Background: [Choosing modules](../modules.md#choosing-modules).
-
 [family Local files]
 module = Core
 intro = Background: [Local files and secrets](../local-files.md).
-
-[family Renamed names]
-module = Core
-intro = A name set that this SDK does not read: its spelling in an earlier release, or a name the SDK's configuration retires. Background: [Renaming a repository](../company-modes.md#renaming-a-repository).
 
 [family Testing]
 module = Testing
@@ -58,7 +49,6 @@ text = $(MSBuildProjectFile) sets <Version>, which __P__VersionStrategy='$(__P__
 fix = remove that line from the csproj and declare the version in Directory.Version.props: <VersionPrefix>1.2.0</VersionPrefix>
 or = set <__P__VersionStrategy>Manual</__P__VersionStrategy> in Directory.Build.props above the SDK import to set the version by hand
 silence = none
-former = yes
 
 [VER002]
 severity = error
@@ -68,7 +58,6 @@ when = a version template uses a placeholder the version engine does not know ([
 text = Unknown version placeholder(s) @(___P__UnknownPlaceholder->'{%(Identity)}', ', ') in __P__VersionTemplate='$(__P__VersionTemplate)' or its Stable, Release or PullRequest variant.
 fix = use only {prefix} {buildNumber} {pipelineId} {branchSlug} {branchTicket} {branchAspectSuffix} {buildDateUtcDash} {buildDateUtcDot} {versionTag} {releaseTag} {prNumber} {commitShaShort} where the template is set, usually Directory.Build.props: <__P__VersionTemplate>{prefix}-ci.{buildNumber}</__P__VersionTemplate>
 silence = none
-former = yes
 
 [VER004]
 severity = error
@@ -79,7 +68,6 @@ text = __P__VersionStrategy=VersionTag, but VersionTag is empty.
 fix = pass the version to this build: dotnet build -p:VersionTag=1.2.3
 or = set <__P__VersionStrategy>ReleaseTag</__P__VersionStrategy> in Directory.Build.props above the SDK import to take the version from the release tag
 silence = none
-former = yes
 
 [VER006]
 severity = error
@@ -90,7 +78,6 @@ text = Release tag '$(__P__ReleaseTagRaw)' is not a SemVer 2.0 version.
 fix = delete the tag and its release, and tag the commit again as a version: git tag v2.1.0 (or v2.1.0-beta.1)
 or = build this tag with an explicit version: dotnet pack -p:Version=2.1.0
 silence = none
-former = yes
 
 [VER007]
 severity = warning
@@ -100,7 +87,6 @@ when = the tag's `MAJOR.MINOR.PATCH` differs from the `VersionPrefix` the reposi
 text = Release tag '$(__P__ReleaseTagRaw)' is version $(___P__ReleaseTagCore), but Directory.Version.props declares VersionPrefix $(__P__DeclaredVersionPrefix).
 fix = raise the prefix in Directory.Version.props after the release, so later builds sort above the tag: <VersionPrefix>2.2.0</VersionPrefix>
 silence = nowarn
-former = yes
 
 [VER008 run-number]
 severity = error
@@ -142,7 +128,6 @@ text = Directory.Packages.props sets versions this SDK already provides: @(___P_
 fix = remove those PackageVersion lines and pin another version with the named property in Directory.Build.props above the SDK import: <__P__MicrosoftPackagesVersion>10.0.1</__P__MicrosoftPackagesVersion>
 or = turn the SDK's versions off: <__P__ImplicitPackageVersions>False</__P__ImplicitPackageVersions>
 silence = skip __P__SkipAudit_ImplicitPackageDuplicates
-former = yes
 
 [PRE001]
 severity = warning
@@ -154,7 +139,6 @@ fix = set a stable version for each in Directory.Packages.props: <PackageVersion
 or = make the check an error with <WarningsAsErrors>%24(WarningsAsErrors);__C__PRE001</WarningsAsErrors>
 or = set <__P__PrereleasePackagePrefix></__P__PrereleasePackagePrefix> in Directory.Build.props to check no package
 silence = nowarn
-former = yes
 
 [RES001]
 severity = error
@@ -165,7 +149,6 @@ text = Package '%(__P__PackageReferenceNotAllowed.Identity)' is banned by a __P_
 fix = remove the <PackageReference Include="%(__P__PackageReferenceNotAllowed.Identity)" /> line from the csproj, $(MSBuildProjectFile)
 or = allow this one reference on it: <PackageReference Include="%(__P__PackageReferenceNotAllowed.Identity)" SkipGlobalRestriction="True" /> (__C__RES005 then warns)
 silence = none
-former = yes
 
 [RES005]
 severity = warning
@@ -185,7 +168,6 @@ text = Package '%(__P__PackageReferenceNotAllowed.Identity)' is discouraged by a
 fix = replace it in the csproj with the package the message names: <PackageReference Include="Acme.Replacement" />
 or = keep this one reference and mark it: <PackageReference Include="%(__P__PackageReferenceNotAllowed.Identity)" SkipGlobalRestriction="True" />
 silence = nowarn
-former = yes
 
 [RES003]
 severity = error
@@ -197,7 +179,6 @@ fix = add Allowed="True" to it in $(MSBuildProjectFile): <ProjectReference Inclu
 or = remove the reference
 or = drop the allow-list: <__P__RestrictProjectReferences>False</__P__RestrictProjectReferences>
 silence = none
-former = yes
 
 [RES004]
 severity = error
@@ -209,7 +190,6 @@ fix = add Allowed="True" to it in $(MSBuildProjectFile): <PackageReference Inclu
 or = remove the reference
 or = drop the allow-list: <__P__RestrictPackageReferences>False</__P__RestrictPackageReferences>
 silence = none
-former = yes
 
 [SHARED006]
 severity = error
@@ -219,7 +199,6 @@ when = the csproj declares the same `TargetFramework` as `Directory.Build.props`
 text = $(MSBuildProjectFile) sets <TargetFramework>$(__P__TargetFramework_Proj)</TargetFramework>, the value Directory.Build.props already sets.
 fix = remove the <TargetFramework> line from $(MSBuildProjectFile)
 silence = none
-former = yes
 
 [SHARED007]
 severity = error
@@ -229,7 +208,6 @@ when = the csproj declares the same `TargetFrameworks` as `Directory.Build.props
 text = $(MSBuildProjectFile) sets <TargetFrameworks>$(__P__TargetFrameworks_Proj)</TargetFrameworks>, the value Directory.Build.props already sets.
 fix = remove the <TargetFrameworks> line from $(MSBuildProjectFile)
 silence = none
-former = yes
 
 [SHARED008]
 severity = warning
@@ -239,7 +217,6 @@ when = the csproj overrides the shared `TargetFramework` with another value
 text = $(MSBuildProjectFile) sets TargetFramework '$(__P__TargetFramework_Proj)' over the shared '$(__P__TargetFramework_Shared)' of Directory.Build.props.
 fix = remove the <TargetFramework> line from $(MSBuildProjectFile) to use the shared value
 silence = nowarn
-former = yes
 
 [SHARED009]
 severity = warning
@@ -249,7 +226,6 @@ when = the csproj overrides the shared `TargetFrameworks` with another value
 text = $(MSBuildProjectFile) sets TargetFrameworks '$(__P__TargetFrameworks_Proj)' over the shared '$(__P__TargetFrameworks_Shared)' of Directory.Build.props.
 fix = remove the <TargetFrameworks> line from $(MSBuildProjectFile) to use the shared value
 silence = nowarn
-former = yes
 
 [SHARED010]
 severity = error
@@ -259,7 +235,6 @@ when = the csproj declares both `TargetFramework` and `TargetFrameworks` (an emp
 text = $(MSBuildProjectFile) sets both TargetFramework and TargetFrameworks, and the .NET SDK then ignores TargetFramework.
 fix = keep one in $(MSBuildProjectFile): <TargetFrameworks>$(__P__TargetFrameworks_Proj)</TargetFrameworks> for several targets, or <TargetFramework>$(__P__TargetFramework_Proj)</TargetFramework> for one
 silence = none
-former = yes
 
 [SHARED020]
 severity = error
@@ -269,7 +244,6 @@ when = on a developer machine, the csproj's final `TreatWarningsAsErrors` differ
 text = $(MSBuildProjectName) ends with TreatWarningsAsErrors='$(TreatWarningsAsErrors)', but Directory.Build.props sets '$(__P__TreatWarningsAsErrors_Shared)'.
 fix = remove the <TreatWarningsAsErrors> line from the csproj or Directory.Build.targets
 silence = skip __P__SkipAudit_TreatWarningsAsErrors
-former = yes
 
 [OVR001]
 severity = warning
@@ -307,15 +281,6 @@ text = VersionPrefix '$(VersionPrefix)' from the repository replaces the build d
 fix = remove <VersionPrefix> from Directory.Build.props, or use another strategy: <__P__VersionStrategy>SemVer</__P__VersionStrategy>
 silence = nowarn
 
-[CORE007]
-severity = error
-family = Modules
-title = A part switch of an earlier release is set
-when = a `__P__Part_<Name>` switch of the releases before modules is set; the message names the module that replaced each part, or says it was removed
-text = Old part switches are set and ignored: @(___P__OldPartSwitch->'%(Identity) (now %(Now))', ', ').
-fix = remove each where it is set (Directory.Build.props, a project file, a -p: argument or an environment variable); to turn a module off write <__P__Module_EF>false</__P__Module_EF> in Directory.Build.props above the SDK import
-silence = none
-
 [CORE003]
 severity = error
 family = Local files
@@ -324,34 +289,6 @@ when = the repository keeps local-file templates in the folder of a release befo
 text = Local-file templates are in '$(___P__OldTemplatesDir)', but this SDK reads '$(__P__Templates)'.
 fix = move the folder at the repository root: git mv $(___P__OldTemplatesDir) $(__P__Templates)
 or = keep it and point the SDK at it in Directory.Build.props above the SDK import: <__P__Templates>$(___P__OldTemplatesDir)</__P__Templates>
-silence = none
-
-[CORE006 retired]
-severity = error
-family = Local files
-title = A retired folder is still there
-when = a folder the SDK's configuration retires (`retired-folder`) is still at the repository root; only a generated copy reports it, under this code or the one its line gives, and the build stops before any file is written
-text = The folder {old}/ is still in this repository, but this SDK reads {new}/ instead.
-fix = move its files at the repository root: git mv {old} {new}
-or = delete {old}/
-silence = none
-
-[CORE006 local]
-severity = error
-family = Local files
-title = The repository folder has an earlier name
-when = the repository has an earlier name of its own folder (`old-local-folder`) and not the new one
-text = The folder {old}/ is this SDK's repository folder under an earlier name; it reads {new}/ now.
-fix = move it at the repository root: git mv {old} {new}
-silence = none
-
-[CORE005]
-severity = error
-family = Renamed names
-title = A property is set under a name this SDK does not read
-when = a public property or item is set under a name this SDK does not read: its name from an earlier version, under a prefix the configuration retires (`retired-prefix`), or a name it retires one by one (`retired`); a copy can report a group under a code of its own. The check sees a property set in a project or an imported file, with `-p:` or as an environment variable, and an item declared in a project or an imported file
-text = Ignored old names are set: @(___P__RetiredNameSet->'%(Identity) (now %(Now))', ', ').
-fix = rename each to its new name where it is set (csproj, Directory.Build.props or .targets, a -p: argument or an environment variable) and keep its value: <__P__Branch>main</__P__Branch>
 silence = none
 
 [TEST005]
@@ -363,7 +300,6 @@ text = Test project '$(MSBuildProjectName)' targets $(TargetFramework), but xuni
 fix = set the target framework to net8.0 or later in the csproj: <TargetFramework>net10.0</TargetFramework>
 or = set <__P__TestingFramework>None</__P__TestingFramework> in Directory.Build.props above the SDK import and reference a test framework yourself
 silence = none
-former = yes
 
 [TEST013 read]
 severity = error
@@ -375,7 +311,6 @@ fix = declare it plainly in a PropertyGroup of the csproj, with no Condition: <I
 or = import the endpoint at the top of the csproj: <Import Project="%24(TestsProjectCommonPropsPath)" />
 or = rename the project to match __P__TestsProjectNameRegex (default: ends in .Tests)
 silence = none
-former = yes
 
 [TEST013 refuse]
 severity = error
@@ -386,7 +321,6 @@ text = '$(MSBuildProjectName)' sets <IsTestsProject>, which this SDK reads too l
 fix = remove that line, and import the endpoint at the top of the csproj: <Import Project="%24(TestsProjectCommonPropsPath)" />
 or = rename the project to match __P__TestsProjectNameRegex (default: ends in .Tests)
 silence = none
-former = yes
 
 [TEST014]
 severity = error
@@ -398,7 +332,6 @@ fix = rename the csproj (and its folder), for example to Acme.TestsFixtures.cspr
 or = remove <IsTestsLibProject> from the csproj if it runs tests
 or = change <__P__TestsProjectNameRegex> in Directory.Build.props above the SDK import
 silence = none
-former = yes
 
 [TEST026]
 severity = error
@@ -408,7 +341,6 @@ when = `__P__TestingFramework` names a framework the Testing module does not wir
 text = '$(MSBuildProjectName)' sets __P__TestingFramework='$(__P__TestingFramework)'; only xunit.v3 (the default) and None are valid.
 fix = remove the setting, or reference your own framework with <__P__TestingFramework>None</__P__TestingFramework> in Directory.Build.props above the SDK import
 silence = none
-former = yes
 
 [TEST031]
 severity = warning
@@ -419,7 +351,6 @@ text = __P__TestsDir='$(__P__TestsDir)' does not exist, so no InternalsVisibleTo
 fix = point it at the folder of the test projects in Directory.Build.props: <__P__TestsDir>%24(MSBuildThisFileDirectory)tests</__P__TestsDir>
 or = set <InternalsVisibleToAllTestsProjects>False</InternalsVisibleToAllTestsProjects> in the csproj
 silence = nowarn
-former = yes
 
 [EF001]
 severity = script

@@ -13,7 +13,7 @@ param (
 . "$PSScriptRoot/resolve-init-file.ps1"
 $efStartDir = (Get-Location).Path
 $efRepositoryRoot = $null
-# generator:ef-old-init-folders
+$efOldInitFolders = @('.toolkit/.init', ('.' + 'm' + 'skit/.init'))
 for ($dir = [System.IO.Path]::GetFullPath($efStartDir); -not [string]::IsNullOrEmpty($dir); $dir = Split-Path $dir -Parent)
 {
     if (Test-Path (Join-Path $dir '__LOCAL_FOLDER__/.init'))

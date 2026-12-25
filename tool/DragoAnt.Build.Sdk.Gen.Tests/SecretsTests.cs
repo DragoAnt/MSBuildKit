@@ -55,10 +55,10 @@ public sealed class SecretsTests : IDisposable
     [Fact]
     public void The_removed_clean_up_switch_stops_the_build_with_the_removed_name_message()
     {
-        var repo = ConsumerWinsTests.Repo(TestKit.OwnCopy(scratch), "repo", [("DASDK_SecretsCleanUp", "False")]);
+        var repo = ConsumerWinsTests.Repo(TestKit.OwnCopy(scratch), "repo", [(TestKit.Kit.RetiredPropertyPrefix + "SecretsCleanUp", "False")]);
         var r = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:_DASDK_ValidateRetiredNames");
         Assert.NotEqual(0, r.Code);
-        Assert.Matches("error DASDKCORE005: .*DASDK_SecretsCleanUp .*no build deletes secrets.json any more", r.Output);
+        Assert.Matches("error DASDKCORE005: .*SecretsCleanUp \\(no build deletes secrets.json any more", r.Output);
     }
 
     static void AddUserSecretsId(string repo, string id) =>

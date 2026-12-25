@@ -30,7 +30,7 @@ The published package is neutral: it gives a repository no name, licence, icon o
 | `NoWarn` | nothing added | `CS1591;xUnit1051` | a company file |
 | `WarningsNotAsErrors` | nothing added | `NU1901` to `NU1904`: a newly disclosed vulnerability stays a warning, so the fix can be scheduled | the same, with `warnings-as-errors true` |
 
-The middle column is [`company/owner.props`](../company/owner.props), for the repositories of the kit's owner; the kit's own sample uses it. Set the switch, like every value here, above the import. `Authors` and `LegalTrademarks` follow `ManufacturerName`; `Company` and `Copyright` follow `FullManufacturerName`, which is `ManufacturerName` when you set only that.
+The middle column is [`company/before-sdk.props`](../company/before-sdk.props), for the repositories of the kit's owner; the kit's own sample uses it. Set the switch, like every value here, above the import. `Authors` and `LegalTrademarks` follow `ManufacturerName`; `Company` and `Copyright` follow `FullManufacturerName`, which is `ManufacturerName` when you set only that.
 
 **Another owner:** publish a [company SDK](./company-sdk.md) that sets your owner, icon and defaults and imports this one; nothing is forked. When your builds may load only packages of your own, [your own copy of the SDK](./generate-sdk.md) renames the whole kit. No module names an owner.
 

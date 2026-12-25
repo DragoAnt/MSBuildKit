@@ -62,7 +62,7 @@ public sealed class Round10Tests : IDisposable
         Assert.Equal(["true", "false", "^main$", "ReleaseTag", Advisories], Of("plain"));
         Assert.Equal(["false", "true", "^(main|release/.+)$", "ReleaseTag", ""], Of("keys", "warnings-as-errors false", "packable true", "stable-branches ^(main|release/.+)$", "version-strategy ReleaseTag"));
         Assert.Equal("false", Of("unset", "warnings-as-errors unset")[0]);
-        Assert.DoesNotContain("TreatWarningsAsErrors", TestKit.Read(Path.Combine(Path.GetDirectoryName(Copy("unset2", "warnings-as-errors unset"))!, "sdk.conf"), "Sdk.props"));
+        Assert.DoesNotContain("TreatWarningsAsErrors", TestKit.Read(Path.Combine(Path.GetDirectoryName(Copy("unset2", "warnings-as-errors unset"))!, "sdk.yml"), "Sdk.props"));
         var r = TestKit.Dasdk("generate", TestKit.Config(scratch, "bad", [.. TestKit.Minimal, "warnings-as-errors maybe", "packable yes", "stable-branches ^(main$", "version-strategy Calendar"]));
         Assert.Equal(1, r.Code);
         foreach (var want in new[] { "warnings-as-errors 'maybe': one of true, false, unset", "packable 'yes': one of true, false", "stable-branches '^(main$': not a regular expression", "version-strategy 'Calendar': one of ReleaseTag, SemVer," })
@@ -70,50 +70,9 @@ public sealed class Round10Tests : IDisposable
     }
 
     [Fact]
-    public void A_default_that_changes_is_never_silent_for_a_copy_whose_configuration_does_not_name_it()
-    {
-        // The kit before the change: the version strategy was SemVer, the stable branches included release branches.
-        var old = TestKit.KitCopy(scratch, "old");
-        var props = Path.Combine(old, "kit/msbuild/__N__.Core/Core.props");
-        TestKit.Edit(props, "''\">ReleaseTag</__P__VersionStrategy>", "''\">SemVer</__P__VersionStrategy>");
-        TestKit.Edit(props, ">^main$</__P__IsStableBranchRegex>", ">^(main|release/.+)$</__P__IsStableBranchRegex>");
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "warnings-as-errors unset", "packable true"]);
-        Assert.Equal(0, TestKit.Dasdk("generate", c, "--kit", old).Code);
-        File.WriteAllLines(c, File.ReadAllLines(c).Where(l => !l.StartsWith("warnings-as-errors") && !l.StartsWith("packable")));
-
-        var r = TestKit.Dasdk("generate", c);
-        Assert.Equal(4, r.Code);
-        foreach (var (name, was, now, keep, take) in new[]
-        {
-            ("NWB_VersionStrategy", "SemVer", "ReleaseTag", "version-strategy SemVer", "version-strategy ReleaseTag"),
-            ("NWB_IsStableBranchRegex", "^(main|release/.+)$", "^main$", "stable-branches ^(main|release/.+)$", "stable-branches ^main$"),
-            ("TreatWarningsAsErrors", "not set", "true", "warnings-as-errors unset", "warnings-as-errors true"),
-            ("IsPackable", "true", "false", "packable true", "packable false"),
-        })
-            Assert.Contains($"DECIDE: default changed {name}: {was} -> {now}, for every repository that sets none, and sdk.conf does not say which; write '{keep}' to keep the old one or '{take}' to take the new one", r.Output);
-        Assert.Contains("SemVer</NWB_VersionStrategy>", TestKit.Read(c, "Northwind.Build.Core/Core.props"));
-        Assert.Equal(4, TestKit.Dasdk("generate", c, "--check").Code);
-
-        // Keeping the old values: nothing changes for a repository, and nothing is left to decide.
-        File.AppendAllLines(c, ["version-strategy SemVer", "stable-branches ^(main|release/.+)$", "warnings-as-errors unset", "packable true"]);
-        var kept = TestKit.Dasdk("generate", c);
-        Assert.True(kept.Code == 0, kept.All);
-        Assert.DoesNotContain("default changed", kept.All);
-        var names = new[] { "NWB_VersionStrategy", "NWB_IsStableBranchRegex", "TreatWarningsAsErrors", "IsPackable" };
-        var got = ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(c, "repo", [("NWB_IsDevEnv", "False")]), null, names);
-        Assert.Equal(["SemVer", "^(main|release/.+)$", "false", "true"], names.Select(n => got[n]));
-
-        // Taking a new one, by name: written, and the report says it.
-        TestKit.Edit(c, "version-strategy SemVer", "version-strategy ReleaseTag");
-        var taken = TestKit.Dasdk("generate", c);
-        Assert.True(taken.Code == 0, taken.All);
-        Assert.Contains("default changed   NWB_VersionStrategy: SemVer -> ReleaseTag", taken.Output);
-    }
-
-    [Fact]
     public void Each_CI_a_copy_names_is_on()
     {
-        var c = TestKit.Config(scratch, "both", [.. TestKit.Minimal.Where(l => l != "ci gitlab"), "ci github gitlab"]);
+        var c = TestKit.Config(scratch, "both", [.. TestKit.Minimal.Where(l => l != "ci gitlab"), "ci github", "ci gitlab"]);
         Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
         var props = TestKit.Read(c, "Sdk.props");
         Assert.All(["GitHub", "GitLab"], (string m) => Assert.Contains($"<NWB_Module_{m} Condition=\"'$(NWB_Module_{m})'==''\">true</NWB_Module_{m}>", props));

@@ -14,9 +14,9 @@ public sealed class OwnCheckTests : IDisposable
 
     TestKit.Result Generate(string name, string company, params string[] lines)
     {
-        var c = TestKit.Config(scratch, name, [.. TestKit.Minimal, "custom targets-after company/checks.targets", .. lines]);
+        var c = TestKit.Config(scratch, name, [.. TestKit.Minimal, .. lines]);
         Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(c)!, "company"));
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "checks.targets"), $"<Project>{company}</Project>");
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "after-sdk.targets"), $"<Project>{company}</Project>");
         return TestKit.Dasdk("generate", c);
     }
 
@@ -32,7 +32,7 @@ public sealed class OwnCheckTests : IDisposable
         Assert.DoesNotContain("RestrictManualVersion", core);
         Assert.Contains("Code=\"NWBVER002\"", core);
 
-        var c = Path.Combine(scratch.Path, "c", "sdk.conf");
+        var c = Path.Combine(scratch.Path, "c", "sdk.yml");
         var repo = ConsumerWinsTests.Repo(c, "repo", []);
         var got = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:RestrictManualVersion");
         Assert.True(got.Code == 0, got.Output);
@@ -66,7 +66,6 @@ public sealed class OwnCheckTests : IDisposable
     [Theory]
     [InlineData("", "a code no company file raises")]
     [InlineData("<!-- <Error Code=\"NWBVER001\" Text=\"off\" /> -->", "a commented check")]
-    [InlineData("<Target Name=\"T\"><Error Code=\"NWBCORE005\" Text=\"x\" /></Target>", "a guard the configuration fills")]
     [InlineData("<Target Name=\"T\"><Error Code=\"NWBOWN001\" Text=\"x\" /></Target>", "a code of the company's own")]
     public void Nothing_else_leaves(string company, string why)
     {
@@ -93,7 +92,7 @@ public sealed class OwnCheckTests : IDisposable
         string[] lines = ["module Microsoft on", line];
         var r = Generate("c", "", lines.Where(l => l.Length > 0).ToArray());
         Assert.True(r.Code == 0, r.All);
-        var repo = ConsumerWinsTests.Repo(Path.Combine(scratch.Path, "c", "sdk.conf"), "repo", []);
+        var repo = ConsumerWinsTests.Repo(Path.Combine(scratch.Path, "c", "sdk.yml"), "repo", []);
         var got = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-getItem:PackageVersion");
         Assert.True(got.Code == 0, got.Output);
         Assert.Equal(expected, Regex.Matches(got.Output, "\"Identity\": \"Microsoft.EntityFrameworkCore\"").Count.ToString());
@@ -108,46 +107,14 @@ public sealed class OwnCheckTests : IDisposable
     }
 
     [Fact]
-    public void The_docs_site_lists_the_check_with_the_companys_text()
-    {
-        const string company = "<Target Name=\"RestrictManualVersion\" BeforeTargets=\"CoreCompile\">\n    <!-- doc: A version by hand. The tag gives it. -->\n    "
-            + "<Warning Code=\"NWBVER001\" Text=\"company &lt;text&gt;\" />\n    <Error Condition=\"false\" Code=\"NWBOWN001\" Text=\"A rule of ours. Do it.\" /><Warning Code=\"NWBOVR004\" Text=\"dates\" /></Target>";
-        var r = Generate("c", company);
-        Assert.True(r.Code == 0, r.All);
-        var dir = Path.Combine(scratch.Path, "c");
-        var docs = TestKit.Dasdk("docs", Path.Combine(dir, "sdk.conf"), "--out", Path.Combine(dir, "site"));
-        Assert.True(docs.Code == 0, docs.All);
-        var codes = File.ReadAllText(Path.Combine(dir, "site", "codes.html"));
-        Assert.Contains("<h2 id=\"nwbver001\">NWBVER001</h2>\n<p><strong>A version by hand.</strong> (<code>company/checks.targets</code>)</p>", codes);
-        Assert.Contains("<p>Warning message:</p>\n<pre><code>company &lt;text&gt;</code></pre>", codes);
-        Assert.Contains("<strong>A rule of ours.</strong>", codes);
-        Assert.Contains("id=\"nwbovr004\"", codes);
-    }
-
-    [Fact]
-    public void Taking_a_check_over_is_no_removed_code_in_the_upgrade_report()
-    {
-        Assert.Equal(0, Generate("c", "").Code);
-        var c = Path.Combine(scratch.Path, "c", "sdk.conf");
-        File.WriteAllText(Path.Combine(scratch.Path, "c", "company", "checks.targets"), $"<Project>{Check("RestrictManualVersion", "Warning", "NWBVER001")}{Check("Dates", "Warning", "NWBOVR004")}</Project>");
-        var r = TestKit.Dasdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        Assert.DoesNotContain("NWBVER001", r.Output);
-        Assert.DoesNotContain("NWBOVR004", r.Output);
-        Assert.Contains("no change", TestKit.Dasdk("generate", c).Output);
-        Assert.Equal(0, TestKit.Dasdk("generate", c, "--check").Code);
-    }
-
-    [Fact]
     public void Every_check_can_be_taken_over_and_the_sdk_still_loads()
     {
-        string[] configured = ["CORE005", "CORE006", "CORE007"];
-        var codes = TestKit.Kit.Checks.All.Where(c => !c.IsScript && !configured.Contains(c.Code)).Select(c => c.Code).Distinct().ToList();
+        var codes = TestKit.Kit.Checks.All.Where(c => !c.IsScript).Select(c => c.Code).Distinct().ToList();
         Assert.True(codes.Count > 25, codes.Count.ToString());
         // Each code alone, on the module files: whatever leaves, no target is named that is not there.
         var one = Generate("all", "");
         Assert.True(one.Code == 0, one.All);
-        var conf = Path.Combine(scratch.Path, "all", "sdk.conf");
+        var conf = Path.Combine(scratch.Path, "all", "sdk.yml");
         var sources = Directory.EnumerateFiles(Path.Combine(scratch.Path, "all", "gen"), "*.targets", SearchOption.AllDirectories).ToList();
         void Raise(IEnumerable<string> raise) => File.WriteAllText(Path.Combine(scratch.Path, "all", "company", "checks.targets"), $"<Project>{string.Concat(raise.Select(c => Check("Company" + c, "Warning", "NWB" + c, "false")))}</Project>");
         HashSet<string> Targets(string text) => Regex.Matches(text, @"<Target\b[^>]*?\bName=""([^""]+)""").Select(m => m.Groups[1].Value).ToHashSet();
@@ -170,7 +137,7 @@ public sealed class OwnCheckTests : IDisposable
         var r = TestKit.Dasdk("generate", conf);
         Assert.True(r.Code == 0, r.All);
         var repo = ConsumerWinsTests.Repo(conf, "repo", []);
-        var got = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:Restore;_NWB_ValidateGuards;_NWB_ValidateLocalFilesFolder");
+        var got = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:Restore");
         Assert.True(got.Code == 0, got.Output);
     }
 }

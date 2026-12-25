@@ -17,50 +17,22 @@ internal static class Layout
         return slash > 0 && genRel[..slash].StartsWith(config.Prefix + ".", StringComparison.Ordinal) ? "Sdk/msbuild/" + genRel : null;
     }
 
-    /// <summary>The files under custom-hooks the package carries elsewhere or not at all: the icon and the readme.</summary>
-    public static IReadOnlyList<string> HooksExcluded(Config config) =>
-        config.CustomHooks == null ? [] : new[] { config.Icon, config.Readme }.OfType<string>().Select(Config.Normal)
-            .Where(f => f.StartsWith(Config.Normal(config.CustomHooks) + "/", StringComparison.Ordinal)).ToList();
-
     /// <summary>The company's files the package carries, as (file under the configuration's folder, package path).</summary>
     public static IEnumerable<(string Source, string PackagePath)> CompanyFiles(Config config)
     {
-        IEnumerable<string> files = config.CustomHooks != null
-            ? Directory.Exists(config.FullPath(config.CustomHooks))
-                ? Directory.EnumerateFiles(config.FullPath(config.CustomHooks), "*", SearchOption.AllDirectories)
-                    .Select(f => Config.Normal(Path.GetRelativePath(config.Directory, f))).Except(HooksExcluded(config))
-                : []
-            : config.Custom.Select(c => Config.Normal(c.Path)).Concat(config.Resources.Select(Config.Normal));
-        foreach (var f in files.Distinct().Order(StringComparer.Ordinal)) yield return (f, "Sdk/custom/" + f);
+        if (Directory.Exists(config.CompanyFolder))
+            foreach (var f in Directory.EnumerateFiles(config.CompanyFolder, "*", SearchOption.AllDirectories).Select(f => Config.Normal(Path.GetRelativePath(config.Directory, f))).Order(StringComparer.Ordinal))
+                yield return (f, "Sdk/custom/" + f);
         if (config.Icon != null) yield return (Config.Normal(config.Icon), "Sdk/res/" + Path.GetFileName(config.Icon));
     }
 
     /// <summary>The package's own icon path: the company's icon, else the kit's in res/.</summary>
     public static string IconPackagePath(Config config) => "Sdk/res/" + (config.Icon != null ? Path.GetFileName(config.Icon) : "package.icon.png");
 
-    /// <summary>
-    /// The package's Sdk/ as the package project packs it, in a folder of its own (&lt;view&gt;/Sdk): gen/'s files at their
-    /// package paths and the company's files at theirs. The caller deletes the folder.
-    /// </summary>
-    public static string View(Config config, string gen, string? into = null)
-    {
-        var view = into ?? Path.Combine(Path.GetTempPath(), "da-sdk-gen-view-" + Guid.NewGuid().ToString("N")[..12]);
-        foreach (var file in Directory.EnumerateFiles(gen, "*", SearchOption.AllDirectories))
-        {
-            var to = PackagePath(config, Config.Normal(Path.GetRelativePath(gen, file)));
-            if (to != null) Put(file, Path.Combine(view, to));
-        }
-        foreach (var (source, to) in CompanyFiles(config))
-            if (File.Exists(config.FullPath(source))) Put(config.FullPath(source), Path.Combine(view, to));
-        Directory.CreateDirectory(Path.Combine(view, "Sdk"));
-        return view;
-    }
-
-    static void Put(string from, string to)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-        File.Copy(from, to, overwrite: true);
-    }
+    /// <summary>Every file of the package's Sdk/, at its path there: the generated copy and the company's files.</summary>
+    public static IEnumerable<(string PackagePath, string File)> PackageFiles(Config config) =>
+        Directory.EnumerateFiles(config.GeneratedPath, "*", SearchOption.AllDirectories).Select(f => (Path: PackagePath(config, Config.Normal(Path.GetRelativePath(config.GeneratedPath, f))), File: f))
+            .Where(f => f.Path != null).Select(f => (f.Path!, f.File)).Concat(CompanyFiles(config).Select(f => (f.PackagePath, config.FullPath(f.Source))));
 
     /// <summary>A staged copy in the package's layout (stage/Sdk/...) moved to gen/'s flat one.</summary>
     public static void Flatten(string stage)

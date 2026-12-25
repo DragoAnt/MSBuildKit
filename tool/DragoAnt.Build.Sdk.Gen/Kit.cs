@@ -13,7 +13,7 @@ internal sealed record FeatureInfo(string Name, string Doc, IReadOnlyList<string
 
 /// <summary>
 /// The kit a copy is generated from: a checkout (or the copy shipped inside the tool) with kit/ (the template,
-/// its names written as markers), kit/kit.modules, kit/kit.renames, tools/kit-names, LICENSE and sdk.conf.
+/// its names written as markers), kit/kit.modules, tools/kit-names, LICENSE and sdk.yml.
 /// </summary>
 internal sealed class Kit
 {
@@ -26,54 +26,27 @@ internal sealed class Kit
     public string Source => Path.Combine(Root, "kit");
     public required IReadOnlyList<ModuleInfo> Modules { get; init; }
     public required IReadOnlyList<FeatureInfo> Features { get; init; }
-    public required IReadOnlyList<(string Old, string New)> Renames { get; init; }
-    /// <summary>The part switches of the releases before modules: part, the module that replaced it (or null), why.</summary>
-    public required IReadOnlyList<(string Part, string? Module, string Why)> OldParts { get; init; }
     public required string RetiredPropertyPrefix { get; init; }
     public required string RetiredCodePrefix { get; init; }
-    /// <summary>The kit's own configuration (sdk.conf): its names, which no other copy may carry.</summary>
+    /// <summary>The kit's own configuration (sdk.yml): its names, which no other copy may carry.</summary>
     public required Config OwnConfig { get; init; }
     /// <summary>kit/kit.checks: every check's message and docs.</summary>
     public required Checks Checks { get; init; }
-    public required string Describe { get; init; }
-    public required string Commit { get; init; }
-    public required string Version { get; init; }
-    public required bool Dirty { get; init; }
+    /// <summary>The lock's record of the tool: its version, and the kit's commit where the version names no release or --kit another kit.</summary>
+    public required string ToolStamp { get; init; }
 
     public static string ToolVersion =>
         typeof(Kit).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
             .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
 
-    /// <summary>A released tool: its version names a release, not a local build (0.0.0-local, -dev, -local).</summary>
-    public static bool ToolIsRelease => !ToolVersion.StartsWith("0.0.0", StringComparison.Ordinal) && !ToolVersion.Contains("-local") && !ToolVersion.Contains("-dev");
-
-    /// <summary>
-    /// The running tool's content: SHA-256 over its assemblies and .json files and the kit inside it (kitroot/), by
-    /// relative path, so every install of one package has the same value whatever the OS.
-    /// </summary>
-    public static string ToolHash => toolHash.Value;
-
-    static readonly Lazy<string> toolHash = new(() =>
-    {
-        var dir = AppContext.BaseDirectory;
-        var kitroot = Path.Combine(dir, "kitroot");
-        var files = Directory.EnumerateFiles(dir, "*.dll").Concat(Directory.EnumerateFiles(dir, "*.json"))
-            .Concat(Directory.Exists(kitroot) ? Directory.EnumerateFiles(kitroot, "*", SearchOption.AllDirectories) : [])
-            .Select(f => (Rel: Config.Normal(Path.GetRelativePath(dir, f)), Full: f)).OrderBy(x => x.Rel, StringComparer.Ordinal);
-        using var sha = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
-        foreach (var (rel, full) in files)
-        {
-            sha.AppendData(System.Text.Encoding.UTF8.GetBytes(rel + "\n"));
-            sha.AppendData(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(full)));
-        }
-        return Convert.ToHexStringLower(sha.GetHashAndReset());
-    });
+    /// <summary>The kit checkout given, or the kit inside the tool.</summary>
+    public static string RootOf(string? root) => Path.GetFullPath(root ?? Path.Combine(AppContext.BaseDirectory, "kitroot"));
 
     public static Kit Load(string? root)
     {
-        root ??= Path.Combine(AppContext.BaseDirectory, "kitroot");
-        root = Path.GetFullPath(root);
-        foreach (var need in new[] { "kit/kit.modules", "kit/kit.renames", "kit/kit.oldparts", "kit/kit.checks", "tools/kit-names", "LICENSE", "sdk.conf" })
+        var own = root == null;
+        root = RootOf(root);
+        foreach (var need in new[] { "kit/kit.modules", "kit/kit.checks", "tools/kit-names", "LICENSE", "sdk.yml" })
             if (!File.Exists(Path.Combine(root, need)))
                 throw new ConfigException($"no kit at {root}: {need} is missing (--kit names a kit checkout)");
 
@@ -89,44 +62,27 @@ internal sealed class Kit
                 modules.Add(new ModuleInfo(p[0], p[1], p[2], p[3].Split('+').Contains("props"), p[3].Split('+').Contains("targets")));
         }
 
-        var renames = File.ReadAllLines(Path.Combine(root, "kit/kit.renames"))
-            .Select(l => Regex.Replace(l, "#.*$", "").Trim()).Where(l => l.Length > 0)
-            .Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Select(p => (p[0], p[1])).ToList();
-
-        var oldParts = File.ReadAllLines(Path.Combine(root, "kit/kit.oldparts"))
-            .Select(l => Regex.Replace(l, "#.*$", "").Trim()).Where(l => l.Length > 0)
-            .Select(l => l.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries))
-            .Select(p => (p[0], p[1] == "-" ? null : p[1], p.Length > 2 ? p[2] : "")).ToList();
-
         var names = File.ReadAllLines(Path.Combine(root, "tools/kit-names"))
             .Select(l => Regex.Match(l, "^([a-z_]+)=(.*)$")).Where(m => m.Success)
             .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value.Trim());
 
-        var (describe, commit, version, dirty) = SourceOf(root);
         return new Kit
         {
-            Root = root, Modules = modules, Features = features, Renames = renames, OldParts = oldParts,
+            Root = root, Modules = modules, Features = features, 
             RetiredPropertyPrefix = names["retired_property_prefix"], RetiredCodePrefix = names["retired_code_prefix"],
-            OwnConfig = Config.Load(Path.Combine(root, "sdk.conf"), checkFiles: false),
+            OwnConfig = Config.Load(Path.Combine(root, "sdk.yml"), checkFiles: false),
             Checks = Checks.Load(Path.Combine(root, "kit", "kit.checks")),
-            Describe = describe, Commit = commit, Version = version, Dirty = dirty,
+            ToolStamp = own && !ToolVersion.StartsWith("0.0.0", StringComparison.Ordinal) ? ToolVersion : $"{ToolVersion}+{CommitOf(root)}",
         };
     }
 
-    /// <summary>Where the kit came from: git for a checkout, source.txt for the copy inside the tool.</summary>
-    static (string Describe, string Commit, string Version, bool Dirty) SourceOf(string root)
+    /// <summary>The commit of a kit: git for a checkout, source.txt for the copy inside the tool.</summary>
+    static string CommitOf(string root)
     {
         var stored = Path.Combine(root, "source.txt");
-        if (File.Exists(stored))
-        {
-            var kv = File.ReadAllLines(stored).Select(l => l.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
-            return (kv.GetValueOrDefault("describe", "unknown"), kv.GetValueOrDefault("commit", "unknown"), kv.GetValueOrDefault("version", "unknown"), false);
-        }
-        var commit = Git(root, "rev-parse HEAD") ?? "unknown";
-        var describe = Git(root, "describe --tags --always") ?? "unknown";
-        var version = Git(root, "describe --tags --abbrev=0")?.TrimStart('v') ?? "unknown";
-        var status = Git(root, "status --porcelain -- kit tools/kit-names LICENSE");
-        return (describe, commit, version, !string.IsNullOrEmpty(status));
+        if (File.Exists(stored)) return File.ReadAllText(stored).Trim();
+        var dirty = !string.IsNullOrEmpty(Git(root, "status --porcelain -- kit tools/kit-names LICENSE"));
+        return (Git(root, "rev-parse --short=12 HEAD") ?? "unknown") + (dirty ? ".dirty" : "");
     }
 
     internal static string? Git(string dir, string args)
@@ -164,17 +120,11 @@ internal sealed class Kit
         return names.Select(n => n.ToLowerInvariant()).Distinct().ToList();
     }
 
-    /// <summary>The tool's own package id, the one name of the kit a copy's repository holds (its tool manifest).</summary>
+    /// <summary>The tool's own package id.</summary>
     public string ToolPackage => OwnConfig.PackageId + ".Gen";
 
-    /// <summary>The tool's command (the .NET tool convention: kebab-case); a copy names it only through its tool manifest.</summary>
+    /// <summary>The tool's command.</summary>
     public const string ToolCommand = "da-sdk-gen";
-
-    /// <summary>Words no copy may carry outside its tool manifest: the command's first part, too short to find as a substring.</summary>
-    public static readonly IReadOnlyList<string> OwnWords = [ToolCommand.Split('-')[0]];
-
-    /// <summary>The part of the command a copy's scripts find it by in the tool manifest, without spelling the kit's word.</summary>
-    public static string ToolCommandSuffix => ToolCommand[(ToolCommand.IndexOf('-') + 1)..];
 
     public bool IsOwn(Config config) =>
         config.Prefix == OwnConfig.Prefix && config.PropertyPrefix == OwnConfig.PropertyPrefix && config.CodePrefix == OwnConfig.CodePrefix;

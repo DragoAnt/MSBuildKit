@@ -1,6 +1,6 @@
 #!/bin/sh
 # Keeps the documentation honest against the kit, read as the kit's own copy (the markers of kit/ replaced
-# with the names of sdk.conf, as da-sdk-gen generate does): every property and item the kit defines has a row
+# with the names of sdk.yml, as da-sdk-gen generate does): every property and item the kit defines has a row
 # in docs/reference/properties.md, every code it reports a section headed by the code id in
 # docs/reference/codes.md, every <Warning>/<Error> a HelpLink to that section, every name and code with
 # the kit's prefixes (tools/kit-names) the docs mention exists in the kit, no file spells a retired name
@@ -23,10 +23,10 @@ case "$list" in ""|properties|items|codes|diagnostics|modules|features) ;; *) ec
 
 [ -d "$root/kit/msbuild" ] || { echo "docs-check: no kit at $root/kit/msbuild" >&2; exit 2; }
 . "$root/tools/kit-names"
-conf() { tr -d '\r' < "$root/sdk.conf" | awk -v k="$1" '$1 == k && !d { print $2; d = 1 }'; }
+conf() { tr -d '\r' < "$root/sdk.yml" | awk -v k="$1:" '$1 == k && !d { print $2; d = 1 }'; }
 pp=$(conf property-prefix) cp=$(conf code-prefix) ns=$(conf prefix) helpurl=$(conf help-url)
 [ "$pp" = "$kit_property_prefix" ] && [ "$cp" = "$kit_code_prefix" ] \
-  || { echo "docs-check: sdk.conf ($pp, $cp) and tools/kit-names ($kit_property_prefix, $kit_code_prefix) name different prefixes" >&2; exit 2; }
+  || { echo "docs-check: sdk.yml ($pp, $cp) and tools/kit-names ($kit_property_prefix, $kit_code_prefix) name different prefixes" >&2; exit 2; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT INT TERM
 cd "$root"
@@ -167,12 +167,11 @@ for k in properties items codes diagnostics modules features; do touch "$work/$k
 if [ -n "$list" ]; then cat "$work/$list"; exit 0; fi
 
 # Retired names (retired_* in tools/kit-names: the names of the releases before 11.0.0) and a code spelled
-# with an underscore after a prefix appear only in the history: released changelog sections, the
-# "(formerly ...)" list of a code-reference section, the bare retired prefixes in Markdown, the Core
-# part's guard that reports them, and, on the migration page, names the kit has under no prefix any more.
+# with an underscore after a prefix appear only in released changelog sections, in migration.yml, in the kit's guard
+# that stops on them (company/before-sdk.targets) and, as bare prefixes, in Markdown.
 if [ -e .git ]; then git ls-files -co --exclude-standard
 else find . \( -name .git -o -name bin -o -name obj -o -name dist -o -name .claude -o -name node_modules \) -prune \
-  -o -type f -print | sed 's|^\./||'; fi | grep -v -e '^tools/kit-names$' > "$work/files"
+  -o -type f -print | sed 's|^\./||'; fi | grep -v -e '^tools/kit-names$' -e '^migration\.yml$' -e '^company/before-sdk\.targets$' > "$work/files"
 released=$(grep -n '^## \[[0-9]' CHANGELOG.md 2>/dev/null | sed -n '1,1p' | cut -d: -f1)
 rstem=${retired_property_prefix%_}
 lrcp=$(printf '%s' "$retired_code_prefix" | tr '[:upper:]' '[:lower:]')
@@ -180,7 +179,6 @@ tr '\n' '\0' < "$work/files" | xargs -0 grep -nIF -e "$rstem" -e "$retired_code_
   | awk -v released="${released:-0}" -v rpp="$retired_property_prefix" -v rcp="$retired_code_prefix" -v cp="$cp" '
       { sub(/\r$/, ""); p = index($0, ":"); f = substr($0, 1, p - 1); rest = substr($0, p + 1); p = index(rest, ":"); ln = substr(rest, 1, p - 1); text = substr(rest, p + 1) }
       f == "CHANGELOG.md" && released > 0 && ln + 0 >= released { next }
-      f == "docs/reference/codes.md" { gsub(/\(formerly [^)]*\)/, "", text) }
       f ~ /\.md$/ { gsub(rpp "[^A-Za-z0-9_]", "", text); gsub(rcp "[^A-Za-z0-9_]", "", text) }
       { lc = tolower(rcp); rstem = rpp; sub(/_$/, "", rstem)
         while (match(text, "_?" rstem "[A-Za-z0-9_]*|" rcp "[A-Za-z0-9_]*|" lc "[a-z]+[0-9][0-9][0-9]|" cp "_[A-Z]+[0-9]*")) {
@@ -235,15 +233,6 @@ awk -v dir="$work" -v pp="$pp" -v cp="$cp" '
     rest = $0
     while (match(rest, cp "[A-Z]+[0-9][0-9][0-9]")) { t = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); print "M\t" f ":" FNR "\t" t }
   }' $(cat "$work/docs.lst") > "$work/docs.tsv"
-
-# A name the docs write with character references (M&#83;Kit_) decodes to a prefix of the kit's: the retired one or its
-# own, so an example copied into a configuration guards what it says.
-cat $(cat "$work/docs.lst") CHANGELOG.md 2> /dev/null | awk -v rp="$retired_property_prefix" -v pp="$pp" '
-  { line = $0
-    while (match(line, /[A-Za-z0-9_]*(&#[0-9]+;[A-Za-z0-9_]*)+/)) {
-      t = substr(line, RSTART, RLENGTH); line = substr(line, RSTART + RLENGTH); d = t
-      while (match(d, /&#[0-9]+;/)) d = substr(d, 1, RSTART - 1) sprintf("%c", substr(d, RSTART + 2, RLENGTH - 3) + 0) substr(d, RSTART + RLENGTH)
-      if (index(d, "_") && index(d, rp) != 1 && index(d, pp) != 1) print "docs-check: the example " t " decodes to " d ", which is no prefix of the kit (" rp ", " pp ")" } }' > "$work/charrefs"
 
 # The supported .NET SDK lines (tools/sdk-lines): the table under "Supported .NET SDKs" in docs/sdk.md lists
 # exactly them, newest first, each from the sample's oldest framework to its own, and the README names them.
@@ -361,7 +350,6 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
   FILENAME == dir "/dirs" { isdir[$0] = 1; next }
   FILENAME == dir "/modules" { mname[++nm] = $1; mstate[nm] = $2; mdoc[nm] = $3; mimports[nm] = $4; next }
   FILENAME == dir "/realnames" { print; problems++; next }
-  FILENAME == dir "/charrefs" { print; problems++; next }
   $1 == "S" { slug[$2 "#" $3] = 1; split($3, hw, "-"); headword[$2 "#" hw[1]] = 1; next }
   $1 == "D" { if ($2 == "docs/reference/properties.md") documented[$3] = 1; else documentedCode[$3] = 1; next }
   $1 == "N" { if (!($3 in known)) problem($2 " mentions " $3 ", which the kit does not define or read"); next }
@@ -418,7 +406,7 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
       if (seg[3] == "" && !(k in isdir)) problem(k ": a module holds only " m ".props, " m ".targets and res/")
     }
     for (k in exists) if (k ~ "^kit/msbuild/[^/]+$" && !(k in isdir)) problem(k ": kit/msbuild holds the module folders only")
-    for (k in exists) if (k ~ "^kit/[^/]+$" && k !~ /^kit\/(Sdk\.props|Sdk\.targets|kit\.modules|kit\.renames|kit\.oldparts|kit\.checks|msbuild|res)$/) problem(k ": kit/ holds Sdk.props, Sdk.targets, kit.modules, kit.renames, kit.oldparts, kit.checks, msbuild/ and res/ only")
+    for (k in exists) if (k ~ "^kit/[^/]+$" && k !~ /^kit\/(Sdk\.props|Sdk\.targets|kit\.modules|kit\.checks|msbuild|res)$/) problem(k ": kit/ holds Sdk.props, Sdk.targets, kit.modules, kit.checks, msbuild/ and res/ only")
     relative = 0
     for (i = 1; i <= nl; i++) {
       split(links[i], l, "\t"); src = l[2]; ln = l[3]; base = l[4]; target = l[5]
@@ -436,4 +424,4 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
     }
     if (problems) { print "docs-check: " problems " problem(s)"; exit 1 }
     printf "docs-check: %d properties and items, %d codes documented, %d diagnostics with a HelpLink, %d modules; %d relative links resolve\n", n, nc, nd, nm, relative
-  }' "$work/properties" "$work/items" "$work/codes" "$work/diagnostics" "$work/elements" "$work/oldspelling" "$work/paths" "$work/dirs" "$work/modules" "$work/realnames" "$work/charrefs" "$work/docs.tsv"
+  }' "$work/properties" "$work/items" "$work/codes" "$work/diagnostics" "$work/elements" "$work/oldspelling" "$work/paths" "$work/dirs" "$work/modules" "$work/realnames" "$work/docs.tsv"

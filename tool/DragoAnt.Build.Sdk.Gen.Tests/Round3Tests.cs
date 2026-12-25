@@ -3,95 +3,19 @@ using System.Text.Json.Nodes;
 
 namespace DragoAnt.Build.Sdk.Gen.Tests;
 
-/// <summary>The findings of regenerating a real company copy with the tool (H1..H5) and the private namespace rule.</summary>
+/// <summary>The findings of regenerating a real company copy with the tool (H4).</summary>
 public sealed class Round3Tests : IDisposable
 {
     readonly Scratch scratch = new();
 
     public void Dispose() => scratch.Dispose();
 
-    static readonly string Rp = TestKit.Kit.RetiredPropertyPrefix;
-    static string CharRef(string name) => "&#" + (int)name[0] + ";" + name[1..];
-
-    [Fact]
-    public void H1_a_copy_names_its_maintenance_command_and_its_tool_manifest_and_its_scan_stays_clean()
-    {
-        var c = TestKit.Sample(scratch, "c", "# check: the generator of .config/dotnet-tools.json, generate sdk.conf --check");
-        Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        var repo = Path.GetDirectoryName(c)!;
-        Directory.CreateDirectory(Path.Combine(repo, ".config"));
-        File.WriteAllText(Path.Combine(repo, ".config", "dotnet-tools.json"),
-            $"{{\n  \"version\": 1,\n  \"isRoot\": true,\n  \"tools\": {{\n    \"{TestKit.Kit.ToolPackage.ToLowerInvariant()}\": {{\n      \"version\": \"11.0.0\",\n      \"commands\": [\"da-sdk-gen\"]\n    }}\n  }}\n}}\n");
-        File.WriteAllText(Path.Combine(repo, "README.md"), "Regenerate with `dotnet tool run \"$(sh gen/ci/tool-command.sh)\" generate sdk.conf`.\n");
-        File.Delete(Path.Combine(TestKit.Gen(c), "THIRD-PARTY-NOTICES.txt"));
-        var scan = TestKit.Dasdk("scan", repo, "--strict");
-        Assert.True(scan.Code == 0, scan.All);
-        File.AppendAllText(Path.Combine(repo, ".config", "dotnet-tools.json"), $"// {TestKit.Kit.OwnConfig.Prefix}\n");
-        Assert.Equal(1, TestKit.Dasdk("scan", repo, "--strict").Code);
-        File.WriteAllText(Path.Combine(repo, ".config", "dotnet-tools.json"), "{}\n");
-        File.WriteAllText(Path.Combine(repo, "README.md"), $"Regenerate with `{Kit.ToolCommand} generate sdk.conf`.\n");
-        Assert.Equal(1, TestKit.Dasdk("scan", repo, "--strict").Code);
-    }
-
-    [Fact]
-    public void H2a_a_retired_prefix_is_written_with_a_character_reference_in_the_configuration()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, $"retired-prefix {CharRef(Rp)}"]);
-        Assert.DoesNotContain(Rp, File.ReadAllText(c));
-        var r = TestKit.Dasdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        Assert.Contains($"Include=\"{CharRef(Rp)}Branch\" Now=\"NWB_Branch\"", TestKit.Read(c, "Northwind.Build.Core/Core.targets"));
-        Assert.Equal(0, TestKit.Dasdk("scan", Path.GetDirectoryName(c)!).Code);
-    }
-
-    [Fact]
-    public void H2b_each_group_of_retired_names_reports_with_the_code_the_configuration_gives()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "help-url https://northwind.example/codes.md", $"retired-prefix {CharRef(Rp)} NWBREN001",
-            "retired NW_OldSwitch NWB_DeferredVersion NWBREN002", "retired NW_Gone - NWBREN002", "retired NW_Kept NWB_Branch"]);
-        var r = TestKit.Dasdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        var core = TestKit.Read(c, "Northwind.Build.Core/Core.targets");
-        Assert.Contains($"<_NWB_RetiredNameSet_NWBREN001 Include=\"{CharRef(Rp)}Branch\"", core);
-        Assert.Contains("<_NWB_RetiredNameSet_NWBREN002 Include=\"&#78;W_OldSwitch\" Now=\"NWB_DeferredVersion\"", core);
-        Assert.Contains("<_NWB_RetiredNameSet_NWBREN002 Include=\"&#78;W_Gone\" Now=\"nothing: it was removed\"", core);
-        Assert.Contains("<_NWB_RetiredNameSet Include=\"&#78;W_Kept\" Now=\"NWB_Branch\"", core);
-        Assert.Contains("<Error Condition=\"'@(_NWB_RetiredNameSet_NWBREN001)'!=''\" Code=\"NWBREN001\" HelpLink=\"$(NWB_CodesHelpBaseUrl)#nwbren001\"", core);
-        Assert.Contains("<Error Condition=\"'@(_NWB_RetiredNameSet_NWBREN002)'!=''\" Code=\"NWBREN002\"", core);
-        Assert.Contains("@(_NWB_RetiredNameSet_NWBREN002-&gt;'%(Identity) (now %(Now))', ', ')", core);
-        Assert.Contains("Code=\"NWBCORE005\"", core);
-        var bad = TestKit.Config(scratch, "bad", [.. TestKit.Minimal, "retired NW_X NWB_Branch OTHER001"]);
-        Assert.Contains("code OTHER001: NWB<FAMILY><nnn>", TestKit.Dasdk("generate", bad).Error);
-    }
-
-    [Fact]
-    public void H3_a_guard_of_the_companys_that_refuses_a_removed_name_is_no_use_of_it()
-    {
-        var c = TestKit.Sample(scratch, "c", "custom targets-before company/guards.targets");
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "guards.targets"), """
-<Project>
-  <Target Name="ContosoGuards" BeforeTargets="Build">
-    <ItemGroup>
-      <ContosoRefused Include="CTSDK_BeforeInitProps" Condition="'$(CTSDK_BeforeInitProps)'!=''" />
-      <ContosoRefused Include="CTSDK_AfterInitTargets" Condition="'$(CTSDK_AfterInitTargets)'!=''" />
-    </ItemGroup>
-  </Target>
-</Project>
-
-""");
-        Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        File.AppendAllLines(c, ["feature Core.InitHooks out"]);
-        var r = TestKit.Dasdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        Assert.Contains("property removed  CTSDK_BeforeInitProps (feature Core.InitHooks)", r.Output);
-        Assert.DoesNotContain("DECIDE", r.Output);
-    }
 
     static JsonNode Evaluate(string gen, string tfm, params string[] properties)
     {
         var dir = Path.Combine(Path.GetDirectoryName(gen)!, "eval-" + tfm + "-" + properties.Length);
         Directory.CreateDirectory(dir);
-        var sdk = TestKit.Sdk(Path.Combine(Path.GetDirectoryName(gen)!, "sdk.conf")).Replace('\\', '/');
+        var sdk = TestKit.Sdk(Path.Combine(Path.GetDirectoryName(gen)!, "sdk.yml")).Replace('\\', '/');
         File.WriteAllText(Path.Combine(dir, "Directory.Build.props"), $"<Project>\n  <Import Project=\"{sdk}/Sdk.props\" />\n</Project>\n");
         File.WriteAllText(Path.Combine(dir, "Directory.Build.targets"), $"<Project>\n  <Import Project=\"{sdk}/Sdk.targets\" />\n</Project>\n");
         File.WriteAllText(Path.Combine(dir, "Probe.csproj"),
@@ -123,21 +47,5 @@ public sealed class Round3Tests : IDisposable
         var perTarget = Evaluate(TestKit.Gen(c), "net11.0");
         Assert.Equal("10.0.16", VersionOf(perTarget, "Microsoft.AspNetCore.ConcurrencyLimiter"));
         Assert.Equal("11.0.1", VersionOf(perTarget, "Microsoft.Extensions.Caching.Memory"));
-    }
-
-    [Fact]
-    public void A_custom_file_defines_private_names_in_the_reserved_namespace_but_never_the_SDKs_own()
-    {
-        var c = TestKit.Sample(scratch, "c", "custom-private Co_", "custom targets-before company/guards.targets");
-        var guards = Path.Combine(Path.GetDirectoryName(c)!, "company", "guards.targets");
-        File.WriteAllText(guards, "<Project>\n  <PropertyGroup>\n    <_CTSDK_Co_Refused>x</_CTSDK_Co_Refused>\n  </PropertyGroup>\n  <ItemGroup>\n    <_CTSDK_Co_Name Include=\"a\" />\n  </ItemGroup>\n</Project>\n");
-        var r = TestKit.Dasdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        File.WriteAllText(guards, "<Project>\n  <PropertyGroup>\n    <_CTSDK_Co_Refused>x</_CTSDK_Co_Refused>\n    <_CTSDK_Ph_buildNumber>1</_CTSDK_Ph_buildNumber>\n  </PropertyGroup>\n</Project>\n");
-        var bad = TestKit.Dasdk("generate", c);
-        Assert.Equal(1, bad.Code);
-        Assert.Contains("company/guards.targets:4: sets _CTSDK_Ph_buildNumber, a private property of the SDK", bad.Error);
-        var clash = TestKit.Sample(scratch, "clash", "custom-private Ph_");
-        Assert.Contains("custom-private Ph_: the SDK has a private name of its own there", TestKit.Dasdk("generate", clash).Error);
     }
 }

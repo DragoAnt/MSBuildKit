@@ -79,4 +79,4 @@ The CI modules map the CI's own variables onto the properties the engine reads: 
 
 An explicit `-p:Version` still wins and is not checked.
 
-A company copy chooses both the switch and the meaning ([Your own copy of the SDK](./generate-sdk.md#the-configuration)): `deferred-variable <name>` makes a CI variable or property of its own (`CI_DeferredVersioning=True`) mark a deferred build too, and `deferred-version version-prefix` makes a deferred build render no version at all: it packs `VersionPrefix` for a later job to version, and `<CODE>VER008` then means "this build packs another version than `VersionPrefix`".
+A company copy chooses the meaning ([Your own copy of the SDK](./generate-sdk.md#the-configuration)): `deferred-version: version-prefix` makes a deferred build render no version at all: it packs `VersionPrefix` for a later job to version, and `<CODE>VER008` then means "this build packs another version than `VersionPrefix`". A CI variable of its own becomes the switch in `company/before-sdk.props`: `<CTSDK_DeferredVersion Condition="'$(CI_VersionLater)'=='true'">true</CTSDK_DeferredVersion>`.

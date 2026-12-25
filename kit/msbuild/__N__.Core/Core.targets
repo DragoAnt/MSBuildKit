@@ -1,52 +1,11 @@
-<Project InitialTargets="___P__ValidateGuards;___P__ProtectedValues;___P__WriteLocalFolderReadme;RestrictPackageReferenceAudit;RestrictProjectReferenceAudit;RestrictAllowedPackageReferenceAudit;SharedPropertiesProjectAudit;SharedTreatWarningsAsErrorsAudit;RestrictManualVersion;ValidateVersionTemplate;ValidateReleaseTag">
+<Project InitialTargets="___P__ValidateLocalFilesFolder;___P__ProtectedValues;___P__WriteLocalFolderReadme;RestrictPackageReferenceAudit;RestrictProjectReferenceAudit;RestrictAllowedPackageReferenceAudit;SharedPropertiesProjectAudit;SharedTreatWarningsAsErrorsAudit;RestrictManualVersion;ValidateVersionTemplate;ValidateReleaseTag">
 
-  <!-- The guards, in one target: old names, old part switches, old folders, the old local-file folder. Each reports;
-       the last one that fires stops the build (the generator writes the order below), so nothing after it writes a file. -->
-  <Target Name="___P__ValidateGuards">
-    <!--#if (HasRetiredNames) -->
-    <!-- The names the configuration retires (retired, retired-prefix), each spelled with a character reference. -->
-    <ItemGroup>
-      <!-- generator:retired-guard -->
-    </ItemGroup>
-    <!--#endif -->
-    <!--#if (HasOldPartSwitches) -->
-    <!-- The part switches of the releases before modules the configuration refuses (old-part-switches). -->
-    <ItemGroup>
-      <!-- generator:old-part-switches -->
-    </ItemGroup>
-    <!--#endif -->
-    <!-- generator:guard-order -->
-    <!--#if (HasRetiredNames) -->
-    <Error Condition="'@(___P__RetiredNameSet)'!=''" Code="__C__CORE005" HelpLink="$(__P__CodesHelpBaseUrl)#__c__core005"
-           File="$(MSBuildProjectFullPath)" ContinueOnError="ErrorAndContinue" Text="__CHECK__" />
-    <!-- generator:retired-guard-errors -->
-    <!--#endif -->
-    <!--#if (HasOldPartSwitches) -->
-    <Error Condition="'@(___P__OldPartSwitch)'!=''" Code="__C__CORE007" HelpLink="$(__P__CodesHelpBaseUrl)#__c__core007"
-           File="$(MSBuildProjectFullPath)" ContinueOnError="ErrorAndContinue" Text="__CHECK__" />
-    <!--#endif -->
-    <!--#if (HasRetiredFolders) -->
-    <!-- __C__CORE006: the folders the configuration retires (retired-folder, old-local-folder). -->
-    <!-- generator:retired-folders -->
-    <!--#endif -->
-    <!--#if (Feature_Core_LegacyLocalFolders) -->
-    <Error Condition="'$(___P__LocalFilesFolderMoved)'=='true'" Code="__C__CORE003" HelpLink="$(__P__CodesHelpBaseUrl)#__c__core003"
-           File="$(MSBuildProjectFullPath)" ContinueOnError="ErrorAndContinue" Text="__CHECK__" />
-    <!--#endif -->
-  </Target>
-
-  <!-- The guards under the names a caller runs one of them by. -->
-  <!--#if (HasRetiredNames) -->
-  <Target Name="___P__ValidateRetiredNames" DependsOnTargets="___P__ValidateGuards" />
-  <!--#endif -->
-  <!--#if (HasOldPartSwitches) -->
-  <Target Name="___P__ValidateModuleSwitches" DependsOnTargets="___P__ValidateGuards" />
-  <!--#endif -->
-  <!--#if (HasRetiredFolders) -->
-  <Target Name="___P__ValidateRetiredFolders" DependsOnTargets="___P__ValidateGuards" />
-  <!--#endif -->
   <!--#if (Feature_Core_LegacyLocalFolders) -->
-  <Target Name="___P__ValidateLocalFilesFolder" DependsOnTargets="___P__ValidateGuards" />
+  <!-- Stops the build before a target writes a file. -->
+  <Target Name="___P__ValidateLocalFilesFolder">
+    <Error Condition="'$(___P__LocalFilesFolderMoved)'=='true'" Code="__C__CORE003" HelpLink="$(__P__CodesHelpBaseUrl)#__c__core003"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
   <!--#endif -->
 
   <!-- A value the SDK sets for a reason that the repository set above the SDK import instead: the repository's value

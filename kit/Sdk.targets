@@ -2,7 +2,7 @@
 
   <!-- __N__.Sdk targets: Directory.Build.targets imports it with <Import Project="Sdk.targets" Sdk="__N__.Sdk" />.
        Everything this SDK loads in the targets phase is listed below, in load order. -->
-  <!-- generator:targets-before -->
+  <Import Project="$(MSBuildThisFileDirectory)custom/company/before-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/before-sdk.targets')" />
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__BeforeInitTargets)" Condition="'$(__P__BeforeInitTargets)' != '' and Exists('$(__P__BeforeInitTargets)')" />
   <!--#endif -->
@@ -13,7 +13,7 @@
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__AfterInitTargets)" Condition="'$(__P__AfterInitTargets)' != '' and Exists('$(__P__AfterInitTargets)')" />
   <!--#endif -->
-  <!-- generator:targets-after -->
+  <Import Project="$(MSBuildThisFileDirectory)custom/company/after-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/after-sdk.targets')" />
   <!--#if (Module_Packaging) -->
 
   <!-- Last, when IsPackable is final. A project that is not packed keeps real source paths on a CI: with /_/ paths in

@@ -33,7 +33,6 @@ Set them in `Directory.Build.props` **above** the `Sdk.props` import: the kit de
 
 - **A `-p:` value is final.** `-p:DASDK_Module_EF=true` on the command line beats any value in a file.
 - **The switches are read per project.** A folder whose own `Directory.Build.props` sets a switch and then imports the root one gets its own selection.
-- **The part switches of earlier releases stop the build.** `DASDK_Part_<Name>` set anywhere fails with [`DASDKCORE007`](./reference/codes.md#dasdkcore007), naming the module that replaced the part (or that it was removed).
 
 `DASDK_Module_<Module>` is also what a [company SDK](./company-sdk.md) sets to give its repositories other defaults. A [generated copy](./generate-sdk.md) can leave a module out entirely, and leave out single **features** of a module: each page names the features of its module, such as `Core.TfmRoutine`.
 
@@ -59,8 +58,8 @@ Releases before modules had eighteen parts, each with a `DASDK_Part_<Name>` swit
 
 | Phase | Order |
 | --- | --- |
-| props | the configuration's `props-before` files (the kit's [`company/owner.props`](../company/owner.props), behind `DASDK_OwnerDefaults`) → `DASDK_BeforeInitProps` → the owner's defaults → GitHub → GitLab → Core (version engine last) → CiMetadata → Locals → Packaging → Testing → EF → `DASDK_AfterInitProps` → `props-after` files |
-| targets | `targets-before` files → `DASDK_BeforeInitTargets` → Core → Locals → Roslyn → Packaging → Testing → Microsoft → `Directory.Packages.Metadata.targets` of the repository → `DASDK_AfterInitTargets` → `targets-after` files |
+| props | `company/before-sdk.props` ([the kit's](../company/before-sdk.props), behind `DASDK_OwnerDefaults`) → `DASDK_BeforeInitProps` → the owner's defaults → GitHub → GitLab → Core (version engine last) → CiMetadata → Locals → Packaging → Testing → EF → `DASDK_AfterInitProps` → `company/after-sdk.props` |
+| targets | `company/before-sdk.targets` → `DASDK_BeforeInitTargets` → Core → Locals → Roslyn → Packaging → Testing → Microsoft → `Directory.Packages.Metadata.targets` of the repository → `DASDK_AfterInitTargets` → `company/after-sdk.targets` |
 
 The CI modules load before Core: they map the CI's variables onto the properties Core's version engine reads. The Roslyn module's props are never imported into every project; the authoring csproj imports `Roslyn.props` itself ([Roslyn](./roslyn.md)).
 

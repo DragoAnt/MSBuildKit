@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- The defaults of the kit owner's own repositories (props-before in sdk.conf), loaded only where a repository sets
+  <!-- The defaults of the kit owner's own repositories (the hook before the SDK's props), loaded only where a repository sets
        DASDK_OwnerDefaults to true above the Sdk.props import. Without it the SDK gives a package nothing of its owner. -->
   <PropertyGroup Condition="'$(DASDK_OwnerDefaults)'=='true'">
     <ManufacturerName Condition="'$(ManufacturerName)'==''">DragoAnt</ManufacturerName>

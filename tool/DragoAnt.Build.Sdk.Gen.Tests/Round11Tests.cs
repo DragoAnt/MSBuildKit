@@ -1,6 +1,6 @@
 namespace DragoAnt.Build.Sdk.Gen.Tests;
 
-/// <summary>Round 11: renames in the deferred build, retired names the SDK sets, a PackageVersion taken from Version, and the CI build switch of a project that is not packed.</summary>
+/// <summary>Round 11: a PackageVersion taken from Version, and the CI build switch of a project that is not packed.</summary>
 public sealed class Round11Tests : IDisposable
 {
     readonly Scratch scratch = new();
@@ -13,28 +13,6 @@ public sealed class Round11Tests : IDisposable
         var r = TestKit.Dasdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         return c;
-    }
-
-    [Fact]
-    public void A_retired_name_the_sdk_sets_itself_is_refused_with_the_rename_that_frees_it()
-    {
-        var r = TestKit.Dasdk("generate", TestKit.Config(scratch, "set", [.. TestKit.Minimal, "retired NWB_VersionStrategy NWB_Versioning"]));
-        Assert.Equal(1, r.Code);
-        Assert.Matches(@"retired NWB_VersionStrategy: the generated SDK sets it itself \(Northwind\.Build\.Core/Core\.props:[0-9]+\)", r.Error);
-        Assert.Contains("rename VersionStrategy NWB_Versioning", r.Error);
-        Assert.False(File.Exists(Path.Combine(scratch.Path, "set", "gen", "Sdk.props")));
-
-        var removed = TestKit.Dasdk("generate", TestKit.Config(scratch, "removed", [.. TestKit.Minimal, "retired nwb_versionstrategy - NWBREN002 set nothing"]));
-        Assert.Contains("rename VersionStrategy <new name>", removed.Error);
-        var plain = TestKit.Dasdk("generate", TestKit.Config(scratch, "plain", [.. TestKit.Minimal, "retired LocalSecretsDir -"]));
-        Assert.Equal(1, plain.Code);
-        Assert.Contains("retired LocalSecretsDir: the generated SDK sets it itself", plain.Error);
-        Assert.Contains("delete the retired line", plain.Error);
-        var item = TestKit.Dasdk("generate", TestKit.Config(scratch, "item", [.. TestKit.Minimal, "retired @LocalCompileFile -"]));
-        Assert.Contains("retired LocalCompileFile: the generated SDK sets it itself", item.Error);
-
-        Copy("freed", "rename VersionStrategy NWB_Versioning", "retired NWB_VersionStrategy NWB_Versioning");
-        Copy("read", "retired NWB_NeverSet -");
     }
 
     [Theory]
@@ -100,7 +78,7 @@ public sealed class Round11Tests : IDisposable
     public void On_a_CI_the_PDB_of_a_packed_project_alone_has_mapped_source_paths(string csproj, bool mapped)
     {
         var repo = ConsumerWinsTests.Repo(Copy("c"), "repo", [("NWB_IsDevEnv", "False")], $"    {csproj}\n");
-        foreach (var args in new[] { "init -q", "add Class1.cs", "commit -q -m source" }) Round5ToolTests.Git(repo, args.Split(' '));
+        foreach (var args in new[] { "init -q", "add Class1.cs", "commit -q -m source" }) TestKit.Git(repo, args.Split(' '));
         var r = ConsumerWinsTests.Run(repo, null, "build", "Probe.csproj", "-nologo", "-o", Path.Combine(repo, "out"));
         Assert.True(r.Code == 0, r.Output);
         using var pdb = System.Reflection.Metadata.MetadataReaderProvider.FromPortablePdbStream(File.OpenRead(Path.Combine(repo, "out", "Probe.pdb")));

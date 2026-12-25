@@ -41,6 +41,14 @@ sdk_consumer() {
     "$(sdk_native "$sdk_feed")" > "$1/nuget.config"
 }
 
+# sdk_reprefix <folder> <from property prefix> <from code prefix> <to property prefix> <to code prefix> [<from SDK id> <to SDK id>]:
+# the names of one SDK to those of another, in a folder's MSBuild files and global.json.
+sdk_reprefix() {
+  find "$1" \( -name bin -o -name obj -o -name .git \) -prune -o -type f \( -name '*.props' -o -name '*.targets' -o -name '*.csproj' -o -name global.json \) -print | while IFS= read -r sr_f; do
+    sed "s#$2#$4#g; s#$3\([A-Z][A-Z]*[0-9][0-9][0-9]\)#$5\1#g${6:+; s#\"$6\"#\"$7\"#g}" "$sr_f" > "$sr_f.new" && mv "$sr_f.new" "$sr_f"
+  done
+}
+
 # sdk_convert <src-dir> <dest-dir> [sdk-id]: copies the tracked files of <src-dir>, pins the copy to this
 # run's SDK package and SDK line, and drops from every <TargetFrameworks> the frameworks above that line;
 # another sdk-id replaces DragoAnt.Build.Sdk in the Directory.Build imports too, and the switch of the kit's owner goes.
@@ -75,13 +83,13 @@ sdk_props() {
 # sdk_prop <project> <name> [-p:...]: prints the value of one evaluated property.
 sdk_prop() { sp_name="$2"; sdk_props "$@" | sed -n "s/^$sp_name=//p"; }
 
-# The kit's own copy, generated from sdk.conf as tools/pack-sdk.sh does: the files every later check reads.
+# The kit's own copy, generated from sdk.yml as tools/pack-sdk.sh does: the files every later check reads.
 sdk_kitconf="$sdk_out/kitconf"
 mkdir -p "$sdk_kitconf"
-cp "$here/sdk.conf" "$here/README.md" "$sdk_kitconf/"; cp -R "$here/company" "$sdk_kitconf/company"
-if sh "$here/tools/da-sdk-gen.sh" generate "$(sdk_native "$sdk_kitconf/sdk.conf")" > "$sdk_out/da-sdk-gen.log" 2>&1; then
-  pass "sdk: da-sdk-gen generate writes the kit's own SDK from sdk.conf"
-else bad "sdk: da-sdk-gen generate sdk.conf (see $sdk_out/da-sdk-gen.log)"; tail -n 20 "$sdk_out/da-sdk-gen.log"; fi
+cp "$here/sdk.yml" "$here/README.md" "$sdk_kitconf/"; cp -R "$here/company" "$sdk_kitconf/company"
+if sh "$here/tools/da-sdk-gen.sh" generate "$(sdk_native "$sdk_kitconf/sdk.yml")" > "$sdk_out/da-sdk-gen.log" 2>&1; then
+  pass "sdk: da-sdk-gen generate writes the kit's own SDK from sdk.yml"
+else bad "sdk: da-sdk-gen generate sdk.yml (see $sdk_out/da-sdk-gen.log)"; tail -n 20 "$sdk_out/da-sdk-gen.log"; fi
 # The package's Sdk/ as gen/ maps to it (the module folders under msbuild/, res/, the company's files under custom/):
 # what every later check reads, and what the packed package must hold file for file.
 kit="$sdk_kitconf/view/Sdk"
@@ -89,9 +97,7 @@ mkdir -p "$kit/msbuild"
 cp "$sdk_kitconf/gen/Sdk.props" "$sdk_kitconf/gen/Sdk.targets" "$kit/"
 for sv_m in "$sdk_kitconf"/gen/DragoAnt.Build.*/; do cp -R "${sv_m%/}" "$kit/msbuild/"; done
 [ ! -d "$sdk_kitconf/gen/res" ] || cp -R "$sdk_kitconf/gen/res" "$kit/res"
-for sv_c in $(tr -d '\r' < "$sdk_kitconf/sdk.conf" | awk '$1 == "custom" { print $3 } $1 == "resource" { print $2 }'); do
-  mkdir -p "$kit/custom/$(dirname "$sv_c")"; cp "$sdk_kitconf/$sv_c" "$kit/custom/$sv_c"
-done
+mkdir -p "$kit/custom"; cp -R "$sdk_kitconf/company" "$kit/custom/company"
 if sh "$here/tools/pack-sdk.sh" "$sdk_version" "$sdk_feed" > "$sdk_out/pack-sdk.log" 2>&1; then pass "sdk: tools/pack-sdk.sh packs DragoAnt.Build.Sdk $sdk_version"
 else bad "sdk: tools/pack-sdk.sh (see $sdk_out/pack-sdk.log)"; tail -n 20 "$sdk_out/pack-sdk.log"; fi
 sdk_nupkg="$sdk_feed/DragoAnt.Build.Sdk.$sdk_version.nupkg"

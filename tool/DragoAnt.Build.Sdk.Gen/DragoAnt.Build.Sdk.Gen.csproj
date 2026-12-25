@@ -29,6 +29,7 @@
     <PackageReference Include="Microsoft.TemplateEngine.Edge" Version="10.0.405" />
     <PackageReference Include="Microsoft.TemplateEngine.Orchestrator.RunnableProjects" Version="10.0.405" />
     <PackageReference Include="Microsoft.TemplateEngine.IDE" Version="10.0.405" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>
@@ -47,18 +48,15 @@
     <None Include="$(KitRoot)/kit/**" Link="kitroot/kit/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="$(KitRoot)/tools/kit-names" Link="kitroot/tools/kit-names" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="$(KitRoot)/docs/**/*.md" Link="kitroot/docs/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="$(KitRoot)/LICENSE;$(KitRoot)/sdk.conf" Link="kitroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(KitRoot)/LICENSE;$(KitRoot)/sdk.yml;$(KitRoot)/migration.yml" Link="kitroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- kitroot/source.txt: the kit commit the tool carries, for the lock. -->
   <Target Name="WriteKitSource" BeforeTargets="AssignTargetPaths">
-    <Exec Command="git -C &quot;$(KitRoot)&quot; rev-parse HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
+    <Exec Command="git -C &quot;$(KitRoot)&quot; rev-parse --short=12 HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
       <Output TaskParameter="ConsoleOutput" PropertyName="KitCommit" />
     </Exec>
-    <Exec Command="git -C &quot;$(KitRoot)&quot; describe --tags --always" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
-      <Output TaskParameter="ConsoleOutput" PropertyName="KitDescribe" />
-    </Exec>
-    <WriteLinesToFile File="$(IntermediateOutputPath)kitroot/source.txt" Lines="version=$(Version);describe=$(KitDescribe);commit=$(KitCommit)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)kitroot/source.txt" Lines="$(KitCommit)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <None Include="$(IntermediateOutputPath)kitroot/source.txt" Link="kitroot/source.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>

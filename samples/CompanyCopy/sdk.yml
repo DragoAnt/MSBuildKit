@@ -1,0 +1,40 @@
+# An example configuration: Contoso's own copy of the kit, Contoso.Build.Sdk (the package id is <prefix>.Sdk).
+# Generate it with the SDK generator: generate samples/CompanyCopy/sdk.yml   (writes samples/CompanyCopy/gen/)
+# Every key is described in docs/generate-sdk.md. company/ holds the company's own MSBuild: the SDK imports before-sdk.props,
+# after-sdk.props, before-sdk.targets and after-sdk.targets when they are there, and the package carries the folder whole.
+
+prefix: Contoso.Build
+manufacturer: Contoso
+full-manufacturer: Contoso Ltd
+property-prefix: CTSDK_
+code-prefix: CTSDK
+# The codes page of the SDK's docs site (the docs command writes its Markdown): a code's HelpLink lands on its section.
+help-url: https://contoso.example/build/codes.html
+
+# The CI the company builds on: its module is on, and nothing of the other CI vendor is in the copy.
+ci: gitlab
+ci-host: git.contoso.example
+license: MIT
+copyright: Copyright (c) Contoso Ltd
+package-url: https://git.contoso.example/build/sdk
+package-description: Contoso's build defaults for every .NET repository.
+
+# Module defaults: on, off (shipped, switched on by a repository) or out (left out of the copy).
+module:
+  Roslyn: on
+  Microsoft: on
+  EF: off
+
+# Features left out of a module: nothing of them is left in the copy.
+feature:
+  Core.PrereleaseCheck: out
+  Testing.Scaffold: out
+
+# A kit property under a name of the company's own.
+rename:
+  IsStableBranchRegex: CTSDK_StableBranchRegex
+
+# The defaults of every repository: libraries are packages, versions come from the release tag. Warnings are errors
+# unless a line here says otherwise (warnings-as-errors: false).
+packable: true
+version-strategy: ReleaseTag

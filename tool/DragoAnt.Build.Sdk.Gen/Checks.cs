@@ -5,7 +5,7 @@ namespace DragoAnt.Build.Sdk.Gen;
 
 /// <summary>One check of kit/kit.checks: a code (and the variant a configuration picks), its message parts and docs.</summary>
 internal sealed record Check(string Code, string? Variant, string Severity, string Family, string Title, string When, string Text, string Fix,
-    IReadOnlyList<string> Or, string Silence, bool Former)
+    IReadOnlyList<string> Or, string Silence)
 {
     public string Area => Regex.Match(Code, "^[A-Z]+").Value;
     public bool IsWarning => Severity == "warning";
@@ -50,7 +50,7 @@ internal sealed class Checks
                 var m = Regex.Match(head, @"^(?<code>[A-Z]+[0-9]{3})(?: (?<variant>[a-z-]+))?$");
                 if (!m.Success) errors.Add($"kit.checks:{headLine}: [{head}] is no <AREA><nnn> [<variant>]");
                 var check = new Check(m.Groups["code"].Value, m.Groups["variant"].Success ? m.Groups["variant"].Value : null, One("severity"), One("family"),
-                    One("title"), One("when"), One("text"), One("fix"), keys.GetValueOrDefault("or") ?? [], One("silence"), One("former", false) == "yes");
+                    One("title"), One("when"), One("text"), One("fix"), keys.GetValueOrDefault("or") ?? [], One("silence"));
                 if (!Severities.Contains(check.Severity)) errors.Add($"kit.checks:{headLine}: {check.Code}: severity is error, warning or script");
                 if (check.IsWarning && check.Silence != "nowarn") errors.Add($"kit.checks:{headLine}: {check.Code}: a warning is silenced with NoWarn (silence = nowarn)");
                 if (!check.IsWarning && check.Silence != "none" && (check.SkipSwitch == null || !Regex.IsMatch(check.SkipSwitch, @"^__P__SkipAudit_[A-Za-z]+$")))

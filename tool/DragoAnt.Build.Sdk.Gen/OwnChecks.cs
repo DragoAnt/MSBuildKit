@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace DragoAnt.Build.Sdk.Gen;
 
-/// <summary>An Error or Warning of a company file: its kind, file, message and the doc comment right above it.</summary>
-internal sealed record CompanyCheck(string Kind, string File, string Text, string Doc);
+/// <summary>A check of the company's: an Error or Warning of its MSBuild files, or an error of its scripts, with the comment that says when it fires.</summary>
+internal sealed record CompanyCheck(string Kind, string File, string Text, string When);
 
 /// <summary>
 /// A check a company file raises: an Error or Warning with a code of the kit replaces the kit's check of that code, with
@@ -15,9 +15,6 @@ internal static class OwnChecks
 {
     static readonly Regex Element = new(@"[ \t]*<(?<k>Error|Warning)\b(?<a>(?:[^""/>]|""[^""]*"")*)/>[ \t]*\r?\n?", RegexOptions.Singleline);
     static readonly Regex Target = new(@"(?:[ \t]*<!--(?:(?!-->).)*-->[ \t]*\r?\n)?[ \t]*<Target\b(?<a>(?:[^"">]|""[^""]*"")*)(?<!/)>(?<body>.*?)</Target>[ \t]*\r?\n?", RegexOptions.Singleline);
-
-    /// <summary>The guards whose names come from the configuration: a company file that raises their code adds to them.</summary>
-    static readonly string[] Configured = ["CORE005", "CORE006", "CORE007"];
 
     public static void Apply(Kit kit, Config config, string sdk)
     {
@@ -42,7 +39,7 @@ internal static class OwnChecks
     public static IReadOnlySet<string> Taken(Kit kit, Config config)
     {
         var raised = Raised(config);
-        return kit.Checks.All.Where(c => !c.IsScript && !Configured.Contains(c.Code) && raised.ContainsKey(config.CodePrefix + c.Code)).Select(c => c.Code).ToHashSet(StringComparer.Ordinal);
+        return kit.Checks.All.Where(c => !c.IsScript && raised.ContainsKey(config.CodePrefix + c.Code)).Select(c => c.Code).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -71,13 +68,15 @@ internal static class OwnChecks
         return !write.Success || read.Index < write.Index;
     }
 
-    /// <summary>Every code an Error or Warning of the company's own MSBuild files raises, comments aside.</summary>
+    /// <summary>
+    /// Every code the company's files raise: an Error or Warning, comments aside, with the comment right above it
+    /// ("doc: ..." or "&lt;code&gt;: ..."); a script's error, a quoted code and then its text, with the comment "# &lt;code&gt;: ...".
+    /// </summary>
     public static IReadOnlyDictionary<string, CompanyCheck> Raised(Config config)
     {
         var result = new SortedDictionary<string, CompanyCheck>(StringComparer.Ordinal);
-        foreach (var file in CustomFiles.Files(config, []).Concat(config.Resources.Select(Config.Normal)).Where(f => Path.GetExtension(f) is ".props" or ".targets").Distinct())
+        foreach (var file in CustomFiles.Files(config))
         {
-            if (!File.Exists(config.FullPath(file))) continue;
             var text = File.ReadAllText(config.FullPath(file));
             foreach (Match m in Element.Matches(Inventory.StripComments(text)))
             {
@@ -85,9 +84,17 @@ internal static class OwnChecks
                 if (!code.Success) continue;
                 var message = WebUtility.HtmlDecode(Regex.Match(m.Groups["a"].Value, @"\bText=""([^""]*)""").Groups[1].Value);
                 // StripComments keeps every position, so the comment above is in the file's own text.
-                var doc = Regex.Match(text[..(m.Index + m.Value.IndexOf('<'))], @"<!--\s*doc:\s*(?<d>(?:(?!-->).)*?)\s*-->\s*$", RegexOptions.Singleline);
-                result.TryAdd(code.Groups[1].Value, new CompanyCheck(m.Groups["k"].Value, file, message, doc.Success ? Regex.Replace(doc.Groups["d"].Value, @"\s+", " ") : ""));
+                var when = Regex.Match(text[..(m.Index + m.Value.IndexOf('<'))], $@"<!--\s*(?:doc|{Regex.Escape(code.Groups[1].Value)}):\s*(?<d>(?:(?!-->).)*?)\s*-->\s*$", RegexOptions.Singleline);
+                result.TryAdd(code.Groups[1].Value, new CompanyCheck(m.Groups["k"].Value.ToLowerInvariant(), file, message, Regex.Replace(when.Groups["d"].Value, @"\s+", " ")));
             }
+        }
+        if (!Directory.Exists(config.CompanyFolder)) return result;
+        foreach (var file in Directory.EnumerateFiles(config.CompanyFolder, "*.ps1", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            var text = File.ReadAllText(file);
+            foreach (Match m in Regex.Matches(text, $@"['""](?<c>{Regex.Escape(config.CodePrefix)}[A-Z]+[0-9]{{3}})['""]\s+""(?<t>(?:[^""`]|`.)*)"""))
+                result.TryAdd(m.Groups["c"].Value, new CompanyCheck("error", Config.Normal(Path.GetRelativePath(config.Directory, file)), Regex.Replace(m.Groups["t"].Value, "`(.)", "$1"),
+                    Regex.Match(text, $@"^\s*#\s*{m.Groups["c"].Value}:\s*(.*?)\s*$", RegexOptions.Multiline).Groups[1].Value));
         }
         return result;
     }
