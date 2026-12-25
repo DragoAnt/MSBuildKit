@@ -23,8 +23,8 @@ if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$gn_a/sdk.yml")" --check >
   pass "company copy: da-sdk generate --check on the unchanged copy says no change"
 else bad "company copy: --check on an unchanged copy (see $gn_out/check.log)"; fi
 gn_gl="GITLAB_CI=true CI_PIPELINE_ID=1234567890 CI_PIPELINE_IID=42 CI_COMMIT_SHA=0123456789abcdef0123456789abcdef01234567 CI_PROJECT_URL=https://gitlab.example.com/group/project CI_SERVER_HOST=gitlab.example.com CI_SERVER_URL=https://gitlab.example.com"
-# gn_pack <version> <out>: the package's path.
-gn_pack() { sh "$here/tools/da-sdk.sh" pack "$(sdk_native "$gn_a/sdk.yml")" "$1" --out "$(sdk_native "$2")" | tr -d "\r"; }
+# gn_pack <version> <out>: the package's path, packed as the company's pipeline does.
+gn_pack() { env $gn_gl sh "$here/tools/da-sdk.sh" pack "$(sdk_native "$gn_a/sdk.yml")" "$1" --out "$(sdk_native "$2")" | tr -d "\r"; }
 gn_nupkg=""
 if gn_nupkg=$(gn_pack "$sdk_version" "$sdk_feed" 2> "$gn_out/pack.log") && [ -f "$gn_nupkg" ]; then
   pass "company copy: da-sdk pack packs $gn_id $sdk_version"
@@ -46,8 +46,9 @@ if [ -n "$gn_nupkg" ]; then
   case " $gn_top" in *" Sdk "*|*" company "*|*".png "*) bad "company copy: gen/ is not flat or holds a company file: $gn_top" ;;
     *) pass "company copy: gen/ is flat (Sdk.props, Sdk.targets, a folder per module) and holds no company file, icon or readme" ;; esac
   grep -q '<packageType name="MSBuildSdk"' "$gn_out/nuspec" && grep -q '<authors>Contoso</authors>' "$gn_out/nuspec" \
+    && grep -q 'url="https://gitlab.example.com/group/project"' "$gn_out/nuspec" \
     && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|da-sdk' "$gn_out/nuspec" "$gn_out/nupkg.files" \
-    && pass "company copy: the nuspec is an MSBuildSdk by Contoso, and no entry or nuspec field names the kit" \
+    && pass "company copy: the nuspec is an MSBuildSdk by Contoso from its repository, and no entry or nuspec field names the kit" \
     || bad "company copy: the nuspec or the file list (see $gn_out/nuspec, $gn_out/nupkg.files)"
   ! grep -Eq '(^|/)[^/]*\.lock$' "$gn_out/nupkg.files" \
     && pass "company copy: the package carries nothing a consumer does not read (the lock)" \
