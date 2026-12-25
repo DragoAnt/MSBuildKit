@@ -92,6 +92,10 @@ PAR001 $pa_place Par.ToolkitOnly 1.0.0, older than the 2.0.0 Par.Toolkit 21.0.0 
 pa_repo nowarn "$pa_pins" "$pa_refs" "$pa_sources" '<NoWarn>$(NoWarn);DASDKPAR001</NoWarn>'
 pa_expect "NoWarn silences one code" "$(printf '%s\n' "$pa_all" | grep PAR002)" "$(pa_check All.slnx)"
 
+pa_repo aserror "$pa_pins" "$pa_refs" "$pa_sources" '<WarningsAsErrors>$(WarningsAsErrors);DASDKPAR001</WarningsAsErrors>'
+pa_errors=$($clean_env $sdk_env dotnet msbuild "$pa_dir/All.slnx" -nologo -v:m -restore -t:DASDK_CheckPackageParity 2>&1 | grep -oE '(error|warning) DASDKPAR00[12]' | sort -u | tr '\n' ' ')
+[ "$pa_errors" = "error DASDKPAR001 warning DASDKPAR002 " ] && pass "parity: WarningsAsErrors stops the build for one code" || bad "parity: WarningsAsErrors gives '$pa_errors'"
+
 pa_repo override 'Par.Older 3.4.0;Par.Newer 2.0.0;Par.Platform.Host 8.10.1' \
   "$(pa_ref Par.Platform.Host)<PackageReference Include=\"Par.Older\" VersionOverride=\"3.4.0\" /><PackageReference Include=\"Par.Newer\" VersionOverride=\"2.1.0\" />" "$pa_sources"
 pa_expect "a VersionOverride is compared in its project" "PAR001 Host.csproj declares Par.Newer 2.1.0, newer than the 2.0.0 $pa_by" "$(pa_check All.slnx)"

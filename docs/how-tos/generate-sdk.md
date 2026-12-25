@@ -68,7 +68,6 @@ A YAML file of keys. Paths are relative to its folder and stay inside it. The lo
 | `module` | a map, `<Module>: on`, `off` or `out`: a module's default, on, off (shipped, a repository switches it on) or left out of the copy | no |
 | `feature` | a map, `<Module>.<Feature>: out`: a feature left out: the lines of the module that make it, and every property, code and target they set, are not in the copy | no |
 | `rename` | a map, `<kit name>: <new name>`: a kit property under a name of yours, `IsStableBranchRegex: CTSDK_StableBranchRegex` (the kit name without its prefix) | no |
-| `package-versions` | `always`: the packages of the Microsoft module are `PackageVersion` items in every project, for a tool or a check that reads them without central package management; `central` by default | no |
 | `package-url`, `package-description`, `package-tags` | the SDK package's own `PackageProjectUrl` and `RepositoryUrl` (`ci`: the packing run's repository URL, with `.git`, its branch and commit, from the CI vendors of `ci`; no project URL), description and tags | no |
 | `copyright` | the default `Copyright` of your packages | no |
 | `ci-host` | the host of a self-hosted GitLab, for Source Link and release-notes links when the CI's variables do not name it (`<prefix>GitLabHost`) | no |

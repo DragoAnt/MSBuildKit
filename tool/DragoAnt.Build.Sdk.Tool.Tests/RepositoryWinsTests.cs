@@ -119,6 +119,7 @@ public sealed class RepositoryWinsTests : IDisposable
             ("own-local", SemVer, "<Version>3.2.1</Version>", "True", "3.2.1 3.2.1", "warning NWBVER001"),
             ("csproj-prefix-local", SemVer, "<VersionPrefix>2.0.0</VersionPrefix>", "True", "9999.0.0 9999.0.0", ""),
             ("literal", SemVer, "<VersionPrefix>2.0.0</VersionPrefix><PackageVersion>1.0.0</PackageVersion>", "False", "1.0.0 2.0.0", ""),
+            ("conditional", SemVer, "<VersionPrefix>2.0.0</VersionPrefix><PackageVersion Condition=\"'$(Configuration)'!='x'\">1.0.0</PackageVersion>", "False", "1.0.0 2.0.0", ""),
             ("prefix-local", SemVer + "<VersionPrefix>5.4.3</VersionPrefix>", "", "True", "5.4.3 5.4.3", "warning NWBOVR001"),
             ("prefix-date", DateBased + "<VersionPrefix>5.4.3</VersionPrefix>", "", "False", "5.4.3.7 5.4.3.7", "warning NWBOVR004"),
         ];

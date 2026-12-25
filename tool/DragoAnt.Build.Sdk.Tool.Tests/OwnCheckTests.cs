@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace DragoAnt.Build.Sdk.Tool.Tests;
 
-/// <summary>A check a company file raises replaces the kit's check of that code. package-versions: the implicit versions without central package management.</summary>
+/// <summary>A check a company file raises replaces the kit's check of that code.</summary>
 public sealed class OwnCheckTests : IDisposable
 {
     readonly Scratch scratch = new();
@@ -124,27 +124,15 @@ public sealed class OwnCheckTests : IDisposable
         Assert.True(r.Code == 0, r.All);
     }
 
-    [Theory]
-    [InlineData("", "0")]
-    [InlineData("package-versions central", "0")]
-    [InlineData("package-versions always", "1")]
-    public void The_versions_without_central_package_management(string line, string expected)
+    [Fact]
+    public void The_versions_without_central_package_management()
     {
-        string[] lines = ["module Microsoft on", line];
-        var r = Generate("c", "", lines.Where(l => l.Length > 0).ToArray());
+        var r = Generate("c", "", "module Microsoft on");
         Assert.True(r.Code == 0, r.All);
         var repo = ConsumerWinsTests.Repo(Path.Combine(scratch.Path, "c", "sdk.yml"), "repo", []);
         var got = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-getItem:PackageVersion");
         Assert.True(got.Code == 0, got.Output);
-        Assert.Equal(expected, Regex.Matches(got.Output, "\"Identity\": \"Microsoft.EntityFrameworkCore\"").Count.ToString());
-    }
-
-    [Fact]
-    public void Package_versions_takes_two_values()
-    {
-        var r = Generate("c", "", "package-versions never");
-        Assert.Equal(1, r.Code);
-        Assert.Contains("package-versions never: always or central", r.Error);
+        Assert.DoesNotContain("\"Identity\": \"Microsoft.EntityFrameworkCore\"", got.Output);
     }
 
     [Fact]

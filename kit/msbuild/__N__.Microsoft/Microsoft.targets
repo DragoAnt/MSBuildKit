@@ -52,11 +52,7 @@
     <___P__MicrosoftNo11PackagesVersion Condition="'$(IsNET11)'=='True' AND $(___P__MicrosoftNo11PackagesVersion.StartsWith('11.'))">$(___P__MicrosoftLine_Net10)</___P__MicrosoftNo11PackagesVersion>
   </PropertyGroup>
 
-  <!--#if (PackageVersionsAlways) -->
-  <ItemGroup Condition="'$(__P__ImplicitPackageVersions)'=='True'">
-  <!--#else -->
   <ItemGroup Condition="'$(__P__ImplicitPackageVersions)'=='True' AND '$(ManagePackageVersionsCentrally)'=='true'">
-  <!--#endif -->
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Certificate" Version="$(___P__MicrosoftPackagesVersion)" VersionProperty="__P__MicrosoftPackagesVersion" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Facebook" Version="$(___P__MicrosoftPackagesVersion)" VersionProperty="__P__MicrosoftPackagesVersion" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="$(___P__MicrosoftPackagesVersion)" VersionProperty="__P__MicrosoftPackagesVersion" />

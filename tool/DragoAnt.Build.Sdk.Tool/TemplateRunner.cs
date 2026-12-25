@@ -52,7 +52,6 @@ internal static class TemplateRunner
                 ["CustomLocalFolderReadme"] = config.LocalFolderReadme != null ? "true" : "false",
                 ["DocsUrl"] = System.Security.SecurityElement.Escape(config.DocsUrl),
                 ["HasDocsUrl"] = config.DocsUrl.Length > 0 ? "true" : "false",
-                ["PackageVersionsAlways"] = config.PackageVersionsAlways ? "true" : "false",
             };
             foreach (var m in kit.Modules) parameters["Module_" + m.Name] = selection.Has(m.Name) ? "true" : "false";
             foreach (var f in kit.Features) parameters[f.Symbol] = selection.FeaturesIn.Contains(f.Name) ? "true" : "false";
@@ -120,7 +119,6 @@ internal static class TemplateRunner
             ["CustomLocalFolderReadme"] = Bool(),
             ["DocsUrl"] = Text("__DOCS_URL__"),
             ["HasDocsUrl"] = Bool(),
-            ["PackageVersionsAlways"] = Bool(),
         };
         var modifiers = new JsonArray();
         foreach (var m in kit.Modules)

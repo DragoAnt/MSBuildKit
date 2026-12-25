@@ -20,6 +20,8 @@
       <___P__ParityDefaultAssets>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/obj/project.assets.json'))</___P__ParityDefaultAssets>
       <___P__ParitySolution Condition="'$(___P__ParityAssets)'=='$(___P__ParityDefaultAssets)' AND Exists('$(SolutionPath)')">$(SolutionPath)</___P__ParitySolution>
       <___P__ParityAssets Condition="'$(___P__ParitySolution)'!=''"></___P__ParityAssets>
+      <!-- The comparison builds by itself, so it is told which of its codes the project makes errors. -->
+      <___P__ParityErrors>$([System.Text.RegularExpressions.Regex]::Replace(';$(WarningsAsErrors);$(MSBuildWarningsAsErrors);', '(?s)(__C__PAR00[12])|.', '$1').Replace('__C__PAR', '%3B__C__PAR'))</___P__ParityErrors>
       <___P__ParityNoWarn>$([System.Text.RegularExpressions.Regex]::Replace(';$(NoWarn);', '(?s)(__C__PAR00[12])|.', '$1'))</___P__ParityNoWarn>
     </PropertyGroup>
     <!-- A source's ids as the start of a regular expression on "<id>/<version>". -->
@@ -50,7 +52,7 @@
     </ItemGroup>
     <PropertyGroup>
       <___P__ParityDownloads>@(___P__ParityDownload, '|')</___P__ParityDownloads>
-      <___P__ParityCall>ParitySolution=$(___P__ParitySolution);ParityAssets=$(___P__ParityAssets);ParityNoWarn=$(___P__ParityNoWarn);ParityFramework=$(TargetFramework);ParityMoniker=$(TargetFrameworkMoniker)</___P__ParityCall>
+      <___P__ParityCall>ParitySolution=$(___P__ParitySolution);ParityAssets=$(___P__ParityAssets);ParityNoWarn=$(___P__ParityNoWarn);ParityFramework=$(TargetFramework);ParityMoniker=$(TargetFrameworkMoniker);MSBuildWarningsAsErrors=$(___P__ParityErrors)</___P__ParityCall>
       <___P__ParityCall>$(___P__ParityCall);ParitySources=@(___P__ParitySource->'%(Identity):%(Newer):%(Pattern)', ',');ParityPairs=@(__P__ParityPair->'%(Identity)/%(With)', '|');__P__CodesHelpBaseUrl=$(__P__CodesHelpBaseUrl)</___P__ParityCall>
       <___P__ParityCall Condition="'$(___P__ParityDownloads)'!=''">$(___P__ParityCall);ParityDownloads=$(___P__ParityDownloads.Replace('[', '').Replace(']', ''));ParityFolders=$(NuGetPackageFolders.Replace(';', '|'))</___P__ParityCall>
     </PropertyGroup>

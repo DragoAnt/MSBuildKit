@@ -11,7 +11,7 @@ internal sealed class Config
     static readonly string[] SingleKeys =
         ["prefix", "manufacturer", "full-manufacturer", "property-prefix", "code-prefix", "help-url", "license", "icon", "readme", "package-props", "notice",
          "copyright", "ci-host", "build-number", "package-url", "package-description", "package-tags", "generated-folder", "local-folder",
-         "local-folder-readme", "deferred-version", "tests-csproj-switch", "docs-url", "owner-defaults", "warnings-as-errors", "packable", "stable-branches", "version-strategy", "package-versions"];
+         "local-folder-readme", "deferred-version", "tests-csproj-switch", "docs-url", "owner-defaults", "warnings-as-errors", "packable", "stable-branches", "version-strategy"];
 
     static readonly string[] ListKeys = ["ci", "module", "feature", "rename"];
 
@@ -33,8 +33,6 @@ internal sealed class Config
     public required IReadOnlyDictionary<string, string> Modules { get; init; }
     public required IReadOnlyDictionary<string, string> Features { get; init; }
     public required IReadOnlyList<(string Name, string NewName)> Renames { get; init; }
-    /// <summary>package-versions always: the Microsoft lists are PackageVersion items without central package management too.</summary>
-    public bool PackageVersionsAlways { get; init; }
     /// <summary>owner-defaults none: the SDK gives the packages built on it no name, copyright, licence or icon of its owner.</summary>
     public bool OwnerDefaults { get; init; } = true;
     /// <summary>The default TreatWarningsAsErrors of a repository: true unless the configuration says false or unset (null).</summary>
@@ -187,8 +185,6 @@ internal sealed class Config
             renames.Add((p[0], p[1]));
         }
 
-        var packageVersions = Get("package-versions");
-        if (packageVersions is not ("" or "always" or "central")) errors.Add($"package-versions {packageVersions}: always or central");
 
         var buildNumber = Get("build-number");
         if (buildNumber.Length == 0) buildNumber = "counter";
@@ -245,7 +241,6 @@ internal sealed class Config
             PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, License = license, Icon = icon, Readme = readme,
             PackageProps = packageProps, KeepNotice = notice != "omit", Ci = vendors, Modules = modules, Features = features,
             Renames = renames, 
-            PackageVersionsAlways = packageVersions == "always",
             Copyright = Get("copyright"), CiHost = ciHost, BuildNumber = buildNumber, PackageUrl = packageUrl,
             PackageDescription = Get("package-description"), PackageTags = Get("package-tags"),
             GeneratedFolder = generatedFolder, LocalFolder = localFolder,

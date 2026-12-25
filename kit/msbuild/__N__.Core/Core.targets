@@ -152,7 +152,7 @@
        One equal to the first version is $(Version) as the csproj read it, unless the csproj spells it out. -->
   <PropertyGroup>
     <___P__ExplicitPackageVersion Condition="'$(NuGetPackTaskAssemblyFile)'=='' OR '$(PackageVersion)'!='$(Version)'">$(PackageVersion)</___P__ExplicitPackageVersion>
-    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)' AND !$(___P__CsprojCode.Contains('&lt;PackageVersion&gt;$(PackageVersion)&lt;/PackageVersion&gt;'))"></___P__ExplicitPackageVersion>
+    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;PackageVersion(\s+Condition\s*=[^&gt;]*)?&gt;\s*$(PackageVersion.Replace('.', '[.]').Replace('+', '[+]'))\s*&lt;/PackageVersion&gt;'))"></___P__ExplicitPackageVersion>
   </PropertyGroup>
 
   <!-- The csproj sets Version, which stays: the text has it in a PropertyGroup (a package's Version is in an
