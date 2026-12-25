@@ -374,7 +374,7 @@ metadata:
         Assert.Equal(1, TestKit.DaSdk("migrate", Path.Combine(repo, "none"), "--config", c).Code);
         var data = Path.Combine(Path.GetDirectoryName(c)!, "migration.yml");
         foreach (var (text, error) in new[] { ("colour:\n  a: b\n", "unknown key 'colour'"), ("names:\n  A: B\n  B: C\n", "A becomes B, which is an old name too"), ("switches:\n  A:\n    'true': maybe\n", "'nowarn <codes>'"),
-                     ("folders:\n  a: ../b\n", "two paths inside the repository"), ("folders:\n  a/*: b\n", "one '*' on both sides") })
+                     ("folders:\n  a: ../b\n", "two paths inside the repository"), ("folders:\n  a/*: b\n", "one '*' on both sides"), ("folders:\n  a/B: A/b\n", "only the case differs") })
         {
             File.WriteAllText(data, text);
             var r = TestKit.DaSdk("migrate", repo, "--config", c, "--force");

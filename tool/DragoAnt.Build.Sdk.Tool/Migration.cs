@@ -67,6 +67,8 @@ internal sealed class Migration
         foreach (var (old, now) in folders)
             if (new[] { old, now }.Any(f => f.Length == 0 || f.StartsWith('/') || f.Contains('\\') || f.Contains(':') || f.Split('/').Any(s => s is "" or "." or "..")) || old.Count(c => c == '*') != now.Count(c => c == '*') || old.Count(c => c == '*') > 1)
                 errors.Add($"folders: {old}: {now}: two paths inside the repository, with one '*' on both sides or none");
+            else if (string.Equals(old, now, StringComparison.OrdinalIgnoreCase))
+                errors.Add($"folders: {old}: {now}: only the case differs, and Windows and macOS see one folder; rename it with git mv in two steps");
         var result = new Migration
         {
             OldPrefixes = lines.Where(l => l.Key == "old-prefixes").Select(l => l.Value).ToList(), Vendored = lines.Where(l => l.Key == "vendored").Select(l => l.Value).ToList(),
