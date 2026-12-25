@@ -63,7 +63,7 @@ Your defaults go **before** the import, written with a condition so that a repos
 
 - **The version on the import** is the kit version every repository that uses your SDK builds with: it wins over a `DragoAnt.Build.Sdk` entry in the repository's `global.json`, which is then ignored without a warning. Moving to a new kit release is a new version of your SDK.
 - **The owner.** `ManufacturerName` and `FullManufacturerName` are empty in the kit, so nothing but your name reaches a package; the kit derives `Authors` and `LegalTrademarks` from the first, `Company` and `Copyright` from the second. With the file above, a library packs with `<authors>Acme</authors>`, `<copyright>Copyright (c) <year> Acme Corporation</copyright>`, your icon and its `iconUrl`.
-- **The version strategy** is `ReleaseTag` unless you choose another. Set another for CI only (`Condition="'$(CI)'=='true'"`): a value on a developer machine would replace its `9999.0.0`, with the warning [`DASDKOVR001`](../reference/codes.md#dasdkovr001).
+- **The version strategy** is `ReleaseTag` unless you choose another. A developer machine builds `9999.0.0` with any of them but `Manual`.
 - **Modules.** `DASDK_Module_<Name>` with a condition changes a module's default for your repositories ([Choosing modules](../reference/modules.md#choosing-modules)).
 - **Every other default** in the [owner layer table](./customizing.md#the-owner-layer) and the [property reference](../reference/properties.md) works the same way. To point the code links at your own copy of the code reference, set `DASDK_CodesHelpBaseUrl`.
 

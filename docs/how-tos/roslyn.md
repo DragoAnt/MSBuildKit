@@ -37,7 +37,7 @@ Every role:
 
 | Setting | Value |
 | --- | --- |
-| `TargetFramework` | `netstandard2.0` (a shared `TargetFrameworks` is cleared, and the `DASDKSHARED008` override warning is skipped) |
+| `TargetFramework` | `netstandard2.0` (a shared `TargetFrameworks` is cleared, and the `DASDKSHARED006` to `009` warnings are skipped) |
 | `IsRoslynComponent`, `EnforceExtendedAnalyzerRules`, `DevelopmentDependency` | `True` |
 | `IsPackable` | `True` |
 | `IncludeBuildOutput`, `IncludeSymbols` | `False`: the dll goes to `analyzers/dotnet/cs/`, not `lib/` |
@@ -49,8 +49,10 @@ Every role:
 | Role | Adds |
 | --- | --- |
 | analyzer | `PackageTags` `analyzer`; packs the dll, its PDB and `AnalyzerReleases.Shipped.md` / `.Unshipped.md` (when present) into `analyzers/dotnet/cs/`; packs the sibling code-fix dll into the same package |
-| code fix | `IsPackable=False` (it ships inside the analyzer's package); `Microsoft.CodeAnalysis.Workspaces.Common` |
+| code fix | `IsPackable=False` (it ships inside the analyzer's package; a repository-wide `IsPackable` does not count, a line below the import does, with [`DASDKOVR003`](../reference/codes.md#dasdkovr003)); `Microsoft.CodeAnalysis.Workspaces.Common` |
 | source generator | `PackageTags` `source-generator`; `Microsoft.CodeAnalysis.Analyzers`; packs the dll and PDB into `analyzers/dotnet/cs/` |
+
+A value of the csproj below the import wins: another target framework warns with [`DASDKROSLYN002`](../reference/codes.md#dasdkroslyn002), another `IncludeBuildOutput`, `DevelopmentDependency` or `IsRoslynComponent` with [`DASDKROSLYN003`](../reference/codes.md#dasdkroslyn003).
 
 Analyzer and source-generator projects get no [global usings](../reference/build.md#global-usings). The analyzer never references `Workspaces` — that would trip RS1038 from [Microsoft.CodeAnalysis.Analyzers](https://github.com/dotnet/roslyn-analyzers) — which is why code fixes live in their own project.
 

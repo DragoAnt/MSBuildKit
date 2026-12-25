@@ -8,17 +8,24 @@
   </Target>
   <!--#endif -->
 
-  <!-- A value the SDK sets for a reason that the repository set above the SDK import instead: the repository's value
-       wins, and a warning names what the SDK would have set (silenced with NoWarn). -->
+  <!-- MSBuild takes NoWarn and WarningsAsErrors for its own warnings from Microsoft.Common.CurrentVersion.targets, which the
+       outer build of a multi-target project does not load. -->
+  <PropertyGroup Condition="'$(IsCrossTargetingBuild)'=='true'">
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);$(NoWarn)</MSBuildWarningsAsMessages>
+    <MSBuildWarningsAsErrors Condition="'$(MSBuildWarningsAsErrors)'==''">$(WarningsAsErrors)</MSBuildWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- A value the SDK sets for a reason that the repository sets instead: the repository's value wins, and a warning names
+       what the SDK would have set (silenced with NoWarn). -->
   <Target Name="___P__ProtectedValues">
-    <Warning Condition="'$(__P__IsDevEnv)'=='True' AND '$(___P__RepositoryVersionStrategy)'!='' AND '$(___P__RepositoryVersionStrategy)'!='DevEnv'" Code="__C__OVR001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr001"
+    <Warning Condition="'$(__P__VersionStrategy)'=='DevEnv' AND '$(___P__RepositoryVersionPrefix)'!=''" Code="__C__OVR001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr001"
              File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 <!--#if (Module_Testing) -->
-    <Warning Condition="'$(IsTestsProject)'=='True' AND '$(___P__RepositoryIsPackable)'!='' AND '$(IsPackable)'=='true'" Code="__C__OVR002" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr002"
+    <Warning Condition="'$(___P__TestCsprojPacks)'=='True'" Code="__C__OVR002" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr002"
              File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 <!--#endif -->
 <!--#if (Module_Roslyn) -->
-    <Warning Condition="'$(IsCodeFixer)'=='True' AND '$(___P__RepositoryIsPackable)'!='' AND '$(IsPackable)'=='true'" Code="__C__OVR003" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr003"
+    <Warning Condition="'$(IsCodeFixer)'=='True' AND '$(IsPackable)'=='true'" Code="__C__OVR003" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr003"
              File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 <!--#endif -->
     <Warning Condition="'$(__P__VersionStrategy)'=='DateBased' AND '$(___P__RepositoryVersionPrefix)'!=''" Code="__C__OVR004" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ovr004"
@@ -142,10 +149,25 @@
 
   <!-- The consumer's PackageVersion, from the csproj or before it. NuGet's pack targets load later and default an
        unset one to Version; where they are already loaded (as a package), a value equal to Version is that default.
-       One equal to the first version is $(Version) as the csproj read it. -->
+       One equal to the first version is $(Version) as the csproj read it, unless the csproj spells it out. -->
   <PropertyGroup>
     <___P__ExplicitPackageVersion Condition="'$(NuGetPackTaskAssemblyFile)'=='' OR '$(PackageVersion)'!='$(Version)'">$(PackageVersion)</___P__ExplicitPackageVersion>
-    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)'"></___P__ExplicitPackageVersion>
+    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)' AND !$(___P__CsprojCode.Contains('&lt;PackageVersion&gt;$(PackageVersion)&lt;/PackageVersion&gt;'))"></___P__ExplicitPackageVersion>
+  </PropertyGroup>
+
+  <!-- The csproj sets Version, which stays: the text has it in a PropertyGroup (a package's Version is in an
+       ItemGroup). Under a Condition, its own, its group's or a When's, it counts when the value is that text, or neither the
+       props phase's nor the .NET SDK's default from VersionPrefix. -->
+  <PropertyGroup>
+    <___P__OutsideChoose>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojCode), '&lt;Choose[\s\S]*?&lt;/Choose&gt;', ''))</___P__OutsideChoose>
+    <___P__VersionElement>((?!&lt;/PropertyGroup&gt;)[\s\S])*?&lt;Version</___P__VersionElement>
+    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__OutsideChoose), '&lt;PropertyGroup\s*&gt;$(___P__VersionElement)\s*&gt;'))">True</___P__CsprojSetsVersion>
+    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;PropertyGroup[^&gt;]*&gt;$(___P__VersionElement)[\s&gt;]')) AND ($(___P__CsprojCode.Contains('&gt;$(Version)&lt;/Version&gt;')) OR ('$(Version)'!='$(___P__PropsVersion)' AND '$(Version)'!='$(VersionPrefix)'))">True</___P__CsprojSetsVersion>
+  </PropertyGroup>
+
+  <!-- A pack asks each referenced project for its version through this property, without building it: it gets the final one. -->
+  <PropertyGroup>
+    <GetPackageVersionDependsOn>$(GetPackageVersionDependsOn);RenderVersionFromTemplate</GetPackageVersionDependsOn>
   </PropertyGroup>
 
   <!-- Core.props renders the version statically so -getProperty:Version works, but before the csproj
@@ -177,8 +199,8 @@
       <___P__Rendered>$(___P__Rendered.Replace('{prNumber}', '$(___P__Ph_prNumber)'))</___P__Rendered>
       <___P__Rendered>$(___P__Rendered.Replace('{commitShaShort}', '$(___P__Ph_commitShaShort)'))</___P__Rendered>
 
-      <Version>$(___P__Rendered)</Version>
-      <PackageVersion Condition="'$(___P__ExplicitPackageVersion)'==''">$(___P__Rendered)</PackageVersion>
+      <Version Condition="'$(___P__CsprojSetsVersion)'!='True'">$(___P__Rendered)</Version>
+      <PackageVersion Condition="'$(___P__ExplicitPackageVersion)'==''">$(Version)</PackageVersion>
     </PropertyGroup>
 
   </Target>
@@ -233,42 +255,35 @@
   <!--#endif -->
 
   <!--#if (Feature_Core_ImplicitVersionsAudit) -->
-  <!-- __C__DUP001: Directory.Packages.props declares a <PackageVersion> the kit already declares
-       (the kit's items carry ControlledBy metadata). NuGet would otherwise report NU1506 and pick
-       one silently. __P__SkipAudit_ImplicitPackageDuplicates=True bypasses the check. -->
-  <PropertyGroup>
-    <__P__SkipAudit_ImplicitPackageDuplicates Condition="'$(__P__SkipAudit_ImplicitPackageDuplicates)'==''">False</__P__SkipAudit_ImplicitPackageDuplicates>
-  </PropertyGroup>
-
-  <Target Name="__P__CheckImplicitPackageDuplicates"
-          BeforeTargets="CollectPackageReferences;Restore;Build"
-          Condition="'$(__P__SkipAudit_ImplicitPackageDuplicates)'!='True'
-                     AND '$(ManagePackageVersionsCentrally)'=='true'">
+  <!-- __C__DUP001: the repository pins a package the SDK gives a version; the repository's version wins (Sdk.targets). One
+       warning per file of the repository and file of the SDK; the batch per id pairs the two items. An item names the file that
+       includes it, so a version that file does not write beside the id gets a remark, and a warning of its own. -->
+  <Target Name="__P__CheckImplicitPackageDuplicates" BeforeTargets="CollectPackageReferences;Restore;Build"
+          Condition="'$(ManagePackageVersionsCentrally)'=='true' AND '@(___P__DuplicateReport)'!=''">
     <ItemGroup>
-      <___P__ConsumerIdentities Include="%(PackageVersion.Identity)"
-                                 Condition="'%(PackageVersion.ControlledBy)'==''" />
+      <___P__Duplicate Include="@(___P__DuplicateReport)" Condition="'@(___P__DuplicateReport)'!='' AND '@(___P__SdkPackageVersion)'!='' AND '%(Identity)'!=''"
+                        SdkFile="@(___P__SdkPackageVersion->'%(SdkFile)')" VersionProperty="@(___P__SdkPackageVersion->'%(VersionProperty)')" />
+      <___P__Duplicate Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(RepositoryFile)')), $([System.String]::Concat('(?i)Include\s*=\s*.', $([System.Text.RegularExpressions.Regex]::Escape('%(Identity)')), '.[^&gt;]*\sVersion\s*=\s*.\s*', $([System.Text.RegularExpressions.Regex]::Escape('%(Version)')), '\s*[^\w.-]'))))">
+        <Remark> The first file includes the packages but does not write these versions: a property or a &lt;PackageVersion Update=&quot;...&quot; /&gt; in another file sets them, search for it.</Remark>
+      </___P__Duplicate>
     </ItemGroup>
-    <PropertyGroup>
-      <___P__ConsumerIdsStr>;@(___P__ConsumerIdentities, ';');</___P__ConsumerIdsStr>
-    </PropertyGroup>
-    <ItemGroup>
-      <___P__DuplicateReport Include="@(PackageVersion)"
-                              Condition="'%(PackageVersion.ControlledBy)'!=''
-                                         AND $(___P__ConsumerIdsStr.Contains(';%(PackageVersion.Identity);'))" />
-    </ItemGroup>
-
-    <Error Condition=" '@(___P__DuplicateReport)' != '' " Code="__C__DUP001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__dup001"
-           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+    <Warning Condition="'%(___P__Duplicate.RepositoryFile)'!='' AND '%(___P__Duplicate.SdkFile)'!=''" Code="__C__DUP001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__dup001"
+             File="%(___P__Duplicate.RepositoryFile)" Text="__CHECK__" />
   </Target>
   <!--#endif -->
 
   <!--#if (Feature_Core_PrereleaseCheck) -->
-  <!-- __C__PRE001: a stable-branch build references a prerelease version of one of your own
-       packages (ids starting with __P__PrereleasePackagePrefix). -->
+  <!-- __C__PRE001: a stable-branch build uses a prerelease version of one of your own packages (ids starting with
+       __P__PrereleasePackagePrefix). The packages of the build: each one the compiler gets, referenced here or not, at the version
+       the restore resolved for this framework; and a reference without a dll at the version it asks for. -->
   <Target Condition="'$(__P__IsStableBranch)'=='true' AND '$(__P__PrereleasePackagePrefix)'!=''" Name="CheckPrereleasePackages" BeforeTargets="CoreCompile">
     <ItemGroup>
-      <___P__PackagesWithVersion Include="@(PackageReference)" Condition="'%(PackageReference.Version)' != ''" />
-      <___P__PackagesWithVersion Include="@(PackageVersion)" Condition="'%(PackageVersion.Version)' != ''" />
+      <___P__PackagesWithVersion Include="%(ReferencePath.NuGetPackageId)" Condition="'%(ReferencePath.NuGetPackageId)'!=''" Version="%(ReferencePath.NuGetPackageVersion)" />
+      <___P__AskedVersion Include="@(PackageReference)" Condition="'%(PackageReference.VersionOverride)'!=''" Version="%(PackageReference.VersionOverride)" />
+      <___P__AskedVersion Include="@(PackageReference)" Condition="'%(PackageReference.VersionOverride)'=='' AND '%(PackageReference.Version)'!=''" />
+      <___P__UnreferencedVersion Include="@(PackageVersion)" Exclude="@(PackageReference)" />
+      <___P__AskedVersion Include="@(PackageVersion)" Exclude="@(___P__UnreferencedVersion);@(___P__AskedVersion)" />
+      <___P__PackagesWithVersion Include="@(___P__AskedVersion)" Exclude="@(___P__PackagesWithVersion)" />
       <___P__PrereleaseReferences Include="@(___P__PackagesWithVersion)"
                                    Condition="$([System.String]::Copy('%(___P__PackagesWithVersion.Identity)').StartsWith('$(__P__PrereleasePackagePrefix)')) AND $([System.String]::Copy('%(___P__PackagesWithVersion.Version)').Contains('-'))" />
     </ItemGroup>
@@ -281,22 +296,22 @@
   <!-- __C__RES001 / __C__RES002: a referenced package is banned (Type="Error") or discouraged
        (Type="Warning") by an __P__RestrictPackageReference item:
          <__P__RestrictPackageReference Include="Acme.Legacy" Type="Error" Message="Use Acme.Core." />
-       SkipGlobalRestriction="True" on one PackageReference downgrades it to a warning. -->
+       A ban is skipped by its code in __P__SkipErrors, a property or metadata of the one PackageReference; the warning by
+       NoWarn, there too. A batch per id, not Update: inside a target Update changes every item. -->
   <Target Name="RestrictPackageReferenceAudit" BeforeTargets="Restore;Build;CoreCompile">
+    <PropertyGroup>
+      <___P__SkipErrorsList>;$(__P__SkipErrors.Replace(',', ';').Replace(' ', ''));</___P__SkipErrorsList>
+    </PropertyGroup>
     <ItemGroup>
-      <__P__PackageReferenceNotAllowed Include="@(__P__RestrictPackageReference)"
-                                        Condition="'@(__P__RestrictPackageReference)'!='' And '@(PackageReference)'!='' and '%(Identity)'!=''" />
-      <__P__PackageReferenceNotAllowed Update="@(PackageReference)" Condition="'%(PackageReference.SkipGlobalRestriction)'=='True'"
-                                        SkipGlobalRestriction="True" />
+      <__P__PackageReferenceNotAllowed Include="@(PackageReference)"
+                                        Condition="'@(__P__RestrictPackageReference)'!='' And '@(PackageReference)'!='' and '%(Identity)'!=''"
+                                        Type="@(__P__RestrictPackageReference->'%(Type)')" Message="@(__P__RestrictPackageReference->'%(Message)')" />
     </ItemGroup>
 
-    <Error Condition="'%(__P__PackageReferenceNotAllowed.Identity)'!='' And '%(__P__PackageReferenceNotAllowed.Type)'=='Error' And '%(__P__PackageReferenceNotAllowed.SkipGlobalRestriction)'!='True'" Code="__C__RES001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__res001"
+    <Error Condition="$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.Type);').Contains(';Error;')) AND !$(___P__SkipErrorsList.Contains(';__C__RES001;')) AND !$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.__P__SkipErrors);').Replace(',', ';').Contains(';__C__RES001;'))" Code="__C__RES001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__res001"
            File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 
-    <Warning Condition="'%(__P__PackageReferenceNotAllowed.Identity)'!='' And '%(__P__PackageReferenceNotAllowed.Type)'=='Error' And '%(__P__PackageReferenceNotAllowed.SkipGlobalRestriction)'=='True'" Code="__C__RES005" HelpLink="$(__P__CodesHelpBaseUrl)#__c__res005"
-             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
-
-    <Warning Condition="'%(__P__PackageReferenceNotAllowed.Identity)'!='' And '%(__P__PackageReferenceNotAllowed.Type)'=='Warning' And '%(__P__PackageReferenceNotAllowed.SkipGlobalRestriction)'!='True'" Code="__C__RES002" HelpLink="$(__P__CodesHelpBaseUrl)#__c__res002"
+    <Warning Condition="'%(__P__PackageReferenceNotAllowed.Identity)'!='' AND !$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.Type);').Contains(';Error;')) AND !$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.NoWarn);').Replace(',', ';').Contains(';__C__RES002;'))" Code="__C__RES002" HelpLink="$(__P__CodesHelpBaseUrl)#__c__res002"
              File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
   </Target>
 
@@ -331,17 +346,14 @@
   <!--#if (Feature_Core_TfmRoutine) -->
   <!-- Validates the csproj-declared TF/TFs against the shared config, reading
        the __P__TargetFramework[s]_Shared / _Proj snapshot Core.props captures at props phase. A literal
-       duplicate of the shared value is a non-bypassable error (SHARED006/007); a DIFFERENT override is a
-       bypassable warning (SHARED008/009); declaring both TF and TFs in one csproj is an error (SHARED010). -->
+       duplicate of the shared value (SHARED006/007) and a different one (SHARED008/009) are warnings; both TF and TFs in
+       one csproj are an error (SHARED010). A Roslyn kind owns its target framework (ROSLYN002). -->
   <Target Name="SharedPropertiesProjectAudit" BeforeTargets="Restore;CoreCompile">
 
     <PropertyGroup>
-      <___P__GuardXmlPeek Condition="'$(__P__GuardXmlPeekAudit)'!='False'">True</___P__GuardXmlPeek>
-      <___P__SPC_CsprojText Condition="'$(___P__GuardXmlPeek)'=='True'">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__SPC_CsprojText>
-      <___P__HasTargetFramework Condition="'$(___P__GuardXmlPeek)'!='True'">True</___P__HasTargetFramework>
-      <___P__HasTargetFramework Condition="'$(___P__GuardXmlPeek)'=='True' AND ($(___P__SPC_CsprojText.Contains('&lt;TargetFramework&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFramework ')))">True</___P__HasTargetFramework>
-      <___P__HasTargetFrameworks Condition="'$(___P__GuardXmlPeek)'!='True'">True</___P__HasTargetFrameworks>
-      <___P__HasTargetFrameworks Condition="'$(___P__GuardXmlPeek)'=='True' AND ($(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks ')))">True</___P__HasTargetFrameworks>
+      <___P__SPC_CsprojText>$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__SPC_CsprojText>
+      <___P__HasTargetFramework Condition="$(___P__SPC_CsprojText.Contains('&lt;TargetFramework&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFramework '))">True</___P__HasTargetFramework>
+      <___P__HasTargetFrameworks Condition="$(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks '))">True</___P__HasTargetFrameworks>
     </PropertyGroup>
 
     <XmlPeek Condition="'$(___P__HasTargetFramework)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition)]">
@@ -355,24 +367,26 @@
       <___P__TFs_ProjNodeCount>@(___P__TFs_NodeCheckXmlResult-&gt;Count())</___P__TFs_ProjNodeCount>
     </PropertyGroup>
 
-    <Error Condition="'$(__P__TargetFramework_Proj)'!=''
+    <Warning Condition="'$(___P__RoslynKind)'!='True'
+                        AND '$(__P__TargetFramework_Proj)'!=''
                       AND '$(__P__TargetFramework_Shared)'!=''
                       AND '$(__P__TargetFramework_Proj)'=='$(__P__TargetFramework_Shared)'" Code="__C__SHARED006" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared006"
            File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 
-    <Error Condition="'$(__P__TargetFrameworks_Proj)'!=''
+    <Warning Condition="'$(___P__RoslynKind)'!='True'
+                        AND '$(__P__TargetFrameworks_Proj)'!=''
                       AND '$(__P__TargetFrameworks_Shared)'!=''
                       AND '$(__P__TargetFrameworks_Proj)'=='$(__P__TargetFrameworks_Shared)'" Code="__C__SHARED007" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared007"
            File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 
-    <Warning Condition="'$(___P__SkipTfmOverrideWarnings)'!='True'
+    <Warning Condition="'$(___P__RoslynKind)'!='True'
                         AND '$(__P__TargetFramework_Proj)'!=''
                         AND '$(__P__TargetFramework_Shared)'!=''
                         AND '$(__P__TargetFramework_Proj)'!='$(__P__TargetFramework_Shared)'
                         AND '$(__P__TargetFrameworks_Proj)'==''" Code="__C__SHARED008" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared008"
              File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 
-    <Warning Condition="'$(___P__SkipTfmOverrideWarnings)'!='True'
+    <Warning Condition="'$(___P__RoslynKind)'!='True'
                         AND '$(__P__TargetFrameworks_Proj)'!=''
                         AND '$(__P__TargetFrameworks_Shared)'!=''
                         AND '$(__P__TargetFrameworks_Proj)'!='$(__P__TargetFrameworks_Shared)'
@@ -386,36 +400,18 @@
   <!--#endif -->
 
   <!--#if (Feature_Core_TwaeAudit) -->
-  <!-- __C__SHARED020: the csproj changed TreatWarningsAsErrors from the shared value Core.props captured. -->
+  <!-- __C__SHARED020: a project ends with another TreatWarningsAsErrors than the shared value Core.props captured. On a CI the
+       pipeline passes it. -->
   <Target Name="SharedTreatWarningsAsErrorsAudit" BeforeTargets="Restore;CoreCompile">
-    <!-- TreatWarningsAsErrors - on CI, always skip: the pipeline controls it via -p:TreatWarningsAsErrors -->
-    <PropertyGroup>
-      <__P__SkipAudit_TreatWarningsAsErrors Condition="'$(__P__SkipAudit_TreatWarningsAsErrors)'=='' AND '$(__P__IsDevEnv)'!='True'">True</__P__SkipAudit_TreatWarningsAsErrors>
-    </PropertyGroup>
-    <Error Condition="'$(__P__SkipAudit_TreatWarningsAsErrors)'!='True'
-                      AND '$(__P__TreatWarningsAsErrors_Shared)'!=''
-                      AND '$(TreatWarningsAsErrors)'!='$(__P__TreatWarningsAsErrors_Shared)'" Code="__C__SHARED020" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared020"
-           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+    <Warning Condition="'$(__P__IsDevEnv)'=='True' AND '$(__P__TreatWarningsAsErrors_Shared)'!='' AND '$(TreatWarningsAsErrors)'!='$(__P__TreatWarningsAsErrors_Shared)'" Code="__C__SHARED020" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared020"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
   </Target>
   <!--#endif -->
 
-  <!-- __C__VER001: <Version> declared in the csproj while a template strategy is active. -->
-  <Target Name="RestrictManualVersion"
-          Condition="'$(__P__VersionStrategy)'!='Manual'"
-          BeforeTargets="Restore;Build;CoreCompile">
-    <PropertyGroup>
-      <___P__GuardXmlPeek Condition="'$(__P__GuardXmlPeekAudit)'!='False'">True</___P__GuardXmlPeek>
-      <___P__RMV_CsprojText Condition="'$(___P__GuardXmlPeek)'=='True'">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__RMV_CsprojText>
-      <___P__HasVersion Condition="'$(___P__GuardXmlPeek)'!='True'">True</___P__HasVersion>
-      <___P__HasVersion Condition="'$(___P__GuardXmlPeek)'=='True' AND ($(___P__RMV_CsprojText.Contains('&lt;Version&gt;')) OR $(___P__RMV_CsprojText.Contains('&lt;Version ')))">True</___P__HasVersion>
-    </PropertyGroup>
-
-    <XmlPeek Condition="'$(___P__HasVersion)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup/Version/text()">
-      <Output TaskParameter="Result" ItemName="___P__VersionCheckNode" />
-    </XmlPeek>
-
-    <Error Condition="@(___P__VersionCheckNode->Count()) &gt; 0" Code="__C__VER001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver001"
-           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  <!-- __C__VER001: <Version> declared in the csproj while a template strategy is active; the csproj's wins. -->
+  <Target Name="RestrictManualVersion" BeforeTargets="Restore;Build;CoreCompile">
+    <Warning Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(___P__CsprojSetsVersion)'=='True'" Code="__C__VER001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver001"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
   </Target>
 
   <!-- __C__VER002: a template uses a placeholder the engine does not know (__C__VER003 is reserved, never reported). -->
@@ -464,9 +460,9 @@ Valid placeholders:
   </Target>
 
   <!-- __C__VER006: a release tag that is not SemVer 2.0. __C__VER007: its version core differs
-       from the VersionPrefix the repository declares. -->
+       from the VersionPrefix the repository declares. Only a strategy with a release template reads the tag. -->
   <Target Name="ValidateReleaseTag"
-          Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ExplicitVersion)'=='' AND '$(__P__VersionStrategy)'!='Manual' AND '$(__P__VersionStrategy)'!='DevEnv'"
+          Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseVersionTemplate)'!='' AND '$(__P__ExplicitVersion)'=='' AND '$(__P__VersionStrategy)'!='Manual' AND '$(__P__VersionStrategy)'!='DevEnv'"
           BeforeTargets="Restore;Build">
     <Error Condition="'$(__P__IsReleaseTagValid)'!='true'" Code="__C__VER006" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver006"
            File="$(MSBuildProjectFullPath)" Text="__CHECK__" />

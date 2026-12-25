@@ -13,19 +13,12 @@ param (
 . "$PSScriptRoot/resolve-init-file.ps1"
 $efStartDir = (Get-Location).Path
 $efRepositoryRoot = $null
-$efOldInitFolders = @('.toolkit/.init', ('.' + 'm' + 'skit/.init'))
 for ($dir = [System.IO.Path]::GetFullPath($efStartDir); -not [string]::IsNullOrEmpty($dir); $dir = Split-Path $dir -Parent)
 {
     if (Test-Path (Join-Path $dir '__LOCAL_FOLDER__/.init'))
     {
         $efRepositoryRoot = $dir
         break
-    }
-    $oldInitDir = @($efOldInitFolders | ForEach-Object { Join-Path $dir $_ } | Where-Object { Test-Path $_ })[0]
-    if ($null -ne $oldInitDir)
-    {
-        $host.UI.WriteErrorLine("__CHECK:EF008__")
-        exit 1
     }
 }
 $searchRoot = if ($null -ne $efRepositoryRoot) { $efRepositoryRoot } else { Resolve-__C__EFRoot $efStartDir }
@@ -77,6 +70,12 @@ if ($missing.Count -gt 0)
 {
     $host.UI.WriteErrorLine("__CHECK:EF003__")
     exit 1
+}
+
+# A relative project path is the repository's, wherever the script runs.
+if (-not [System.IO.Path]::IsPathRooted($dbContextProj) -and (Test-Path (Join-Path $searchRoot $dbContextProj)))
+{
+    $dbContextProj = [System.IO.Path]::GetFullPath((Join-Path $searchRoot $dbContextProj))
 }
 
 dotnet build $dbContextProj --no-restore

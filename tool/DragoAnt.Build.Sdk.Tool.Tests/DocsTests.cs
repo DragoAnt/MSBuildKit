@@ -24,7 +24,7 @@ public sealed class DocsTests : IDisposable
     public void Every_code_and_property_of_a_copy_is_there_in_its_names_and_nothing_it_leaves_out()
     {
         var (codes, properties) = Pages();
-        Assert.Contains("\n### NWBVER001\n\n**`Version` is declared in the project**\n\n`NWBVER001` (error) — the csproj declares `<Version>`", codes);
+        Assert.Contains("\n### NWBVER001\n\n**`Version` is declared in the project**\n\n`NWBVER001` (warning) — the csproj declares `<Version>`", codes);
         Assert.Contains("**Silence:** `<NoWarn>$(NoWarn);NWBVER007</NoWarn>`", codes);
         Assert.Contains("| <a id=\"NWB_Branch\"></a>`NWB_Branch` | set |", properties);
         Assert.Contains("`NWB_StableBranches`", properties);

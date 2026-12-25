@@ -8,9 +8,9 @@ These apply to **all** projects, packable or not, except where the table says so
 
 | Property | Default | Why |
 | --- | --- | --- |
-| `PublishRepositoryUrl`, `EmbedUntrackedSources`, `Deterministic` | `true` | [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink) |
+| `EmbedUntrackedSources`, `Deterministic` | `true` | [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink) |
 | `ContinuousIntegrationBuild`, `DeterministicSourcePaths` | `true` on CI for a project with `IsPackable=True`. On a developer machine, and for an app or a test project, PDBs keep real paths: with `/_/` paths code coverage can report no module. Set `ContinuousIntegrationBuild` above the `Sdk.props` import to have it for every project | [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink) |
-| `GenerateDocumentationFile` | `True` | XML docs ship with the package |
+| `GenerateDocumentationFile` | `True` for a project packed by `Directory.Build.props` or by a plain `<IsPackable>true</IsPackable>` of its csproj (the feature `Packaging.CsprojDocumentation`); unset for any other, so a package's build files can turn it on | XML docs ship with the package |
 | `NuGetAudit`, `NuGetAuditMode`, `NuGetAuditLevel` | `true`, `all`, `low` | [auditing packages](https://learn.microsoft.com/nuget/concepts/auditing-packages) |
 
 ## Package metadata
@@ -20,6 +20,8 @@ For projects with `IsPackable=True` (`false` unless a project or `Directory.Buil
 | Property | Default | Rule |
 | --- | --- | --- |
 | `PackageId` | the project name | |
+| `Description` | the project name | [description](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#description) |
+| `PublishRepositoryUrl` | `true` | [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink) |
 | `PackageLicenseExpression` | none: set it, or `PackageLicenseFile` | [licensing](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#licensing) |
 | `PackageRequireLicenseAcceptance` | `false` | |
 | `Authors`, `Copyright` | `ManufacturerName`; `Copyright (c) <year> <FullManufacturerName>` ([Build](./build.md#language-and-product-defaults)) | [copyright](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#copyright) |
@@ -42,5 +44,8 @@ A [generated copy](../how-tos/generate-sdk.md) can leave any of these out:
 | --- | --- |
 | `Packaging.Readme` | the package readme from `package.readme.md` or `README.md` next to the csproj |
 | `Packaging.Icon` | the default icon from `PackageIconPath`, and `DASDK_DefaultPackageIconUrl` |
+| `Packaging.CsprojDocumentation` | the documentation file of a project packed by its csproj alone |
+| `Packaging.Changes` | `PackageChangesFileEnabled=true` packs the project's `package.CHANGES.md` (`PackageChangesProjectFileName`) as `CHANGES.md` |
+| `Packaging.Scaffold` | `DASDK_ScaffoldPackageFiles=True` writes a packed project's missing `package.readme.md`, and its changes file where that is packed, on a developer build, to fill in |
 | `Packaging.ReleaseNotes` | the `PackageReleaseNotes` default from the repository's releases page |
 | `Packaging.NuGetAudit` | the `NuGetAudit` defaults |

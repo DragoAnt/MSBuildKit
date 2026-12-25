@@ -2,7 +2,9 @@ param (
 # The migration the script starts after (its changes are not in the script); 0 for the first one
     [Parameter(Mandatory = $true)][string]$fromMigration = '',
 # The file of the script, relative to the repository root
-    [string]$outputScriptName = 'migrations.sql',
+    [string]$outputScriptName = 'generatedEfMigrationsScript.sql',
+# The script checks the history table before each migration, so it runs on a database at any of them
+    [switch]$idempotent,
 # Path to an initialization file instead of __LOCAL_FOLDER__/.init/*.ps1
     [string]$initFile = ''
 )
@@ -20,10 +22,10 @@ if ($LASTEXITCODE -ne 0)
     exit $LASTEXITCODE
 }
 
-# Idempotent: each migration checks the history table first, so the script runs on a database at any of them.
 $outputPath = Join-Path $searchRoot $outputScriptName
-$efCommand = "dotnet ef migrations script $fromMigration --idempotent"
-dotnet ef migrations script $fromMigration --idempotent -o $outputPath -c $dbContext -p $dbContextProj -v --no-build
+$efCommand = "dotnet ef migrations script $fromMigration"
+$efOptions = @(if ($idempotent) { '--idempotent' })
+dotnet ef migrations script $fromMigration @efOptions -o $outputPath -c $dbContext -p $dbContextProj -v --no-build
 if ($LASTEXITCODE -ne 0)
 {
     $code = $LASTEXITCODE

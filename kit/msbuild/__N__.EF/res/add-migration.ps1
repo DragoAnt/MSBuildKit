@@ -2,7 +2,11 @@ param (
 # migration name (required)
     [Parameter(Mandatory = $true)][string]$migrationName = '',
 # Path to an initialization file instead of __LOCAL_FOLDER__/.init/*.ps1
-    [string]$initFile = ''
+    [string]$initFile = '',
+# $False keeps a migration with an empty Up
+    [bool]$removeEmptyMigration = $True,
+# $True prints the output of dotnet ef only when it fails
+    [bool]$AIAgentRun = $False
 )
 
 if ([string]::IsNullOrWhiteSpace($migrationName))
@@ -17,17 +21,20 @@ if ($LASTEXITCODE -ne 0)
     exit $LASTEXITCODE
 }
 
-. "$PSScriptRoot/test-migration-file.ps1"
-
 $efCommand = "dotnet ef migrations add $migrationName"
-dotnet ef migrations add $migrationName -c $dbContext -p $dbContextProj -v --no-build
+$efArguments = @('ef', 'migrations', 'add', $migrationName, '-c', $dbContext, '-p', $dbContextProj, '-v', '--no-build')
+if ($AIAgentRun) { $efOutput = & dotnet @efArguments 2>&1 } else { & dotnet @efArguments }
 if ($LASTEXITCODE -ne 0)
 {
     $code = $LASTEXITCODE
+    if ($AIAgentRun) { $efOutput | ForEach-Object { Write-Host $_ } }
     $host.UI.WriteErrorLine("__CHECK:EF006__")
     exit $code
 }
+Write-Host "Migration '$migrationName' added."
 
-Write-Host
-
-Test-MigrationFile -migrationName $migrationName -dbContextProj $dbContextProj
+if ($removeEmptyMigration)
+{
+    . "$PSScriptRoot/test-migration-file.ps1"
+    Test-MigrationFile -migrationName $migrationName -dbContextProj $dbContextProj
+}

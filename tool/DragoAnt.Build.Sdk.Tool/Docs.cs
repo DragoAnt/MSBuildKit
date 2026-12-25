@@ -60,7 +60,7 @@ internal sealed class DocsWriter(Kit kit, Config config)
                 {
                     "nowarn" => $"**Silence:** `<NoWarn>$(NoWarn);{cp}{c.Code}</NoWarn>` in the csproj or `Directory.Build.props`.\n",
                     "none" => "It cannot be switched off.\n",
-                    _ => Checks.Names($"**Skip:** `<{c.SkipSwitch}>True</{c.SkipSwitch}>` in `Directory.Build.props` above the SDK import.\n", kit, config),
+                    _ => $"**Skip:** `<{pp}SkipErrors>$({pp}SkipErrors);{cp}{c.Code}</{pp}SkipErrors>` in the csproj or `Directory.Build.props`.\n",
                 });
             }
         }

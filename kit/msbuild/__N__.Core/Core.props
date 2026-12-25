@@ -54,8 +54,9 @@
   <PropertyGroup>
     <__P__Branch Condition="'$(__P__Branch)'==''">unknown-branch</__P__Branch>
     <__P__CommitSha Condition="'$(__P__CommitSha)'==''"></__P__CommitSha>
+    <!-- A pull request is never stable, whatever its source branch is called. -->
     <__P__IsStableBranchRegex Condition="'$(__P__IsStableBranchRegex)'==''">^main$</__P__IsStableBranchRegex>
-    <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Branch), $(__P__IsStableBranchRegex), RegexOptions.IgnoreCase))">true</__P__IsStableBranch>
+    <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'=='' AND '$(__P__PullRequestNumber)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Branch), $(__P__IsStableBranchRegex), RegexOptions.IgnoreCase))">true</__P__IsStableBranch>
     <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'==''">false</__P__IsStableBranch>
   </PropertyGroup>
 
@@ -207,16 +208,17 @@
          2. a pull-request build with __P__PullRequestVersionTemplate set
          3. a stable branch (__P__IsStableBranch) -> __P__StableVersionTemplate
          4. anything else -> __P__VersionTemplate -->
+  <PropertyGroup>
+    <___P__HasRunNumber Condition="'$(__P__BuildNumber)'!='' OR '$(__P__CIPipelineId)'!=''">true</___P__HasRunNumber>
+    <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">0</__P__BuildNumber>
+    <__P__CIPipelineId Condition="'$(__P__CIPipelineId)'==''">0</__P__CIPipelineId>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual'">
     <__P__DeclaredVersionPrefix>$(VersionPrefix)</__P__DeclaredVersionPrefix>
 
     <__P__VersionStrategy Condition="'$(__P__VersionStrategy)'==''">ReleaseTag</__P__VersionStrategy>
-    <!-- A developer build is DevEnv (9999.0.0) unless the repository chose a strategy above the import (__C__OVR001). -->
-    <__P__VersionStrategy Condition="'$(__P__IsDevEnv)'=='True' AND '$(___P__RepositoryVersionStrategy)'==''">DevEnv</__P__VersionStrategy>
-
-    <___P__HasRunNumber Condition="'$(__P__BuildNumber)'!='' OR '$(__P__CIPipelineId)'!=''">true</___P__HasRunNumber>
-    <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">0</__P__BuildNumber>
-    <__P__CIPipelineId Condition="'$(__P__CIPipelineId)'==''">0</__P__CIPipelineId>
+    <!-- A developer build is DevEnv (9999.0.0) whatever strategy the repository sets; only Manual stays. -->
+    <__P__VersionStrategy Condition="'$(__P__IsDevEnv)'=='True'">DevEnv</__P__VersionStrategy>
 
     <__P__ReleaseTagRegex Condition="'$(__P__ReleaseTagRegex)'==''">^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$</__P__ReleaseTagRegex>
     <__P__IsReleaseTagValid>false</__P__IsReleaseTagValid>
@@ -264,8 +266,11 @@
         <VersionPrefix Condition="'$(___P__RepositoryVersionPrefix)'==''">$(___P__Ph_buildDateUtcDot)</VersionPrefix>
         <__P__BuildNumber Condition="'$(___P__RepositoryBuildNumber)'==''">$([MSBuild]::Modulo($(__P__CIPipelineId), 65535))</__P__BuildNumber>
         <__P__BuildNumber Condition="'$(___P__RepositoryBuildNumber)'=='' AND $(__P__BuildNumber) == 0">1</__P__BuildNumber>
-        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{buildDateUtcDot}.{buildNumber}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
-        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{buildDateUtcDot}.{buildNumber}</__P__StableVersionTemplate>
+        <!-- With a VersionPrefix of the repository's the versions render from it, not from the date (__C__OVR004). -->
+        <___P__DateToken>{buildDateUtcDot}</___P__DateToken>
+        <___P__DateToken Condition="'$(___P__RepositoryVersionPrefix)'!=''">{prefix}</___P__DateToken>
+        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">$(___P__DateToken).{buildNumber}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
+        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">$(___P__DateToken).{buildNumber}</__P__StableVersionTemplate>
       </PropertyGroup>
     </When>
     <When Condition="'$(__P__VersionStrategy)'=='VersionTag'">
@@ -276,11 +281,13 @@
     </When>
     <When Condition="'$(__P__VersionStrategy)'=='DevEnv'">
       <PropertyGroup>
-        <VersionPrefix>9999.0.0</VersionPrefix>
+        <!-- A VersionPrefix set above the import versions the build in place of 9999.0.0 (__C__OVR001). -->
+        <VersionPrefix>$(___P__RepositoryVersionPrefix)</VersionPrefix>
+        <VersionPrefix Condition="'$(VersionPrefix)'==''">9999.0.0</VersionPrefix>
         <__P__ReleaseVersionTemplate></__P__ReleaseVersionTemplate>
         <__P__PullRequestVersionTemplate></__P__PullRequestVersionTemplate>
-        <__P__VersionTemplate>9999.0.0</__P__VersionTemplate>
-        <__P__StableVersionTemplate>9999.0.0</__P__StableVersionTemplate>
+        <__P__VersionTemplate>$(VersionPrefix)</__P__VersionTemplate>
+        <__P__StableVersionTemplate>$(VersionPrefix)</__P__StableVersionTemplate>
       </PropertyGroup>
     </When>
     <When Condition="'$(__P__VersionStrategy)'!='Manual'">
@@ -362,6 +369,7 @@
   <!-- The csproj may take PackageVersion from this first version, before its own VersionPrefix counts; Core.targets then
        renders it again. One set by now is the repository's own. -->
   <PropertyGroup>
+    <___P__PropsVersion>$(Version)</___P__PropsVersion>
     <___P__FirstVersion Condition="'$(PackageVersion)'==''">$(Version)</___P__FirstVersion>
   </PropertyGroup>
 

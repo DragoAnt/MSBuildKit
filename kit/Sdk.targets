@@ -14,6 +14,25 @@
   <Import Project="$(__P__AfterInitTargets)" Condition="'$(__P__AfterInitTargets)' != '' and Exists('$(__P__AfterInitTargets)')" />
   <!--#endif -->
   <Import Project="$(MSBuildThisFileDirectory)custom/company/after-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/after-sdk.targets')" />
+  <!--#if (Feature_Core_ImplicitVersionsAudit) -->
+
+  <!-- After every module and the company added their PackageVersion items. An item a file under the SDK's folder defines is
+       the SDK's and gets that file as SdkFile; any other gets its file as RepositoryFile. The one place that tells them apart:
+       MSBuild gives a copied item the copying file, so a check reads these two. For a package both give a version the
+       repository's wins (__C__DUP001 names both files). -->
+  <ItemGroup Condition="'$(ManagePackageVersionsCentrally)'=='true'">
+    <PackageVersion Update="@(PackageVersion)">
+      <SdkFile Condition="$([System.String]::Copy('%(DefiningProjectFullPath)').StartsWith('$(MSBuildThisFileDirectory)', StringComparison.OrdinalIgnoreCase))">%(DefiningProjectFullPath)</SdkFile>
+      <RepositoryFile Condition="'%(SdkFile)'==''">%(DefiningProjectFullPath)</RepositoryFile>
+    </PackageVersion>
+    <___P__SdkPackageVersion Include="@(PackageVersion->HasMetadata('SdkFile'))" />
+    <___P__RepositoryPackageVersion Include="@(PackageVersion->HasMetadata('RepositoryFile'))" />
+    <___P__RepositoryOnlyPackageVersion Include="@(___P__RepositoryPackageVersion)" Exclude="@(___P__SdkPackageVersion)" />
+    <___P__DuplicateReport Include="@(___P__RepositoryPackageVersion)" Exclude="@(___P__RepositoryOnlyPackageVersion)" />
+    <PackageVersion Remove="@(___P__DuplicateReport)" />
+    <PackageVersion Include="@(___P__DuplicateReport)" />
+  </ItemGroup>
+  <!--#endif -->
   <!--#if (Module_Packaging) -->
 
   <!-- Last, when IsPackable is final. A project that is not packed keeps real source paths on a CI: with /_/ paths in

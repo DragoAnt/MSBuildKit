@@ -5,12 +5,13 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 | Family | Module | Codes |
 | --- | --- | --- |
 | [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009` |
-| [References](#references) | Core | `DUP001`, `PRE001`, `RES001`, `RES005`, `RES002`, `RES003`, `RES004` |
+| [References](#references) | Core | `DUP001`, `PRE001`, `RES001`, `RES002`, `RES003`, `RES004` |
 | [Shared properties](#shared-properties) | Core | `SHARED006`, `SHARED007`, `SHARED008`, `SHARED009`, `SHARED010`, `SHARED020` |
 | [Protected values](#protected-values) | Core | `OVR001`, `OVR002`, `OVR003`, `OVR004` |
 | [Local files](#local-files) | Core | `CORE003` |
-| [Testing](#testing) | Testing | `TEST005`, `TEST013`, `TEST014`, `TEST026`, `TEST031` |
-| [Entity Framework](#entity-framework) | EF | `EF001`, `EF002`, `EF003`, `EF004`, `EF005`, `EF006`, `EF007`, `EF008`, `EF009`, `EF010`, `EF011` |
+| [Testing](#testing) | Testing | `TEST005`, `TEST013`, `TEST014`, `TEST026`, `TEST031`, `TEST041`, `TEST042` |
+| [Entity Framework](#entity-framework) | EF | `EF001`, `EF002`, `EF003`, `EF004`, `EF005`, `EF006`, `EF007`, `EF009`, `EF010`, `EF011` |
+| [Roslyn](#roslyn) | Roslyn | `ROSLYN002`, `ROSLYN003` |
 | [Company checks](#company-checks) | `company/` | `CORE005` |
 
 ## Versioning
@@ -21,15 +22,15 @@ Background: [Versioning](./versioning.md).
 
 **`Version` is declared in the project**
 
-`DASDKVER001` (error) — the csproj declares `<Version>` while a template strategy renders the version, so the value would be ignored.
+`DASDKVER001` (warning) — the csproj declares `<Version>` while a template strategy renders the version; the csproj's value wins, with no suffix.
 
-**Message:** the csproj sets &lt;Version&gt;, which DASDK_VersionStrategy='&lt;value&gt;' ignores.
+**Message:** the csproj sets &lt;Version&gt;$(Version)&lt;/Version&gt;, which wins over the version DASDK_VersionStrategy='&lt;value&gt;' renders.
 
 **Fix:** Remove that line from the csproj and declare the version in Directory.Version.props: `<VersionPrefix>1.2.0</VersionPrefix>`
 
-**Or:** Set `<DASDK_VersionStrategy>Manual</DASDK_VersionStrategy>` in Directory.Build.props above the SDK import to set the version by hand.
+**Or:** Set `<DASDK_VersionStrategy>Manual</DASDK_VersionStrategy>` in Directory.Build.props above the SDK import to set every version by hand.
 
-It cannot be switched off.
+**Silence:** `<NoWarn>$(NoWarn);DASDKVER001</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ### DASDKVER002
 
@@ -61,7 +62,7 @@ It cannot be switched off.
 
 **Release tag is not SemVer 2.0**
 
-`DASDKVER006` (error) — a tag build whose tag, after removing a leading `v`, is not [SemVer 2.0](https://semver.org/) (`DASDK_ReleaseTagRegex`); it stops restore.
+`DASDKVER006` (error) — a tag build of a strategy with a release template whose tag, after removing a leading `v`, is not [SemVer 2.0](https://semver.org/) (`DASDK_ReleaseTagRegex`); it stops restore.
 
 **Message:** Release tag '&lt;value&gt;' is not a SemVer 2.0 version.
 
@@ -119,31 +120,33 @@ Background: [reference checks](./build.md#reference-checks), [central package ve
 
 ### DASDKDUP001
 
-**`PackageVersion` repeats one the SDK provides**
+**The repository pins a package the SDK gives a version**
 
-`DASDKDUP001` (error) — `Directory.Packages.props` declares a `PackageVersion` the SDK already provides; it stops restore.
+`DASDKDUP001` (warning) — the repository declares a `PackageVersion`, in `Directory.Packages.props` or a file it imports, of a package the SDK gives a version too; the repository's version wins, and the message names both files.
 
-**Message:** Directory.Packages.props sets versions this SDK already provides: &lt;id&gt;.
+**Message:** &lt;id&gt; pins &lt;id&gt;, and its versions win over those of &lt;id&gt; in the SDK.&lt;id&gt;
 
-**Fix:** Remove those PackageVersion lines and pin another version with the named property in Directory.Build.props above the SDK import: `<DASDK_MicrosoftPackagesVersion>10.0.1</DASDK_MicrosoftPackagesVersion>`
+**Fix:** Delete the `<PackageVersion Include="..." Version="..." />` line of each to take the SDK's versions.
+
+**Or:** Pin the family by the property in brackets, e.g. `<DASDK_MicrosoftPackagesVersion>10.0.1</DASDK_MicrosoftPackagesVersion>` in Directory.Packages.props.
 
 **Or:** Turn the SDK's versions off: `<DASDK_ImplicitPackageVersions>False</DASDK_ImplicitPackageVersions>`
 
-**Skip:** `<DASDK_SkipAudit_ImplicitPackageDuplicates>True</DASDK_SkipAudit_ImplicitPackageDuplicates>` in `Directory.Build.props` above the SDK import.
+**Silence:** `<NoWarn>$(NoWarn);DASDKDUP001</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ### DASDKPRE001
 
 **Prerelease package on a stable branch**
 
-`DASDKPRE001` (warning) — a stable-branch build references a prerelease version of a package whose id starts with `DASDK_PrereleasePackagePrefix`.
+`DASDKPRE001` (warning) — a stable-branch build uses a prerelease version of a package whose id starts with `DASDK_PrereleasePackagePrefix`: one it references, or one the restore brought into the build.
 
-**Message:** Stable branch '&lt;value&gt;' references prerelease packages: &lt;id&gt;.
+**Message:** Stable branch '&lt;value&gt;' builds the csproj with prerelease packages: &lt;id&gt;.
 
 **Fix:** Set a stable version for each in Directory.Packages.props: `<PackageVersion Include="Acme.Core" Version="2.1.0" />` (or on the PackageReference)
 
-**Or:** Make the check an error with `<WarningsAsErrors>$(WarningsAsErrors);DASDKPRE001</WarningsAsErrors>`
+**Or:** Build the prerelease on a feature branch.
 
-**Or:** Set `<DASDK_PrereleasePackagePrefix></DASDK_PrereleasePackagePrefix>` in Directory.Build.props to check no package.
+**Or:** Make the check an error with `<WarningsAsErrors>$(WarningsAsErrors);DASDKPRE001</WarningsAsErrors>`
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKPRE001</NoWarn>` in the csproj or `Directory.Build.props`.
 
@@ -151,27 +154,15 @@ Background: [reference checks](./build.md#reference-checks), [central package ve
 
 **Package reference is prohibited**
 
-`DASDKRES001` (error) — a referenced package is banned by a `DASDK_RestrictPackageReference` item with `Type="Error"`.
+`DASDKRES001` (error) — a referenced package is banned by a `DASDK_RestrictPackageReference` item with `Type="Error"`; `DASDK_SkipErrors` on the one reference, or as a property, skips it.
 
-**Message:** Package '&lt;id&gt;' is banned by a DASDK_RestrictPackageReference item: &lt;id&gt;
+**Message:** the csproj references '&lt;id&gt;', which is banned: &lt;id&gt;
 
-**Fix:** Remove the `<PackageReference Include="<id>" />` line from the csproj, the csproj.
+**Fix:** Remove the `<PackageReference Include="<id>" />` line from the csproj.
 
-**Or:** Allow this one reference on it: `<PackageReference Include="<id>" SkipGlobalRestriction="True" />` (DASDKRES005 then warns)
+**Or:** Allow this one reference: `<PackageReference Include="<id>" DASDK_SkipErrors="DASDKRES001" />`
 
-It cannot be switched off.
-
-### DASDKRES005
-
-**A banned package is allowed for one reference**
-
-`DASDKRES005` (warning) — a package banned by a `DASDK_RestrictPackageReference` item is referenced with `SkipGlobalRestriction="True"`.
-
-**Message:** Package '&lt;id&gt;' is banned by a DASDK_RestrictPackageReference item but allowed in the csproj by SkipGlobalRestriction: &lt;id&gt;
-
-**Fix:** Replace the package, then remove the `<PackageReference Include="<id>" SkipGlobalRestriction="True" />` line from the csproj.
-
-**Silence:** `<NoWarn>$(NoWarn);DASDKRES005</NoWarn>` in the csproj or `Directory.Build.props`.
+**Skip:** `<DASDK_SkipErrors>$(DASDK_SkipErrors);DASDKRES001</DASDK_SkipErrors>` in the csproj or `Directory.Build.props`.
 
 ### DASDKRES002
 
@@ -179,11 +170,11 @@ It cannot be switched off.
 
 `DASDKRES002` (warning) — a referenced package is discouraged by a `DASDK_RestrictPackageReference` item with `Type="Warning"`.
 
-**Message:** Package '&lt;id&gt;' is discouraged by a DASDK_RestrictPackageReference item: &lt;id&gt;
+**Message:** the csproj references '&lt;id&gt;', which is discouraged: &lt;id&gt;
 
-**Fix:** Replace it in the csproj with the package the message names: `<PackageReference Include="Acme.Replacement" />`
+**Fix:** Replace the `<PackageReference Include="<id>" />` line in the csproj as the reason says.
 
-**Or:** Keep this one reference and mark it: `<PackageReference Include="<id>" SkipGlobalRestriction="True" />`
+**Or:** Keep this one reference: `<PackageReference Include="<id>" NoWarn="DASDKRES002" />`
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKRES002</NoWarn>` in the csproj or `Directory.Build.props`.
 
@@ -227,35 +218,37 @@ Background: [target frameworks declared once](./build.md#target-frameworks-decla
 
 **`TargetFramework` repeats the shared value**
 
-`DASDKSHARED006` (error) — the csproj declares the same `TargetFramework` as `Directory.Build.props`.
+`DASDKSHARED006` (warning) — the csproj declares the same `TargetFramework` as `Directory.Build.props`.
 
 **Message:** the csproj sets &lt;TargetFramework&gt;$(DASDK_TargetFramework_Proj)&lt;/TargetFramework&gt;, the value Directory.Build.props already sets.
 
 **Fix:** Remove the &lt;TargetFramework&gt; line from the csproj.
 
-It cannot be switched off.
+**Silence:** `<NoWarn>$(NoWarn);DASDKSHARED006</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ### DASDKSHARED007
 
 **`TargetFrameworks` repeats the shared value**
 
-`DASDKSHARED007` (error) — the csproj declares the same `TargetFrameworks` as `Directory.Build.props`.
+`DASDKSHARED007` (warning) — the csproj declares the same `TargetFrameworks` as `Directory.Build.props`.
 
 **Message:** the csproj sets &lt;TargetFrameworks&gt;$(DASDK_TargetFrameworks_Proj)&lt;/TargetFrameworks&gt;, the value Directory.Build.props already sets.
 
 **Fix:** Remove the &lt;TargetFrameworks&gt; line from the csproj.
 
-It cannot be switched off.
+**Silence:** `<NoWarn>$(NoWarn);DASDKSHARED007</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ### DASDKSHARED008
 
 **`TargetFramework` overrides the shared value**
 
-`DASDKSHARED008` (warning) — the csproj overrides the shared `TargetFramework` with another value.
+`DASDKSHARED008` (warning) — the csproj overrides the shared `TargetFramework` with another value, which wins; a Roslyn component's own framework does not count.
 
-**Message:** the csproj sets TargetFramework '&lt;value&gt;' over the shared '&lt;value&gt;' of Directory.Build.props.
+**Message:** the csproj targets '&lt;value&gt;' instead of the '&lt;value&gt;' Directory.Build.props sets, and its value wins.
 
-**Fix:** Remove the &lt;TargetFramework&gt; line from the csproj to use the shared value.
+**Fix:** Remove `<TargetFramework>$(DASDK_TargetFramework_Proj)</TargetFramework>` from the csproj.
+
+**Or:** Keep it when this project must target it.
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKSHARED008</NoWarn>` in the csproj or `Directory.Build.props`.
 
@@ -263,11 +256,13 @@ It cannot be switched off.
 
 **`TargetFrameworks` overrides the shared value**
 
-`DASDKSHARED009` (warning) — the csproj overrides the shared `TargetFrameworks` with another value.
+`DASDKSHARED009` (warning) — the csproj overrides the shared `TargetFrameworks` with another value, which wins; a Roslyn component's own framework does not count.
 
-**Message:** the csproj sets TargetFrameworks '&lt;value&gt;' over the shared '&lt;value&gt;' of Directory.Build.props.
+**Message:** the csproj targets '&lt;value&gt;' instead of the '&lt;value&gt;' Directory.Build.props sets, and its value wins.
 
-**Fix:** Remove the &lt;TargetFrameworks&gt; line from the csproj to use the shared value.
+**Fix:** Remove `<TargetFrameworks>$(DASDK_TargetFrameworks_Proj)</TargetFrameworks>` from the csproj.
+
+**Or:** Keep it when this project must target it.
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKSHARED009</NoWarn>` in the csproj or `Directory.Build.props`.
 
@@ -287,13 +282,15 @@ It cannot be switched off.
 
 **`TreatWarningsAsErrors` differs from the shared value**
 
-`DASDKSHARED020` (error) — on a developer machine, the csproj's final `TreatWarningsAsErrors` differs from the shared value.
+`DASDKSHARED020` (warning) — on a developer machine, a project ends with another `TreatWarningsAsErrors` than the shared value, and its value wins; on a CI the pipeline passes it.
 
-**Message:** &lt;project&gt; ends with TreatWarningsAsErrors='&lt;value&gt;', but Directory.Build.props sets '&lt;value&gt;'.
+**Message:** the csproj ends with TreatWarningsAsErrors '&lt;value&gt;' instead of the shared '&lt;value&gt;', and its value wins.
 
 **Fix:** Remove the &lt;TreatWarningsAsErrors&gt; line from the csproj or Directory.Build.targets.
 
-**Skip:** `<DASDK_SkipAudit_TreatWarningsAsErrors>True</DASDK_SkipAudit_TreatWarningsAsErrors>` in `Directory.Build.props` above the SDK import.
+**Or:** Keep it for a project that must differ.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKSHARED020</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ## Protected values
 
@@ -301,37 +298,41 @@ A value the SDK sets for a reason, set by the repository instead: the repository
 
 ### DASDKOVR001
 
-**The repository chooses the version strategy of a developer build**
+**The repository sets the version of a developer build**
 
-`DASDKOVR001` (warning) — a developer build whose repository sets `DASDK_VersionStrategy` above the SDK import: the SDK would use `DevEnv` (`9999.0.0`), so a local build never looks like a release.
+`DASDKOVR001` (warning) — a developer build whose repository sets `VersionPrefix` above the SDK import: the SDK would use `9999.0.0`, which no published package has.
 
-**Message:** DASDK_VersionStrategy='&lt;value&gt;' from the repository replaces DevEnv on this developer machine, so the local build carries version &lt;value&gt;.
+**Message:** VersionPrefix '&lt;value&gt;' set above the SDK import wins over 9999.0.0, the version of every developer build, so a local package of the csproj can meet a published one.
 
-**Fix:** Keep it if the developer builds must carry real versions; else remove &lt;DASDK_VersionStrategy&gt; from Directory.Build.props and set it for CI only: `<DASDK_VersionStrategy Condition="'$(CI)'=='true'">SemVer</DASDK_VersionStrategy>`
+**Fix:** Move &lt;VersionPrefix&gt; from Directory.Build.props to Directory.Version.props, which versions the CI builds only.
+
+**Or:** Pass -p:Version=1.2.0 for one local build.
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKOVR001</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ### DASDKOVR002
 
-**The repository makes a test project packable**
+**A test project is packed**
 
-`DASDKOVR002` (warning) — a test project whose repository sets `IsPackable` above the SDK import: the SDK would make it not packable.
+`DASDKOVR002` (warning) — a test project's csproj sets `IsPackable` or `GeneratePackageOnBuild` to `true`: the SDK packs no test project, whatever `Directory.Build.props` says.
 
-**Message:** &lt;project&gt; is a test project, and IsPackable='&lt;value&gt;' from the repository replaces the SDK's False, so it packs.
+**Message:** Test project the csproj sets IsPackable '&lt;value&gt;' / GeneratePackageOnBuild '&lt;value&gt;', and its value wins; the SDK packs no test project, as a package of tests has no consumer.
 
-**Fix:** Remove &lt;IsPackable&gt; from Directory.Build.props, or set it in the projects that ship: `<IsPackable>True</IsPackable>`
+**Fix:** Remove `<IsPackable>true</IsPackable>` (and GeneratePackageOnBuild) from the csproj.
+
+**Or:** Move what consumers need into a helper library.
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKOVR002</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ### DASDKOVR003
 
-**The repository makes a code-fix project packable**
+**A code-fix project is packed on its own**
 
-`DASDKOVR003` (warning) — a Roslyn code-fix project whose repository sets `IsPackable` above the SDK import: the SDK packs a code fix inside its analyzer's package.
+`DASDKOVR003` (warning) — the csproj of a Roslyn code-fix project makes it packable below the kind's `Import`: the SDK packs a code fix inside its analyzer's package, whatever `Directory.Build.props` says.
 
-**Message:** &lt;project&gt; is a code-fix project, and IsPackable='&lt;value&gt;' from the repository replaces the SDK's false, so it packs on its own.
+**Message:** Code-fix project the csproj sets IsPackable '&lt;value&gt;', and its value wins; the analyzer's package carries the code fix already, so a second package publishes the same code.
 
-**Fix:** Remove &lt;IsPackable&gt; from Directory.Build.props; the analyzer's package carries the code fix.
+**Fix:** Remove `<IsPackable>true</IsPackable>` from the csproj.
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKOVR003</NoWarn>` in the csproj or `Directory.Build.props`.
 
@@ -339,9 +340,9 @@ A value the SDK sets for a reason, set by the repository instead: the repository
 
 **The repository sets `VersionPrefix` of a date-based version**
 
-`DASDKOVR004` (warning) — `DASDK_VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import: the SDK would use the build date.
+`DASDKOVR004` (warning) — `DASDK_VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import: the versions render from it, not from the build date.
 
-**Message:** VersionPrefix '&lt;value&gt;' from the repository replaces the build date of DASDK_VersionStrategy=DateBased.
+**Message:** VersionPrefix '&lt;value&gt;' set above the SDK import wins over the build date DASDK_VersionStrategy=DateBased versions the csproj with.
 
 **Fix:** Remove &lt;VersionPrefix&gt; from Directory.Build.props, or use another strategy: `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>`
 
@@ -401,19 +402,19 @@ It cannot be switched off.
 
 ### DASDKTEST014
 
-**Test project is marked as a test helper library**
+**A test helper library has the name of a test project**
 
-`DASDKTEST014` (error) — the name matches the test-project regex, but the project is marked as a test helper library.
+`DASDKTEST014` (warning) — the name matches the test-project regex, but the project is marked as a test helper library; the marking wins.
 
-**Message:** '&lt;project&gt;' is marked a test helper library (IsTestsLibProject), but its name matches the test-project pattern '&lt;value&gt;'.
+**Message:** the csproj is a test helper library, but its name matches the test-project pattern '&lt;value&gt;'; the helper marking wins.
 
 **Fix:** Rename the csproj (and its folder), for example to Acme.TestsFixtures.csproj.
 
-**Or:** Remove &lt;IsTestsLibProject&gt; from the csproj if it runs tests.
+**Or:** Remove the marking from the csproj if it runs tests.
 
 **Or:** Change &lt;DASDK_TestsProjectNameRegex&gt; in Directory.Build.props above the SDK import.
 
-It cannot be switched off.
+**Silence:** `<NoWarn>$(NoWarn);DASDKTEST014</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ### DASDKTEST026
 
@@ -440,6 +441,36 @@ It cannot be switched off.
 **Or:** Set `<InternalsVisibleToAllTestsProjects>False</InternalsVisibleToAllTestsProjects>` in the csproj.
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKTEST031</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKTEST041
+
+**The csproj changes what runs the tests**
+
+`DASDKTEST041` (warning) — a test project's csproj sets `OutputType` or `UseMicrosoftTestingPlatformRunner` to another value than Microsoft.Testing.Platform needs, and its value wins.
+
+**Message:** Test project the csproj ends with OutputType '&lt;value&gt;' and UseMicrosoftTestingPlatformRunner '&lt;value&gt;', and its values win; Microsoft.Testing.Platform needs Exe and true to run the tests.
+
+**Fix:** Remove `<OutputType>$(OutputType)</OutputType>` and UseMicrosoftTestingPlatformRunner from the csproj.
+
+**Or:** Mark it a helper library if it runs no tests: `<Import Project="<value>" />`
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKTEST041</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKTEST042
+
+**No package makes the test project runnable**
+
+`DASDKTEST042` (error) — no restored package makes a test project a Microsoft.Testing.Platform application (`IsTestingPlatformApplication`), so it would build without tests; checked just before the compiler.
+
+**Message:** Test project the csproj references no package that makes it a Microsoft.Testing.Platform application (IsTestingPlatformApplication is '&lt;value&gt;'), so it would build without tests or fail with CS5001.
+
+**Fix:** Add `<PackageReference Include="<value>" />` to the csproj.
+
+**Or:** Raise that package's version when it is referenced already.
+
+**Or:** Mark the project a helper library if it runs no tests: `<Import Project="<value>" />`
+
+It cannot be switched off.
 
 ## Entity Framework
 
@@ -515,7 +546,7 @@ It cannot be switched off.
 
 **Message:** '$efCommand' failed with exit code $code (output above).
 
-**Fix:** Check the migration names against: `dotnet ef migrations list -p $dbContextProj`
+**Fix:** Correct the error it reports and run the script again; the migrations it knows: `dotnet ef migrations list -p $dbContextProj`
 
 It cannot be switched off.
 
@@ -529,17 +560,7 @@ It cannot be switched off.
 
 **Fix:** Run '`dotnet ef migrations add' again and read its output`; the file goes under the DbContext project: `dotnet ef migrations add $migrationName -p $dbContextProj`
 
-It cannot be switched off.
-
-### DASDKEF008
-
-**The EF init files are in an old folder**
-
-`DASDKEF008` (error of the EF scripts) — the repository keeps EF init scripts in the folder of an earlier release.
-
-**Message:** The EF init files are in $oldInitDir, but the EF scripts read $(Join-Path $dir '.msbuild/.init').
-
-**Fix:** Move the folder at the repository root: `git mv $oldInitDir .msbuild/.init`
+**Or:** Pass -removeEmptyMigration `$False when the project writes its migrations elsewhere.
 
 It cannot be switched off.
 
@@ -580,6 +601,36 @@ It cannot be switched off.
 **Fix:** Check that the NuGet feed is reachable, or set a major that exists in .msbuild/.init/ef-init.ps1: `$efToolMajorVersion = 10.
 
 It cannot be switched off.
+
+## Roslyn
+
+What a Roslyn kind sets, changed in the csproj below its `Import`. Background: [Roslyn](../how-tos/roslyn.md).
+
+### DASDKROSLYN002
+
+**A Roslyn component targets another framework**
+
+`DASDKROSLYN002` (warning) — the csproj of an analyzer, code fix or source generator targets another framework than `netstandard2.0`, and its value wins.
+
+**Message:** Roslyn project the csproj targets '&lt;value&gt;&lt;value&gt;', and its value wins; every compiler and IDE loads analyzers and generators from netstandard2.0.
+
+**Fix:** Remove the &lt;TargetFramework&gt; or &lt;TargetFrameworks&gt; line below the kind's Import in the csproj.
+
+**Or:** Drop the kind's Import if the project is no analyzer or generator.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKROSLYN002</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKROSLYN003
+
+**A Roslyn component is packed another way**
+
+`DASDKROSLYN003` (warning) — the project ends with another `IncludeBuildOutput`, `DevelopmentDependency` or `IsRoslynComponent` than the kind sets, and its value wins.
+
+**Message:** Roslyn project the csproj ends with IncludeBuildOutput '&lt;value&gt;', DevelopmentDependency '&lt;value&gt;', IsRoslynComponent '&lt;value&gt;', and its values win; the SDK sets False, True, True, so the dll ships in analyzers/dotnet/cs and never as a dependency of the consumer.
+
+**Fix:** Remove the lines that set them from the csproj, e.g. `<IncludeBuildOutput>$(IncludeBuildOutput)</IncludeBuildOutput>`
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKROSLYN003</NoWarn>` in the csproj or `Directory.Build.props`.
 
 ## Company checks
 

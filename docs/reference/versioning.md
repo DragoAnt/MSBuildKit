@@ -8,7 +8,7 @@ The Core module computes `Version` and `PackageVersion` from a template; the Git
 
 | Build | Version | Template |
 | --- | --- | --- |
-| Developer machine (no `GITHUB_RUN_ID`, no `CI_PIPELINE_ID`, no `DASDK_DeferredVersion`) | `9999.0.0` | always, whatever the strategy (except `Manual`) |
+| Developer machine (no `GITHUB_RUN_ID`, no `CI_PIPELINE_ID`, no `DASDK_DeferredVersion`) | `9999.0.0` | always, whatever the strategy (except `Manual`). A `VersionPrefix` set above the import, not in `Directory.Version.props`, replaces it, with [`DASDKOVR001`](./codes.md#dasdkovr001) |
 | Tag `v2.0.0`, `2.0.0`, `v2.1.0-beta.1` | `2.0.0`, `2.0.0`, `2.1.0-beta.1` | `DASDK_ReleaseVersionTemplate` = `{releaseTag}` |
 | Pull request 15, run 7 | `1.4.0-pr.15.7` | `DASDK_PullRequestVersionTemplate` = `{prefix}-pr.{prNumber}.{buildNumber}` |
 | A stable branch (`main`), run 7 | `1.4.0-ci.7` | `DASDK_StableVersionTemplate` = `{prefix}-ci.{buildNumber}` |
@@ -24,7 +24,7 @@ The template is picked in this order: a tag build with `DASDK_ReleaseVersionTemp
 
 ## Other strategies
 
-Set `DASDK_VersionStrategy` in `Directory.Build.props`, above the import and for CI only: `<DASDK_VersionStrategy Condition="'$(CI)'=='true'">SemVer</DASDK_VersionStrategy>`. Without the condition a developer build gets that version too, and says so ([`DASDKOVR001`](./codes.md#dasdkovr001)). Any template can be overridden in `Directory.Build.props` or a csproj.
+Set `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>` in `Directory.Build.props`, above the import; a developer build stays `9999.0.0`. Any template can be overridden in `Directory.Build.props` or a csproj.
 
 | Strategy | `VersionPrefix` default | `DASDK_VersionTemplate` | `DASDK_StableVersionTemplate` |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Set `DASDK_VersionStrategy` in `Directory.Build.props`, above the import and for
 | `VersionTag` | | `{versionTag}` | `{versionTag}` |
 | `Manual` | | the engine is off: set `Version` yourself | |
 
-Only `ReleaseTag` defines release-tag and pull-request templates; with the others a tag or pull-request build uses the branch templates unless you set them. `DateBased` uses the run id modulo 65535 as `{buildNumber}` (never 0). `VersionTag` needs `-p:VersionTag=1.2.3`, else [`DASDKVER004`](./codes.md#dasdkver004).
+Only `ReleaseTag` defines release-tag and pull-request templates; with the others a tag or pull-request build uses the branch templates unless you set them. `DateBased` uses the run id modulo 65535 as `{buildNumber}` (never 0). A `VersionPrefix` set above the import wins over the date, with [`DASDKOVR004`](./codes.md#dasdkovr004). `VersionTag` needs `-p:VersionTag=1.2.3`, else [`DASDKVER004`](./codes.md#dasdkver004).
 
 ## Placeholders
 
@@ -60,7 +60,7 @@ An unknown placeholder fails the build with [`DASDKVER002`](./codes.md#dasdkver0
 
 - **`-p:Version=2.0.0`**, or `Version` set in `Directory.Build.props` above the kit import, always wins: the engine renders nothing (`DASDK_ExplicitVersion`). On the command line it reaches every project, so packages, assemblies and the dependencies between them agree.
 - **`9999.x` is never published.** A pack with `CI=true` that would give it fails with [`DASDKVER009`](./codes.md#dasdkver009): a CI no module knows, a tag `v9999.0.0`, or `-p:Version=9999.0.0`. The check is the feature `Core.LocalVersionCheck`; a generated copy can leave it out.
-- **`<Version>` in a csproj** fails with [`DASDKVER001`](./codes.md#dasdkver001) while a template strategy is active, because it would be ignored: declare `VersionPrefix` in `Directory.Version.props`, or set `DASDK_VersionStrategy=Manual`.
+- **`<Version>` in a csproj** is that project's version, package and assembly, with no suffix on any branch; [`DASDKVER001`](./codes.md#dasdkver001) warns while a template strategy is active. Declare `VersionPrefix` in `Directory.Version.props` instead, or set `DASDK_VersionStrategy=Manual`.
 - **`<PackageVersion>` in a csproj or in `Directory.Build.props`** is the package's version, under every strategy; the assembly keeps the rendered `Version`. `$(Version)` there is the rendered version, with the csproj's own `VersionPrefix`.
 
 ## CI variables

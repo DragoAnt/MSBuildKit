@@ -6,7 +6,7 @@ The `Testing` module (on by default, `DASDK_Module_Testing`) turns a project int
 
 | Kind | Name matches | Becomes |
 | --- | --- | --- |
-| test project | `DASDK_TestsProjectNameRegex`, default `\.(Tests(\.Integration\|\.Unit)?\|IntegrationTests\|UnitTests)$`: `Acme.Tests`, `Acme.Tests.Unit`, `Acme.Tests.Integration`, `Acme.UnitTests`, `Acme.IntegrationTests` | `IsTestsProject=True`: an executable test host, never packable |
+| test project | `DASDK_TestsProjectNameRegex`, default `\.(Tests(\.Integration\|\.Unit)?\|IntegrationTests\|UnitTests)$`: `Acme.Tests`, `Acme.Tests.Unit`, `Acme.Tests.Integration`, `Acme.UnitTests`, `Acme.IntegrationTests` | `IsTestsProject=True`: an executable test host, not packed unless its own csproj says so ([`DASDKOVR002`](./codes.md#dasdkovr002)) |
 | test helper library | `DASDK_TestsLibProjectNameRegex`, default `\.(TestsSuite\|TestsFixtures\|Fixtures)$` | `IsTestsLibProject=True`: shared fixtures and base classes with the assertion and xUnit libraries, not runnable |
 
 Detection runs in the props phase, because the test framework's own targets read the result before `Directory.Build.targets`. A project whose name does not match declares its kind in its csproj, plainly, in a `PropertyGroup` without a condition; the kit reads that from the csproj text before the body is evaluated:
@@ -19,11 +19,11 @@ Detection runs in the props phase, because the test framework's own targets read
 </Project>
 ```
 
-`<IsTestsLibProject>True</IsTestsLibProject>` does the same for a helper library. A project the name rule misses can also import the endpoint at the top of its csproj, `<Import Project="$(TestsProjectCommonPropsPath)" />`: it becomes a runnable test project wired as if the name said so. A test project whose `IsTestsProject` becomes `True` any other way (under a condition, from `Directory.Build.targets`) fails with [`DASDKTEST013`](./codes.md#dasdktest013). Override either regex in `Directory.Build.props`, or switch detection off with `DASDK_DisableTestsProjectAutoDetect=true` / `DASDK_DisableTestsLibProjectAutoDetect=true`.
+`<IsTestsLibProject>True</IsTestsLibProject>` does the same for a helper library. A project the name rule misses can also import the endpoint at the top of its csproj, `<Import Project="$(TestsProjectCommonPropsPath)" />`: it becomes a runnable test project wired as if the name said so; `$(TestsLibProjectCommonPropsPath)` makes it a helper library. A helper library whose name matches the test-project regex warns with [`DASDKTEST014`](./codes.md#dasdktest014). A test project whose `IsTestsProject` becomes `True` any other way (under a condition, from `Directory.Build.targets`) fails with [`DASDKTEST013`](./codes.md#dasdktest013). Override either regex in `Directory.Build.props`, or switch detection off with `DASDK_DisableTestsProjectAutoDetect=true` / `DASDK_DisableTestsLibProjectAutoDetect=true`.
 
 ## What a test project gets
 
-- **Runner:** `OutputType=Exe`, `EnableMicrosoftTestingPlatform=True`, `xunit.v3.mtp-v2`, [`Microsoft.Testing.Extensions.CodeCoverage`](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-extensions-code-coverage) and [`Microsoft.Testing.Extensions.TrxReport`](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-extensions-test-reports). On net8.0 and net9.0 `TestingPlatformDotnetTestSupport=True` bridges SDK 8/9 `dotnet test` to it. `EnableMicrosoftTestingPlatform=False` falls back to [VSTest](https://learn.microsoft.com/dotnet/core/testing/unit-testing-platform-vs-vstest) (`Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`, `xunit.v3`).
+- **Runner:** `OutputType=Exe` (a csproj that sets another value keeps it, with the warning [`DASDKTEST041`](./codes.md#dasdktest041)), `EnableMicrosoftTestingPlatform=True`, `xunit.v3.mtp-v2`, [`Microsoft.Testing.Extensions.CodeCoverage`](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-extensions-code-coverage) and [`Microsoft.Testing.Extensions.TrxReport`](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-extensions-test-reports). On net8.0 and net9.0 `TestingPlatformDotnetTestSupport=True` bridges SDK 8/9 `dotnet test` to it. `EnableMicrosoftTestingPlatform=False` falls back to [VSTest](https://learn.microsoft.com/dotnet/core/testing/unit-testing-platform-vs-vstest) (`Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`, `xunit.v3`).
 - **Exit code:** `TestingPlatformCommandLineArguments` defaults to `--ignore-exit-code 8`, so a project whose tests are all skipped does not fail the run.
 - **Libraries** (the feature `Testing.Assertions`): the assertion library of `DASDK_TestsAssertions` and the mocking library of `DASDK_TestsMocking`, as package references with global usings, plus `global using Xunit` and `System.Diagnostics.CodeAnalysis`. `DASDK_TestsImplicitReferences=False` leaves all of them out.
 - **Coverage:** `ExcludeFromCodeCoverage=True`, so the test assembly itself is not counted.
@@ -34,6 +34,18 @@ Detection runs in the props phase, because the test framework's own targets read
 | `DASDK_TestingFramework` | `xunit.v3` | `xunit.v3`, or `None` to reference a test framework yourself |
 | `DASDK_TestsAssertions` | `AwesomeAssertions` | [`AwesomeAssertions`](https://awesomeassertions.org/), [`FluentAssertions`](https://fluentassertions.com/) (pinned to `[7.2.2]`, the last version under the Apache licence), [`Shouldly`](https://docs.shouldly.org/), `None` |
 | `DASDK_TestsMocking` | `NSubstitute` | `NSubstitute` (with [NSubstitute.Analyzers](https://github.com/nsubstitute/NSubstitute.Analyzers)), `None` |
+
+A test project no package makes runnable (`IsTestingPlatformApplication` is not `true`) stops before the compiler with [`DASDKTEST042`](./codes.md#dasdktest042). A reference of the project's own to any of these packages stays as it is written.
+
+## A test stack of your own
+
+A company often has one package that brings xUnit, the runner extensions, the assertion and the mocking library with their versions. Name it above the SDK import, and the kit adds no reference and no version of them; the switches, the usings and the checks stay, and `DASDKTEST042` names your package in its fix:
+
+```xml
+<DASDK_TestsSuitePackage>Acme.Tests.Suite</DASDK_TestsSuitePackage>
+```
+
+Each test project references the package itself. With VSTest the kit still adds `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio`.
 
 ## Running
 

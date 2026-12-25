@@ -7,7 +7,6 @@
     <!-- The repository's own values, before any default: a kind's default yields to them, never to the SDK's. -->
     <___P__RepositoryIsPackable>$(IsPackable)</___P__RepositoryIsPackable>
     <___P__RepositoryBuildNumber>$(__P__BuildNumber)</___P__RepositoryBuildNumber>
-    <___P__RepositoryVersionStrategy>$(__P__VersionStrategy)</___P__RepositoryVersionStrategy>
     <___P__RepositoryVersionPrefix>$(VersionPrefix)</___P__RepositoryVersionPrefix>
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</__P__SlnFileDirectory>
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'Directory.Build.props'))</__P__SlnFileDirectory>

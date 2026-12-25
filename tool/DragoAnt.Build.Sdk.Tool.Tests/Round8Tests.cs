@@ -35,11 +35,11 @@ public sealed class Round8Tests : IDisposable
                 count++;
                 var code = Regex.Match(m.Value, @"Code=""(NWB[A-Z]+[0-9]{3})""").Groups[1].Value;
                 var text = Regex.Match(m.Value, @"Text=""([^""]*)""").Groups[1].Value;
-                Assert.Matches($@"^<{m.Groups["k"].Value}( Condition=""[^""]*"")?\s+Code=""{code}""\s+HelpLink=""\$\(NWB_CodesHelpBaseUrl\)#{code.ToLowerInvariant()}""\s+File=""\$\(MSBuildProjectFullPath\)""(\s+ContinueOnError=""[^""]*"")?\s+Text=", Regex.Replace(m.Value, @"\s+", " "));
+                Assert.Matches($@"^<{m.Groups["k"].Value}( Condition=""[^""]*"")?\s+Code=""{code}""\s+HelpLink=""\$\(NWB_CodesHelpBaseUrl\)#{code.ToLowerInvariant()}""\s+File=""(\$\(MSBuildProjectFullPath\)|%\(_NWB_Duplicate\.RepositoryFile\))""(\s+ContinueOnError=""[^""]*"")?\s+Text=", Regex.Replace(m.Value, @"\s+", " "));
                 Assert.Contains(" Fix: ", text);
                 Assert.EndsWith($" Docs: $(NWB_CodesHelpBaseUrl)#{code.ToLowerInvariant()}", text);
                 if (m.Groups["k"].Value == "Warning") Assert.Contains($"Silence: &lt;NoWarn&gt;%24(NoWarn);{code}&lt;/NoWarn&gt;", text);
-                else Assert.True(text.Contains("Cannot be switched off.") || text.Contains("Skip: &lt;NWB_SkipAudit_"), $"{code}: {text}");
+                else Assert.True(text.Contains("Cannot be switched off.") || text.Contains("Skip: &lt;NWB_SkipErrors&gt;%24(NWB_SkipErrors);"), $"{code}: {text}");
             }
         Assert.True(count >= 30, $"{count} checks");
         foreach (var f in Directory.EnumerateFiles(Path.Combine(sdk, "Northwind.Build.EF", "res"), "*.ps1"))
@@ -73,9 +73,9 @@ public sealed class Round8Tests : IDisposable
         var env = new Dictionary<string, string> { ["GITLAB_CI"] = "true", ["CI_PIPELINE_ID"] = "777", ["CI_PIPELINE_IID"] = "7", ["CI_COMMIT_REF_NAME"] = "feature/ABC-123-orders" };
         (string Name, (string, string)[] Set, string Tags)[] cases =
         [
-            ("default", [("NWB_DefaultPackageTags", "team-a")], "<tags>team-a ABC-123</tags>"),
+            ("default", [("NWB_DefaultPackageTags", "team-a")], "<tags>team-a ticket:ABC-123</tags>"),
             ("own", [("NWB_DefaultPackageTags", "team-a"), ("PackageTags", "mine")], "<tags>mine</tags>"),
-            ("noticket", [("NWB_DefaultPackageTags", "team-a"), ("NWB_TicketPackageTag", "")], "<tags>team-a ABC-123</tags>"),
+            ("noticket", [("NWB_DefaultPackageTags", "team-a"), ("NWB_TicketPackageTag", "")], "<tags>team-a ticket:ABC-123</tags>"),
         ];
         foreach (var (name, set, tags) in cases)
         {
@@ -93,21 +93,19 @@ public sealed class Round8Tests : IDisposable
     public void B_a_protected_value_the_repository_sets_wins_with_a_warning_that_NoWarn_silences()
     {
         var c = Copy("c", "module Roslyn on");
-        (string Code, (string, string)[] Set, string Project, string Body, string Property, string Want)[] cases =
+        (string Code, (string, string)[] Set, string Project, string DevEnv, string Property, string Want)[] cases =
         [
-            ("NWBOVR001", [("NWB_VersionStrategy", "SemVer")], "Probe.csproj", "", "NWB_VersionStrategy", "SemVer"),
-            ("NWBOVR002", [("IsPackable", "True")], "Probe.Tests.csproj", "", "IsPackable", "True"),
-            ("NWBOVR003", [("IsPackable", "True")], "My.CodeFixes.csproj", "  <Import Project=\"$(CodeFixerCommonPropsPath)\" />\n", "IsPackable", "True"),
-            ("NWBOVR004", [("NWB_VersionStrategy", "DateBased"), ("VersionPrefix", "5.0.0")], "Probe.csproj", "", "VersionPrefix", "5.0.0"),
+            ("NWBOVR001", [("NWB_VersionStrategy", "SemVer"), ("VersionPrefix", "5.0.0")], "Probe.csproj", "True", "Version", "5.0.0"),
+            ("NWBOVR004", [("NWB_VersionStrategy", "DateBased"), ("VersionPrefix", "5.0.0")], "Probe.csproj", "False", "VersionPrefix", "5.0.0"),
         ];
-        foreach (var (code, set, project, body, property, want) in cases)
+        foreach (var (code, set, project, dev, property, want) in cases)
         {
             foreach (var silenced in new[] { false, true })
             {
                 var dir = ConsumerWinsTests.Repo(c, code + silenced, silenced ? [.. set, ("NoWarn", $"$(NoWarn);{code}")] : set);
-                File.WriteAllText(Path.Combine(dir, project), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n{(project.Contains("CodeFixes") ? "    <IsCodeFixer>True</IsCodeFixer>\n" : "")}  </PropertyGroup>\n{body}</Project>\n");
+                File.WriteAllText(Path.Combine(dir, project), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
                 Assert.Equal(want, ConsumerWinsTests.Evaluate(dir, null, [property], project)[property]);
-                var r = Run(dir, "msbuild", project, "-nologo", "-t:_NWB_ProtectedValues", "-p:NWB_IsDevEnv=True");
+                var r = Run(dir, "msbuild", project, "-nologo", "-t:_NWB_ProtectedValues", $"-p:NWB_IsDevEnv={dev}");
                 if (silenced) Assert.DoesNotContain($"warning {code}", r.Output);
                 else Assert.Contains($"warning {code}:", r.Output);
             }
@@ -163,7 +161,6 @@ public sealed class Round8Tests : IDisposable
         var c = Copy("c", "module EF on");
         var res = Path.Combine(TestKit.Gen(c), "Northwind.Build.EF", "res");
         Assert.True(File.Exists(Path.Combine(res, "apply-specific-migration.ps1")));
-        Assert.Contains("--idempotent", File.ReadAllText(Path.Combine(res, "generate-migrations-sql-script.ps1")));
         var repo = scratch.Dir("ef");
         File.WriteAllText(Path.Combine(repo, "global.json"), "{}");
         var add = Path.Combine(res, "apply-migrations.ps1");
@@ -175,12 +172,6 @@ public sealed class Round8Tests : IDisposable
         var missing = Pwsh(repo, add, "-initFile", "nope.ps1");
         Assert.Equal(1, missing.Code);
         Assert.Contains($"NWBEF009: -initFile {Path.Combine(repo, "nope.ps1")} does not exist.", missing.Output);
-
-        Directory.CreateDirectory(Path.Combine(repo, ".toolkit", ".init"));
-        var old = Pwsh(repo, add);
-        Assert.Equal(1, old.Code);
-        Assert.Contains("NWBEF008: The EF init files are in", old.Output);
-        Directory.Delete(Path.Combine(repo, ".toolkit"), true);
 
         var init = Path.Combine(repo, ".msbuild", ".init");
         Directory.CreateDirectory(init);
@@ -204,5 +195,36 @@ public sealed class Round8Tests : IDisposable
         Assert.False(File.Exists(Path.Combine(resD, "apply-specific-migration.ps1")));
         Assert.False(File.Exists(Path.Combine(resD, "generate-migrations-sql-script.ps1")));
         Assert.DoesNotContain("EFSqlScriptScript", TestKit.Read(d, "Northwind.Build.EF/EF.props"));
+    }
+
+    [Fact]
+    public void G_the_EF_scripts_run_dotnet_ef_on_the_repository_root()
+    {
+        if (!HasPwsh()) return;
+        var res = Path.Combine(TestKit.Gen(Copy("c", "module EF on")), "Northwind.Build.EF", "res");
+        var repo = scratch.Dir("ef-run");
+        const string empty = "protected override void Up(MigrationBuilder migrationBuilder) { }";
+        foreach (var (file, text) in new[]
+        {
+            (".msbuild/.init/ef.ps1", "$dbContext = 'X'\n$dbContextProj = 'data/App.csproj'\n$efToolMajorVersion = 10\nfunction dotnet { Write-Host \"ran $args\"; $global:LASTEXITCODE = if ($args -contains 'Bad') { 3 } else { 0 } }\n"),
+            ("data/App.csproj", "<Project />"), ("data/20240101000000_Sync_Orders.cs", empty), ("data/20250101000000_Orders.cs", empty), ("src/deep/x", ""),
+        })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(repo, file))!);
+            File.WriteAllText(Path.Combine(repo, file), text);
+        }
+        (int Code, string Output) Run(string script, params string[] args) => Pwsh(Path.Combine(repo, "src", "deep"), Path.Combine(res, script), args);
+
+        var added = Run("add-migration.ps1", "-migrationName", "Orders");
+        Assert.Equal(0, added.Code);
+        Assert.Contains($"ran build {Path.Combine(repo, "data", "App.csproj")} --no-restore", added.Output);
+        Assert.Equal(["20240101000000_Sync_Orders.cs"], Directory.GetFiles(Path.Combine(repo, "data"), "*.cs").Select(Path.GetFileName));
+
+        var failed = Run("add-migration.ps1", "-migrationName", "Bad");
+        Assert.Equal(3, failed.Code);
+        Assert.Contains("NWBEF006: 'dotnet ef migrations add Bad' failed with exit code 3", failed.Output);
+
+        Assert.DoesNotContain("--idempotent", Run("generate-migrations-sql-script.ps1", "-fromMigration", "0").Output);
+        Assert.Contains("ran ef migrations script 0 --idempotent -o " + Path.Combine(repo, "generatedEfMigrationsScript.sql"), Run("generate-migrations-sql-script.ps1", "-fromMigration", "0", "-idempotent").Output);
     }
 }

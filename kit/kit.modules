@@ -37,6 +37,9 @@ feature Locals.Compile docs/reference/local-files.md
 feature Packaging.Readme docs/reference/packaging.md
 feature Packaging.Icon docs/reference/packaging.md
 feature Packaging.ReleaseNotes docs/reference/packaging.md
+feature Packaging.CsprojDocumentation docs/reference/packaging.md
+feature Packaging.Changes docs/reference/packaging.md
+feature Packaging.Scaffold docs/reference/packaging.md
 feature Packaging.NuGetAudit docs/reference/packaging.md
 feature Testing.Assertions docs/reference/testing.md
 feature Testing.InternalsVisibleTo docs/reference/testing.md

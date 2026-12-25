@@ -49,8 +49,8 @@ public sealed class Round5Tests : IDisposable
         Assert.DoesNotContain("NWBSHARED006", quiet);
         var set = Probe(c, string.Format(Sdk10, "    <TargetFramework>net10.0</TargetFramework>\n"), shared);
         var (code, loud) = MsBuild(set, "-t:SharedPropertiesProjectAudit");
-        Assert.NotEqual(0, code);
-        Assert.Contains("error NWBSHARED006", loud);
+        Assert.Equal(0, code);
+        Assert.Contains("warning NWBSHARED006", loud);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class Round5Tests : IDisposable
         {
             var text = File.ReadAllText(f);
             Assert.DoesNotContain("VcsProvider", text);
-            foreach (Match m in Regex.Matches(text, @"<PackageVersion Include=""[^""]+""[^>]*ControlledBy=""[^""]+""[^>]*/>"))
+            foreach (Match m in Regex.Matches(text, @"<PackageVersion Include=""[^""@]+""[^>]*/>"))
                 Assert.Contains("VersionProperty=\"", m.Value);
         }
     }

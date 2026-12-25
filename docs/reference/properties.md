@@ -69,7 +69,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `IsTfmConstantsImported` | out | | The constants file is loaded |
 | `DASDK_TargetFramework_Shared`, `DASDK_TargetFrameworks_Shared` | out | | The value declared in `Directory.Build.props` ([declared once](./build.md#target-frameworks-declared-once)) |
 | `DASDK_TargetFramework_Proj`, `DASDK_TargetFrameworks_Proj` | out | | The value declared in the csproj |
-| `DASDK_GuardXmlPeekRoutine`, `DASDK_GuardXmlPeekAudit` | set | empty (on) | `False` skips the text pre-check before parsing the csproj |
+| `DASDK_GuardXmlPeekRoutine` | set | empty (on) | `False` skips the text pre-check before parsing the csproj |
 
 ## Build defaults and reference checks
 
@@ -78,9 +78,8 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_IncludeCodeAnalysisGlobalUsings` | set | `True` | The kit's [global usings](./build.md#global-usings) |
 | `ExcludeFromCodeCoverage` | set | `True` for test projects | Adds `[ExcludeFromCodeCoverage]` to the assembly |
 | `DASDK_TreatWarningsAsErrors_Shared` | out | | `TreatWarningsAsErrors` before the csproj body |
-| `DASDK_SkipAudit_TreatWarningsAsErrors` | set | `True` on CI | Skips `DASDKSHARED020` |
 | `DASDK_ImplicitPackageVersions` | set | `True` | The kit's [package versions](./build.md#central-package-versions) |
-| `DASDK_SkipAudit_ImplicitPackageDuplicates` | set | `False` | `True` skips `DASDKDUP001` |
+| `DASDK_SkipErrors` | set | empty | Codes of errors to skip, `;`-separated, as a property or on one `PackageReference`; only an error whose message says `Skip:` can be skipped (`DASDKRES001`) |
 | `DASDK_RestrictPackageReference` | item | none | A banned (`Type="Error"`) or discouraged (`Type="Warning"`) package, with a `Message` ([reference checks](./build.md#reference-checks)) |
 | `DASDK_PackageReferenceNotAllowed`, `DASDK_ProjectReferenceNotAllowed` | item | | The checks' findings; read-only |
 | `DASDK_RestrictReferences` | set | `False` | Allow-list mode for both reference kinds |
@@ -99,10 +98,11 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
-| `IsPackable` | set | `false`; `False` for test projects and code fixes | A value set in `Directory.Build.props` above the import wins for test projects and code fixes too, with [`DASDKOVR002`](./codes.md#dasdkovr002) / [`DASDKOVR003`](./codes.md#dasdkovr003) |
+| `IsPackable` | set | `false`; `False` for test projects and code fixes | A test project or code fix is packed only by a line of its own csproj, with [`DASDKOVR002`](./codes.md#dasdkovr002) / [`DASDKOVR003`](./codes.md#dasdkovr003) |
 | `PackageTags` | set | empty | A project's own tags, used as written; empty: `DASDK_DefaultPackageTags`, the Roslyn kind's tags and `DASDK_TicketPackageTag` |
+| `DASDK_ScaffoldPackageFiles` | set | empty (off) | `True` writes the missing readme and changes stubs of a packed project on a developer build ([Packaging](./packaging.md#features)) |
 | `DASDK_DefaultPackageTags` | set | empty | The tags of every package that sets no `PackageTags` (a team, a department), set once in `Directory.Build.props` |
-| `DASDK_TicketPackageTag` | set | the ticket of a feature-branch CI build (`ABC-123` in the branch name) | Added to the default tags; empty leaves it out |
+| `DASDK_TicketPackageTag` | set | `ticket:ABC-123` on a branch whose name holds a ticket: no stable branch, no release tag, no deferred build | Added to the default tags |
 | `PackageIconPath` | set | none | The icon (PNG or JPEG), packed as `icon<extension, lowercased>` |
 | `DASDK_DefaultPackageIconUrl` | set | empty (off) | A URL of the same icon, written as `PackageIconUrl` next to the kit's embedded icon for older clients; ignored when the project sets `PackageIcon` or `PackageIconUrl` ([Packaging](./packaging.md#package-metadata)) |
 | `DASDK_PackageIconSourcePath` | out | | The icon file that is packed |
@@ -123,6 +123,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_TestingFramework` | set | `xunit.v3` | `xunit.v3`, or `None` to reference a test framework yourself |
 | `DASDK_TestsAssertions` | set | `AwesomeAssertions` | `AwesomeAssertions`, `FluentAssertions`, `Shouldly`, `None` |
 | `DASDK_TestsMocking` | set | `NSubstitute` | `NSubstitute`, `None` |
+| `DASDK_TestsSuitePackage` | set | empty | The id of a package of yours that brings the test stack and its versions: the kit then adds none ([Testing](./testing.md#a-test-stack-of-your-own)) |
 | `DASDK_TestsImplicitReferences` | set | empty (on) | `False` leaves the assertion and mocking references out |
 | `InternalsVisibleToAllTestsProjects` | set | `True` for non-test projects | [`InternalsVisibleTo`](./testing.md#internalsvisibleto) to every test project |
 | `DASDK_TestsDir` | set | the solution folder | Where test projects are looked for |
@@ -136,6 +137,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `IsCodeAnalyzer`, `IsCodeFixer`, `IsSourceGenerator` | set | from the props the csproj imports | The role ([Roslyn](../how-tos/roslyn.md#wiring-a-project)) |
 | `IsRoslynComponent` | out | `True` in a Roslyn project | |
 | `CodeAnalyzerCommonPropsPath`, `CodeFixerCommonPropsPath`, `SourceGeneratorCommonPropsPath`, `RoslynComponentCommonPropsPath` | out | | `Roslyn.props`, which a Roslyn project imports; the property it imports through names the role |
+| `DASDK_RoslynPackageTags` | set | the kind's, from the row below | The Roslyn tags of a package that sets no `PackageTags` |
 | `DASDK_CodeAnalyzerPackageTags`, `DASDK_SourceGeneratorPackageTags` | set | `roslyn;code-analysis;analyzer`, `roslyn;code-analysis;source-generator` | The kind's tags of a package that sets no `PackageTags` |
 | `DASDK_HasCodeFixer` | set | `True` | Look for the sibling code-fix project |
 | `DASDK_CodeFixer` | set | `../<Name>.CodeFixes/<Name>.CodeFixes.csproj` | The code-fix project packed with the analyzer |
