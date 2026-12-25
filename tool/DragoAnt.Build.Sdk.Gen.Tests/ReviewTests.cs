@@ -100,6 +100,10 @@ public sealed class ReviewTests : IDisposable
             File.WriteAllText(Path.Combine(dir, "Probe.CodeFixes/B.cs"), "namespace Probe.CodeFixes;\n\n/// <summary>A type.</summary>\npublic static class B\n{\n    /// <summary>A hash.</summary>\n    public static int Of(int x) => System.HashCode.Combine(x);\n}\n");
             r = ConsumerWinsTests.Run(dir, null, verb, what, argument, "-nologo", "-p:TreatWarningsAsErrors=false");
             Assert.True(r.Code == 0, r.Output);
+            // A restore that is switched off stays off: without its assets the code-fix project does not build.
+            File.Delete(Path.Combine(dir, "Probe.CodeFixes/obj/project.assets.json"));
+            r = ConsumerWinsTests.Run(dir, null, verb, what, argument, "--no-restore", "-nologo", "-p:TreatWarningsAsErrors=false");
+            Assert.Contains("NETSDK1004", r.Output);
         }
         using var zip = ZipFile.OpenRead(Directory.EnumerateFiles(Path.Combine(dir, "out"), "*.nupkg").Single(f => !f.Contains("CodeFixes", StringComparison.Ordinal)));
         Assert.Equal(["analyzers/dotnet/cs/Probe.Analyzers.dll", "analyzers/dotnet/cs/Probe.CodeFixes.dll"],
