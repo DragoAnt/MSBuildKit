@@ -101,9 +101,11 @@
       <PackageProjectUrl Condition="'$(PackageProjectUrl)'==''">$(___P__RepoUrl)</PackageProjectUrl>
 
       <!--#if (Feature_Packaging_ReleaseNotes) -->
+      <!-- A URL of the repository's own; empty leaves the link out. -->
+      <___P__ReleasesUrl Condition="$(__P__ReleasesUrl.StartsWith('http'))">$(__P__ReleasesUrl.TrimEnd('/'))</___P__ReleasesUrl>
       <!--#if (Module_GitHub) -->
-      <___P__ReleasesUrl Condition="$(PackageProjectUrl.StartsWith('https://github.com/'))">$(PackageProjectUrl)/releases</___P__ReleasesUrl>
-      <___P__ReleaseTagUrl Condition="'$(___P__ReleasesUrl)'!=''">$(___P__ReleasesUrl)/tag/</___P__ReleaseTagUrl>
+      <___P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'=='auto' AND $(PackageProjectUrl.StartsWith('https://github.com/'))">$(PackageProjectUrl)/releases</___P__ReleasesUrl>
+      <___P__ReleaseTagUrl Condition="$(___P__ReleasesUrl.StartsWith('https://github.com/'))">$(___P__ReleasesUrl)/tag/</___P__ReleaseTagUrl>
       <!--#endif -->
       <!--#if (Module_GitLab) -->
       <___P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'=='auto' AND ($(PackageProjectUrl.StartsWith('https://gitlab.com/')) OR ('$(__P__GitLabHost)'!='' AND $(PackageProjectUrl.StartsWith('https://$(__P__GitLabHost)/'))))">$(PackageProjectUrl)/-/releases</___P__ReleasesUrl>

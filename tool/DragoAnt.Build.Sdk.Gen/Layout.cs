@@ -88,7 +88,4 @@ internal static class Layout
             File.WriteAllBytes(file, System.Text.Encoding.UTF8.GetBytes(text.Replace("\r\n", "\n")));
         }
     }
-
-    /// <summary>A gen/ written by a tool before the flat layout (gen/Sdk/...).</summary>
-    public static bool IsNested(string gen) => File.Exists(Path.Combine(gen, "Sdk", "Sdk.props"));
 }

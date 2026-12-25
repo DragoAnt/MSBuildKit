@@ -142,7 +142,6 @@ public sealed class Round5Tests : IDisposable
         var r = TestKit.Dasdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         var gen = TestKit.Gen(c);
-        Assert.False(File.Exists(Path.Combine(gen, "modules.txt")));
         var cimeta = Path.Combine(gen, "Northwind.Build.CiMetadata", "CiMetadata.props");
         if (File.Exists(cimeta)) Assert.DoesNotMatch(new Regex(@"<PropertyGroup[^>]*>\s*</PropertyGroup>"), File.ReadAllText(cimeta));
         foreach (var f in Directory.EnumerateFiles(gen, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".props") || f.EndsWith(".targets")))

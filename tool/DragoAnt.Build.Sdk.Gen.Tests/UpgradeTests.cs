@@ -103,6 +103,8 @@ public sealed class UpgradeTests : IDisposable
         var props = Path.Combine(kit, "kit/msbuild/__N__.Packaging/Packaging.props");
         File.WriteAllLines(props, File.ReadAllLines(props).Where(l => !l.Contains("__P__ReleasesUrl")));
         TestKit.Edit(Path.Combine(kit, "kit/msbuild/__N__.Packaging/Packaging.targets"), "'$(__P__ReleasesUrl)'=='auto' AND ", "");
+        var targets = Path.Combine(kit, "kit/msbuild/__N__.Packaging/Packaging.targets");
+        File.WriteAllLines(targets, File.ReadAllLines(targets).Where(l => !l.Contains("__P__ReleasesUrl.")));
         var before = Sum(TestKit.Gen(c));
         var r = TestKit.Dasdk("generate", c, "--kit", kit);
         Assert.Equal(4, r.Code);

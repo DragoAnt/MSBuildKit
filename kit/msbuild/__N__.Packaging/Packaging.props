@@ -10,10 +10,10 @@
     <!-- Must be set before the SDK targets, which default it to false. -->
     <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)'==''">True</GenerateDocumentationFile>
     <!-- Normalizes the source paths in PDBs; only on CI, so local debugging keeps real paths. The two defaults are
-         written 'True': Sdk.targets takes them back, spelled so, from a project that is not packed. -->
+         written 'TRUE': Sdk.targets takes them back, spelled so, from a project that is not packed. -->
     <___P__CiBuildDefault Condition="'$(ContinuousIntegrationBuild)'=='' AND '$(__P__IsDevEnv)'!='True'">true</___P__CiBuildDefault>
-    <ContinuousIntegrationBuild Condition="'$(___P__CiBuildDefault)'=='true'">True</ContinuousIntegrationBuild>
-    <DeterministicSourcePaths Condition="'$(___P__CiBuildDefault)'=='true' AND '$(DeterministicSourcePaths)'==''">True</DeterministicSourcePaths>
+    <ContinuousIntegrationBuild Condition="'$(___P__CiBuildDefault)'=='true'">TRUE</ContinuousIntegrationBuild>
+    <DeterministicSourcePaths Condition="'$(___P__CiBuildDefault)'=='true' AND '$(DeterministicSourcePaths)'==''">TRUE</DeterministicSourcePaths>
 
     <!--#if (Feature_Packaging_NuGetAudit) -->
     <NuGetAudit Condition="'$(NuGetAudit)'==''">true</NuGetAudit>

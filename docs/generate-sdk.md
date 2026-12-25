@@ -32,7 +32,7 @@ dotnet tool run da-sdk-gen docs sdk.conf
 | `da-sdk-gen generate <config>` | writes `gen/` (or the folder [`generated-folder`](#the-name-of-the-generated-folder) names) beside the configuration, with the upgrade report against the `gen/` already there; sets `config-version` in the configuration and (a released tool) the tool's line of `.config/dotnet-tools.json` |
 | `da-sdk-gen generate <config> --check` | writes nothing: `0` when `gen/` is what this tool and configuration generate, `1` when it differs or a generated file was edited by hand (named), `4` when a decision is needed. The generated CI job runs it |
 | `da-sdk-gen generate <config> --accept-upgrade` | writes even when a decision is pending |
-| `da-sdk-gen generate <config> --force` | writes over files in `gen/` that were changed by hand (otherwise exit `3`) |
+| `da-sdk-gen generate <config> --force` | writes over the generated files in `gen/` that were changed by hand (otherwise exit `3`); a file the generator did not write stops the run with or without it |
 | `da-sdk-gen pack <config> [<version>] [--out <dir>]` | packs `gen/` into `dist/<id>.<version>.nupkg` beside the configuration, as `gen/pack.sh` does, with no shell needed; the version defaults to the `VersionPrefix` of a `Directory.Version.props` beside the configuration |
 | `da-sdk-gen verify <package> --config <config>` | checks a packed SDK as a consumer receives it ([Verifying a package](#verifying-a-package)); `1` when a check fails |
 | `da-sdk-gen docs <config> [--out <dir>]` | writes the docs site of the copy, `site/` by default ([The docs site](#the-docs-site)) |
@@ -228,7 +228,7 @@ da-sdk-gen generate: upgrade report, kit v11.0.0 -> v11.1.0:
   Packaging
     changed  Contoso.Build.Packaging/Packaging.props
     property added    CTSDK_NewSwitch (feature Packaging.NuGetAudit)
-    property removed  CTSDK_ReleasesUrl (feature Packaging.ReleaseNotes)
+    property removed  CTSDK_ReleasesUrl
   Core
     default changed   CTSDK_VersionStrategy: SemVer -> ReleaseTag
   DECIDE: property removed CTSDK_ReleasesUrl, but company/releases.props:3 still uses it
@@ -237,7 +237,7 @@ da-sdk-gen generate: upgrade report, kit v11.0.0 -> v11.1.0:
 
 A removed or renamed name that your configuration, a custom file or `package-props` still uses needs **your decision**; an item that only lists the name to refuse it (`Include="CTSDK_X"`, a guard of your own) and a `retired` line do not count as a use. So does a **default that changed** (`TreatWarningsAsErrors`, `IsPackable`, the stable branches, the version strategy) while neither the configuration nor a custom file says which one you want. The run writes nothing and exits with `4`. Change your files, or pass `--accept-upgrade` to write anyway.
 
-**The lock.** `generate` writes one file beside the configuration, named after it (`sdk.conf`: `sdk.lock`; `modules.yml`: `modules.lock`): the kit version and commit the copy came from, the tool version with the SHA-256 of its content and whether it was a release or a local build (which cannot be reproduced from a release), each module with its version, the features, and the SHA-256 of every generated file, sorted by path. Commit it with the generated folder; `gen/` holds nothing but the package project. `generate --check` names a generated file edited by hand.
+**The lock.** `generate` writes one file beside the configuration, named after it (`sdk.conf`: `sdk.lock`; `modules.yml`: `modules.lock`): the kit version and commit the copy came from, the tool version with the SHA-256 of its content and whether it was a release or a local build (which cannot be reproduced from a release), each module with its version, the features, and the SHA-256 of every generated file, sorted by path. What it says is checked before anything is deleted or moved by it: a lock that is edited, half merged or of another configuration stops the run. Two configurations beside each other need two names (`a.yml`, `b.yml`). Commit it with the generated folder; `gen/` holds nothing but the package project. `generate --check` names a generated file edited by hand.
 
 ### The configuration's version
 

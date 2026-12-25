@@ -32,7 +32,7 @@ internal static class GeneratedFolder
         var name = config.GeneratedFolder;
         if (File.Exists(dir)) throw new ConfigException($"{dir} is a file; the copy needs a folder of that name");
         if (locked?.Folder == name || !Directory.Exists(dir) || Files(dir).FirstOrDefault() is not { } foreign) return;
-        var mine = LockFile.PathOf(config);
+        var mine = LockFile.PathOf(config.File);
         foreach (var other in Directory.EnumerateFiles(config.Directory, "*.lock").Where(f => !string.Equals(f, mine, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
             if (OtherLock(other) is { } l && l.Folder == name)
                 throw new ConfigException($"{name}/ was generated from {l.Configuration}, not from {Path.GetFileName(config.File)}; choose another generated-folder, or rename {Path.GetFileName(other)} to {Path.GetFileName(mine)} when the configuration was renamed");
@@ -55,15 +55,39 @@ internal static class GeneratedFolder
     public static List<LockFile.Difference> Edits(LockFile locked, string dir) => LockFile.Compare(locked.Files, LockFile.Hashes(dir)).ToList();
 
     /// <summary>
-    /// Deletes the generated files of the previous folder, and the folder when nothing else is in it. Returns the
-    /// files that stay: the generator did not write them.
+    /// Deletes the files of the previous folder its lock lists, and the folders that leaves empty. Returns the files that
+    /// stay: the generator did not write them.
     /// </summary>
     public static List<string> Remove(LockFile locked, string dir)
     {
-        foreach (var rel in Files(dir).Where(locked.Files.ContainsKey).ToList()) File.Delete(Path.Combine(dir, rel));
-        foreach (var d in Directory.EnumerateDirectories(dir, "*", SearchOption.AllDirectories).OrderByDescending(d => d.Length).Append(dir).ToList())
-            if (!Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d);
+        foreach (var file in locked.Files.Keys.Select(f => Path.Combine(dir, f)).Where(File.Exists))
+        {
+            File.Delete(file);
+            for (var d = Path.GetFullPath(Path.GetDirectoryName(file)!); d.Length >= Path.GetFullPath(dir).Length && !Directory.EnumerateFileSystemEntries(d).Any(); d = Path.GetDirectoryName(d)!) Directory.Delete(d);
+        }
         return Directory.Exists(dir) ? Files(dir).ToList() : [];
+    }
+
+    /// <summary>
+    /// Puts the new copy in the folder's place: copied beside it first, then swapped by two renames, so a file somebody
+    /// holds open or a full disk stops the run while the old copy is still whole.
+    /// </summary>
+    public static void Replace(string stage, string dir)
+    {
+        var (fresh, old) = (dir + ".new~", dir + ".old~");
+        foreach (var left in new[] { fresh, old }.Where(Directory.Exists)) Directory.Delete(left, recursive: true);
+        try
+        {
+            TemplateRunner.CopyTree(stage, fresh);
+            if (Directory.Exists(dir)) Directory.Move(dir, old);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            if (Directory.Exists(fresh)) Directory.Delete(fresh, recursive: true);
+            throw new ConfigException($"{dir} cannot be replaced, and nothing was written: {e.Message} Close what holds a file of it open, then generate again");
+        }
+        Directory.Move(fresh, dir);
+        if (Directory.Exists(old)) Directory.Delete(old, recursive: true);
     }
 
     static string Statement(Config config) =>

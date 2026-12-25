@@ -208,32 +208,6 @@ public sealed class Round9Tests : IDisposable
     }
 
     [Fact]
-    public void A_gen_in_the_nested_layout_of_earlier_tools_upgrades_to_the_flat_one_with_no_decision()
-    {
-        var c = TestKit.Sample(scratch, "c");
-        Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        var gen = TestKit.Gen(c);
-        var sdk = Path.Combine(gen, "Sdk");
-        Directory.CreateDirectory(Path.Combine(sdk, "msbuild"));
-        File.Move(Path.Combine(gen, "Sdk.props"), Path.Combine(sdk, "Sdk.props"));
-        File.Move(Path.Combine(gen, "Sdk.targets"), Path.Combine(sdk, "Sdk.targets"));
-        foreach (var d in Directory.EnumerateDirectories(gen, "Contoso.Build.*").ToList()) Directory.Move(d, Path.Combine(sdk, "msbuild", Path.GetFileName(d)));
-        Directory.Move(Path.Combine(gen, "res"), Path.Combine(sdk, "res"));
-        Directory.CreateDirectory(Path.Combine(sdk, "custom", "company"));
-        File.Copy(Path.Combine(Path.GetDirectoryName(c)!, "company", "defaults.props"), Path.Combine(sdk, "custom", "company", "defaults.props"));
-        var config = DragoAnt.Build.Sdk.Gen.Config.Load(c);
-        LockFile.Write(TestKit.Kit, config, Selection.Of(TestKit.Kit, config), LockFile.Hashes(gen));
-        Assert.True(Layout.IsNested(gen));
-
-        var r = TestKit.Dasdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        Assert.Contains("removed  Sdk/Sdk.props", r.Output);
-        Assert.Contains("added    Sdk.props", r.Output);
-        Assert.DoesNotContain("DECIDE", r.Output);
-        Assert.False(Directory.Exists(sdk));
-    }
-
-    [Fact]
     public void Gen_is_the_same_on_every_OS_LF_line_ends_and_a_sorted_manifest_even_from_a_CRLF_kit()
     {
         var a = TestKit.Sample(scratch, "a");

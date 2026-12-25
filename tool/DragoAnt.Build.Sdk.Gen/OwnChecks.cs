@@ -58,6 +58,8 @@ internal static class OwnChecks
                 found.Add(CodeOf(m)!);
                 return "";
             });
+            // A comment that names a check the company raises under a code of its own names that code.
+            foreach (var (code, own) in config.OwnChecks.Where(c => c.Key != c.Value)) now = Regex.Replace(now, $@"\b{Regex.Escape(cp + code)}\b", cp + own);
             if (now == text) continue;
             File.WriteAllText(file, files[file] = now);
         }

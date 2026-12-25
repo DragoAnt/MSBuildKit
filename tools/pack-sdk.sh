@@ -8,8 +8,7 @@
 set -eu
 
 tool=0
-case " $* " in *" --tool "*) tool=1 ;; esac
-set -- $(printf '%s\n' "$@" | grep -v '^--tool$' || :)
+for a in "$@"; do shift; if [ "$a" = --tool ]; then tool=1; else set -- "$@" "$a"; fi; done
 [ $# -ge 1 ] || { echo "usage: sh tools/pack-sdk.sh <version> [out-dir] [--tool]" >&2; exit 1; }
 version="${1#v}"
 here=$(cd "$(dirname "$0")/.." && pwd)

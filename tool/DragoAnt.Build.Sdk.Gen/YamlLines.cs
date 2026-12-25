@@ -10,9 +10,9 @@ namespace DragoAnt.Build.Sdk.Gen;
 /// </summary>
 internal static class YamlLines
 {
-    public static bool Is(string file) => Path.GetExtension(file) is ".yml" or ".yaml";
+    public static bool Is(string file) => Path.GetExtension(file).ToLowerInvariant() is ".yml" or ".yaml";
 
-    static readonly Regex Entry = new(@"^(?<key>""(?:[^""\\]|\\.)*""|'(?:[^']|'')*'|[^\s""'#:-][^:]*?|-[^\s:][^:]*?)\s*:(?:\s+(?<value>.*))?$");
+    static readonly Regex Entry = new(@"^(?<key>""(?:[^""\\]|\\.)*""|'(?:[^']|'')*'|(?:[^\s""'#:-]|-[^\s:])(?:(?!\s\#)[^:])*?)\s*:(?:\s+(?<value>.*))?$");
 
     public static List<(string Key, string Value, int Line)> Read(IReadOnlyList<string> text, List<string> errors)
     {
@@ -110,6 +110,7 @@ internal static class YamlLines
         var plain = Regex.Replace(text, @"\s#.*$", "").TrimEnd();
         if ("[]{}&*!|>%@`,?".Contains(plain[0]) || plain.StartsWith("- ", StringComparison.Ordinal)) return Bad($"a value that starts with '{plain[0]}' goes in single quotes");
         if (plain.Contains(": ", StringComparison.Ordinal) || plain.EndsWith(':')) return Bad("a value with ': ' in it goes in single quotes");
+        if (plain is "~" or "null" or "Null" or "NULL") return Bad($"'{plain}' is no value in YAML; leave the key out, or put the text in single quotes");
         return plain;
     }
 }

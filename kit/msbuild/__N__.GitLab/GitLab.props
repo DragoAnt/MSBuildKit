@@ -13,10 +13,11 @@
     <__P__Branch Condition="'$(__P__Branch)'=='' AND '$(CI_COMMIT_REF_NAME)'!=''">$(CI_COMMIT_REF_NAME)</__P__Branch>
 
     <__P__CIPipelineId Condition="'$(__P__CIPipelineId)'==''">$(CI_PIPELINE_ID)</__P__CIPipelineId>
-    <!-- The project's pipeline IID, not the instance-wide id: ids outgrow a version part. -->
     <!--#if (BuildNumberFromId) -->
+    <!-- The instance-wide pipeline id (build-number id): one number names the pipeline everywhere. -->
     <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">$(CI_PIPELINE_ID)</__P__BuildNumber>
     <!--#else -->
+    <!-- The project's pipeline IID, not the instance-wide id: ids outgrow a version part. -->
     <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">$(CI_PIPELINE_IID)</__P__BuildNumber>
     <!--#endif -->
     <__P__CommitSha Condition="'$(__P__CommitSha)'==''">$(CI_COMMIT_SHA)</__P__CommitSha>

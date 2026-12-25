@@ -34,7 +34,7 @@
     </None>
   </ItemGroup>
 
-  <Target Condition="'$(__P__IsDevEnv)'=='True' AND '$(LocalSecretsTemplate)'!='' AND !Exists('$(LocalSecretsTemplate)')"
+  <Target Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__IsDevEnv)'=='True' AND '$(LocalSecretsTemplate)'!='' AND !Exists('$(LocalSecretsTemplate)')"
           Name="CreateLocalSecretsTemplate">
     <MakeDir Directories="$(LocalSecretsTemplateDir)" Condition="!Exists('$(LocalSecretsTemplateDir)')" />
 
@@ -46,7 +46,7 @@
     <Message Text="The file '$(LocalSecretsTemplate)' was created." Importance="High" />
   </Target>
 
-  <Target Condition="'$(__P__IsDevEnv)'=='True' AND '$(LocalSecrets)'!='' AND !Exists('$(LocalSecrets)')"
+  <Target Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__IsDevEnv)'=='True' AND '$(LocalSecrets)'!='' AND !Exists('$(LocalSecrets)')"
           Name="CreateLocalSecrets" AfterTargets="CreateLocalSecretsTemplate">
     <MakeDir Directories="$(LocalSecretsDir)" Condition="!Exists('$(LocalSecretsDir)')" />
 
@@ -58,7 +58,7 @@
       Condition="!Exists('$(LocalSecrets)')" Lines="$(LocalSecretsEmptyTemplateNewBody)" />
   </Target>
 
-  <Target Condition="'$(__P__IsDevEnv)'=='True' AND '$(__P__CopySecretsToProject)'=='true' AND '$(CopySecretsToProjectFileName)' != '' AND Exists('$(LocalSecrets)')"
+  <Target Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__IsDevEnv)'=='True' AND '$(__P__CopySecretsToProject)'=='true' AND '$(CopySecretsToProjectFileName)' != '' AND Exists('$(LocalSecrets)')"
           Name="__P__CopySecretsToProject" AfterTargets="CreateLocalSecrets">
 
     <Copy SourceFiles="$(LocalSecrets)" DestinationFiles="$(MSBuildProjectDirectory)/$(CopySecretsToProjectFileName)" />
@@ -101,7 +101,7 @@
     </Compile>
   </ItemGroup>
 
-  <Target Condition="'@(LocalCompileFile)'!=''" Name="CreateLocalCompileFiles">
+  <Target Condition="'$(DesignTimeBuild)'!='true' AND '@(LocalCompileFile)'!=''" Name="CreateLocalCompileFiles">
     <MakeDir Directories="$(LocalSecretsDir)" Condition="!Exists('$(LocalSecretsDir)')" />
 
     <MakeDir Directories="$(LocalCompileTemplateDir)" Condition="!Exists('$(LocalCompileTemplateDir)')" />

@@ -150,6 +150,8 @@ internal sealed class Config
     {
         var full = System.IO.Path.GetFullPath(file);
         if (!System.IO.File.Exists(full)) throw new ConfigException($"no configuration file '{file}'");
+        // The generated CI and the scripts write the name as it is.
+        if (!Regex.IsMatch(System.IO.Path.GetFileName(full), @"^[A-Za-z0-9_.-]+$")) throw new ConfigException($"{System.IO.Path.GetFileName(full)}: name the configuration with letters, digits and . _ - only");
         var dir = System.IO.Path.GetDirectoryName(full)!;
         var single = new Dictionary<string, (string Value, int Line)>();
         var lists = ListKeys.ToDictionary(k => k, _ => new List<(string Value, int Line)>());
@@ -519,10 +521,10 @@ internal sealed class Config
 
         var generatedFolder = Get("generated-folder");
         if (generatedFolder.Length == 0) generatedFolder = Gen.GeneratedFolder.Default;
-        else if (generatedFolder != Gen.GeneratedFolder.Default)
         {
             var used = custom.Select(c => c.Path).Concat(resources).Concat(docsPages).Concat(verifyChecks).Concat(new[] { icon, readme, packageProps, folderReadme }.OfType<string>())
-                .Select(Normal).Where(p => p.Contains('/')).Append(Normal(hooks)).Select(p => p.Split('/')[0]);
+                .Select(Normal).Where(p => p.Contains('/')).Append(Normal(hooks)).Select(p => p.Split('/')[0])
+                .Append(System.IO.Path.GetFileName(full)).Append(System.IO.Path.GetFileName(LockFile.PathOf(full)));
             if (Gen.GeneratedFolder.Problem(generatedFolder, used, localFolder) is { } problem) errors.Add(problem);
         }
 

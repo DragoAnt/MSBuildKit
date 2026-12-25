@@ -73,7 +73,7 @@
     <__P__LocalFolderReadme Condition="'$(__P__LocalFolderReadme)'==''">true</__P__LocalFolderReadme>
   </PropertyGroup>
   <Target Name="___P__WriteLocalFolderReadme"
-          Condition="'$(__P__LocalFolderReadme)'=='true' AND '$(__P__IsDevEnv)'=='True' AND Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__') AND !Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md')">
+          Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__LocalFolderReadme)'=='true' AND '$(__P__IsDevEnv)'=='True' AND Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__') AND !Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md')">
     <ItemGroup>
       <!--#if (CustomLocalFolderReadme) -->
       <!-- generator:local-folder-readme -->
@@ -114,7 +114,7 @@
   </PropertyGroup>
 
   <!-- Target framework constants again, after the csproj body: a single TargetFramework set there is
-       empty in the props phase. Keep the two definitions identical (tests/tfm-constants.sh). -->
+       empty in the props phase. Keep the two definitions identical. -->
   <PropertyGroup>
     <IsNETFRAMEWORK></IsNETFRAMEWORK>
     <IsNETSTANDARD20></IsNETSTANDARD20>
@@ -141,6 +141,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
+    <!-- Without its platform: net10.0-windows is net10.0 too. -->
+    <___P__BaseTfm>$(TargetFramework.Split('-')[0])</___P__BaseTfm>
     <IsNETFRAMEWORK Condition="'$(TargetFramework)'=='net48'">True</IsNETFRAMEWORK>
 
     <IsNETSTANDARD20 Condition="'$(TargetFramework)'=='netstandard2.0'">True</IsNETSTANDARD20>
@@ -149,14 +151,14 @@
 
     <IsNETFRAMEWORK_OR_STANDARD Condition="'$(IsNETFRAMEWORK)'=='True' OR '$(IsNETSTANDARD)'=='True'">True</IsNETFRAMEWORK_OR_STANDARD>
 
-    <IsNET7 Condition="'$(TargetFramework)'=='net7.0'">True</IsNET7>
-    <IsNET8 Condition="'$(TargetFramework)'=='net8.0'">True</IsNET8>
-    <IsNET9 Condition="'$(TargetFramework)'=='net9.0'">True</IsNET9>
-    <IsNET10 Condition="'$(TargetFramework)'=='net10.0'">True</IsNET10>
-    <IsNET11 Condition="'$(TargetFramework)'=='net11.0'">True</IsNET11>
-    <IsNET12 Condition="'$(TargetFramework)'=='net12.0'">True</IsNET12>
-    <IsNET13 Condition="'$(TargetFramework)'=='net13.0'">True</IsNET13>
-    <IsNET14 Condition="'$(TargetFramework)'=='net14.0'">True</IsNET14>
+    <IsNET7 Condition="'$(___P__BaseTfm)'=='net7.0'">True</IsNET7>
+    <IsNET8 Condition="'$(___P__BaseTfm)'=='net8.0'">True</IsNET8>
+    <IsNET9 Condition="'$(___P__BaseTfm)'=='net9.0'">True</IsNET9>
+    <IsNET10 Condition="'$(___P__BaseTfm)'=='net10.0'">True</IsNET10>
+    <IsNET11 Condition="'$(___P__BaseTfm)'=='net11.0'">True</IsNET11>
+    <IsNET12 Condition="'$(___P__BaseTfm)'=='net12.0'">True</IsNET12>
+    <IsNET13 Condition="'$(___P__BaseTfm)'=='net13.0'">True</IsNET13>
+    <IsNET14 Condition="'$(___P__BaseTfm)'=='net14.0'">True</IsNET14>
 
     <IsNET14_OR_GREATER Condition="'$(IsNET14)'=='True'">True</IsNET14_OR_GREATER>
     <IsNET13_OR_GREATER Condition="'$(IsNET13)'=='True' OR '$(IsNET14_OR_GREATER)'=='True'">True</IsNET13_OR_GREATER>
@@ -383,10 +385,10 @@
       <___P__HasTargetFrameworks Condition="'$(___P__GuardXmlPeek)'=='True' AND ($(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks ')))">True</___P__HasTargetFrameworks>
     </PropertyGroup>
 
-    <XmlPeek Condition="'$(___P__HasTargetFramework)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup/TargetFramework">
+    <XmlPeek Condition="'$(___P__HasTargetFramework)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition)]">
       <Output TaskParameter="Result" ItemName="___P__TF_NodeCheckXmlResult" />
     </XmlPeek>
-    <XmlPeek Condition="'$(___P__HasTargetFrameworks)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup/TargetFrameworks">
+    <XmlPeek Condition="'$(___P__HasTargetFrameworks)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup[not(@Condition)]/TargetFrameworks[not(@Condition)]">
       <Output TaskParameter="Result" ItemName="___P__TFs_NodeCheckXmlResult" />
     </XmlPeek>
     <PropertyGroup>

@@ -22,10 +22,17 @@
   </ItemGroup>
 
   <!-- Packs the sibling code-fix dll into analyzers/dotnet/cs/ through the SDK's
-       TargetsForTfmSpecificContentInPackage hook, so both dlls are in one package. It asks only for
-       GetTargetPath: invoking Build under NoBuild=true trips NETSDK1085, and the solution build (or
-       pack's own Build when NoBuild is not set) builds the code-fix project first. -->
+       TargetsForTfmSpecificContentInPackage hook, so both dlls are in one package. A pack of the
+       analyzer project alone restores and builds its code-fix project; a solution's build has it already, and under
+       NoBuild=true, where Build trips NETSDK1085, it was built before: those ask for the path only. -->
   <Target Name="___P__AddCodeFixesToAnalyzerPackage" DependsOnTargets="BuildOnlySettings">
+    <PropertyGroup>
+      <___P__BuildCodeFixer Condition="'$(NoBuild)'!='true' AND ('$(SolutionPath)'=='' OR '$(SolutionPath)'=='*Undefined*')">True</___P__BuildCodeFixer>
+    </PropertyGroup>
+    <MSBuild Condition="'$(___P__BuildCodeFixer)'=='True'" Projects="$(__P__CodeFixer)" Targets="Restore"
+             Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Condition="'$(___P__BuildCodeFixer)'=='True'" Projects="$(__P__CodeFixer)" Targets="Build"
+             Properties="Configuration=$(Configuration)" />
     <MSBuild Projects="$(__P__CodeFixer)"
              Targets="GetTargetPath"
              Properties="Configuration=$(Configuration)">

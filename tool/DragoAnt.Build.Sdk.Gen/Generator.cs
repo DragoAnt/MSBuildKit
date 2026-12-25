@@ -39,11 +39,6 @@ internal static class Generator
     {
         var kit = Kit.Load(o.Kit);
         var config = Config.Load(o.Config);
-        if (!o.Check && ConfigHistory.Write(config.File))
-        {
-            output.WriteLine($"da-sdk-gen generate: {Path.GetFileName(config.File)}: config-version {ConfigHistory.Current} written");
-            config = Config.Load(o.Config);
-        }
         var selection = Selection.Of(kit, config);
         var own = kit.IsOwn(config);
         if (!own) CheckOwnNames(kit, config);
@@ -53,6 +48,8 @@ internal static class Generator
         var folder = config.GeneratedFolder;
         // A deleted folder is generated anew; a lock that names another folder means the copy moves.
         var locked = LockFile.Read(config) is { } l && Directory.Exists(Path.Combine(config.Directory, l.Folder)) ? l : null;
+        if (locked != null && locked.Folder != folder && string.Equals(locked.Folder, folder, StringComparison.OrdinalIgnoreCase))
+            throw new ConfigException($"generated-folder '{folder}' differs from the current {locked.Folder}/ only in letter case, which is one folder on Windows and macOS; choose another name");
         var previousName = locked != null && locked.Folder != folder ? locked.Folder : null;
         var previous = previousName != null ? Path.Combine(config.Directory, previousName) : null;
         if (o.Check && previous != null)
@@ -69,6 +66,11 @@ internal static class Generator
                 output.WriteLine($"da-sdk-gen generate: --check: {folder}/ is rewritten on every run; move the change into the configuration or a company file, then generate");
                 return 1;
             }
+            if (locked.Stale(kit, config, selection) is { } stale)
+            {
+                output.WriteLine($"da-sdk-gen generate: --check: {Path.GetFileName(LockFile.PathOf(config.File))} {stale}; generate writes it");
+                return 1;
+            }
             if (ToolMismatch(locked, folder) is { } tool)
             {
                 output.WriteLine("da-sdk-gen generate: --check: " + tool);
@@ -76,6 +78,11 @@ internal static class Generator
             }
         }
         if (!o.Check) GeneratedFolder.CheckOwner(config, locked, o.Force);
+        if (!o.Check && previous == null && locked != null && GeneratedFolder.Edits(locked, gen).Where(e => e.Kind == "added").Select(e => e.Path).ToList() is { Count: > 0 } added)
+        {
+            error.WriteLine($"da-sdk-gen generate: {folder}/ holds files the generator did not write, and it is rewritten on every run; nothing was written. Move them out (your own MSBuild goes into a company file): {string.Join(", ", added)}");
+            return 3;
+        }
         if (!o.Force && !o.Check && locked != null)
         {
             // A move deletes only what the generator wrote, so an added or a missing file does not stop it.
@@ -127,9 +134,9 @@ internal static class Generator
                 return 4;
             }
             var files = LockFile.Hashes(stage);
-            if (Directory.Exists(gen)) Directory.Delete(gen, recursive: true);
-            TemplateRunner.CopyTree(stage, gen);
+            GeneratedFolder.Replace(stage, gen);
             LockFile.Write(kit, config, selection, files);
+            if (ConfigHistory.Write(config)) output.WriteLine($"da-sdk-gen generate: {Path.GetFileName(config.File)}: config-version {ConfigHistory.Current} written");
             ToolManifest.Update(kit, config, output);
             output.WriteLine(rc switch
             {

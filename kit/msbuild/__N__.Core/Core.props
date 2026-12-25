@@ -110,8 +110,10 @@
   <!--#endif -->
 
   <!-- Target framework constants. Core.targets sets them again after the csproj body, where a single
-       TargetFramework set there is final; keep the two definitions identical (tests/tfm-constants.sh). -->
+       TargetFramework set there is final; keep the two definitions identical. -->
   <PropertyGroup>
+    <!-- Without its platform: net10.0-windows is net10.0 too. -->
+    <___P__BaseTfm>$(TargetFramework.Split('-')[0])</___P__BaseTfm>
     <IsNETFRAMEWORK Condition="'$(TargetFramework)'=='net48'">True</IsNETFRAMEWORK>
 
     <IsNETSTANDARD20 Condition="'$(TargetFramework)'=='netstandard2.0'">True</IsNETSTANDARD20>
@@ -120,14 +122,14 @@
 
     <IsNETFRAMEWORK_OR_STANDARD Condition="'$(IsNETFRAMEWORK)'=='True' OR '$(IsNETSTANDARD)'=='True'">True</IsNETFRAMEWORK_OR_STANDARD>
 
-    <IsNET7 Condition="'$(TargetFramework)'=='net7.0'">True</IsNET7>
-    <IsNET8 Condition="'$(TargetFramework)'=='net8.0'">True</IsNET8>
-    <IsNET9 Condition="'$(TargetFramework)'=='net9.0'">True</IsNET9>
-    <IsNET10 Condition="'$(TargetFramework)'=='net10.0'">True</IsNET10>
-    <IsNET11 Condition="'$(TargetFramework)'=='net11.0'">True</IsNET11>
-    <IsNET12 Condition="'$(TargetFramework)'=='net12.0'">True</IsNET12>
-    <IsNET13 Condition="'$(TargetFramework)'=='net13.0'">True</IsNET13>
-    <IsNET14 Condition="'$(TargetFramework)'=='net14.0'">True</IsNET14>
+    <IsNET7 Condition="'$(___P__BaseTfm)'=='net7.0'">True</IsNET7>
+    <IsNET8 Condition="'$(___P__BaseTfm)'=='net8.0'">True</IsNET8>
+    <IsNET9 Condition="'$(___P__BaseTfm)'=='net9.0'">True</IsNET9>
+    <IsNET10 Condition="'$(___P__BaseTfm)'=='net10.0'">True</IsNET10>
+    <IsNET11 Condition="'$(___P__BaseTfm)'=='net11.0'">True</IsNET11>
+    <IsNET12 Condition="'$(___P__BaseTfm)'=='net12.0'">True</IsNET12>
+    <IsNET13 Condition="'$(___P__BaseTfm)'=='net13.0'">True</IsNET13>
+    <IsNET14 Condition="'$(___P__BaseTfm)'=='net14.0'">True</IsNET14>
 
     <IsNET14_OR_GREATER Condition="'$(IsNET14)'=='True'">True</IsNET14_OR_GREATER>
     <IsNET13_OR_GREATER Condition="'$(IsNET13)'=='True' OR '$(IsNET14_OR_GREATER)'=='True'">True</IsNET13_OR_GREATER>

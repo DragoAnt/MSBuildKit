@@ -50,7 +50,7 @@
     <None Include="$(KitRoot)/LICENSE;$(KitRoot)/sdk.conf" Link="kitroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- kitroot/source.txt: the kit commit the tool carries, for GENERATED.json. -->
+  <!-- kitroot/source.txt: the kit commit the tool carries, for the lock. -->
   <Target Name="WriteKitSource" BeforeTargets="AssignTargetPaths">
     <Exec Command="git -C &quot;$(KitRoot)&quot; rev-parse HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
       <Output TaskParameter="ConsoleOutput" PropertyName="KitCommit" />

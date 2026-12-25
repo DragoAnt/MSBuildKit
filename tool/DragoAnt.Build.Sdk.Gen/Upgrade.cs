@@ -22,10 +22,9 @@ internal static class Upgrade
     /// <summary>The value an SDK gives a property the repository leaves alone, from the first conditional line of its entry point or Core.</summary>
     static string Default(Config config, string dir, string name)
     {
-        var root = Layout.IsNested(dir) ? Path.Combine(dir, "Sdk") : dir;
-        var core = Path.Combine(Layout.IsNested(dir) ? Path.Combine(root, "msbuild") : root, config.Prefix + ".Core", "Core.props");
+        var core = Path.Combine(dir, config.Prefix + ".Core", "Core.props");
         var line = new Regex($@"<{Regex.Escape(name)}\s+Condition=""'\$\({Regex.Escape(name)}\)'\s*==\s*''""\s*>([^<]*)</");
-        foreach (var f in new[] { Path.Combine(root, "Sdk.props"), core }.Where(File.Exists))
+        foreach (var f in new[] { Path.Combine(dir, "Sdk.props"), core }.Where(File.Exists))
             if (line.Match(Inventory.StripComments(File.ReadAllText(f))) is { Success: true } m)
                 return System.Net.WebUtility.HtmlDecode(m.Groups[1].Value);
         return NotSet;
@@ -118,10 +117,10 @@ internal static class Upgrade
     /// <summary>An item that lists the name (Include="name", a guard of the company's own) refuses it rather than uses it.</summary>
     static bool Refuses(string line, string name) => Regex.IsMatch(line, $@"\bInclude=""{Regex.Escape(name)}""");
 
-    /// <summary>The module a generated file belongs to, "package" for the rest (gen/'s flat layout, or the nested one before it).</summary>
+    /// <summary>The module a generated file belongs to, "package" for the rest.</summary>
     static string ModuleOf(Config config, string path)
     {
-        var m = Regex.Match(path, @"^(?:Sdk/msbuild/)?([^/]+)/");
+        var m = Regex.Match(path, @"^([^/]+)/");
         if (m.Success && m.Groups[1].Value.StartsWith(config.Prefix + ".", StringComparison.Ordinal))
             return m.Groups[1].Value[(config.Prefix.Length + 1)..];
         return "package";
@@ -131,15 +130,13 @@ internal static class Upgrade
     static Dictionary<string, Name> Names(Config config, string dir)
     {
         var result = new Dictionary<string, Name>(StringComparer.Ordinal);
-        var nested = Layout.IsNested(dir);
-        var sdk = nested ? Path.Combine(dir, "Sdk") : dir;
-        if (!Directory.Exists(sdk)) return result;
+        if (!Directory.Exists(dir)) return result;
         var pp = Regex.Escape(config.PropertyPrefix);
         var name = new Regex($@"([$@])\(({pp}[A-Za-z0-9_]+)|<({pp}[A-Za-z0-9_]+)");
         var code = new Regex(Regex.Escape(config.CodePrefix) + "[A-Z]+[0-9]{3}");
-        foreach (var (where, raw) in Inventory.MsBuildFiles(sdk, f => !f.StartsWith("custom/", StringComparison.Ordinal) && !f.StartsWith("ci/", StringComparison.Ordinal)))
+        foreach (var (where, raw) in Inventory.MsBuildFiles(dir, f => !f.StartsWith("custom/", StringComparison.Ordinal) && !f.StartsWith("ci/", StringComparison.Ordinal)))
         {
-            var module = ModuleOf(config, nested ? "Sdk/" + where : where);
+            var module = ModuleOf(config, where);
             foreach (var line in Inventory.StripComments(raw).Split('\n'))
             {
                 if (line.Contains("RetiredNameSet Include=") || line.Contains("OldPartSwitch Include=")) continue;

@@ -109,7 +109,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_PackageReadmeSourcePath` | set | `package.readme.md`, else `README.md` next to the csproj | The README packed as `readme.md` |
 | `DASDK_PackageValidationBaselineVersion` | set | empty | The release package validation compares against |
 | `DASDK_DefaultReleaseNotes` | set | empty (on) | `False` turns the `PackageReleaseNotes` default off |
-| `DASDK_ReleasesUrl` | set | `auto` | The releases page of a GitLab host the release notes link to; empty leaves the link out |
+| `DASDK_ReleasesUrl` | set | `auto` | The releases page the release notes link to: `auto` takes it from the repository host, a URL is used as written, empty leaves the link out |
 
 ## Testing
 

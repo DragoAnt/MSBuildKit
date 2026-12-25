@@ -34,16 +34,21 @@ internal static class ConfigHistory
         where !c.Removed && c.Since > version && c.Applies(l.Key, l.Value)
         select $"line {l.Line}: {c.Key} changed in config-version {c.Since} (this file is {version}): {c.Hint}";
 
-    /// <summary>The configuration file with its config-version line set to the current version (appended when absent).</summary>
-    public static bool Write(string file)
+    /// <summary>Sets the configuration's config-version line to the current version (appended when absent); its comment stays.</summary>
+    public static bool Write(Config config)
     {
-        var text = File.ReadAllText(file);
-        var line = new Regex((YamlLines.Is(file) ? @"^config-version:[ \t]+(\S+)" : @"^config-version[ \t]+(\S+)") + @"[ \t]*(?=\r?$)", RegexOptions.Multiline);
-        if (line.Match(text) is { Success: true } m && m.Groups[1].Value == Current.ToString(System.Globalization.CultureInfo.InvariantCulture)) return false;
-        var now = $"config-version{(YamlLines.Is(file) ? ":" : "")} {Current}";
-        var changed = line.IsMatch(text) ? line.Replace(text, now, 1) : text + (text.Length == 0 || text.EndsWith('\n') ? "" : "\n") + now + "\n";
-        if (changed == text) return false;
-        File.WriteAllText(file, changed);
+        var text = File.ReadAllText(config.File);
+        var at = config.Lines.FirstOrDefault(l => l.Key == "config-version").Line;
+        string now;
+        if (at == 0) now = text + (text.Length == 0 || text.EndsWith('\n') ? "" : "\n") + config.Spell("config-version", $"{Current}") + "\n";
+        else
+        {
+            var lines = text.Split('\n');
+            lines[at - 1] = new Regex(@"(config-version\D*)\d+").Replace(lines[at - 1], m => m.Groups[1].Value + Current, 1);
+            now = string.Join('\n', lines);
+        }
+        if (now == text) return false;
+        File.WriteAllText(config.File, now);
         return true;
     }
 }
