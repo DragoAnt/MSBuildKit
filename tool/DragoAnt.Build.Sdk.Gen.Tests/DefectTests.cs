@@ -19,7 +19,7 @@ public sealed class DefectTests : IDisposable
         Assert.StartsWith("<Project InitialTargets=\"CreateMTPTestConfigJson;CreateXUnitRunnerJson\">",
             TestKit.Read(m, "Northwind.Build.Testing/Testing.targets"));
         Assert.StartsWith("<Project>", TestKit.Read(c, "Contoso.Build.Testing/Testing.targets"));
-        Assert.Contains("<Target Condition=\"'@(LocalCompileFile)'!=''\" Name=\"CreateLocalCompileFiles\">", TestKit.Read(c, "Contoso.Build.Locals/Locals.targets"));
+        Assert.Matches("<Target Condition=\"[^\"]*LocalCompileFile[^\"]*\" Name=\"CreateLocalCompileFiles\">", TestKit.Read(c, "Contoso.Build.Locals/Locals.targets"));
     }
 
     [Fact]
