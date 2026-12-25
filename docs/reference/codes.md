@@ -10,7 +10,7 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 | [Protected values](#protected-values) | Core | `OVR001`, `OVR002`, `OVR003`, `OVR004` |
 | [Local files](#local-files) | Core | `CORE003` |
 | [Testing](#testing) | Testing | `TEST005`, `TEST013`, `TEST014`, `TEST026`, `TEST031` |
-| [Entity Framework](#entity-framework) | EF | `EF001`, `EF002`, `EF003`, `EF004`, `EF005`, `EF006`, `EF007`, `EF008`, `EF009`, `EF010`, `EF011` |
+| [Entity Framework](#entity-framework) | EF | `EF001`, `EF002`, `EF003`, `EF004`, `EF005`, `EF006`, `EF007`, `EF009`, `EF010`, `EF011` |
 | [Company checks](#company-checks) | `company/` | `CORE005` |
 
 ## Versioning
@@ -515,7 +515,7 @@ It cannot be switched off.
 
 **Message:** '$efCommand' failed with exit code $code (output above).
 
-**Fix:** Check the migration names against: `dotnet ef migrations list -p $dbContextProj`
+**Fix:** Correct the error it reports and run the script again; the migrations it knows: `dotnet ef migrations list -p $dbContextProj`
 
 It cannot be switched off.
 
@@ -529,17 +529,7 @@ It cannot be switched off.
 
 **Fix:** Run '`dotnet ef migrations add' again and read its output`; the file goes under the DbContext project: `dotnet ef migrations add $migrationName -p $dbContextProj`
 
-It cannot be switched off.
-
-### DASDKEF008
-
-**The EF init files are in an old folder**
-
-`DASDKEF008` (error of the EF scripts) — the repository keeps EF init scripts in the folder of an earlier release.
-
-**Message:** The EF init files are in $oldInitDir, but the EF scripts read $(Join-Path $dir '.msbuild/.init').
-
-**Fix:** Move the folder at the repository root: `git mv $oldInitDir .msbuild/.init`
+**Or:** Pass -removeEmptyMigration `$False when the project writes its migrations elsewhere.
 
 It cannot be switched off.
 

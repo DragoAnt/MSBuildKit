@@ -404,7 +404,7 @@ family = Entity Framework
 title = A dotnet ef command failed
 when = the `dotnet ef` command a script runs exits with an error
 text = '$efCommand' failed with exit code $code (output above).
-fix = check the migration names against: dotnet ef migrations list -p $dbContextProj
+fix = correct the error it reports and run the script again; the migrations it knows: dotnet ef migrations list -p $dbContextProj
 silence = none
 
 [EF007]
@@ -414,15 +414,7 @@ title = The new migration file is not there
 when = after `dotnet ef migrations add`, no `*_<name>.cs` is under the DbContext project
 text = No migration file *_$migrationName.cs under ${projectDir}.
 fix = run 'dotnet ef migrations add' again and read its output; the file goes under the DbContext project: dotnet ef migrations add $migrationName -p $dbContextProj
-silence = none
-
-[EF008]
-severity = script
-family = Entity Framework
-title = The EF init files are in an old folder
-when = the repository keeps EF init scripts in the folder of an earlier release
-text = The EF init files are in $oldInitDir, but the EF scripts read $(Join-Path $dir '__LOCAL_FOLDER__/.init').
-fix = move the folder at the repository root: git mv $oldInitDir __LOCAL_FOLDER__/.init
+or = pass -removeEmptyMigration `$False when the project writes its migrations elsewhere
 silence = none
 
 [EF009]

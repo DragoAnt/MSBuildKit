@@ -6,11 +6,10 @@ function Test-MigrationFile
     )
 
     Write-Host "Check for empty migration..."
-
-    # Try to find the migration file in the project
     $projectDir = Split-Path -Parent $dbContextProj
-    $migrationFiles = Get-ChildItem -Path $projectDir -Recurse -Filter "*_$migrationName.cs" -File
-
+    # <timestamp>_<name>.cs of this name alone: *_Orders.cs is also the end of 20240101000000_Sync_Orders.cs. The newest is the one just added.
+    $migrationFiles = @(Get-ChildItem -Path $projectDir -Recurse -Filter "*_$migrationName.cs" -File |
+        Where-Object { $_.Name -match "^\d+_$([regex]::Escape($migrationName))\.cs$" } | Sort-Object Name -Descending)
     if ($migrationFiles.Count -eq 0)
     {
         $host.UI.WriteErrorLine("__CHECK:EF007__")
@@ -18,38 +17,22 @@ function Test-MigrationFile
     }
 
     $migrationFilePath = $migrationFiles[0].FullName
-
-    # Read the migration file content
-    $migrationContent = Get-Content $migrationFilePath -Raw
-
-    # Check if the Up method is empty (only whitespace between braces)
-    if ($migrationContent -match 'protected override void Up\(MigrationBuilder migrationBuilder\)\s*{\s*}')
+    # An empty Up method: only whitespace between its braces.
+    if ((Get-Content $migrationFilePath -Raw) -match 'protected override void Up\(MigrationBuilder migrationBuilder\)\s*{\s*}')
     {
         Write-Host "Empty migration detected. Removing migration files..."
-
-        # Get the designer file path (same name with .Designer.cs extension)
-        $designerFilePath = $migrationFilePath -replace '\.cs$', '.Designer.cs'
-
-        # Remove both files if they exist
-        if (Test-Path $migrationFilePath)
+        foreach ($path in $migrationFilePath, ($migrationFilePath -replace '\.cs$', '.Designer.cs'))
         {
-            Remove-Item $migrationFilePath -Force
-            Write-Host "Removed migration file: $migrationFilePath" -ForegroundColor DarkGray
+            if (Test-Path $path)
+            {
+                Remove-Item $path -Force
+                Write-Host "Removed: $path" -ForegroundColor DarkGray
+            }
         }
-
-        if (Test-Path $designerFilePath)
-        {
-            Remove-Item $designerFilePath -Force
-            Write-Host "Removed designer file: $designerFilePath" -ForegroundColor DarkGray
-        }
-
         Write-Host "Empty migration files have been removed" -ForegroundColor Yellow
         exit 0
     }
-    else
-    {
-        Write-Host "Migration created successfully: " -ForegroundColor Green -NoNewline
-        Write-Host $migrationName -ForegroundColor Yellow
-    }
 
+    Write-Host "Migration created successfully: " -ForegroundColor Green -NoNewline
+    Write-Host $migrationName -ForegroundColor Yellow
 }

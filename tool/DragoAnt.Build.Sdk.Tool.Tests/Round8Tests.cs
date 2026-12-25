@@ -163,7 +163,6 @@ public sealed class Round8Tests : IDisposable
         var c = Copy("c", "module EF on");
         var res = Path.Combine(TestKit.Gen(c), "Northwind.Build.EF", "res");
         Assert.True(File.Exists(Path.Combine(res, "apply-specific-migration.ps1")));
-        Assert.Contains("--idempotent", File.ReadAllText(Path.Combine(res, "generate-migrations-sql-script.ps1")));
         var repo = scratch.Dir("ef");
         File.WriteAllText(Path.Combine(repo, "global.json"), "{}");
         var add = Path.Combine(res, "apply-migrations.ps1");
@@ -175,12 +174,6 @@ public sealed class Round8Tests : IDisposable
         var missing = Pwsh(repo, add, "-initFile", "nope.ps1");
         Assert.Equal(1, missing.Code);
         Assert.Contains($"NWBEF009: -initFile {Path.Combine(repo, "nope.ps1")} does not exist.", missing.Output);
-
-        Directory.CreateDirectory(Path.Combine(repo, ".toolkit", ".init"));
-        var old = Pwsh(repo, add);
-        Assert.Equal(1, old.Code);
-        Assert.Contains("NWBEF008: The EF init files are in", old.Output);
-        Directory.Delete(Path.Combine(repo, ".toolkit"), true);
 
         var init = Path.Combine(repo, ".msbuild", ".init");
         Directory.CreateDirectory(init);
@@ -204,5 +197,36 @@ public sealed class Round8Tests : IDisposable
         Assert.False(File.Exists(Path.Combine(resD, "apply-specific-migration.ps1")));
         Assert.False(File.Exists(Path.Combine(resD, "generate-migrations-sql-script.ps1")));
         Assert.DoesNotContain("EFSqlScriptScript", TestKit.Read(d, "Northwind.Build.EF/EF.props"));
+    }
+
+    [Fact]
+    public void G_the_EF_scripts_run_dotnet_ef_on_the_repository_root()
+    {
+        if (!HasPwsh()) return;
+        var res = Path.Combine(TestKit.Gen(Copy("c", "module EF on")), "Northwind.Build.EF", "res");
+        var repo = scratch.Dir("ef-run");
+        const string empty = "protected override void Up(MigrationBuilder migrationBuilder) { }";
+        foreach (var (file, text) in new[]
+        {
+            (".msbuild/.init/ef.ps1", "$dbContext = 'X'\n$dbContextProj = 'data/App.csproj'\n$efToolMajorVersion = 10\nfunction dotnet { Write-Host \"ran $args\"; $global:LASTEXITCODE = if ($args -contains 'Bad') { 3 } else { 0 } }\n"),
+            ("data/App.csproj", "<Project />"), ("data/20240101000000_Sync_Orders.cs", empty), ("data/20250101000000_Orders.cs", empty), ("src/deep/x", ""),
+        })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(repo, file))!);
+            File.WriteAllText(Path.Combine(repo, file), text);
+        }
+        (int Code, string Output) Run(string script, params string[] args) => Pwsh(Path.Combine(repo, "src", "deep"), Path.Combine(res, script), args);
+
+        var added = Run("add-migration.ps1", "-migrationName", "Orders");
+        Assert.Equal(0, added.Code);
+        Assert.Contains($"ran build {Path.Combine(repo, "data", "App.csproj")} --no-restore", added.Output);
+        Assert.Equal(["20240101000000_Sync_Orders.cs"], Directory.GetFiles(Path.Combine(repo, "data"), "*.cs").Select(Path.GetFileName));
+
+        var failed = Run("add-migration.ps1", "-migrationName", "Bad");
+        Assert.Equal(3, failed.Code);
+        Assert.Contains("NWBEF006: 'dotnet ef migrations add Bad' failed with exit code 3", failed.Output);
+
+        Assert.DoesNotContain("--idempotent", Run("generate-migrations-sql-script.ps1", "-fromMigration", "0").Output);
+        Assert.Contains("ran ef migrations script 0 --idempotent -o " + Path.Combine(repo, "generatedEfMigrationsScript.sql"), Run("generate-migrations-sql-script.ps1", "-fromMigration", "0", "-idempotent").Output);
     }
 }

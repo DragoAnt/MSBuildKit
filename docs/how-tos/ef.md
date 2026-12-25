@@ -25,7 +25,7 @@ pwsh <that folder>/generate-migrations-sql-script.ps1 -fromMigration AddOrders
 pwsh <that folder>/remove-migration.ps1
 ```
 
-`DASDK_EFScriptsDir` is the `DragoAnt.Build.EF/res/` folder inside the package (it is empty unless the module is on). The scripts look for `.msbuild/.init/` in the folder you run them in and each folder above it; without it, `ef-scripts-init.ps1` at the repository root, found by the [repository-root rule](../concepts/sdk.md#the-repository-root): the `DASDK_SlnFileDirectory` environment variable when set, else the nearest folder above with a `global.json`, else with a `Directory.Build.props`. An init folder of an earlier layout (`.toolkit/.init/`, and the folders a copy retires) stops them with [`DASDKEF008`](../reference/codes.md#dasdkef008) and the `git mv` that moves it.
+`DASDK_EFScriptsDir` is the `DragoAnt.Build.EF/res/` folder inside the package (it is empty unless the module is on). The scripts look for `.msbuild/.init/` in the folder you run them in and each folder above it; without it, `ef-scripts-init.ps1` at the repository root, found by the [repository-root rule](../concepts/sdk.md#the-repository-root): the `DASDK_SlnFileDirectory` environment variable when set, else the nearest folder above with a `global.json`, else with a `Directory.Build.props`.
 
 ## EF scripts
 
@@ -33,12 +33,12 @@ What each script runs:
 
 | Script | Runs |
 | --- | --- |
-| `add-migration.ps1 -migrationName <Name>` | `dotnet ef migrations add`; a migration with an empty `Up` is deleted again |
+| `add-migration.ps1 -migrationName <Name>` | `dotnet ef migrations add`; a migration with an empty `Up` is deleted again (`-removeEmptyMigration $False` keeps it). `-AIAgentRun $True` prints the output of `dotnet ef` only when it fails |
 | `apply-migrations.ps1` | `dotnet ef database update` |
 | `apply-specific-migration.ps1 -migrationName <Name>` | `dotnet ef database update <Name>`: the database up or down to that migration, `0` for none (the feature `EF.ApplySpecific`, `DASDK_EFApplySpecificMigrationScript`) |
-| `generate-migrations-sql-script.ps1 -fromMigration <Name> [-outputScriptName <file>]` | `dotnet ef migrations script <Name> --idempotent`: one SQL script of the migrations after `<Name>` that runs on a database at any of them, written to `migrations.sql` at the repository root (the feature `EF.SqlScript`, `DASDK_EFSqlScriptScript`) |
+| `generate-migrations-sql-script.ps1 -fromMigration <Name> [-outputScriptName <file>] [-idempotent]` | `dotnet ef migrations script <Name>`: one SQL script of the migrations after `<Name>`, written to `generatedEfMigrationsScript.sql` at the repository root; with `-idempotent` it runs on a database at any of them, which a migration that creates a view or a procedure in plain SQL does not allow (the feature `EF.SqlScript`, `DASDK_EFSqlScriptScript`) |
 | `remove-migration.ps1` | `dotnet ef migrations remove` |
 
-Each script first sources the init scripts, builds the context project (`--no-restore`), and updates `dotnet-ef` in the repository's tool manifest (`.config/dotnet-tools.json`, created when missing) at the major of `$efToolMajorVersion` of an init script, else of the first `netN.0` target framework of a `Directory.Build.props` above, else of the `sdk.version` of the nearest `global.json`. An init script may set any variable; the repository root the scripts found stays theirs. `-initFile <path>` uses that one script instead (absolute, or relative to the folder you run the script in). Every error names the file or value and exits with `1`, under a code of the [code reference](../reference/codes.md#entity-framework).
+Each script first sources the init scripts, builds the context project (`--no-restore`), and updates `dotnet-ef` in the repository's tool manifest (`.config/dotnet-tools.json`, created when missing) at the major of `$efToolMajorVersion` of an init script, else of the first `netN.0` target framework of a `Directory.Build.props` above, else of the `sdk.version` of the nearest `global.json`. A relative `$dbContextProj` is a path from the repository root. An init script may set any variable; the repository root the scripts found stays theirs. `-initFile <path>` uses that one script instead (absolute, or relative to the folder you run the script in). Every error names the file or value and exits with `1`, a failed `dotnet ef` with its own exit code, under a code of the [code reference](../reference/codes.md#entity-framework).
 
 A copy can leave either new script out (`feature EF.ApplySpecific out`, `feature EF.SqlScript out`).
