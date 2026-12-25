@@ -103,10 +103,12 @@ internal static class Rename
         return Apply(o, Path.GetFullPath(o.Repo!), renamer, folders, output, mine);
     }
 
+    static readonly StringComparison PathCase = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
     static int Apply(RenameOptions o, string root, Renamer renamer, List<(string Old, string New)> folders, TextWriter output, string[]? leave = null)
     {
         var conflicts = Folders.Move(root, folders, o.DryRun, output);
-        var all = Files(root).Where(f => Path.GetFullPath(Path.Combine(root, f)) is var full && leave?.Any(l => l.EndsWith(Path.DirectorySeparatorChar) ? full.StartsWith(l, StringComparison.Ordinal) : full == l) != true).ToList();
+        var all = Files(root).Where(f => Path.GetFullPath(Path.Combine(root, f)) is var full && leave?.Any(l => l.EndsWith(Path.DirectorySeparatorChar) ? full.StartsWith(l, PathCase) : string.Equals(full, l, PathCase)) != true).ToList();
         var review = ShippedFiles(root, all);
         int changes = 0, held = 0, written = 0;
         foreach (var rel in all)
@@ -121,7 +123,7 @@ internal static class Rename
             var text = Encoding.Latin1.GetString(bytes);
             if (!renamer.Mentions(text)) continue;
             var isReview = review.Contains(rel);
-            var result = renamer.Convert(text, Path.GetFileName(rel) == "global.json", out var notes);
+            var result = renamer.Convert(text, Path.GetFileName(rel) == "global.json", Regex.IsMatch(rel, @"\.(props|targets|[a-z]*proj)$", RegexOptions.IgnoreCase), out var notes);
             foreach (var (line, from, to) in notes)
             {
                 output.WriteLine($"{rel}:{line}: {from} -> {to}{(isReview ? " (review: ships in a package, not changed)" : "")}");
@@ -198,9 +200,13 @@ internal static class Rename
 internal sealed class Renamer(string? fp, string tp, string? fc, string tc, string? fromSdk, string? toSdk,
     IReadOnlyDictionary<string, string>? names = null, IReadOnlyList<string>? removed = null)
 {
-    // MSBuild reads a property's name in any case.
-    readonly Dictionary<string, string> names = new(names ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
-    readonly HashSet<string> removed = new(removed ?? [], StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, string> names = new(names ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+    readonly HashSet<string> removed = new(removed ?? [], StringComparer.Ordinal);
+    // MSBuild reads a property's name in any case; source code does not. Two old spellings of one name: the first.
+    readonly Dictionary<string, string> namesInAnyCase = (names ?? new Dictionary<string, string>()).GroupBy(n => n.Key, StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(g => g.Key, g => g.First().Value, StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> removedInAnyCase = new(removed ?? [], StringComparer.OrdinalIgnoreCase);
+
 
     readonly string? lfc = fc?.ToLowerInvariant();
     readonly string ltc = tc.ToLowerInvariant();
@@ -215,7 +221,7 @@ internal sealed class Renamer(string? fp, string tp, string? fc, string tc, stri
 
     static readonly Regex SdkAttribute = new(@"(^|[^A-Za-z0-9_])Sdk[ \t]*=[ \t]*[""'][^""']*$|<Sdk[ \t][^>]*Name[ \t]*=[ \t]*[""'][^""']*$");
 
-    public string Convert(string text, bool isGlobalJson, out List<(int Line, string From, string To)> notes)
+    public string Convert(string text, bool isGlobalJson, bool isMsBuild, out List<(int Line, string From, string To)> notes)
     {
         notes = [];
         var sb = new StringBuilder(text.Length);
@@ -231,14 +237,14 @@ internal sealed class Renamer(string? fp, string tp, string? fc, string tc, stri
             if (!Word(p) && (names.Count > 0 || removed.Count > 0) && Word(ch))
             {
                 var w = WordAt(text, i, Word);
-                if (names.TryGetValue(w, out var now))
+                if ((names.TryGetValue(w, out var now) || isMsBuild && namesInAnyCase.TryGetValue(w, out now)) && now != w)
                 {
                     notes.Add((lineNo, w, now));
                     sb.Append(now);
                     i += w.Length;
                     continue;
                 }
-                if (removed.Contains(w)) notes.Add((lineNo, w, "(removed: no longer read; delete it by hand)"));
+                if ((isMsBuild ? removedInAnyCase : removed).Contains(w)) notes.Add((lineNo, w, "(removed: no longer read; delete it by hand)"));
             }
             if (fp != null && At(text, i, fp) && (!Word(p) || p == '_' && !Word(q)))
             {

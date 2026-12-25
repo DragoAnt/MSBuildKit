@@ -20,9 +20,8 @@
        its PDB code coverage can report no module. Only the two defaults of Packaging.props go, not a value the
        repository or the project sets. -->
   <PropertyGroup Condition="'$(___P__CiBuildDefault)'=='true'">
-    <___P__ProjectText>$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__ProjectText>
-    <ContinuousIntegrationBuild Condition="'$(IsPackable)'!='True' AND !$(___P__ProjectText.Contains('&lt;ContinuousIntegrationBuild')) AND $(ContinuousIntegrationBuild.Equals('TRUE'))"></ContinuousIntegrationBuild>
-    <DeterministicSourcePaths Condition="'$(___P__SourcePathsDefault)'=='true' AND !$(___P__ProjectText.Contains('&lt;DeterministicSourcePaths')) AND ('$(IsPackable)'!='True' OR '$(Deterministic)'!='true') AND $(DeterministicSourcePaths.Equals('TRUE'))"></DeterministicSourcePaths>
+    <ContinuousIntegrationBuild Condition="'$(IsPackable)'!='True' AND !$(___P__CsprojCode.Contains('&lt;ContinuousIntegrationBuild')) AND $(ContinuousIntegrationBuild.Equals('TRUE'))"></ContinuousIntegrationBuild>
+    <DeterministicSourcePaths Condition="'$(___P__SourcePathsDefault)'=='true' AND !$(___P__CsprojCode.Contains('&lt;DeterministicSourcePaths')) AND ('$(IsPackable)'!='True' OR '$(Deterministic)'!='true') AND $(DeterministicSourcePaths.Equals('TRUE'))"></DeterministicSourcePaths>
   </PropertyGroup>
   <!--#endif -->
 

@@ -169,7 +169,7 @@ public sealed class Round12Tests : IDisposable
         File.WriteAllText(Dir(c, "gen/ci/publish.yml"), "mine\n");
         File.AppendAllText(c, "generated-folder src\n");
         var r = Ok(TestKit.Dasdk("generate", c));
-        Assert.Contains("gen/ keeps 2 file(s) the generator did not write: ci/publish.yml, notes.md", r.Output);
+        Assert.Contains("gen/ keeps 2 file(s) the generator did not write or could not delete: ci/publish.yml, notes.md", r.Output);
         Assert.Contains("move them out", r.Output);
         Assert.Equal(["ci/publish.yml", "notes.md"], TestKit.Files(Dir(c, "gen")));
         Ok(TestKit.Dasdk("generate", c, "--check"));

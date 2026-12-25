@@ -131,7 +131,7 @@ internal static class Generator
                 var kept = GeneratedFolder.Remove(locked!, previous);
                 output.WriteLine($"da-sdk-gen generate: moved the generated copy from {previousName}/ to {folder}/; change what still names {previousName}/: the CI file that includes it, .gitignore, your scripts and readme");
                 if (kept.Count > 0)
-                    output.WriteLine($"da-sdk-gen generate: {previousName}/ keeps {kept.Count} file(s) the generator did not write: {string.Join(", ", kept.Take(10))}{(kept.Count > 10 ? ", ..." : "")}; move them out (your own MSBuild goes into a company file) and delete the folder");
+                    output.WriteLine($"da-sdk-gen generate: {previousName}/ keeps {kept.Count} file(s) the generator did not write or could not delete: {string.Join(", ", kept.Take(10))}{(kept.Count > 10 ? ", ..." : "")}; move them out (your own MSBuild goes into a company file) and delete the folder");
             }
             return 0;
         }
@@ -923,7 +923,7 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
                 var rel = Config.Normal(Path.GetRelativePath(stage, file));
                 if (rel == "THIRD-PARTY-NOTICES.txt") continue;
                 // What the configuration says itself (a URL, a description) may name the vendor.
-                var said = config.Lines.Select(l => l.Value).Where(v => v.Contains(vendor, StringComparison.OrdinalIgnoreCase)).ToList();
+                var said = config.Lines.SelectMany(l => new[] { l.Value, System.Security.SecurityElement.Escape(l.Value) }).Distinct().Where(v => v.Contains(vendor, StringComparison.OrdinalIgnoreCase)).ToList();
                 var lines = File.ReadAllLines(file).Select(l => said.Aggregate(l, (x, v) => x.Replace(v, "", StringComparison.Ordinal))).ToArray();
                 for (var i = 0; i < lines.Length; i++)
                     // A retired name is an old name the copy refuses, not a part of that vendor.

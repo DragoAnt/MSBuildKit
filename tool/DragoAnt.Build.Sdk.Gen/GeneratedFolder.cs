@@ -66,13 +66,18 @@ internal static class GeneratedFolder
 
     /// <summary>
     /// Deletes the files of the previous folder its lock lists, and the folders that leaves empty. Returns the files that
-    /// stay: the generator did not write them.
+    /// stay: the generator did not write them, or something holds them open.
     /// </summary>
     public static List<string> Remove(LockFile locked, string dir)
     {
         foreach (var file in locked.Files.Keys.Select(f => Path.Combine(dir, f)).Where(File.Exists))
         {
-            File.Delete(file);
+            try
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+                File.Delete(file);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
             for (var d = Path.GetFullPath(Path.GetDirectoryName(file)!); d.Length >= Path.GetFullPath(dir).Length && !Directory.EnumerateFileSystemEntries(d).Any(); d = Path.GetDirectoryName(d)!) Directory.Delete(d);
         }
         return Directory.Exists(dir) ? Files(dir).ToList() : [];
@@ -101,6 +106,8 @@ internal static class GeneratedFolder
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+            try { Delete(fresh); }
+            catch (Exception left) when (left is IOException or UnauthorizedAccessException) { }
             throw new ConfigException($"{dir} cannot be replaced, and nothing was written: {e.Message} Close what holds a file of it open, then generate again");
         }
         writeLock();

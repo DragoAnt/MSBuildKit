@@ -56,6 +56,13 @@ public sealed class ReviewTests : IDisposable
     }
 
     [Fact]
+    public void A_comment_that_names_the_property_does_not_set_it()
+    {
+        var dir = ConsumerWinsTests.Repo(TestKit.OwnCopy(scratch), "repo", [], "    <!-- <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild> breaks coverage -->\n");
+        Assert.Equal("", ConsumerWinsTests.Evaluate(dir, ConsumerWinsTests.Ci, ["ContinuousIntegrationBuild"])["ContinuousIntegrationBuild"]);
+    }
+
+    [Fact]
     public void Two_framework_lines_under_conditions_of_their_own_pass()
     {
         var dir = ConsumerWinsTests.Repo(TestKit.OwnCopy(scratch), "repo", []);
@@ -86,6 +93,14 @@ public sealed class ReviewTests : IDisposable
         var r = ConsumerWinsTests.Run(dir, null, verb, what, argument, "-nologo", "-p:TreatWarningsAsErrors=false");
 
         Assert.True(r.Code == 0, r.Output);
+        if (what.EndsWith(".csproj", StringComparison.Ordinal))
+        {
+            // A package the code-fix project gains later is restored too.
+            TestKit.Edit(Path.Combine(dir, "Probe.CodeFixes/Probe.CodeFixes.csproj"), "  <ItemGroup>\n", "  <ItemGroup>\n    <PackageReference Include=\"Microsoft.Bcl.HashCode\" Version=\"6.0.0\" />\n");
+            File.WriteAllText(Path.Combine(dir, "Probe.CodeFixes/B.cs"), "namespace Probe.CodeFixes;\n\n/// <summary>A type.</summary>\npublic static class B\n{\n    /// <summary>A hash.</summary>\n    public static int Of(int x) => System.HashCode.Combine(x);\n}\n");
+            r = ConsumerWinsTests.Run(dir, null, verb, what, argument, "-nologo", "-p:TreatWarningsAsErrors=false");
+            Assert.True(r.Code == 0, r.Output);
+        }
         using var zip = ZipFile.OpenRead(Directory.EnumerateFiles(Path.Combine(dir, "out"), "*.nupkg").Single(f => !f.Contains("CodeFixes", StringComparison.Ordinal)));
         Assert.Equal(["analyzers/dotnet/cs/Probe.Analyzers.dll", "analyzers/dotnet/cs/Probe.CodeFixes.dll"],
             zip.Entries.Select(e => e.FullName).Where(e => e.EndsWith(".dll", StringComparison.Ordinal)).Order(StringComparer.Ordinal));

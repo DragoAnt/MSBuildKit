@@ -78,7 +78,7 @@ public sealed class SecondReviewTests : IDisposable
 
     [Fact]
     public void A_url_of_the_configuration_may_name_a_CI_the_copy_leaves_out() =>
-        Ok(TestKit.Dasdk("generate", TestKit.Config(scratch, "c", [.. TestKit.Minimal.Where(l => l != "ci gitlab"), "ci none", "package-url https://github.com/northwind/sdk"])));
+        Ok(TestKit.Dasdk("generate", TestKit.Config(scratch, "c", [.. TestKit.Minimal.Where(l => l != "ci gitlab"), "ci none", "package-url https://github.com/northwind/sdk", "package-description Build SDK for GitHub & GitLab"])));
 
     [Theory]
     [InlineData("<<<<<<< HEAD\n{}")]
@@ -154,6 +154,37 @@ public sealed class SecondReviewTests : IDisposable
         Assert.Equal("<NWB_Label>x</NWB_Label> <NWB_Label />\n", File.ReadAllText(Path.Combine(root, "a.props")));
         Assert.Equal(before, File.ReadAllText(c));
         Assert.Contains("not read: b.props is UTF-16", r.Output);
+    }
+
+    [Fact]
+    public void Rename_reads_any_case_in_MSBuild_files_only_and_settles()
+    {
+        var c = Generated("c", "retired CT_Label|CT_LABEL NWB_Label", "retired TestsDir NWB_TestsDir", "retired nwb_foo NWB_Foo");
+        var repo = scratch.Dir("repo");
+        File.WriteAllText(Path.Combine(repo, "a.csproj"), "<ct_label /><nwb_foo /><testsdir />\n");
+        File.WriteAllText(Path.Combine(repo, "a.cs"), "var testsDir = 1; var TestsDir = 2;\n");
+        Ok(TestKit.Dasdk("rename", "--repo", repo, "--config", c));
+        Assert.Equal("<NWB_Label /><NWB_Foo /><NWB_TestsDir />\n", File.ReadAllText(Path.Combine(repo, "a.csproj")));
+        Assert.Equal("var testsDir = 1; var NWB_TestsDir = 2;\n", File.ReadAllText(Path.Combine(repo, "a.cs")));
+        Assert.Contains("0 change(s) in 0 file(s)", Ok(TestKit.Dasdk("rename", "--repo", repo, "--config", c)).Output);
+        if (!OperatingSystem.IsWindows()) return;
+        var before = File.ReadAllText(c);
+        var root = Path.GetDirectoryName(c)!;
+        Ok(TestKit.Dasdk("rename", "--repo", char.ToLowerInvariant(root[0]) + root[1..], "--config", char.ToUpperInvariant(c[0]) + c[1..]));
+        Assert.Equal(before, File.ReadAllText(c));
+    }
+
+    [Fact]
+    public void A_move_deletes_a_read_only_file_and_a_failed_run_leaves_no_folder_behind()
+    {
+        var c = Generated("c");
+        File.SetAttributes(Dir(c, "gen/Sdk.props"), FileAttributes.ReadOnly);
+        File.AppendAllText(c, "generated-folder two\n");
+        Ok(TestKit.Dasdk("generate", c));
+        Assert.False(Directory.Exists(Dir(c, "gen")));
+        if (!OperatingSystem.IsWindows()) return;
+        using (File.Open(Dir(c, "two/Sdk.props"), FileMode.Open, FileAccess.Read, FileShare.Read)) Assert.Equal(1, TestKit.Dasdk("generate", c).Code);
+        Assert.Equal(["sdk.conf", "sdk.lock", "two"], Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(c)!).Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
 
     [Theory]
