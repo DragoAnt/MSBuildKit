@@ -11,7 +11,7 @@ Some organisations cannot build on a third-party SDK package: every package thei
 | A fix in the kit | change one version and republish | regenerate with the new tool, read the upgrade report, republish |
 | Names in builds | `DASDK_*` properties, `DASDK*` codes | your prefixes |
 
-**The trade-off:** a copy is yours to carry. It receives no fix until you regenerate it from a later release. Pick the company SDK unless the third-party package itself is the problem. Switching between the two: [Company modes](./company-modes.md).
+**The trade-off:** a copy is yours to carry. It receives no fix until you regenerate it from a later release. Pick the company SDK unless the third-party package itself is the problem. Switching between the two: [Company modes](../concepts/company-modes.md).
 
 ## The da-sdk-gen tool
 
@@ -37,7 +37,7 @@ dotnet tool run da-sdk-gen docs sdk.conf
 | `da-sdk-gen verify <package> --config <config>` | checks a packed SDK as a consumer receives it ([Verifying a package](#verifying-a-package)); `1` when a check fails |
 | `da-sdk-gen docs <config> [--out <dir>]` | writes the docs site of the copy, `site/` by default ([The docs site](#the-docs-site)) |
 | `da-sdk-gen scan <folder> [--strict]` | lists every name of the kit in a folder, for your CI: `da-sdk-gen scan gen` |
-| `da-sdk-gen rename --repo <path> --config <config>` | moves the retired folders and renames the names your configuration retires in a repository; without `--config`, between two pairs of prefixes ([Renaming a repository](./company-modes.md#renaming-a-repository)) |
+| `da-sdk-gen rename --repo <path> --config <config>` | moves the retired folders and renames the names your configuration retires in a repository; without `--config`, between two pairs of prefixes ([Renaming a repository](./switching-company-modes.md#renaming-a-repository)) |
 
 Exit codes of `generate`: `0` written or unchanged, `1` a configuration error, `2` a name it cannot rename or kit text left in the output, `3` `gen/` was changed by hand, `4` the upgrade needs a decision.
 
@@ -57,7 +57,7 @@ gen/                the generated package project: never edited by hand, and no 
 
 This page and the others write `gen/` for the generated folder; [`generated-folder`](#the-name-of-the-generated-folder) gives it another name.
 
-[`samples/CompanyCopy`](../samples/CompanyCopy/sdk.conf) is a complete example; [What a company repository contains](./company-repository.md) adds the CI.
+[`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/sdk.conf) is a complete example; [What a company repository contains](../reference/company-repository.md) adds the CI.
 
 ## The configuration
 
@@ -90,12 +90,12 @@ Nothing else of YAML is read: a value that starts with a YAML sign or holds `: `
 | `warnings-as-errors true\|false\|unset` | the default `TreatWarningsAsErrors` of your repositories, `true` unless you say otherwise. With `true`, a NuGet advisory (`NU1901` to `NU1904`) stays a warning. The Packaging module writes XML documentation, so with `true` a public member without a comment (`CS1591`) stops the build: document it, or add `CS1591` to `NoWarn` in a custom file | no |
 | `packable true\|false` | the default `IsPackable`: `false` unless you say `true` | no |
 | `stable-branches <regex>` | the branches whose builds are stable versions (`<prefix>IsStableBranchRegex`), `^main$` by default | no |
-| `version-strategy <name>` | the default [version strategy](./versioning.md#other-strategies), `ReleaseTag` by default | no |
+| `version-strategy <name>` | the default [version strategy](../reference/versioning.md#other-strategies), `ReleaseTag` by default | no |
 | `owner-defaults keep\|none` | `none`: the packages built on the SDK get no name, copyright, licence or icon from it, only the SDK package itself does; `keep` by default | no |
 | `icon` | a PNG for the default package icon, packed from where it is at `Sdk/res/` | no |
 | `module <Module> on\|off\|out` | a module's default: on, off (shipped, a repository switches it on) or left out of the copy | no |
 | `feature <Module>.<Feature> in\|out` | a feature left out: the lines of the module that make it, and every property, code and target they set, are not in the copy | no |
-| `family <Name> <version property> [<default>]` and `family-packages <Name> <id>...` | an implicit package family ([Implicit packages](./implicit-packages.md#families)) | no |
+| `family <Name> <version property> [<default>]` and `family-packages <Name> <id>...` | an implicit package family ([Implicit packages](../reference/implicit-packages.md#families)) | no |
 | `rename <kit name> <new name> [refuse]` | a kit property under a name of yours: `rename IsStableBranchRegex CTSDK_StableBranchRegex`; with `refuse`, its kit spelling under your prefix fails with `<CODE>CORE005` | no |
 | `retired <old name>[\|<other spelling>...] <new name>\|- [<code>] [<what to do instead>]` | a name your repositories used before (each spelling after `\|` too): setting it fails with `<CODE>CORE005`, or the code you give, naming the new one (`-`: removed, nothing replaces it); it takes the name out of a `retired-prefix` group. A name the SDK sets itself is refused: `rename` that setting first | no |
 | `retired-text <code> <message>` | the message of a code's group: `{old}` and `{new}` (one error per name), `{list}` (the names), `{pairs}` (`old is now new; …`), `{removed}` (each as `name (what to do)`: the spelling that was set, and the first spelling of its `retired` line after it where they differ), or `{list:<format>}` with `%(Identity)`, `%(Shown)`, `%(Now)`, `%(Note)`; `\n` starts a line | no |
@@ -107,7 +107,7 @@ Nothing else of YAML is read: a value that starts with a YAML sign or holds `: `
 | `custom <hook> <file>` | a `.props` or `.targets` of yours, packed from where it is as `Sdk/custom/<file>` and imported at the hook ([Custom files](#custom-files)) | no |
 | `custom-hooks <folder>` | instead of `custom` and `resource` lines: the folder whose four hook files the SDK imports when present, and which the package carries whole ([Registering the files by hand](#registering-the-files-by-hand-four-hook-files)) | no |
 | `custom-private <Name>_` | the sub-namespace of private names your custom files may define, `_<property prefix><Name>_…` | no |
-| `microsoft <list> <id>...`, `microsoft-lists move\|replace` | the Microsoft module's package lists ([Implicit packages](./implicit-packages.md#microsoft)) | no |
+| `microsoft <list> <id>...`, `microsoft-lists move\|replace` | the Microsoft module's package lists ([Implicit packages](../reference/implicit-packages.md#microsoft)) | no |
 | `resource <file>` | a file your custom files read, packed as `Sdk/custom/<file>`, not imported | no |
 | `package-url <url>\|ci`, `package-description <text>`, `package-tags <tags>` | the SDK package's own `PackageProjectUrl` and `RepositoryUrl` (`ci`: the packing run's repository URL, with `.git`, its branch and commit, from the CI vendors of `ci`; no project URL), description and tags | no |
 | `copyright <text>` | the default `Copyright` of your packages | no |
@@ -120,7 +120,7 @@ Nothing else of YAML is read: a value that starts with a YAML sign or holds `: `
 | `local-folder <name>` | the folder at a repository's root that holds what the repository customizes (`<name>/.local/`, `<name>/.init/`), `.msbuild` by default; every read, message and doc line of the copy uses it, and the SDK writes `<name>/README.md` with the link to your docs site when it is missing | no |
 | `old-local-folder <name>[/<subfolder>] [<code>] [always\|if-new-missing] [<text>]` | an earlier name of that folder (or of one subfolder of it, `.msbuild/.local`; a `.local` one only while `<prefix>Templates` has its default): a repository that has it and not the new one (`always`: whenever it has it) fails with `<CODE>CORE006`, or the code you give, naming the `git mv` that fixes it, or with your text; `da-sdk-gen rename --config` moves it | no |
 | `local-folder-readme <file>` | your text for `<folder>/README.md` instead of the kit's; `{docs-url}`, `{package}` and `{folder}` are replaced | no |
-| `deferred-variable <name>...`, `deferred-version run-number\|version-prefix`, `deferred-text <message>` | CI variables or properties of yours that mark a deferred build (any of them), and what a deferred build packs: a placeholder until its run number comes (the default) or `VersionPrefix`, and the `<CODE>VER008` message (`{prefix}`, `{version}`, `{project}`) ([Deferred versions](./versioning.md#deferred-versions)) | no |
+| `deferred-variable <name>...`, `deferred-version run-number\|version-prefix`, `deferred-text <message>` | CI variables or properties of yours that mark a deferred build (any of them), and what a deferred build packs: a placeholder until its run number comes (the default) or `VersionPrefix`, and the `<CODE>VER008` message (`{prefix}`, `{version}`, `{project}`) ([Deferred versions](../reference/versioning.md#deferred-versions)) | no |
 | `rename-target <target of the copy> <new name>` | a target under the name your own checks or callers use | no |
 | `docs-url <url>` | the root of your docs site: the folder README links it, and `help-url` defaults to its `codes.html` | no |
 | `tests-csproj-switch read\|refuse` | `refuse`: a csproj's own `<IsTestsProject>` is not read and fails with `<CODE>TEST013`; a test project is one by its name or by importing `$(TestsProjectCommonPropsPath)` | no |
@@ -133,7 +133,7 @@ Nothing else of YAML is read: a value that starts with a YAML sign or holds `: `
 
 A name in the configuration may be written with XML character references, `retired-prefix M&#83;Kit_` (each reference stands for one character: `&#83;` is `S`), so the file never spells it and a scan of your repository for that name stays clean; the tool reads the name it stands for. A code you give is one of your own, `<code prefix><FAMILY><nnn>`: each code reports its own group of names, so a company keeps the codes its repositories already know.
 
-A copy gets none of the kit owner's defaults. Its own come from the keys above and from your custom files; a value a custom file sets before the SDK's props wins over a key ([who sets what](./customizing.md#the-owner-layer)). The Packaging module fills a package's metadata for `IsPackable=True` projects, so a copy whose libraries are packages says `packable true`, as [`samples/CompanyCopy`](../samples/CompanyCopy/sdk.conf) does.
+A copy gets none of the kit owner's defaults. Its own come from the keys above and from your custom files; a value a custom file sets before the SDK's props wins over a key ([who sets what](./customizing.md#the-owner-layer)). The Packaging module fills a package's metadata for `IsPackable=True` projects, so a copy whose libraries are packages says `packable true`, as [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/sdk.conf) does.
 
 ### Custom files
 
@@ -201,7 +201,7 @@ Raise a code of the SDK in a custom file, and your check replaces the SDK's: its
 
 ### Modules and features
 
-Every module and feature of the kit is in the copy unless the configuration says otherwise; `sdk.lock` lists what the copy has. The features are named on each module's page, for example `Core.TfmRoutine` on [Build](./build.md). A feature left out leaves no line, file, property, code or startup target behind.
+Every module and feature of the kit is in the copy unless the configuration says otherwise; `sdk.lock` lists what the copy has. The features are named on each module's page, for example `Core.TfmRoutine` on [Build](../reference/build.md). A feature left out leaves no line, file, property, code or startup target behind.
 
 ## The name of the generated folder
 
@@ -284,6 +284,6 @@ Before 11.0 the local-file templates lived in `.toolkit/.local/` or `.mskit/.loc
 
 ## The licence
 
-The kit is under the [MIT licence](../LICENSE). It permits using, copying, modifying, merging, publishing, distributing, sublicensing and selling copies, renamed ones included, on one condition: "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software." The licence asks nothing else: no attribution in names, documentation or builds. The software comes "as is", without warranty.
+The kit is under the [MIT licence](https://github.com/DragoAnt/MSBuildKit/blob/main/LICENSE). It permits using, copying, modifying, merging, publishing, distributing, sublicensing and selling copies, renamed ones included, on one condition: "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software." The licence asks nothing else: no attribution in names, documentation or builds. The software comes "as is", without warranty.
 
 So the copy keeps that notice: `gen/THIRD-PARTY-NOTICES.txt` is the kit's `LICENSE`, unchanged, packed at the package root. It is the one file that names the kit's copyright holder. `notice omit` leaves it out, and then nothing is exempt from the name scan. The MIT licence requires the notice in every copy unless the copyright holder has granted otherwise, and the generator cannot check whether that is so. The licence of your own package is your `license` key.

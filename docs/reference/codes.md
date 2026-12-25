@@ -2,7 +2,7 @@
 
 Every warning and error the SDK reports, one section per code, written from `kit/kit.checks`, the source of each message too. A code is the prefix, a family and three digits with no separator (`DASDKVER006`); its section anchor is the code in lower case (`#dasdkver006`). Every message is one line: what is wrong, `Fix:` the change to make, `Or:` the alternatives, how to silence it, and the URL of its section, which is also the code's `HelpLink`; `DASDK_CodesHelpBaseUrl` names the page the URLs point at ([property reference](./properties.md#machine-ci-and-paths)). A warning is silenced with `<NoWarn>$(NoWarn);CODE</NoWarn>`; an error that may be skipped has one `DASDK_SkipAudit_<Name>` switch; any other error cannot be switched off.
 
-Before 11.0.0 the prefix was `MSKIT`, and earlier releases put an underscore between the prefix and the family; each section names its former spellings, and `NoWarn`, `WarningsAsErrors` or `WarningsNotAsErrors` entries that use one no longer match. `da-sdk-gen rename` renames them in a repository ([Renaming a repository](../company-modes.md#renaming-a-repository)). A code is never renumbered or reused: `VER003` is reserved, and no release reported it; the codes 11.0 removed are listed in the [changelog](../../CHANGELOG.md).
+Before 11.0.0 the prefix was `MSKIT`, and earlier releases put an underscore between the prefix and the family; each section names its former spellings, and `NoWarn`, `WarningsAsErrors` or `WarningsNotAsErrors` entries that use one no longer match. `da-sdk-gen rename` renames them in a repository ([Renaming a repository](../how-tos/switching-company-modes.md#renaming-a-repository)). A code is never renumbered or reused: `VER003` is reserved, and no release reported it; the codes 11.0 removed are listed in the [changelog](https://github.com/DragoAnt/MSBuildKit/blob/main/CHANGELOG.md).
 
 | Family | Module | Codes |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Before 11.0.0 the prefix was `MSKIT`, and earlier releases put an underscore bet
 
 ## Versioning
 
-Background: [Versioning](../versioning.md).
+Background: [Versioning](./versioning.md).
 
 ### DASDKVER001
 
@@ -36,7 +36,7 @@ It cannot be switched off.
 
 **Version template has an unknown placeholder**
 
-`DASDKVER002` (formerly `MSKITVER002`, `MSKIT_VER002`) (error) — a version template uses a placeholder the version engine does not know ([placeholders](../versioning.md#placeholders)).
+`DASDKVER002` (formerly `MSKITVER002`, `MSKIT_VER002`) (error) — a version template uses a placeholder the version engine does not know ([placeholders](./versioning.md#placeholders)).
 
 **Fix:** Use only {prefix} {buildNumber} {pipelineId} {branchSlug} {branchTicket} {branchAspectSuffix} {buildDateUtcDash} {buildDateUtcDot} {versionTag} {releaseTag} {prNumber} {commitShaShort} where the template is set, usually Directory.Build.props: `<DASDK_VersionTemplate>{prefix}-ci.{buildNumber}</DASDK_VersionTemplate>`
 
@@ -82,7 +82,7 @@ It cannot be switched off.
 
 `DASDKVER008` (error) — its meaning follows the configuration of the copy.
 
-With the variant `run-number`: **Deferred version packed without a run number**. Error: `DASDK_DeferredVersion` is true and the pack has no run number, so the version is only a placeholder ([Deferred versions](../versioning.md#deferred-versions)). **Fix:** Pass the CI run number to the pack step: `dotnet pack -p:DASDK_BuildNumber=42` **Or:** Pass an explicit version: -p:Version=1.2.3. **Or:** Set `<DASDK_DeferredVersion>false</DASDK_DeferredVersion>` in Directory.Build.props above the SDK import. It cannot be switched off.
+With the variant `run-number`: **Deferred version packed without a run number**. Error: `DASDK_DeferredVersion` is true and the pack has no run number, so the version is only a placeholder ([Deferred versions](./versioning.md#deferred-versions)). **Fix:** Pass the CI run number to the pack step: `dotnet pack -p:DASDK_BuildNumber=42` **Or:** Pass an explicit version: -p:Version=1.2.3. **Or:** Set `<DASDK_DeferredVersion>false</DASDK_DeferredVersion>` in Directory.Build.props above the SDK import. It cannot be switched off.
 
 With the variant `version-prefix`: **Deferred build packs another version than `VersionPrefix`**. Error: a copy with `deferred-version version-prefix`: a deferred build packs a version other than `VersionPrefix` (a `-p:Version`, a `<Version>`). **Fix:** Remove -p:Version from the build, or the <Version> line from the csproj or Directory.Build.props. **Or:** Build without the deferred switch (DASDK_DeferredVersion) It cannot be switched off.
 
@@ -100,7 +100,7 @@ It cannot be switched off.
 
 ## References
 
-Background: [reference checks](../build.md#reference-checks), [central package versions](../build.md#central-package-versions).
+Background: [reference checks](./build.md#reference-checks), [central package versions](./build.md#central-package-versions).
 
 ### DASDKDUP001
 
@@ -192,7 +192,7 @@ It cannot be switched off.
 
 ## Shared properties
 
-Background: [target frameworks declared once](../build.md#target-frameworks-declared-once).
+Background: [target frameworks declared once](./build.md#target-frameworks-declared-once).
 
 ### DASDKSHARED006
 
@@ -300,7 +300,7 @@ A value the SDK sets for a reason, set by the repository instead: the repository
 
 ## Modules
 
-Background: [Choosing modules](../modules.md#choosing-modules).
+Background: [Choosing modules](./modules.md#choosing-modules).
 
 ### DASDKCORE007
 
@@ -314,7 +314,7 @@ It cannot be switched off.
 
 ## Local files
 
-Background: [Local files and secrets](../local-files.md).
+Background: [Local files and secrets](./local-files.md).
 
 ### DASDKCORE003
 
@@ -340,7 +340,7 @@ With the variant `local`: **The repository folder has an earlier name**. Error: 
 
 ## Renamed names
 
-A name set that this SDK does not read: its spelling in an earlier release, or a name the SDK's configuration retires. Background: [Renaming a repository](../company-modes.md#renaming-a-repository).
+A name set that this SDK does not read: its spelling in an earlier release, or a name the SDK's configuration retires. Background: [Renaming a repository](../how-tos/switching-company-modes.md#renaming-a-repository).
 
 ### DASDKCORE005
 
@@ -354,7 +354,7 @@ It cannot be switched off.
 
 ## Testing
 
-Background: [Testing](../testing.md).
+Background: [Testing](./testing.md).
 
 ### DASDKTEST005
 
@@ -416,7 +416,7 @@ It cannot be switched off.
 
 ## Entity Framework
 
-The errors the EF scripts print. Background: [EF](../ef.md).
+The errors the EF scripts print. Background: [EF](../how-tos/ef.md).
 
 ### DASDKEF001
 

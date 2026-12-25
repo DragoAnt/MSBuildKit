@@ -231,7 +231,7 @@ awk -v dir="$work" -v pp="$pp" -v cp="$cp" '
     if (f == "CHANGELOG.md") return
     rest = $0
     # The migration page names properties of the plain-files releases that 11.0 dropped.
-    while (f != "docs/migrating-to-sdk.md" && match(rest, pp "[A-Za-z0-9_]+[*<]?")) { t = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); if (t !~ /[*<]$/) print "N\t" f ":" FNR "\t" t }
+    while (f != "docs/how-tos/migrating-to-sdk.md" && match(rest, pp "[A-Za-z0-9_]+[*<]?")) { t = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); if (t !~ /[*<]$/) print "N\t" f ":" FNR "\t" t }
     rest = $0
     while (match(rest, cp "[A-Z]+[0-9][0-9][0-9]")) { t = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH); print "M\t" f ":" FNR "\t" t }
   }' $(cat "$work/docs.lst") > "$work/docs.tsv"
@@ -245,7 +245,7 @@ cat $(cat "$work/docs.lst") CHANGELOG.md 2> /dev/null | awk -v rp="$retired_prop
       while (match(d, /&#[0-9]+;/)) d = substr(d, 1, RSTART - 1) sprintf("%c", substr(d, RSTART + 2, RLENGTH - 3) + 0) substr(d, RSTART + RLENGTH)
       if (index(d, "_") && index(d, rp) != 1 && index(d, pp) != 1) print "docs-check: the example " t " decodes to " d ", which is no prefix of the kit (" rp ", " pp ")" } }' > "$work/charrefs"
 
-# The supported .NET SDK lines (tools/sdk-lines): the table under "Supported .NET SDKs" in docs/sdk.md lists
+# The supported .NET SDK lines (tools/sdk-lines): the table under "Supported .NET SDKs" in docs/concepts/sdk.md lists
 # exactly them, newest first, each from the sample's oldest framework to its own, and the README names them.
 sdk_problems=0
 sdk_problem() { echo "docs-check: $*"; sdk_problems=$((sdk_problems + 1)); }
@@ -253,13 +253,13 @@ while IFS= read -r cl_line; do [ -n "$cl_line" ] && sdk_problem "$cl_line"; done
 if [ -f tools/sdk-lines ]; then
   sdk_desc=$(sed -e 's/#.*//' -e 's/[[:space:]]//g' tools/sdk-lines | grep -v '^$' | sort -rn | tr '\n' ' ')
   sdk_floor=$(sed -n 's#.*<TargetFrameworks>\(.*\)</TargetFrameworks>.*#\1#p' samples/MinimalLibrary/Directory.Build.props | tr ';' '\n' | sort -t. -k1.4n | sed -n '1,1p')
-  sdk_rows=$(tr -d '\r' < docs/sdk.md | awk '/^### Supported \.NET SDKs$/ && !done { on = 1; next } on && /^#/ { on = 0; done = 1 }
+  sdk_rows=$(tr -d '\r' < docs/concepts/sdk.md | awk '/^### Supported \.NET SDKs$/ && !done { on = 1; next } on && /^#/ { on = 0; done = 1 }
     on && /^\| `[0-9]+` \|/ { v = $2; gsub(/[`| ]/, "", v); printf "%s ", v; print v "\t" $0 > "/dev/stderr" }' 2> "$work/sdk-rows")
   [ "$sdk_rows" = "$sdk_desc" ] \
-    || sdk_problem "docs/sdk.md: the Supported .NET SDKs table lists '${sdk_rows% }'; tools/sdk-lines, newest first, is '${sdk_desc% }'"
+    || sdk_problem "docs/concepts/sdk.md: the Supported .NET SDKs table lists '${sdk_rows% }'; tools/sdk-lines, newest first, is '${sdk_desc% }'"
   while IFS="$(printf '\t')" read -r sdk_v sdk_row; do
     [ "$sdk_row" = "| \`$sdk_v\` | \`$sdk_floor\` to \`net$sdk_v.0\` |" ] \
-      || sdk_problem "docs/sdk.md: the row of SDK $sdk_v should read '| \`$sdk_v\` | \`$sdk_floor\` to \`net$sdk_v.0\` |'"
+      || sdk_problem "docs/concepts/sdk.md: the row of SDK $sdk_v should read '| \`$sdk_v\` | \`$sdk_floor\` to \`net$sdk_v.0\` |'"
   done < "$work/sdk-rows"
   sdk_named=$(printf '%s\n' $sdk_desc | awk '{ a[NR] = $0 } END { for (i = 1; i <= NR; i++) s = s (i == 1 ? "" : i == NR ? " and " : ", ") a[i]; print s }')
   grep -qF "supports the .NET SDK $sdk_named " README.md || sdk_problem "README.md: no line says the kit 'supports the .NET SDK $sdk_named'"
@@ -373,7 +373,7 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
   END {
     for (i = 1; i <= nold; i++) {
       split(old[i], o, "\t")
-      if ((o[3] == "docs/migrating-to-sdk.md" || o[3] == "CHANGELOG.md") && index(o[2], rpp) == 1 && !((pp substr(o[2], length(rpp) + 1)) in known)) continue
+      if ((o[3] == "docs/how-tos/migrating-to-sdk.md" || o[3] == "CHANGELOG.md") && index(o[2], rpp) == 1 && !((pp substr(o[2], length(rpp) + 1)) in known)) continue
       problem(o[1] ": " o[2] " is a retired or old spelling; use the kit'"'"'s names (tools/kit-names)")
     }
     # Every check message names at least one property, file or argument to change, so one line is enough to fix it;

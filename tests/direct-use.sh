@@ -1,4 +1,4 @@
-# Direct use: a repository outside the kit with exactly the files of docs/direct-use.md, taken from the page, on the
+# Direct use: a repository outside the kit with exactly the files of docs/how-tos/direct-use.md, taken from the page, on the
 # packed package: build, test, pack and the real nuspec, with no git repository, with git but no remote, and with
 # central package management; every module switched off or on alone; then the owner's switch.
 # Sourced by tests/suite.sh after tests/sdk.sh: uses its sdk_* helpers, $sdk_out, $clean_env, $run_tests, zip_cat.
@@ -7,14 +7,14 @@ du_out="$sdk_out/direct-use"; rm -rf "$du_out"; mkdir -p "$du_out"
 du_tmp=$(mktemp -d); du="$du_tmp/tiny"; mkdir "$du"
 # du_page <dir>: writes the page's files there; a line "`<path>`:" names the file that the next fenced block holds.
 du_page() {
-  tr -d '\r' < "$here/docs/direct-use.md" | awk -v root="$1" '
+  tr -d '\r' < "$here/docs/how-tos/direct-use.md" | awk -v root="$1" '
     /^`[^`]+`:$/ { path = $0; sub(/^`/, "", path); sub(/`:$/, "", path); next }
     /^```/ { if (inside) { close(file); inside = 0; path = "" } else if (path != "") { file = root "/" path; dir = file; sub(/\/[^\/]*$/, "", dir); system("mkdir -p \"" dir "\""); inside = 1 } ; next }
     inside { print > file }'
 }
 du_page "$du"
-[ -f "$du/tests/Tiny.Tests/AdderTests.cs" ] && [ -f "$du/Directory.Build.targets" ] && pass "direct use: docs/direct-use.md holds the whole repository" \
-  || bad "direct use: docs/direct-use.md does not name its files"
+[ -f "$du/tests/Tiny.Tests/AdderTests.cs" ] && [ -f "$du/Directory.Build.targets" ] && pass "direct use: docs/how-tos/direct-use.md holds the whole repository" \
+  || bad "direct use: docs/how-tos/direct-use.md does not name its files"
 sdk_consumer "$du"
 du_props="$du/Directory.Build.props"; cp "$du_props" "$du_out/page.props"
 du_run() { (cd "$du" && $clean_env $sdk_env "$@"); }
@@ -46,13 +46,13 @@ rm "$du/Directory.Packages.props"
 # du_with <xml>...: the page's Directory.Build.props with more properties above the import.
 du_with() { awk -v add="$1" '{ print } /<PropertyGroup>/ && !d { print "    " add; d = 1 }' "$du_out/page.props" > "$du_props"; }
 du_bad=""
-for du_m in $(sed -n 's/^| `DASDK_Module_\([A-Za-z]*\)` | `\(true\|false\)` .*/\1=\2/p' "$here/docs/direct-use.md"); do
+for du_m in $(sed -n 's/^| `DASDK_Module_\([A-Za-z]*\)` | `\(true\|false\)` .*/\1=\2/p' "$here/docs/how-tos/direct-use.md"); do
   du_v=false; [ "${du_m#*=}" = true ] || du_v=true
   du_with "<DASDK_Module_${du_m%=*}>$du_v</DASDK_Module_${du_m%=*}>"
   du_run dotnet build src/Tiny/Tiny.csproj -nologo -v q > "$du_out/module-${du_m%=*}.log" 2>&1 || du_bad="$du_bad ${du_m%=*}=$du_v"
 done
 du_have=$(sed -n 's/.*<DASDK_Module_\([A-Za-z]*\) Condition=.*>\(true\|false\)<.*/\1=\2/p' "$kit/Sdk.props" | sort | tr '\n' ' ')
-du_page=$(sed -n 's/^| `DASDK_Module_\([A-Za-z]*\)` | `\(true\|false\)` .*/\1=\2/p' "$here/docs/direct-use.md" | sort | tr '\n' ' ')
+du_page=$(sed -n 's/^| `DASDK_Module_\([A-Za-z]*\)` | `\(true\|false\)` .*/\1=\2/p' "$here/docs/how-tos/direct-use.md" | sort | tr '\n' ' ')
 [ -z "$du_bad" ] && pass "direct use: the library builds with each module switched alone ($(echo "$du_page" | wc -w | tr -d ' '))" || bad "direct use: does not build with:$du_bad (see $du_out/module-*.log)"
 [ "$du_page" = "$du_have" ] && pass "direct use: the page lists every module switch with its default" || bad "direct use: the page says '$du_page', the package has '$du_have'"
 
@@ -124,7 +124,7 @@ for du_p in 1.4.0 none; do
 done
 du_bad=""
 for du_v in 9999.0.0 '1.4.0-pr.15.<run>' '1.4.0-ci.<run>' 1.4.0 '0.0.0-pr.15.<run>' '0.0.0-ci.<run>'; do
-  for du_p in docs/direct-use.md README.md; do grep -qF "| \`$du_v\` |" "$here/$du_p" || du_bad="$du_bad $du_p lacks $du_v;"; done
+  for du_p in docs/how-tos/direct-use.md README.md; do grep -qF "| \`$du_v\` |" "$here/$du_p" || du_bad="$du_bad $du_p lacks $du_v;"; done
 done
 [ -z "$du_bad" ] && pass "direct use: the page and the README show the release flow's versions" || bad "direct use: the release-flow table:$du_bad"
 rm -rf "$du_tmp"

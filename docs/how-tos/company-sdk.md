@@ -1,6 +1,6 @@
-# Company SDK
+# Publishing a company SDK
 
-A company with many repositories usually wants the same few changes everywhere: its own owner name and icon, its package-id prefix for the prerelease check, its branch names, a module every repository uses. Instead of forking the kit, publish a small MSBuild SDK of your own that sets those defaults and then imports this one. Your repositories pin only your SDK; you decide when they move to a new kit version. If your builds must not load a third-party package at all, generate [your own copy of the SDK](./generate-sdk.md) instead; [Company modes](./company-modes.md) compares the two and switches a repository between them.
+A company with many repositories usually wants the same few changes everywhere: its own owner name and icon, its package-id prefix for the prerelease check, its branch names, a module every repository uses. Instead of forking the kit, publish a small MSBuild SDK of your own that sets those defaults and then imports this one. Your repositories pin only your SDK; you decide when they move to a new kit version. If your builds must not load a third-party package at all, generate [your own copy of the SDK](./generate-sdk.md) instead; [Company modes](../concepts/company-modes.md) compares the two and switches a repository between them.
 
 The examples use a company called Acme; replace the names.
 
@@ -38,11 +38,11 @@ The package carries only the `Sdk/` folder, no assembly:
 </Project>
 ```
 
-`NU5128` is the warning NuGet gives a package with a target framework and no `lib/` folder, which is what an SDK package is. If the repository that builds this package uses the kit itself, the [Packaging module](./packaging.md) applies to it like to any other package: give it a readme.
+`NU5128` is the warning NuGet gives a package with a target framework and no `lib/` folder, which is what an SDK package is. If the repository that builds this package uses the kit itself, the [Packaging module](../reference/packaging.md) applies to it like to any other package: give it a readme.
 
 ## `Sdk/Sdk.props`
 
-Your defaults go **before** the import, written with a condition so that a repository can still choose otherwise; the kit keeps the first value it sees ([load order](./modules.md#load-order)):
+Your defaults go **before** the import, written with a condition so that a repository can still choose otherwise; the kit keeps the first value it sees ([load order](../reference/modules.md#load-order)):
 
 ```xml
 <Project>
@@ -63,9 +63,9 @@ Your defaults go **before** the import, written with a condition so that a repos
 
 - **The version on the import** is the kit version every repository that uses your SDK builds with: it wins over a `DragoAnt.Build.Sdk` entry in the repository's `global.json`, which is then ignored without a warning. Moving to a new kit release is a new version of your SDK.
 - **The owner.** `ManufacturerName` and `FullManufacturerName` are empty in the kit, so nothing but your name reaches a package; the kit derives `Authors` and `LegalTrademarks` from the first, `Company` and `Copyright` from the second. With the file above, a library packs with `<authors>Acme</authors>`, `<copyright>Copyright (c) <year> Acme Corporation</copyright>`, your icon and its `iconUrl`.
-- **The version strategy** is `ReleaseTag` unless you choose another. Set another for CI only (`Condition="'$(CI)'=='true'"`): a value on a developer machine would replace its `9999.0.0`, with the warning [`DASDKOVR001`](./reference/codes.md#dasdkovr001).
-- **Modules.** `DASDK_Module_<Name>` with a condition changes a module's default for your repositories ([Choosing modules](./modules.md#choosing-modules)).
-- **Every other default** in the [owner layer table](./customizing.md#the-owner-layer) and the [property reference](./reference/properties.md) works the same way. To point the code links at your own copy of the code reference, set `DASDK_CodesHelpBaseUrl`.
+- **The version strategy** is `ReleaseTag` unless you choose another. Set another for CI only (`Condition="'$(CI)'=='true'"`): a value on a developer machine would replace its `9999.0.0`, with the warning [`DASDKOVR001`](../reference/codes.md#dasdkovr001).
+- **Modules.** `DASDK_Module_<Name>` with a condition changes a module's default for your repositories ([Choosing modules](../reference/modules.md#choosing-modules)).
+- **Every other default** in the [owner layer table](./customizing.md#the-owner-layer) and the [property reference](../reference/properties.md) works the same way. To point the code links at your own copy of the code reference, set `DASDK_CodesHelpBaseUrl`.
 
 ## `Sdk/Sdk.targets`
 
@@ -101,7 +101,7 @@ Use the same version as in `Sdk.props`. Your own targets, if any, go before or a
 
 Do not list `DragoAnt.Build.Sdk` in the repository's `global.json` as well: your SDK's `Version` decides, and a second entry only misleads the reader.
 
-The repository root, the local files and everything else work as with the kit's own SDK ([SDK delivery](./sdk.md#the-repository-root)).
+The repository root, the local files and everything else work as with the kit's own SDK ([SDK delivery](../concepts/sdk.md#the-repository-root)).
 
 ## Enforcing a module
 
@@ -121,4 +121,4 @@ A value a repository sets in its `Directory.Build.props` is overwritten by yours
 
 ## Testing your SDK
 
-Pack it to a local folder and build one of your repositories against it, with a version you have not used before and `NUGET_PACKAGES` pointing at a folder of its own, as in [Testing a local build](./sdk.md#testing-a-local-build). Check the result with `dotnet msbuild <project> -getProperty:Authors -getProperty:PackageIconPath -getProperty:DASDK_ToolkitDir`.
+Pack it to a local folder and build one of your repositories against it, with a version you have not used before and `NUGET_PACKAGES` pointing at a folder of its own, as in [Testing a local build](./install-and-update.md#testing-a-local-build). Check the result with `dotnet msbuild <project> -getProperty:Authors -getProperty:PackageIconPath -getProperty:DASDK_ToolkitDir`.

@@ -1,6 +1,6 @@
 # Core: build defaults and checks
 
-What the `Core` module sets for every project, and the checks that keep a repository consistent. `Core` cannot be switched off. Every default yields to a value you set ([load order](./modules.md#load-order)); every property is in the [property reference](./reference/properties.md).
+What the `Core` module sets for every project, and the checks that keep a repository consistent. `Core` cannot be switched off. Every default yields to a value you set ([load order](./modules.md#load-order)); every property is in the [property reference](./properties.md).
 
 ## Language and product defaults
 
@@ -15,7 +15,7 @@ What the `Core` module sets for every project, and the checks that keep a reposi
 | `Company` | `$(FullManufacturerName)` |
 | `Copyright` | `Copyright (c) <current UTC year> $(FullManufacturerName)` — no "All rights reserved", which contradicts an open-source licence |
 
-`IsPackable` is `false` and `TreatWarningsAsErrors` is not set; what each layer changes: [Customizing](./customizing.md#the-owner-layer).
+`IsPackable` is `false` and `TreatWarningsAsErrors` is not set; what each layer changes: [Customizing](../how-tos/customizing.md#the-owner-layer).
 
 ## Developer machine or CI
 
@@ -34,7 +34,7 @@ Set `DASDK_IsDevEnv` yourself to build "as CI" locally (`-p:DASDK_IsDevEnv=False
 
 | Property | Value |
 | --- | --- |
-| `DASDK_SlnFileDirectory` | the repository root, ending with `/`: the folder of the nearest `global.json`, else of the nearest `Directory.Build.props` ([SDK](./sdk.md#the-repository-root)). A value you set before the kit import wins |
+| `DASDK_SlnFileDirectory` | the repository root, ending with `/`: the folder of the nearest `global.json`, else of the nearest `Directory.Build.props` ([SDK](../concepts/sdk.md#the-repository-root)). A value you set before the kit import wins |
 | `DASDK_SlnFileName` | the solution name without extension, when building a `.slnx` |
 | `DASDK_GitRoot` | the nearest folder above the project with a `.git` (worktrees included) |
 | `DASDK_ToolkitDir`, `DASDK_ToolkitMSBuildDir` | the SDK package's `Sdk/` and `Sdk/msbuild/` in the NuGet packages folder; absolute, ending with `/` |
@@ -43,7 +43,7 @@ Set `DASDK_IsDevEnv` yourself to build "as CI" locally (`-p:DASDK_IsDevEnv=False
 | `DASDK_IsStableBranch` | `true` when `DASDK_Branch` matches `DASDK_IsStableBranchRegex` (case-insensitive), `^main$` by default |
 | `DASDK_CommitSha` | `GITHUB_SHA` on CI, empty on a developer machine |
 
-The kit imports these files from `DASDK_SlnFileDirectory` when they exist: `Directory.Version.props`, `Directory.GlobalUsings.props` / `.targets` and `Directory.Packages.Metadata.targets` ([Customizing](./customizing.md#extension-files)).
+The kit imports these files from `DASDK_SlnFileDirectory` when they exist: `Directory.Version.props`, `Directory.GlobalUsings.props` / `.targets` and `Directory.Packages.Metadata.targets` ([Customizing](../how-tos/customizing.md#extension-files)).
 
 ## Target frameworks declared once
 
@@ -51,9 +51,9 @@ Declare `TargetFramework` or `TargetFrameworks` once, in `Directory.Build.props`
 
 | Code | When |
 | --- | --- |
-| [`DASDKSHARED006`](./reference/codes.md#dasdkshared006), [`DASDKSHARED007`](./reference/codes.md#dasdkshared007) | error: the csproj repeats the shared `TargetFramework` / `TargetFrameworks` value |
-| [`DASDKSHARED008`](./reference/codes.md#dasdkshared008), [`DASDKSHARED009`](./reference/codes.md#dasdkshared009) | warning: the csproj sets a different value of the same shape; `<NoWarn>$(NoWarn);DASDKSHARED008;DASDKSHARED009</NoWarn>` accepts it |
-| [`DASDKSHARED010`](./reference/codes.md#dasdkshared010) | error: the csproj declares both shapes |
+| [`DASDKSHARED006`](./codes.md#dasdkshared006), [`DASDKSHARED007`](./codes.md#dasdkshared007) | error: the csproj repeats the shared `TargetFramework` / `TargetFrameworks` value |
+| [`DASDKSHARED008`](./codes.md#dasdkshared008), [`DASDKSHARED009`](./codes.md#dasdkshared009) | warning: the csproj sets a different value of the same shape; `<NoWarn>$(NoWarn);DASDKSHARED008;DASDKSHARED009</NoWarn>` accepts it |
+| [`DASDKSHARED010`](./codes.md#dasdkshared010) | error: the csproj declares both shapes |
 
 `DASDK_GuardXmlPeekRoutine=False` and `DASDK_GuardXmlPeekAudit=False` turn off a cheap text pre-check and always parse the csproj; leave them alone unless a declaration is missed.
 
@@ -85,7 +85,7 @@ A project with `ExcludeFromCodeCoverage=true` gets the [`[ExcludeFromCodeCoverag
 
 ## Central package versions
 
-The modules that add package references also provide their versions: as `PackageVersion` items with [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management), else on the `PackageReference` itself when it has no version. Each version is a property you can override, `DASDK_PackageVersion_<Package>` (lists: [Testing](./testing.md#package-versions), [Implicit packages](./implicit-packages.md)); `DASDK_ImplicitPackageVersions=False` turns them all off. One set of versions serves every supported .NET SDK and target framework: the self-test restores, builds and runs them on each supported SDK line for `net8.0` to that line's framework, so nothing switches by SDK or framework. Source Link is not among them: the .NET SDK brings it for GitHub and GitLab. A `PackageVersion` of yours for the same id fails restore with [`DASDKDUP001`](./reference/codes.md#dasdkdup001) (the feature `Core.ImplicitVersionsAudit`; bypass: `DASDK_SkipAudit_ImplicitPackageDuplicates=True`).
+The modules that add package references also provide their versions: as `PackageVersion` items with [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management), else on the `PackageReference` itself when it has no version. Each version is a property you can override, `DASDK_PackageVersion_<Package>` (lists: [Testing](./testing.md#package-versions), [Implicit packages](./implicit-packages.md)); `DASDK_ImplicitPackageVersions=False` turns them all off. One set of versions serves every supported .NET SDK and target framework: the self-test restores, builds and runs them on each supported SDK line for `net8.0` to that line's framework, so nothing switches by SDK or framework. Source Link is not among them: the .NET SDK brings it for GitHub and GitLab. A `PackageVersion` of yours for the same id fails restore with [`DASDKDUP001`](./codes.md#dasdkdup001) (the feature `Core.ImplicitVersionsAudit`; bypass: `DASDK_SkipAudit_ImplicitPackageDuplicates=True`).
 
 The feature `Core.BuildOnlyPackages`: `PrivateAssets=all` is set on references to `Fody`, `ConfigureAwait.Fody`, `IgnoresAccessChecksToGenerator`, `Grpc.Tools`, `Microsoft.EntityFrameworkCore.Design` and `Microsoft.EntityFrameworkCore.Tools`, so these build-time tools never become package dependencies. Add your own `Update` items in `Directory.Packages.Metadata.targets`.
 
@@ -100,14 +100,14 @@ The feature `Core.BuildOnlyPackages`: `PrivateAssets=all` is set on references t
 </ItemGroup>
 ```
 
-A reference to a `Type="Error"` package fails with [`DASDKRES001`](./reference/codes.md#dasdkres001), a `Type="Warning"` one warns with [`DASDKRES002`](./reference/codes.md#dasdkres002). `SkipGlobalRestriction="True"` on one `PackageReference` allows it (an error becomes a warning). No package is banned unless you list it.
+A reference to a `Type="Error"` package fails with [`DASDKRES001`](./codes.md#dasdkres001), a `Type="Warning"` one warns with [`DASDKRES002`](./codes.md#dasdkres002). `SkipGlobalRestriction="True"` on one `PackageReference` allows it (an error becomes a warning). No package is banned unless you list it.
 
-**Allow-list mode.** With `DASDK_RestrictProjectReferences=True` (or `DASDK_RestrictPackageReferences`, or `DASDK_RestrictReferences` for both) every reference must carry `Allowed="True"`, else [`DASDKRES003`](./reference/codes.md#dasdkres003) / [`DASDKRES004`](./reference/codes.md#dasdkres004). Off by default.
+**Allow-list mode.** With `DASDK_RestrictProjectReferences=True` (or `DASDK_RestrictPackageReferences`, or `DASDK_RestrictReferences` for both) every reference must carry `Allowed="True"`, else [`DASDKRES003`](./codes.md#dasdkres003) / [`DASDKRES004`](./codes.md#dasdkres004). Off by default.
 
-**Prerelease dependencies on a stable branch** (the feature `Core.PrereleaseCheck`). On a stable branch a reference to a prerelease version of a package whose id starts with `DASDK_PrereleasePackagePrefix` (empty by default, and then nothing is checked) warns with [`DASDKPRE001`](./reference/codes.md#dasdkpre001); `<WarningsAsErrors>$(WarningsAsErrors);DASDKPRE001</WarningsAsErrors>` makes it an error.
+**Prerelease dependencies on a stable branch** (the feature `Core.PrereleaseCheck`). On a stable branch a reference to a prerelease version of a package whose id starts with `DASDK_PrereleasePackagePrefix` (empty by default, and then nothing is checked) warns with [`DASDKPRE001`](./codes.md#dasdkpre001); `<WarningsAsErrors>$(WarningsAsErrors);DASDKPRE001</WarningsAsErrors>` makes it an error.
 
-**`TreatWarningsAsErrors` drift** (the feature `Core.TwaeAudit`). On a developer machine a csproj that changes the shared `TreatWarningsAsErrors` fails with [`DASDKSHARED020`](./reference/codes.md#dasdkshared020); `DASDK_SkipAudit_TreatWarningsAsErrors=True` allows it.
+**`TreatWarningsAsErrors` drift** (the feature `Core.TwaeAudit`). On a developer machine a csproj that changes the shared `TreatWarningsAsErrors` fails with [`DASDKSHARED020`](./codes.md#dasdkshared020); `DASDK_SkipAudit_TreatWarningsAsErrors=True` allows it.
 
 ## Retired names
 
-A property or item set under its spelling before 11.0.0 (`MSKit_<Name>`) stops the build with [`DASDKCORE005`](./reference/codes.md#dasdkcore005) naming the new spelling, and a part switch of the releases before modules (`DASDK_Part_<Name>`) with [`DASDKCORE007`](./reference/codes.md#dasdkcore007) naming the module that replaced it. Both lists come from the SDK's configuration (`retired-prefix MSKit_`, `old-part-switches all` in [`sdk.conf`](../sdk.conf)); `da-sdk-gen generate` writes a guard line for every public name, the old spelling written with a character reference. A [copy](./generate-sdk.md) has neither check unless its configuration asks for one.
+A property or item set under its spelling before 11.0.0 (`MSKit_<Name>`) stops the build with [`DASDKCORE005`](./codes.md#dasdkcore005) naming the new spelling, and a part switch of the releases before modules (`DASDK_Part_<Name>`) with [`DASDKCORE007`](./codes.md#dasdkcore007) naming the module that replaced it. Both lists come from the SDK's configuration (`retired-prefix MSKit_`, `old-part-switches all` in [`sdk.conf`](https://github.com/DragoAnt/MSBuildKit/blob/main/sdk.conf)); `da-sdk-gen generate` writes a guard line for every public name, the old spelling written with a character reference. A [copy](../how-tos/generate-sdk.md) has neither check unless its configuration asks for one.

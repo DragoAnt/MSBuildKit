@@ -93,7 +93,7 @@ internal static class Docs
         readonly IReadOnlyList<string> companyFiles = CustomFiles.Files(config, []);
 
         List<(string File, string Title)> CompanyPages() => own
-            ? Directory.EnumerateFiles(Path.Combine(kit.Root, "docs"), "*.md").Order(StringComparer.Ordinal).Select(f => (f, Title(File.ReadAllText(f), f))).ToList()
+            ? Directory.EnumerateFiles(Path.Combine(kit.Root, "docs"), "*.md", SearchOption.AllDirectories).Where(f => Path.GetFileName(f) is not ("properties.md" or "codes.md")).Order(StringComparer.Ordinal).Select(f => (f, Title(File.ReadAllText(f), f))).ToList()
             : config.DocsPages.Select(p => config.FullPath(p)).Select(f => (f, Title(File.ReadAllText(f), f))).ToList();
 
         static string Title(string md, string file) => Regex.Match(md, "^# (.+)$", RegexOptions.Multiline) is { Success: true } m ? m.Groups[1].Value : Path.GetFileNameWithoutExtension(file);
@@ -192,7 +192,7 @@ pre {"{"} padding: .6rem; overflow-x: auto; white-space: pre-wrap; {"}"}
         {
             if (Regex.IsMatch(target, "^[a-z]+:")) return target;
             if (target.StartsWith('#')) return target;
-            var m = Regex.Match(target, @"^(?:\.{1,2}/)*(?:reference/)?(?<page>[A-Za-z0-9_-]+)\.md(?<anchor>#.*)?$");
+            var m = Regex.Match(target, @"^(?:\.{1,2}/)*(?:[A-Za-z0-9_-]+/)*(?<page>[A-Za-z0-9_-]+)\.md(?<anchor>#.*)?$");
             if (!m.Success) return "";
             var page = m.Groups["page"].Value;
             if (page is "properties" or "codes") return up + page + ".html" + m.Groups["anchor"].Value;

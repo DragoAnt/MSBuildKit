@@ -42,13 +42,13 @@ rm "$md_root/kit/msbuild/__N__.Testing/extra.targets"
 mkdir -p "$md_root/kit/msbuild/__N__.Stray" && echo '<Project />' > "$md_root/kit/msbuild/__N__.Stray/Stray.props"
 md_expect "on a module folder kit.modules does not list" "kit/msbuild/__N__.Stray: a module folder kit/kit.modules does not list"
 rm -rf "$md_root/kit/msbuild/__N__.Stray"
-rm "$md_root/docs/ef.md"
+rm "$md_root/docs/how-tos/ef.md"
 md_expect "on a module without its doc page" "module EF has no doc page"
 md_fresh
-sed 's/^# EF migrations$/# Entity Framework scripts/' "$here/docs/ef.md" > "$md_root/docs/ef.md"
-md_expect "on a doc page without a heading that starts with its module's name" "docs/ef.md: no heading starts with the name of module EF"
+sed 's/^## EF scripts$/## Entity Framework scripts/' "$here/docs/how-tos/ef.md" > "$md_root/docs/how-tos/ef.md"
+md_expect "on a doc page without a heading that starts with its module's name" "docs/how-tos/ef.md: no heading starts with the name of module EF"
 md_fresh
-sed 's#^EF optional docs/ef.md props$#EF optional docs/ef.md props+targets#' "$here/kit/kit.modules" > "$md_root/kit/kit.modules"
+sed 's#^EF optional docs/how-tos/ef.md props$#EF optional docs/how-tos/ef.md props+targets#' "$here/kit/kit.modules" > "$md_root/kit/kit.modules"
 md_expect "on imports a module does not have" "module EF imports targets, but kit/msbuild/__N__.EF has no EF.targets"
 md_fresh
 echo '<Project />' > "$md_root/kit/msbuild/stray.props"

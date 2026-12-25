@@ -1,6 +1,6 @@
-# Implicit packages
+# Implicit package versions
 
-With [Central Package Management](https://learn.microsoft.com/nuget/consume-packages/central-package-management) (`ManagePackageVersionsCentrally=true`) the kit declares the `PackageVersion` of packages its modules reference or that a repository commonly needs, so a project writes only `<PackageReference Include="..." />`. Each such item carries `ControlledBy` metadata; a `PackageVersion` of your own for the same id fails with [`DASDKDUP001`](./reference/codes.md#dasdkdup001): set the kit's version property instead. `DASDK_ImplicitPackageVersions=False` turns all of them off. The test stack's versions are on the [Testing](./testing.md) page.
+With [Central Package Management](https://learn.microsoft.com/nuget/consume-packages/central-package-management) (`ManagePackageVersionsCentrally=true`) the kit declares the `PackageVersion` of packages its modules reference or that a repository commonly needs, so a project writes only `<PackageReference Include="..." />`. Each such item carries `ControlledBy` metadata; a `PackageVersion` of your own for the same id fails with [`DASDKDUP001`](./codes.md#dasdkdup001): set the kit's version property instead. `DASDK_ImplicitPackageVersions=False` turns all of them off. The test stack's versions are on the [Testing](./testing.md) page.
 
 ## Microsoft
 
@@ -25,7 +25,7 @@ The runtime packages no longer ship on every .NET 8 patch, so on `net8.0` they d
 
 ### The lists
 
-The module has the ids in four lists: framework-bound, runtime, first released with .NET 10 (`new10`), and without an 11.x release (`no11`). A [generated copy](./generate-sdk.md) moves an id to another list, or adds one, with `microsoft <list> <id>...`; with `microsoft-lists replace` its lines are the only ids. A company whose repositories already split the two kinds otherwise keeps its split, and the module replaces its own family lines:
+The module has the ids in four lists: framework-bound, runtime, first released with .NET 10 (`new10`), and without an 11.x release (`no11`). A [generated copy](../how-tos/generate-sdk.md) moves an id to another list, or adds one, with `microsoft <list> <id>...`; with `microsoft-lists replace` its lines are the only ids. A company whose repositories already split the two kinds otherwise keeps its split, and the module replaces its own family lines:
 
 ```text
 module             Microsoft on
@@ -35,7 +35,7 @@ microsoft          runtime System.Drawing.Common Microsoft.Windows.Compatibility
 
 ## Families
 
-The optional `Families` module declares the versions of package **families**: packages a company releases together, sharing one version property. The kit itself declares none; a [generated copy](./generate-sdk.md) lists its families in its configuration, and the generator writes the module from them:
+The optional `Families` module declares the versions of package **families**: packages a company releases together, sharing one version property. The kit itself declares none; a [generated copy](../how-tos/generate-sdk.md) lists its families in its configuration, and the generator writes the module from them:
 
 ```text
 family             Platform CTSDK_PlatformPackagesVersion 2.4.0

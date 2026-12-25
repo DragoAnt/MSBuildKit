@@ -1,6 +1,6 @@
-# Roslyn components
+# Building Roslyn components
 
-The optional `Roslyn` module builds [Roslyn](https://github.com/dotnet/roslyn) analyzers, code fixes and source generators and packs them the way the compiler loads them. Switch it on above the `Sdk.props` import ([Choosing modules](./modules.md#choosing-modules)):
+The optional `Roslyn` module builds [Roslyn](https://github.com/dotnet/roslyn) analyzers, code fixes and source generators and packs them the way the compiler loads them. Switch it on above the `Sdk.props` import ([Choosing modules](../reference/modules.md#choosing-modules)):
 
 ```xml
 <!-- Directory.Build.props, above the Sdk.props import -->
@@ -31,7 +31,7 @@ The module never touches a project that does not ask for it: an authoring projec
 
 All four name the same `Roslyn.props`; the kit reads which one the csproj names. Setting the role property above the import works as well: `<IsSourceGenerator>true</IsSourceGenerator>` with `$(RoslynComponentCommonPropsPath)`. The project's name plays no part. Set your own `Description`: the analyzer's default is "Code analyzers description".
 
-## What the props set
+## Roslyn settings by role
 
 Every role:
 
@@ -52,7 +52,7 @@ Every role:
 | code fix | `IsPackable=False` (it ships inside the analyzer's package); `Microsoft.CodeAnalysis.Workspaces.Common` |
 | source generator | `PackageTags` `source-generator`; `Microsoft.CodeAnalysis.Analyzers`; packs the dll and PDB into `analyzers/dotnet/cs/` |
 
-Analyzer and source-generator projects get no [global usings](./build.md#global-usings). The analyzer never references `Workspaces` — that would trip RS1038 from [Microsoft.CodeAnalysis.Analyzers](https://github.com/dotnet/roslyn-analyzers) — which is why code fixes live in their own project.
+Analyzer and source-generator projects get no [global usings](../reference/build.md#global-usings). The analyzer never references `Workspaces` — that would trip RS1038 from [Microsoft.CodeAnalysis.Analyzers](https://github.com/dotnet/roslyn-analyzers) — which is why code fixes live in their own project.
 
 ## Analyzer and code fix in one package
 

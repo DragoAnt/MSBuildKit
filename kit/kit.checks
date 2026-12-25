@@ -15,15 +15,15 @@
 
 [family Versioning]
 module = Core
-intro = Background: [Versioning](../versioning.md).
+intro = Background: [Versioning](./versioning.md).
 
 [family References]
 module = Core
-intro = Background: [reference checks](../build.md#reference-checks), [central package versions](../build.md#central-package-versions).
+intro = Background: [reference checks](./build.md#reference-checks), [central package versions](./build.md#central-package-versions).
 
 [family Shared properties]
 module = Core
-intro = Background: [target frameworks declared once](../build.md#target-frameworks-declared-once).
+intro = Background: [target frameworks declared once](./build.md#target-frameworks-declared-once).
 
 [family Protected values]
 module = Core
@@ -31,23 +31,23 @@ intro = A value the SDK sets for a reason, set by the repository instead: the re
 
 [family Modules]
 module = Core
-intro = Background: [Choosing modules](../modules.md#choosing-modules).
+intro = Background: [Choosing modules](./modules.md#choosing-modules).
 
 [family Local files]
 module = Core
-intro = Background: [Local files and secrets](../local-files.md).
+intro = Background: [Local files and secrets](./local-files.md).
 
 [family Renamed names]
 module = Core
-intro = A name set that this SDK does not read: its spelling in an earlier release, or a name the SDK's configuration retires. Background: [Renaming a repository](../company-modes.md#renaming-a-repository).
+intro = A name set that this SDK does not read: its spelling in an earlier release, or a name the SDK's configuration retires. Background: [Renaming a repository](../how-tos/switching-company-modes.md#renaming-a-repository).
 
 [family Testing]
 module = Testing
-intro = Background: [Testing](../testing.md).
+intro = Background: [Testing](./testing.md).
 
 [family Entity Framework]
 module = EF
-intro = The errors the EF scripts print. Background: [EF](../ef.md).
+intro = The errors the EF scripts print. Background: [EF](../how-tos/ef.md).
 
 [VER001]
 severity = error
@@ -64,7 +64,7 @@ former = yes
 severity = error
 family = Versioning
 title = Version template has an unknown placeholder
-when = a version template uses a placeholder the version engine does not know ([placeholders](../versioning.md#placeholders))
+when = a version template uses a placeholder the version engine does not know ([placeholders](./versioning.md#placeholders))
 text = Unknown version placeholder(s) @(___P__UnknownPlaceholder->'{%(Identity)}', ', ') in __P__VersionTemplate='$(__P__VersionTemplate)' or its Stable, Release or PullRequest variant.
 fix = use only {prefix} {buildNumber} {pipelineId} {branchSlug} {branchTicket} {branchAspectSuffix} {buildDateUtcDash} {buildDateUtcDot} {versionTag} {releaseTag} {prNumber} {commitShaShort} where the template is set, usually Directory.Build.props: <__P__VersionTemplate>{prefix}-ci.{buildNumber}</__P__VersionTemplate>
 silence = none
@@ -106,7 +106,7 @@ former = yes
 severity = error
 family = Versioning
 title = Deferred version packed without a run number
-when = `__P__DeferredVersion` is true and the pack has no run number, so the version is only a placeholder ([Deferred versions](../versioning.md#deferred-versions))
+when = `__P__DeferredVersion` is true and the pack has no run number, so the version is only a placeholder ([Deferred versions](./versioning.md#deferred-versions))
 text = __P__DeferredVersion=true, but '$(MSBuildProjectName)' is packed without a run number, so version $(Version) is a placeholder.
 fix = pass the CI run number to the pack step: dotnet pack -p:__P__BuildNumber=42
 or = pass an explicit version: -p:Version=1.2.3

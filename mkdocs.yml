@@ -1,0 +1,62 @@
+site_name: DragoAnt.Build.Sdk
+site_url: https://dragoant.github.io/MSBuildKit/
+repo_url: https://github.com/DragoAnt/MSBuildKit
+edit_uri: edit/main/docs/
+docs_dir: docs
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.top
+    - content.code.copy
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: README.md
+  - Quickstart: quickstart.md
+  - How-tos:
+      - how-tos/direct-use.md
+      - how-tos/install-and-update.md
+      - how-tos/customizing.md
+      - how-tos/roslyn.md
+      - how-tos/ef.md
+      - how-tos/company-sdk.md
+      - how-tos/generate-sdk.md
+      - how-tos/switching-company-modes.md
+      - how-tos/migrating-to-sdk.md
+      - how-tos/migrating-from-msbuild-routine.md
+  - Concepts:
+      - concepts/sdk.md
+      - concepts/company-modes.md
+  - Reference:
+      - reference/modules.md
+      - reference/build.md
+      - reference/versioning.md
+      - reference/ci.md
+      - reference/local-files.md
+      - reference/packaging.md
+      - reference/implicit-packages.md
+      - reference/testing.md
+      - reference/company-repository.md
+      - reference/properties.md
+      - reference/codes.md
+  - Troubleshooting: troubleshooting.md

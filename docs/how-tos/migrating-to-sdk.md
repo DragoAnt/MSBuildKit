@@ -9,10 +9,10 @@ From 11.0.0 the kit ships only as the [`DragoAnt.Build.Sdk`](https://www.nuget.o
 
 The steps are the same for both; below, `<kit>` is your kit folder. `update.sh` is not run again: the plain files stay at the version they have until you delete them in step 5.
 
-Two things behave differently afterwards, besides what changed between your version and 11.0.0 ([CHANGELOG](../CHANGELOG.md)):
+Two things behave differently afterwards, besides what changed between your version and 11.0.0 ([CHANGELOG](https://github.com/DragoAnt/MSBuildKit/blob/main/CHANGELOG.md)):
 
-- **The repository root** is the folder of the nearest `global.json`, not the folder of the `.slnx` or of `<kit>` ([The repository root](./sdk.md#the-repository-root)).
-- **Local-file templates** live in `.msbuild/.local/` under that root ([Local files](./local-files.md)).
+- **The repository root** is the folder of the nearest `global.json`, not the folder of the `.slnx` or of `<kit>` ([The repository root](../concepts/sdk.md#the-repository-root)).
+- **Local-file templates** live in `.msbuild/.local/` under that root ([Local files](../reference/local-files.md)).
 
 Work on a branch, and build and pack once **before** you start, so you have something to compare with:
 
@@ -37,7 +37,7 @@ Add `msbuild-sdks` to `global.json` at the repository root (create the file if t
 }
 ```
 
-The SDK exists from 11.0.0 on, and supports the .NET SDK 11 and 10 ([Supported .NET SDKs](./sdk.md#supported-net-sdks)). The folder of this `global.json` is the repository root from now on.
+The SDK exists from 11.0.0 on, and supports the .NET SDK 11 and 10 ([Supported .NET SDKs](../concepts/sdk.md#supported-net-sdks)). The folder of this `global.json` is the repository root from now on.
 
 ## 3 Replace the two imports
 
@@ -53,16 +53,16 @@ Everything you set above and below the old imports stays where it is.
 
 ## 4 Rename the properties, turn your optional parts into modules
 
-The plain-files releases named their properties `MSKit_*` and their codes `MSKIT*`; from 11.0.0 they are `DASDK_*` and `DASDK*`, and a build that still sets an old name stops with [`DASDKCORE005`](./reference/codes.md#dasdkcore005). Rename them all with the kit's tool, run once without installing it (`dnx` comes with the .NET 10 SDK and later), at the release you pin:
+The plain-files releases named their properties `MSKit_*` and their codes `MSKIT*`; from 11.0.0 they are `DASDK_*` and `DASDK*`, and a build that still sets an old name stops with [`DASDKCORE005`](../reference/codes.md#dasdkcore005). Rename them all with the kit's tool, run once without installing it (`dnx` comes with the .NET 10 SDK and later), at the release you pin:
 
 ```sh
 dnx DragoAnt.Build.Sdk.Gen@11.0.0 rename --repo . --dry-run   # every change, as file:line: old -> new
 dnx DragoAnt.Build.Sdk.Gen@11.0.0 rename --repo .
 ```
 
-It changes your `Directory.Build.*` files, project files, scripts and CI files, and lists files that ship inside your packages without changing them ([Renaming a repository](./company-modes.md#renaming-a-repository)).
+It changes your `Directory.Build.*` files, project files, scripts and CI files, and lists files that ship inside your packages without changing them ([Renaming a repository](./switching-company-modes.md#renaming-a-repository)).
 
-Each name in the `parts` array of `kit.json` maps to a module, switched on by a property above the `Sdk.props` import ([the table in Modules](./modules.md#from-parts-to-modules)):
+Each name in the `parts` array of `kit.json` maps to a module, switched on by a property above the `Sdk.props` import ([the table in Modules](../reference/modules.md#from-parts-to-modules)):
 
 ```xml
 <!-- kit.json had "parts": ["Vcs.GitLab", "Project.CodeFixer"]; GitLab is on by default -->
@@ -82,7 +82,7 @@ git rm -r <kit>
 
 The kit folder holds `msbuild/`, `res/`, `kit.json`, `kit.parts` and the two update scripts; all of them go. If `<kit>/res/` holds an icon of your own that `PackageIconPath` points at, move it elsewhere in the repository and point `PackageIconPath` there first.
 
-A repository whose templates are still in `.toolkit/.local/` or `.mskit/.local/` and that has no `.msbuild/.local/` fails the build with [`DASDKCORE003`](./reference/codes.md#dasdkcore003), so templates are never skipped silently. To keep them where they are, set `DASDK_Templates` to that folder above the `Sdk.props` import.
+A repository whose templates are still in `.toolkit/.local/` or `.mskit/.local/` and that has no `.msbuild/.local/` fails the build with [`DASDKCORE003`](../reference/codes.md#dasdkcore003), so templates are never skipped silently. To keep them where they are, set `DASDK_Templates` to that folder above the `Sdk.props` import.
 
 ## 6 Fix what pointed into the kit folder
 
@@ -93,7 +93,7 @@ Search the repository, its scripts and its CI workflows for `<kit>/`, `kit.json`
 | `<kit>/` lines in `.gitignore` and `.github/dependabot.yml`, which `update.sh` wrote | delete them |
 | `pwsh <kit>/msbuild/DragoAnt.MSBuildKit.EF/scripts/<script>.ps1` | the same script in the package: `DASDK_EFScriptsDir` holds its folder; run from inside the repository it finds `ef-scripts-init.ps1` in the root as before ([EF](./ef.md)) |
 | a CI step that runs `update.sh` or checks `kit.json` | nothing; the version is in `global.json` |
-| `$(DASDK_ToolkitMSBuildDir)`, `$(MSKit_KitDirName)` or `<kit>/msbuild/` in your own MSBuild files | the kit's path properties ([property reference](./reference/properties.md#machine-ci-and-paths)), which point into the package; `MSKit_KitDirName` is gone |
+| `$(DASDK_ToolkitMSBuildDir)`, `$(MSKit_KitDirName)` or `<kit>/msbuild/` in your own MSBuild files | the kit's path properties ([property reference](../reference/properties.md#machine-ci-and-paths)), which point into the package; `MSKit_KitDirName` is gone |
 | `MSKit_Delivery` in a condition | nothing: the SDK is the only delivery, and the property is gone |
 | extension files (`Directory.Version.props`, `Directory.GlobalUsings.props`, …) next to the `.slnx` but not next to `global.json` | move them, or `global.json`, so they sit in the root |
 
@@ -107,7 +107,7 @@ dotnet test --solution MyRepo.slnx -c Release
 dotnet pack MyRepo.slnx -c Release -o artifacts/after
 ```
 
-Compare the `.nuspec` inside each package in `artifacts/before` and `artifacts/after`. The `repository` element's `commit` and `branch` attributes follow the checkout; anything else that differs comes from the changes between your version and 11.0.0, listed in the [CHANGELOG](../CHANGELOG.md). A CI runner now downloads the SDK on its first build, so its NuGet feed must be reachable; cache the NuGet global-packages folder between runs if your CI caches restores.
+Compare the `.nuspec` inside each package in `artifacts/before` and `artifacts/after`. The `repository` element's `commit` and `branch` attributes follow the checkout; anything else that differs comes from the changes between your version and 11.0.0, listed in the [CHANGELOG](https://github.com/DragoAnt/MSBuildKit/blob/main/CHANGELOG.md). A CI runner now downloads the SDK on its first build, so its NuGet feed must be reachable; cache the NuGet global-packages folder between runs if your CI caches restores.
 
 ## Going back
 

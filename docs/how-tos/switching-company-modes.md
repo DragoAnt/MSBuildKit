@@ -1,19 +1,6 @@
-# Company modes
+# Switching between company modes
 
-**Choose the extension mode:** a [company SDK](./company-sdk.md) of a few lines that sets your defaults and imports `DragoAnt.Build.Sdk`, while your repositories keep the `DASDK_` properties and `DASDK` codes. It is the least to maintain and gets every fix by a version bump. Generate [your own copy](./generate-sdk.md) only when your organisation must not depend on this package at all; a copy always has prefixes of its own, so switching renames the names in every repository.
-
-## What each mode asks of you
-
-| | Extension mode (default) | Your own copy |
-| --- | --- | --- |
-| You publish | a company SDK: your defaults and two imports | the kit under your package id, from `da-sdk-gen generate` and one `sdk.conf` |
-| Your builds load | your SDK and `DragoAnt.Build.Sdk` | your copy only |
-| You maintain | your defaults; the kit version you import | `sdk.conf` and your custom files; regenerate from each kit release and read the upgrade report |
-| A kit fix reaches you | bump the version your SDK imports and republish | regenerate from the release that has it, read the report, republish ([Regenerating](./generate-sdk.md#regenerating-and-the-upgrade-report)) |
-| Property and code prefixes | the kit's: `DASDK_`, `DASDK` | yours (`property-prefix`, `code-prefix`) |
-| Docs and help links | this documentation | your own, at `help-url` |
-
-Your defaults are the same file in both modes: what a company SDK sets in `Sdk/Sdk.props` is a custom file of the copy, listed in `sdk.conf` as `custom props-before <file>`, and vice versa.
+Move a repository from a company SDK to a copy of the kit, or back, and rename the kit's names in it. [Company modes](../concepts/company-modes.md) compares the two and says which to choose.
 
 ## Renaming a repository
 
@@ -26,7 +13,7 @@ da-sdk-gen rename --repo <repo> \
   --from-sdk Acme.Build.Sdk --to-sdk Contoso.Build.Sdk
 ```
 
-- Without `--from-*` and `--to-*` it renames the names of the releases before 11.0.0 (`MSKit_`, `MSKIT`) to the kit's; a build that still uses one stops with [`DASDKCORE005`](./reference/codes.md#dasdkcore005).
+- Without `--from-*` and `--to-*` it renames the names of the releases before 11.0.0 (`MSKit_`, `MSKIT`) to the kit's; a build that still uses one stops with [`DASDKCORE005`](../reference/codes.md#dasdkcore005).
 - It prints each change as `file:line: old -> new` and renames whole names only: `XDASDK_Branch`, `DASDKCORE0051` and the folder name `.mskit/` stay.
 - It never reads `.git`, `bin` or `obj`. A file that ships inside one of your packages (under `build/`, `buildTransitive/` or `buildMultiTargeting/`, or packed there by a project) is listed with `(review: ships in a package, not changed)`, left alone, and the run exits with 3: renaming it changes what your package's users get, so it is yours to decide.
 - A second run finds nothing; running it with the prefixes swapped undoes the first.
@@ -46,7 +33,7 @@ da-sdk-gen rename --repo <repo> \
    ```
 
    Add any property your company SDK or the repository sets. Check: `before.json` lists every name with a value.
-2. **Write the configuration.** Rename your company SDK's `Sdk.props` to your prefixes (`da-sdk-gen rename --repo <folder> --to-property-prefix CTSDK_ --to-code-prefix CTSDK`), list it in `sdk.conf` as `custom props-before <file>`, list the kit's own defaults you rely on (its [`company/owner.props`](../company/owner.props), renamed the same way) after it, and set the modules your company SDK switched on as `module <Name> on`. Generate, pack and publish from the kit release your company SDK imports ([Your own copy of the SDK](./generate-sdk.md)). Check: `sdk.lock` names that release.
+2. **Write the configuration.** Rename your company SDK's `Sdk.props` to your prefixes (`da-sdk-gen rename --repo <folder> --to-property-prefix CTSDK_ --to-code-prefix CTSDK`), list it in `sdk.conf` as `custom props-before <file>`, list the kit's own defaults you rely on (its [`company/owner.props`](https://github.com/DragoAnt/MSBuildKit/blob/main/company/owner.props), renamed the same way) after it, and set the modules your company SDK switched on as `module <Name> on`. Generate, pack and publish from the kit release your company SDK imports ([Your own copy of the SDK](./generate-sdk.md)). Check: `sdk.lock` names that release.
 3. **Point the repository at the copy:**
 
    ```sh

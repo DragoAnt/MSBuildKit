@@ -1,4 +1,4 @@
-# Releasing with the page's files (docs/direct-use.md): a beta packed and pushed by hand, the 9999.x packages of the same
+# Releasing with the page's files (docs/how-tos/direct-use.md): a beta packed and pushed by hand, the 9999.x packages of the same
 # folders left behind, a CI that would pack 9999.x stopped, and the tag rules of the page's release workflow.
 # Sourced by tests/suite.sh after tests/direct-use.sh: uses its du_page, the sdk_* helpers, $sdk_out, $clean_env, zip_cat.
 
@@ -10,8 +10,8 @@ printf 'namespace Tiny.More;\n\n/// <summary>Doubles numbers.</summary>\npublic 
 sed 's#</Solution>#  <Project Path="src/Tiny.More/Tiny.More.csproj" />\n</Solution>#' "$rh/Tiny.slnx" > "$rh/t" && mv "$rh/t" "$rh/Tiny.slnx"
 printf '<Project>\n  <PropertyGroup>\n    <VersionPrefix>1.4.0</VersionPrefix>\n  </PropertyGroup>\n</Project>\n' > "$rh/Directory.Version.props"
 rh_run() { (cd "$rh" && $clean_env $sdk_env "$@"); }
-rh_cmd=$(tr -d '\r' < "$here/docs/direct-use.md" | sed -n 's/^\(dotnet pack .*-p:Version=1\.4\.0-beta\.1.*\)$/\1/p')
-rh_push=$(tr -d '\r' < "$here/docs/direct-use.md" | sed -n 's/^dotnet nuget push "\([^"]*1\.4\.0-beta\.1[^"]*\)".*/\1/p')
+rh_cmd=$(tr -d '\r' < "$here/docs/how-tos/direct-use.md" | sed -n 's/^\(dotnet pack .*-p:Version=1\.4\.0-beta\.1.*\)$/\1/p')
+rh_push=$(tr -d '\r' < "$here/docs/how-tos/direct-use.md" | sed -n 's/^dotnet nuget push "\([^"]*1\.4\.0-beta\.1[^"]*\)".*/\1/p')
 rh_bin() { ls "$rh/src/$1/bin/Release" | grep '\.nupkg$' | tr '\n' ' '; }
 
 # An ordinary local pack first, so 9999.0.0 packages and their obj/ are there when the beta is made.

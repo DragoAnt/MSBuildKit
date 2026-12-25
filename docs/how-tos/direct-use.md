@@ -1,4 +1,4 @@
-# Use the SDK as it is
+# Using the SDK in one repository
 
 One repository, for example a small project of your own, uses the published [`DragoAnt.Build.Sdk`](https://www.nuget.org/packages/DragoAnt.Build.Sdk) directly: no configuration file, no tool, no generated copy. `global.json` names the version, two files import it, and a few properties say who you are and which modules you want.
 
@@ -117,7 +117,7 @@ Set these in `Directory.Build.props`, above the import:
 | `PackageIconPath` | no | the package icon, a PNG or JPEG of yours |
 | `Copyright`, `Authors`, `Company`, `PackageProjectUrl` | no | the value you write, as it is |
 
-And in the csproj of each library you publish: `IsPackable` `true`, a `Description`, and a `package.readme.md` beside it ([Packaging](./packaging.md)).
+And in the csproj of each library you publish: `IsPackable` `true`, a `Description`, and a `package.readme.md` beside it ([Packaging](../reference/packaging.md)).
 
 ## Release it
 
@@ -265,7 +265,7 @@ dotnet pack -c Release -p:Version=1.4.0-beta.1
 dotnet nuget push "src/**/bin/Release/*.1.4.0-beta.1.nupkg" --source https://api.nuget.org/v3/index.json --api-key <key>
 ```
 
-Every package, assembly and dependency between your projects gets that version. Keep the version in the push pattern: the `9999.0.0` packages of ordinary local builds lie in the same folders, and nuget.org never lets go of a version. On a CI the SDK stops such a pack itself ([`DASDKVER009`](./reference/codes.md#dasdkver009)); a push from your machine it cannot see.
+Every package, assembly and dependency between your projects gets that version. Keep the version in the push pattern: the `9999.0.0` packages of ordinary local builds lie in the same folders, and nuget.org never lets go of a version. On a CI the SDK stops such a pack itself ([`DASDKVER009`](../reference/codes.md#dasdkver009)); a push from your machine it cannot see.
 
 ## What it sets, and what it leaves to you
 
@@ -274,8 +274,8 @@ Every package, assembly and dependency between your projects gets that version. 
 | `IsPackable` | `false`: `dotnet pack` makes a package only of a project that asks for it | `true` in the csproj, or in `Directory.Build.props` for every project but the tests |
 | `TreatWarningsAsErrors` | not set | your own `Directory.Build.props` |
 | Stable branch | `main` | `DASDK_IsStableBranchRegex`, for example `^(main\|release/.+)$` |
-| Version | the release tag's, see [Release it](#release-it) | `DASDK_VersionStrategy`, [set for CI only](./versioning.md#other-strategies) |
-| Banned packages | none | [`DASDK_RestrictPackageReference`](./build.md#reference-checks) items |
+| Version | the release tag's, see [Release it](#release-it) | `DASDK_VersionStrategy`, [set for CI only](../reference/versioning.md#other-strategies) |
+| Banned packages | none | [`DASDK_RestrictPackageReference`](../reference/build.md#reference-checks) items |
 | XML documentation file | on, so the compiler reports a public member without a comment (`CS1591`) | `<NoWarn>$(NoWarn);CS1591</NoWarn>` or `<GenerateDocumentationFile>false</GenerateDocumentationFile>` |
 
 ## Switch modules
@@ -296,4 +296,4 @@ Every package, assembly and dependency between your projects gets that version. 
 | `DASDK_Module_Families` | `false` | central versions of package families of your own |
 | `DASDK_Module_Catalog` | `true` | the list of every warning and error the SDK can report |
 
-Each is described in [Modules](./modules.md). When several repositories need the same values, put them into [a company SDK](./company-sdk.md) instead of repeating them.
+Each is described in [Modules](../reference/modules.md). When several repositories need the same values, put them into [a company SDK](./company-sdk.md) instead of repeating them.

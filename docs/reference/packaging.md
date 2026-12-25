@@ -1,4 +1,4 @@
-# Packaging
+# Packaging defaults
 
 The `Packaging` module (on by default, `DASDK_Module_Packaging`) sets what nuget.org expects from a package. Every default yields to a value you set. The rules come from Microsoft's [package authoring best practices](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices) and [package readme on nuget.org](https://learn.microsoft.com/nuget/nuget-org/package-readme-on-nuget-org).
 
@@ -36,7 +36,7 @@ Set `DASDK_PackageValidationBaselineVersion` to the last published version once 
 
 ## Features
 
-A [generated copy](./generate-sdk.md) can leave any of these out:
+A [generated copy](../how-tos/generate-sdk.md) can leave any of these out:
 
 | Feature | What it is |
 | --- | --- |

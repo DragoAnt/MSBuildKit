@@ -1,4 +1,4 @@
-# Testing
+# Testing defaults
 
 The `Testing` module (on by default, `DASDK_Module_Testing`) turns a project into a test project by its name or by one property in its csproj: [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro) v2, [xUnit v3](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform), code coverage and TRX reports, an assertion library, [NSubstitute](https://nsubstitute.github.io/), and `InternalsVisibleTo` from the code under test. A test project only references what it tests.
 
@@ -19,7 +19,7 @@ Detection runs in the props phase, because the test framework's own targets read
 </Project>
 ```
 
-`<IsTestsLibProject>True</IsTestsLibProject>` does the same for a helper library. A project the name rule misses can also import the endpoint at the top of its csproj, `<Import Project="$(TestsProjectCommonPropsPath)" />`: it becomes a runnable test project wired as if the name said so. A test project whose `IsTestsProject` becomes `True` any other way (under a condition, from `Directory.Build.targets`) fails with [`DASDKTEST013`](./reference/codes.md#dasdktest013). Override either regex in `Directory.Build.props`, or switch detection off with `DASDK_DisableTestsProjectAutoDetect=true` / `DASDK_DisableTestsLibProjectAutoDetect=true`.
+`<IsTestsLibProject>True</IsTestsLibProject>` does the same for a helper library. A project the name rule misses can also import the endpoint at the top of its csproj, `<Import Project="$(TestsProjectCommonPropsPath)" />`: it becomes a runnable test project wired as if the name said so. A test project whose `IsTestsProject` becomes `True` any other way (under a condition, from `Directory.Build.targets`) fails with [`DASDKTEST013`](./codes.md#dasdktest013). Override either regex in `Directory.Build.props`, or switch detection off with `DASDK_DisableTestsProjectAutoDetect=true` / `DASDK_DisableTestsLibProjectAutoDetect=true`.
 
 ## What a test project gets
 
@@ -47,7 +47,7 @@ dotnet test --solution MyRepo.slnx -c Release --coverage --coverage-output-forma
 
 ## `InternalsVisibleTo`
 
-The feature `Testing.InternalsVisibleTo`: every project that is neither a test project nor a helper library exposes its internals to **every** test project and helper library found under `DASDK_TestsDir` (default: the solution folder, else the git root), and to `DynamicProxyGenAssembly2`, so NSubstitute can mock internal types. `InternalsVisibleToAllTestsProjects=False` in a csproj turns it off for that project. [`DASDKTEST031`](./reference/codes.md#dasdktest031) warns when `DASDK_TestsDir` names a folder that does not exist.
+The feature `Testing.InternalsVisibleTo`: every project that is neither a test project nor a helper library exposes its internals to **every** test project and helper library found under `DASDK_TestsDir` (default: the solution folder, else the git root), and to `DynamicProxyGenAssembly2`, so NSubstitute can mock internal types. `InternalsVisibleToAllTestsProjects=False` in a csproj turns it off for that project. [`DASDKTEST031`](./codes.md#dasdktest031) warns when `DASDK_TestsDir` names a folder that does not exist.
 
 ## Package versions
 
@@ -72,7 +72,7 @@ The kit provides these versions ([Build](./build.md#central-package-versions)); 
 
 | Code | When |
 | --- | --- |
-| [`DASDKTEST005`](./reference/codes.md#dasdktest005) | an xUnit v3 test project targets a framework older than net8.0 |
-| [`DASDKTEST013`](./reference/codes.md#dasdktest013) | `IsTestsProject` became `True` too late for the props-phase wiring |
-| [`DASDKTEST014`](./reference/codes.md#dasdktest014) | a project named like a test project is marked as a helper library |
-| [`DASDKTEST026`](./reference/codes.md#dasdktest026) | `DASDK_TestingFramework` is neither `xunit.v3` nor `None` |
+| [`DASDKTEST005`](./codes.md#dasdktest005) | an xUnit v3 test project targets a framework older than net8.0 |
+| [`DASDKTEST013`](./codes.md#dasdktest013) | `IsTestsProject` became `True` too late for the props-phase wiring |
+| [`DASDKTEST014`](./codes.md#dasdktest014) | a project named like a test project is marked as a helper library |
+| [`DASDKTEST026`](./codes.md#dasdktest026) | `DASDK_TestingFramework` is neither `xunit.v3` nor `None` |

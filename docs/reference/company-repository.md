@@ -1,6 +1,6 @@
 # What a company repository contains
 
-The repository of your own copy of the SDK ([Your own copy of the SDK](./generate-sdk.md)) holds the configuration, your files, the generated package project and a short CI file of your own. Nothing else: no rename script, no name map, no package settings file, no pipeline script of your own.
+The repository of your own copy of the SDK ([Your own copy of the SDK](../how-tos/generate-sdk.md)) holds the configuration, your files, the generated package project and a short CI file of your own. Nothing else: no rename script, no name map, no package settings file, no pipeline script of your own.
 
 ```text
 sdk.conf                    the configuration: names, modules, retired names and folders, docs pages, checks
@@ -19,7 +19,7 @@ Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk-gen pack
 .github/workflows/sdk.yml   GitHub: calls gen/ci/github, plus your publish job
 ```
 
-The folder is `gen/` unless the configuration names another with [`generated-folder`](./generate-sdk.md#the-name-of-the-generated-folder); with `generated-folder src`, read `src/` for `gen/` on this page, in the CI lines too.
+The folder is `gen/` unless the configuration names another with [`generated-folder`](../how-tos/generate-sdk.md#the-name-of-the-generated-folder); with `generated-folder src`, read `src/` for `gen/` on this page, in the CI lines too.
 
 `gen/` holds no copy of your files: the package project includes them by link, at their package paths (`Sdk/custom/<path>`, the icon in `Sdk/res/`, the readme at the root). Editing a company file needs no generate: `generate --check` still says no change, and the next package carries the edit. The nupkg keeps the layout the MSBuild SDK resolver reads: `Sdk/Sdk.props`, `Sdk/Sdk.targets`, `Sdk/msbuild/<module>/`.
 
@@ -118,5 +118,5 @@ Set `help-url` to the `codes.html` of the published site, for example `https://c
 ## Updating to a new kit release
 
 1. Install the new tool: `dotnet tool update --local DragoAnt.Build.Sdk.Gen --version <version>`.
-2. Run `da-sdk-gen generate sdk.conf` and read the upgrade report ([Regenerating](./generate-sdk.md#regenerating-and-the-upgrade-report)); a key of `sdk.conf` that changed since its `config-version` is reported with what to write instead, and `generate` then raises `config-version`.
+2. Run `da-sdk-gen generate sdk.conf` and read the upgrade report ([Regenerating](../how-tos/generate-sdk.md#regenerating-and-the-upgrade-report)); a key of `sdk.conf` that changed since its `config-version` is reported with what to write instead, and `generate` then raises `config-version`.
 3. Commit `gen/`, `sdk.conf`, `sdk.lock` and the manifest, bump `Directory.Version.props`, and tag.

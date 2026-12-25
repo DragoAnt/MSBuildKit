@@ -8,13 +8,13 @@ The `Locals` module (on by default, `DASDK_Module_Locals`) keeps values that mus
 | `<that folder>/<UserSecretsId>/` for a project | `LocalSecretsDir` |
 | the templates: `.msbuild/.local/` under the repository root | `DASDK_Templates` |
 
-The templates folder is `<root>/.msbuild/.local/`, where the root is the folder of the nearest `global.json` (else of the nearest `Directory.Build.props`) ([The repository root](./sdk.md#the-repository-root)); set `DASDK_Templates` above the `Sdk.props` import to use another folder. Commit the templates with placeholders only — they reach every clone; the real values live only in the per-user folder.
+The templates folder is `<root>/.msbuild/.local/`, where the root is the folder of the nearest `global.json` (else of the nearest `Directory.Build.props`) ([The repository root](../concepts/sdk.md#the-repository-root)); set `DASDK_Templates` above the `Sdk.props` import to use another folder. Commit the templates with placeholders only — they reach every clone; the real values live only in the per-user folder.
 
-The repository's own folder, `.msbuild/`, gets a `README.md` that says what it is (and links the SDK's docs) the first time a developer build finds the folder without one (the feature `Core.LocalFolderReadme`); the SDK never changes the file once it exists, and `DASDK_LocalFolderReadme=false` stops it writing one. A company copy names the folder itself (`local-folder` in its configuration) and refuses its earlier names (`old-local-folder`), each with the `git mv` that fixes it ([Your own copy of the SDK](./generate-sdk.md#the-configuration)).
+The repository's own folder, `.msbuild/`, gets a `README.md` that says what it is (and links the SDK's docs) the first time a developer build finds the folder without one (the feature `Core.LocalFolderReadme`); the SDK never changes the file once it exists, and `DASDK_LocalFolderReadme=false` stops it writing one. A company copy names the folder itself (`local-folder` in its configuration) and refuses its earlier names (`old-local-folder`), each with the `git mv` that fixes it ([Your own copy of the SDK](../how-tos/generate-sdk.md#the-configuration)).
 
-Releases before 11.0 kept the templates in `.toolkit/.local/` or `.mskit/.local/`. A repository that still has one of them and no `.msbuild/.local/` fails with [`DASDKCORE003`](./reference/codes.md#dasdkcore003) (the feature `Core.LegacyLocalFolders`) until you move the folder (`git mv .mskit/.local .msbuild/.local`) or set `DASDK_Templates` to it ([Migrating to the SDK](./migrating-to-sdk.md#5-move-the-local-files-delete-the-kit-folder)).
+Releases before 11.0 kept the templates in `.toolkit/.local/` or `.mskit/.local/`. A repository that still has one of them and no `.msbuild/.local/` fails with [`DASDKCORE003`](./codes.md#dasdkcore003) (the feature `Core.LegacyLocalFolders`) until you move the folder (`git mv .mskit/.local .msbuild/.local`) or set `DASDK_Templates` to it ([Migrating to the SDK](../how-tos/migrating-to-sdk.md#5-move-the-local-files-delete-the-kit-folder)).
 
-## Secrets — a project's `secrets.json`
+## Secrets: a project's `secrets.json`
 
 The feature `Locals.Secrets`.
 
@@ -32,7 +32,7 @@ A project with a [`UserSecretsId`](https://learn.microsoft.com/aspnet/core/secur
 
 No build changes or deletes a `secrets.json` that exists, on a developer machine or on a CI. A CI job that must leave none behind removes it in a step of its own.
 
-## Compile — source files that stay local
+## Compile: source files that stay local
 
 The feature `Locals.Compile`.
 

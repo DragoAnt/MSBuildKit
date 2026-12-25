@@ -7,4 +7,4 @@
 - `da-sdk-gen rename --repo <path> [--config <sdk.conf>]` moves the old local-file folders and renames an SDK's names in a repository: the ones the configuration retires, or from one pair of prefixes to another.
 - `da-sdk-gen scan <folder>` lists every name of the kit in a generated copy.
 
-The configuration and the commands: [Your own copy of the SDK](https://github.com/DragoAnt/MSBuildKit/blob/main/docs/generate-sdk.md).
+The configuration and the commands: [Your own copy of the SDK](https://github.com/DragoAnt/MSBuildKit/blob/main/docs/how-tos/generate-sdk.md).

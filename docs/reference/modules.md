@@ -11,11 +11,11 @@ The kit is a handful of modules, one folder each under the SDK package's `Sdk/ms
 | `Locals` | default | Secrets and source files that stay on the developer's machine | [Local files](./local-files.md) |
 | `Packaging` | default | nuget.org metadata defaults: readme, icon, symbols, release notes, package validation, NuGet audit | [Packaging](./packaging.md) |
 | `Testing` | default | Test-project detection, Microsoft.Testing.Platform, xUnit v3, assertions, mocking, `InternalsVisibleTo` | [Testing](./testing.md) |
-| `Roslyn` | optional | Analyzer, code-fix and source-generator projects | [Roslyn](./roslyn.md) |
-| `EF` | optional | Entity Framework migration scripts | [EF](./ef.md) |
+| `Roslyn` | optional | Analyzer, code-fix and source-generator projects | [Roslyn](../how-tos/roslyn.md) |
+| `EF` | optional | Entity Framework migration scripts | [EF](../how-tos/ef.md) |
 | `Microsoft` | optional | Central versions for ASP.NET Core, EF Core and the Microsoft.Extensions.* / System.* packages, one release line per target framework | [Implicit packages](./implicit-packages.md) |
 | `Families` | optional | Central versions for package families a company copy lists in its configuration | [Implicit packages](./implicit-packages.md) |
-| `Catalog` | default | The list of every warning and error the SDK can report, as items and a target that prints it | [Codes](./reference/codes.md) |
+| `Catalog` | default | The list of every warning and error the SDK can report, as items and a target that prints it | [Codes](./codes.md) |
 
 ## Choosing modules
 
@@ -35,9 +35,9 @@ Set them in `Directory.Build.props` **above** the `Sdk.props` import: the kit de
 
 - **A `-p:` value is final.** `-p:DASDK_Module_EF=true` on the command line beats any value in a file.
 - **The switches are read per project.** A folder whose own `Directory.Build.props` sets a switch and then imports the root one gets its own selection.
-- **The part switches of earlier releases stop the build.** `DASDK_Part_<Name>` set anywhere fails with [`DASDKCORE007`](./reference/codes.md#dasdkcore007), naming the module that replaced the part (or that it was removed).
+- **The part switches of earlier releases stop the build.** `DASDK_Part_<Name>` set anywhere fails with [`DASDKCORE007`](./codes.md#dasdkcore007), naming the module that replaced the part (or that it was removed).
 
-`DASDK_Module_<Module>` is also what a [company SDK](./company-sdk.md) sets to give its repositories other defaults. A [generated copy](./generate-sdk.md) can leave a module out entirely, and leave out single **features** of a module: each page names the features of its module, such as `Core.TfmRoutine`.
+`DASDK_Module_<Module>` is also what a [company SDK](../how-tos/company-sdk.md) sets to give its repositories other defaults. A [generated copy](../how-tos/generate-sdk.md) can leave a module out entirely, and leave out single **features** of a module: each page names the features of its module, such as `Core.TfmRoutine`.
 
 ## From parts to modules
 
@@ -61,9 +61,9 @@ Releases before modules had eighteen parts, each with a `DASDK_Part_<Name>` swit
 
 | Phase | Order |
 | --- | --- |
-| props | the configuration's `props-before` files (the kit's [`company/owner.props`](../company/owner.props), behind `DASDK_OwnerDefaults`) → `DASDK_BeforeInitProps` → the owner's defaults → GitHub → GitLab → Core (version engine last) → CiMetadata → Locals → Packaging → Testing → EF → `DASDK_AfterInitProps` → `props-after` files |
+| props | the configuration's `props-before` files (the kit's [`company/owner.props`](https://github.com/DragoAnt/MSBuildKit/blob/main/company/owner.props), behind `DASDK_OwnerDefaults`) → `DASDK_BeforeInitProps` → the owner's defaults → GitHub → GitLab → Core (version engine last) → CiMetadata → Locals → Packaging → Testing → EF → `DASDK_AfterInitProps` → `props-after` files |
 | targets | `targets-before` files → `DASDK_BeforeInitTargets` → Core → Locals → Roslyn → Packaging → Testing → Microsoft → Families → `Directory.Packages.Metadata.targets` of the repository → `DASDK_AfterInitTargets` → `targets-after` files |
 
-The CI modules load before Core: they map the CI's variables onto the properties Core's version engine reads. The Roslyn module's props are never imported into every project; the authoring csproj imports `Roslyn.props` itself ([Roslyn](./roslyn.md)).
+The CI modules load before Core: they map the CI's variables onto the properties Core's version engine reads. The Roslyn module's props are never imported into every project; the authoring csproj imports `Roslyn.props` itself ([Roslyn](../how-tos/roslyn.md)).
 
-In the props phase a default is written as `<X Condition="'$(X)'==''">`, so the **first** writer wins: a value you set in `Directory.Build.props` above the kit import beats the defaults of the configuration, which beat the modules. The exception is the `NoWarn` of the owner's layer, which it extends unconditionally ([Customizing](./customizing.md#the-owner-layer)). The csproj body runs after all props, so a value set there wins too, except for the few properties the kit reads in the props phase (the test-project switches, `TargetFramework` detection); those pages say so. How to hook in your own files: [Customizing](./customizing.md).
+In the props phase a default is written as `<X Condition="'$(X)'==''">`, so the **first** writer wins: a value you set in `Directory.Build.props` above the kit import beats the defaults of the configuration, which beat the modules. The exception is the `NoWarn` of the owner's layer, which it extends unconditionally ([Customizing](../how-tos/customizing.md#the-owner-layer)). The csproj body runs after all props, so a value set there wins too, except for the few properties the kit reads in the props phase (the test-project switches, `TargetFramework` detection); those pages say so. How to hook in your own files: [Customizing](../how-tos/customizing.md).

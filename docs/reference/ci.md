@@ -1,4 +1,4 @@
-# CI
+# CI modules
 
 Three modules read the CI a build runs on: `GitHub` and `GitLab` map their CI's variables onto the kit's properties, which the [version engine](./versioning.md) reads, and `CiMetadata` puts the repository URL, branch and commit they found into the package. Each yields to a value you set.
 

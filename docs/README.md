@@ -1,32 +1,47 @@
 # DragoAnt.Build.Sdk documentation
 
-Read in this order; each page stands on its own, so jump to the one you need.
+Build, version, test and pack .NET libraries with one shared MSBuild SDK. New here: start with the [quickstart](./quickstart.md).
 
-| # | Page | Read it to |
-| --- | --- | --- |
-| | [Use the SDK as it is](./direct-use.md) | one repository, three files: the complete minimal setup, the author properties and the module switches |
-| 1 | [Getting started](./getting-started.md) | install the kit, build, test and pack a first library |
-| 2 | [SDK delivery](./sdk.md) | know how the SDK is found, pinned and updated, and where the repository root is |
-| 3 | [Install and update](./install-and-update.md) | move to another version, switch modules on and off, try a local build |
-| 4 | [Modules](./modules.md) | see what each module and feature does, switch modules on and off, and the order they load in |
-| 5 | [Core: build defaults and checks](./build.md) | know the language defaults, the owner layer, target-framework rules and reference audits |
-| 6 | [Versioning](./versioning.md) | control how package versions are computed |
-| 7 | [CI modules](./ci.md) | read the version and repository metadata from GitHub Actions or GitLab CI |
-| 8 | [Locals: local files and secrets](./local-files.md) | keep secrets and machine-only source files out of the repository |
-| 9 | [Packaging](./packaging.md) | understand the nuget.org defaults and the packaging features |
-| 10 | [Implicit packages](./implicit-packages.md) | let the kit pin Microsoft packages and your own package families |
-| 11 | [Testing](./testing.md) | set up test projects, assertions, mocking and coverage |
-| 12 | [Roslyn components](./roslyn.md) | build analyzers, code fixes and source generators |
-| 13 | [EF migrations](./ef.md) | run Entity Framework migrations from scripts |
-| 14 | [Customizing](./customizing.md) | change the owner, import your own files, override a default |
-| 15 | [Company SDK](./company-sdk.md) | publish your own SDK with your owner, icon and defaults on top of this one |
-| 16 | [Your own copy of the SDK](./generate-sdk.md) | generate the kit under your own names from one configuration file, and read the upgrade report; pack, verify and document it |
-|    | [What a company repository contains](./company-repository.md) | lay out the repository of your copy and its CI for GitLab or GitHub |
-| 17 | [Company modes](./company-modes.md) | choose between a company SDK and a copy, rename a repository, and switch between the two |
-| 18 | [Troubleshooting](./troubleshooting.md) | fix a failing build or update |
-| 19 | [Code reference](./reference/codes.md) | look up any warning or error the kit reports |
-| 20 | [Property reference](./reference/properties.md) | look up any property the kit sets or reads |
-| 21 | [Migrating to the SDK](./migrating-to-sdk.md) | move a repository from the plain-files kit of 0.4.0 and earlier (`.mskit/` or `.toolkit/`) to the SDK |
-| 22 | [Migrating from MSBuild.Routine](./migrating-from-msbuild-routine.md) | move a repository off the older submodule |
+## How-tos
 
-Contributing to the kit itself: [CONTRIBUTING.md](../CONTRIBUTING.md).
+| Page | Read it to |
+| --- | --- |
+| [Using the SDK in one repository](./how-tos/direct-use.md) | copy the complete minimal setup, with the release workflows |
+| [Installing and updating the SDK](./how-tos/install-and-update.md) | move to another version, or try a local build of the kit |
+| [Customizing the defaults](./how-tos/customizing.md) | change the owner, import your own files, override a default |
+| [Building Roslyn components](./how-tos/roslyn.md) | build analyzers, code fixes and source generators |
+| [Running EF migrations from scripts](./how-tos/ef.md) | add, apply and script Entity Framework migrations |
+| [Publishing a company SDK](./how-tos/company-sdk.md) | put your owner, icon and defaults on top of this SDK |
+| [Your own copy of the SDK](./how-tos/generate-sdk.md) | generate the kit under your own names from one configuration file |
+| [Switching between company modes](./how-tos/switching-company-modes.md) | rename a repository, and move it between a company SDK and a copy |
+| [Migrating to the SDK](./how-tos/migrating-to-sdk.md) | leave the plain-files kit of 0.4.0 and earlier (`.mskit/` or `.toolkit/`) |
+| [Migrating from MSBuild.Routine](./how-tos/migrating-from-msbuild-routine.md) | leave the older submodule |
+
+## Concepts
+
+| Page | Read it to |
+| --- | --- |
+| [SDK delivery](./concepts/sdk.md) | know how the SDK is found and pinned, and where the repository root is |
+| [Company modes](./concepts/company-modes.md) | choose between a company SDK and a copy |
+
+## Reference
+
+| Page | Look up |
+| --- | --- |
+| [Modules](./reference/modules.md) | what each module does, its switch, and the load order |
+| [Core: build defaults and checks](./reference/build.md) | language defaults, target-framework rules, reference checks |
+| [Versioning](./reference/versioning.md) | how package versions are computed |
+| [CI modules](./reference/ci.md) | what is read from GitHub Actions and GitLab CI |
+| [Locals: local files and secrets](./reference/local-files.md) | where secrets and machine-only source files live |
+| [Packaging defaults](./reference/packaging.md) | the nuget.org metadata the SDK sets |
+| [Implicit package versions](./reference/implicit-packages.md) | the versions of Microsoft packages and your own package families |
+| [Testing defaults](./reference/testing.md) | test projects, assertions, mocking and coverage |
+| [What a company repository contains](./reference/company-repository.md) | the files and CI of a copy's repository |
+| [Property reference](./reference/properties.md) | every property the kit sets or reads |
+| [Code reference](./reference/codes.md) | every warning and error the kit reports |
+
+## Troubleshooting
+
+[Troubleshooting DragoAnt.Build.Sdk](./troubleshooting.md) lists symptoms with their cause and fix.
+
+Contributing to the kit itself: [CONTRIBUTING.md](https://github.com/DragoAnt/MSBuildKit/blob/main/CONTRIBUTING.md).

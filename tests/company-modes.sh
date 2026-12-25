@@ -9,7 +9,7 @@ cm="$sdk_out/company-modes"
 cm_fixture="$here/tests/fixtures/CompanyModes"
 cm_ext=DragoAnt.Fixture.SwitchSdk cm_copy=Switchco.Build.Sdk cm_pp=SWB_ cm_cp=SWB
 rm -rf "$cm"; mkdir -p "$cm"
-# The properties docs/company-modes.md compares, each under the prefix of the mode.
+# The properties docs/how-tos/switching-company-modes.md compares, each under the prefix of the mode.
 cm_names="Authors Company Copyright NoWarn TargetFrameworks IsPackable @Module_EF @Module_Packaging @Module_GitLab @PrereleasePackagePrefix
   @IsStableBranchRegex @TestsAssertions @VersionStrategy @SlnFileDirectory @Templates @TestingFramework"
 

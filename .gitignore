@@ -14,3 +14,6 @@ TestResults/
 
 # The kit SDK package, generated from sdk.conf (tools/pack-sdk.sh)
 /gen/
+
+# The documentation site (mkdocs build)
+/site/
