@@ -33,7 +33,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- A company file that raises a code of the SDK (an `Error` or `Warning` with that `Code`) replaces the SDK's check of that code: the SDK's own leaves the copy, and the docs site lists the code with the company's text.
+- A company file that raises a code of the SDK (an `Error` or `Warning` with that `Code`), when a build can reach it, replaces the SDK's check of that code: the SDK's own leaves the copy, and the docs site lists the code with the company's text.
 - The feature `Core.LocalVersionCheck` holds the check `DASDKVER009`, so a copy can leave it out.
 - `net10.0-windows` counts as `net10.0` in every `IsNET*` constant; a design-time build of an IDE writes no file; a pack of an analyzer, alone or in a solution, builds its code-fix project first; `DASDK_ReleasesUrl` works on GitHub and takes a URL of your own.
 - The EF module's `apply-specific-migration.ps1` (the database up or down to one migration) and `generate-migrations-sql-script.ps1` (an idempotent SQL script of the migrations after one), the features `EF.ApplySpecific` and `EF.SqlScript`.

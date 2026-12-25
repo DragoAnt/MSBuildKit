@@ -42,7 +42,7 @@ internal sealed class DocsWriter(Kit kit, Config config)
         var raised = Inventory.Of(generated, pp, cp).Codes.Keys.ToHashSet(StringComparer.Ordinal);
         var checks = kit.Checks.All.Where(c => c.IsScript ? selection.Has("EF") : raised.Contains(cp + c.Code)).GroupBy(c => c.Code).Select(g => CheckOf(kit, config, g.Key)!).ToList();
         var families = kit.Checks.Families.Select(f => (Family: f, Checks: checks.Where(c => c.Family == f.Name).ToList())).Where(f => f.Checks.Count > 0).ToList();
-        var others = company.Where(c => c.Key.StartsWith(cp, StringComparison.Ordinal)).ToList();
+        var others = company.Where(c => c.Key.StartsWith(cp, StringComparison.Ordinal) && !raised.Contains(c.Key)).ToList();
         var sb = new StringBuilder();
         sb.Append($"# Code reference\n\nEvery warning and error of {config.PackageId}, one section per code, written by the SDK generator from the source of each message. A message is one line: what is wrong, `Fix:` the change to make, `Or:` the alternatives, how to silence it, and the URL of its section here (`{pp}CodesHelpBaseUrl`).\n\n");
         sb.Append("| Family | Module | Codes |\n| --- | --- | --- |\n");

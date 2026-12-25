@@ -112,7 +112,9 @@ They import whatever else you keep in the folder, in your own order:
 
 ### A check of your own
 
-Raise a code of the SDK in a company file, and your check replaces the SDK's: its `Error` or `Warning` of that code is not in the copy, so yours decides the text, the severity and the condition. There is nothing to configure.
+Raise a code of the SDK in a company file, and your check replaces the SDK's: its `Error` or `Warning` of that code is not in the copy, so yours decides the text, the severity and the condition. There is nothing to configure: `generate` prints a line for each, `CTSDKVER001: company/checks.targets raises it in place of the SDK`.
+
+Only a check a build can reach replaces one: a hook file imports its file, directly or through others, by a path relative to the file or with `$(MSBuildThisFileDirectory)`, or an `MSBuild` task in one of them builds it. A check with `Condition="false"`, one in a file no hook leads to and a code in a script leave the SDK's check in place. `generate` names such a check, and an `Import` whose path it cannot work out.
 
 ```xml
 <!-- company/checks.targets, imported by after-sdk.targets -->

@@ -50,7 +50,7 @@ internal static class Generator
             var sdk = Path.Combine(stage, "Sdk");
             TemplateRunner.Instantiate(kit, config, selection, sdk);
             Layout.NormalizeLineEnds(sdk);
-            OwnChecks.Apply(kit, config, sdk);
+            var replaced = OwnChecks.Apply(kit, config, sdk);
             Checks.Fill(kit.Checks, kit, config, selection, sdk);
             Write(kit, config, selection, stage);
             Layout.Flatten(stage);
@@ -72,6 +72,7 @@ internal static class Generator
             var lockText = fresh.Text(config.File);
             var lockName = Path.GetFileName(LockFile.PathOf(config.File));
             var stale = locked?.Text(config.File) != lockText;
+            if (!o.Check) foreach (var line in replaced) output.WriteLine(line);
             foreach (var (kind, path) in changes) output.WriteLine($"  {kind,-8} {folder}/{path}");
             if (o.Check && (changes.Count > 0 || stale))
             {
