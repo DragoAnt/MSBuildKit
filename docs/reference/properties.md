@@ -14,7 +14,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `DASDK_Module_GitHub`, `DASDK_Module_GitLab`, `DASDK_Module_CiMetadata`, `DASDK_Module_Locals`, `DASDK_Module_Packaging`, `DASDK_Module_Testing` | set | `true` | `false` switches a default module off. Set above the `Sdk.props` import ([Choosing modules](./modules.md#choosing-modules)) |
-| `DASDK_Module_Roslyn`, `DASDK_Module_EF`, `DASDK_Module_Microsoft` | set | `false` | `true` switches an optional module on |
+| `DASDK_Module_Roslyn`, `DASDK_Module_EF`, `DASDK_Module_Microsoft`, `DASDK_Module_Parity` | set | `false` | `true` switches an optional module on |
 
 ## Machine, CI and paths
 
@@ -168,3 +168,11 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_MicrosoftPackagesVersion` | set | empty | One version of the framework-bound Microsoft packages (ASP.NET Core, EF Core) for every target; a `_NetN` property still wins for its target |
 | `DASDK_MicrosoftRuntimePackagesVersion` | set | `DASDK_MicrosoftPackagesVersion` | One version of the runtime packages (`Microsoft.Extensions.*`, `System.*`, `Microsoft.Bcl.*`) for every target |
 | `DASDK_MicrosoftRuntimePackagesVersion_Net8`, `DASDK_MicrosoftRuntimePackagesVersion_Net9`, `DASDK_MicrosoftRuntimePackagesVersion_Net10`, `DASDK_MicrosoftRuntimePackagesVersion_Net11` | set | `10.0.16`, `9.0.23`, `10.0.16`, `11.0.1` | The runtime packages' version per target framework |
+
+## Package parity
+
+| Name | Kind | Default | Meaning |
+| --- | --- | --- | --- |
+| `DASDK_ParitySource` | item | none | A source of versions, the first one first: `Packages` its ids, `Newer="ignore"` to report only an older version ([Package parity](./parity.md)) |
+| `DASDK_ParityPair` | item | none | A package that brings another (`With`) in its own version, so an ask for that one counts for it too |
+| `DASDK_ParityMicrosoft` | set | `True` | Microsoft's packages as the last source; `False` leaves them out |

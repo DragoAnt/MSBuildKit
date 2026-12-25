@@ -1,7 +1,7 @@
 #!/bin/sh
 # The check lint: every check of the kit has the one shape (kit/kit.checks). An <Error> or <Warning> of the kit's
 # MSBuild files is <Kind [Condition=".."] Code="__C__<AREA><nnn>" HelpLink="$(__P__CodesHelpBaseUrl)#__c__<code>"
-# File="$(MSBuildProjectFullPath)" [ContinueOnError=".."] Text="__CHECK[:<variant>]__" />, its code (and variant) a
+# File="$(MSBuildProjectFullPath)" (ParityFile where Parity reports) [ContinueOnError=".."] Text="__CHECK[:<variant>]__" />, its code (and variant) a
 # block of kit/kit.checks of that severity; a script error is Write-Error/WriteErrorLine of "__CHECK:<code>__"; every
 # block names its fix with the line to write, the file or the command, and the shape of its silence; every block is
 # used. tools/docs-check.sh runs it; alone: sh tools/check-lint.sh [--root DIR]; exit 1 when it prints a problem.
@@ -37,7 +37,7 @@ trap 'rm -f "$cl_out"' EXIT INT TERM
     inel = 0
     gsub(/[ \t]+/, " ", el); sub(/ \/>.*/, " />", el)
     kind = (el ~ /^<Error/) ? "error" : "warning"
-    shape = "^<(Error|Warning)( Condition=\"[^\"]*\")? Code=\"__C__[A-Z]+[0-9][0-9][0-9]\" HelpLink=\"\\$\\(__P__CodesHelpBaseUrl\\)#__c__[a-z]+[0-9][0-9][0-9]\" File=\"\\$\\(MSBuildProjectFullPath\\)\"( ContinueOnError=\"[^\"]*\")? Text=\"__CHECK(:[a-z-]+)?__\" />$"
+    shape = "^<(Error|Warning)( Condition=\"[^\"]*\")? Code=\"__C__[A-Z]+[0-9][0-9][0-9]\" HelpLink=\"\\$\\(__P__CodesHelpBaseUrl\\)#__c__[a-z]+[0-9][0-9][0-9]\" File=\"\\$\\((MSBuildProjectFullPath|ParityFile)\\)\"( ContinueOnError=\"[^\"]*\")? Text=\"__CHECK(:[a-z-]+)?__\" />$"
     if (el !~ shape) { print elAt ": a check not in the one shape (Condition, Code, HelpLink, File, ContinueOnError, Text=\"__CHECK__\"): " substr(el, 1, 160); next }
     match(el, /Code="__C__[A-Z]+[0-9][0-9][0-9]"/); c = substr(el, RSTART + 11, RLENGTH - 12)
     match(el, /#__c__[a-z]+[0-9][0-9][0-9]/); a = substr(el, RSTART + 6, RLENGTH - 6)

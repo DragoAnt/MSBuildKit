@@ -33,6 +33,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- The optional module `Parity` (`DASDK_Module_Parity=true`): a build compares the package versions a repository declares itself with the ones its sources, `DASDK_ParitySource` items, ask for, and reports an older or newer one (`DASDKPAR001`) and two sources that disagree (`DASDKPAR002`). Microsoft's packages are a source from the start, for a stale `PackageVersion` that no project references ([Package parity](./docs/reference/parity.md)).
 - A company file that raises a code of the SDK (an `Error` or `Warning` with that `Code`) replaces the SDK's check of that code: the SDK's own leaves the copy, and the docs site lists the code with the company's text.
 - The feature `Core.LocalVersionCheck` holds the check `DASDKVER009`, so a copy can leave it out.
 - `net10.0-windows` counts as `net10.0` in every `IsNET*` constant; a design-time build of an IDE writes no file; a pack of an analyzer, alone or in a solution, builds its code-fix project first; `DASDK_ReleasesUrl` works on GitHub and takes a URL of your own.

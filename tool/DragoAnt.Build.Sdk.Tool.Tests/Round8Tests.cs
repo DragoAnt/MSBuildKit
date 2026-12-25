@@ -35,7 +35,7 @@ public sealed class Round8Tests : IDisposable
                 count++;
                 var code = Regex.Match(m.Value, @"Code=""(NWB[A-Z]+[0-9]{3})""").Groups[1].Value;
                 var text = Regex.Match(m.Value, @"Text=""([^""]*)""").Groups[1].Value;
-                Assert.Matches($@"^<{m.Groups["k"].Value}( Condition=""[^""]*"")?\s+Code=""{code}""\s+HelpLink=""\$\(NWB_CodesHelpBaseUrl\)#{code.ToLowerInvariant()}""\s+File=""\$\(MSBuildProjectFullPath\)""(\s+ContinueOnError=""[^""]*"")?\s+Text=", Regex.Replace(m.Value, @"\s+", " "));
+                Assert.Matches($@"^<{m.Groups["k"].Value}( Condition=""[^""]*"")?\s+Code=""{code}""\s+HelpLink=""\$\(NWB_CodesHelpBaseUrl\)#{code.ToLowerInvariant()}""\s+File=""\$\((MSBuildProjectFullPath|ParityFile)\)""(\s+ContinueOnError=""[^""]*"")?\s+Text=", Regex.Replace(m.Value, @"\s+", " "));
                 Assert.Contains(" Fix: ", text);
                 Assert.EndsWith($" Docs: $(NWB_CodesHelpBaseUrl)#{code.ToLowerInvariant()}", text);
                 if (m.Groups["k"].Value == "Warning") Assert.Contains($"Silence: &lt;NoWarn&gt;%24(NoWarn);{code}&lt;/NoWarn&gt;", text);
