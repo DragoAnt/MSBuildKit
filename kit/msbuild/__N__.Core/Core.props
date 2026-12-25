@@ -188,8 +188,12 @@
     <Authors Condition="'$(Authors)'==''">$(ManufacturerName)</Authors>
   </PropertyGroup>
 
-  <Import Condition="Exists('$(__P__SlnFileDirectory)Directory.Version.props')"
-          Project="$(__P__SlnFileDirectory)Directory.Version.props" />
+  <!-- The root's file; without one the nearest above the project, as MSBuild finds its own Directory.* files. -->
+  <PropertyGroup>
+    <___P__VersionFile>$(__P__SlnFileDirectory)Directory.Version.props</___P__VersionFile>
+    <___P__VersionFile Condition="!Exists('$(___P__VersionFile)')">$([MSBuild]::GetPathOfFileAbove('Directory.Version.props', '$(MSBuildProjectDirectory)'))</___P__VersionFile>
+  </PropertyGroup>
+  <Import Condition="Exists('$(___P__VersionFile)')" Project="$(___P__VersionFile)" />
 
   <Import Condition="Exists('$(__P__SlnFileDirectory)Directory.GlobalUsings.props')"
           Project="$(__P__SlnFileDirectory)Directory.GlobalUsings.props" />

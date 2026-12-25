@@ -58,7 +58,7 @@ The folder of the `.slnx` being built does not count. Everything root-relative f
 
 | What | Where |
 | --- | --- |
-| Extension files: `Directory.Version.props`, `Directory.GlobalUsings.props`, … | the root ([Customizing](../how-tos/customizing.md#extension-files)) |
+| Extension files: `Directory.Version.props`, `Directory.GlobalUsings.props`, … | the root; `Directory.Version.props` also in a folder between it and the projects, such as `src/`, when the root has none ([Customizing](../how-tos/customizing.md#extension-files)) |
 | Local-file templates (`DASDK_Templates`) | `<root>/.msbuild/.local/` ([Local files](../reference/local-files.md)) |
 | Test projects for `InternalsVisibleTo` (`DASDK_TestsDir`) | the root ([Testing](../reference/testing.md#internalsvisibleto)) |
 

@@ -275,10 +275,10 @@
   <!--#if (Feature_Core_PrereleaseCheck) -->
   <!-- __C__PRE001: a stable-branch build uses a prerelease version of one of your own packages (ids starting with
        __P__PrereleasePackagePrefix). The packages of the build: each one the compiler gets, referenced here or not, at the version
-       the restore resolved for this framework; and a reference without a dll at the version it asks for. -->
+       the restore resolved for this framework, projects aside; and a reference without a dll at the version it asks for. -->
   <Target Condition="'$(__P__IsStableBranch)'=='true' AND '$(__P__PrereleasePackagePrefix)'!=''" Name="CheckPrereleasePackages" BeforeTargets="CoreCompile">
     <ItemGroup>
-      <___P__PackagesWithVersion Include="%(ReferencePath.NuGetPackageId)" Condition="'%(ReferencePath.NuGetPackageId)'!=''" Version="%(ReferencePath.NuGetPackageVersion)" />
+      <___P__PackagesWithVersion Include="%(ReferencePath.NuGetPackageId)" Condition="'%(ReferencePath.NuGetPackageId)'!='' AND '%(ReferencePath.ReferenceSourceTarget)'!='ProjectReference'" Version="%(ReferencePath.NuGetPackageVersion)" />
       <___P__AskedVersion Include="@(PackageReference)" Condition="'%(PackageReference.VersionOverride)'!=''" Version="%(PackageReference.VersionOverride)" />
       <___P__AskedVersion Include="@(PackageReference)" Condition="'%(PackageReference.VersionOverride)'=='' AND '%(PackageReference.Version)'!=''" />
       <___P__UnreferencedVersion Include="@(PackageVersion)" Exclude="@(PackageReference)" />
