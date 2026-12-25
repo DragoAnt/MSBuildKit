@@ -403,7 +403,7 @@ metadata:
     {
         var m = Migration.Load(Path.Combine(TestKit.Root, "migration.yml"));
         var p = TestKit.Kit.RetiredPropertyPrefix;
-        var guard = Regex.Matches(File.ReadAllText(Path.Combine(TestKit.Root, "company", "before-sdk.targets")), @"<_DASDK_RetiredName Include=""([^""]+)"" Now=""([^""]*)"" Condition=""'[$@]\(([^)]+)\)'!=''""");
+        var guard = Regex.Matches(File.ReadAllText(Path.Combine(TestKit.Root, "company", "init.targets")), @"<_DASDK_RetiredName Include=""([^""]+)"" Now=""([^""]*)"" Condition=""'[$@]\(([^)]+)\)'!=''""");
         Assert.All(guard, g => Assert.Equal(g.Groups[1].Value, g.Groups[3].Value));
         Assert.All(m.Names.Where(n => n.Key.StartsWith(p, StringComparison.Ordinal)), n => Assert.Contains(guard, g => g.Groups[1].Value == n.Key && g.Groups[2].Value == "set " + n.Value));
         Assert.Equal(m.Names.Keys.Where(n => n.StartsWith(p, StringComparison.Ordinal)).Concat(m.Removed.Keys).Concat(m.Switches.Keys.Select(s => s.Name)).Distinct().Order(StringComparer.Ordinal), guard.Select(g => g.Groups[1].Value).Order(StringComparer.Ordinal));

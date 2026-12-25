@@ -12,7 +12,9 @@ public sealed class SelfPackTests : IDisposable
 
     static readonly byte[] Png = File.ReadAllBytes(Path.Combine(TestKit.Root, "tests", "fixtures", "Generate", "icon.png"));
 
-    static readonly string[] Copy = [.. TestKit.Minimal, "full-manufacturer Northwind Traders", "license MIT", "copyright (c) Northwind", "ci-host git.northwind.example", "readme README.md"];
+    static readonly string[] Copy = [.. TestKit.Minimal, "readme README.md"];
+
+    static readonly string Values = TestKit.Values(("ManufacturerName", "Northwind"), ("FullManufacturerName", "Northwind Traders"), ("Copyright", "(c) Northwind"), ("PackageLicenseExpression", "MIT"), ("NWB_GitLabHost", "git.northwind.example"));
 
     static readonly Dictionary<string, string> Ci = new()
     {
@@ -22,7 +24,7 @@ public sealed class SelfPackTests : IDisposable
 
     string Generated(string name, params string[] extra)
     {
-        var c = TestKit.Company(TestKit.Config(scratch, name, [.. Copy, .. extra]), ("before-sdk.props", "<Project />\n"), ("nested/data.txt", "data\n"));
+        var c = TestKit.Company(TestKit.Config(scratch, name, [.. Copy, .. extra]), ("init.props", Values), ("nested/data.txt", "data\n"));
         File.WriteAllText(Dir(c, "README.md"), "# The company's readme\n");
         File.WriteAllBytes(Dir(c, "company/package.icon.png"), Png);
         var r = TestKit.DaSdk("generate", c);
@@ -66,14 +68,13 @@ public sealed class SelfPackTests : IDisposable
     }
 
     [Fact]
-    public void The_package_project_is_a_consumer_and_repeats_no_company_value()
+    public void The_package_project_is_a_consumer_of_the_SDK_beside_it()
     {
         var c = Generated("c");
         Assert.Equal(["$(MSBuildThisFileDirectory)Sdk.props"], TestKit.Imports(Path.Combine(TestKit.Gen(c), "Directory.Build.props")));
         Assert.Equal(["$(MSBuildThisFileDirectory)Sdk.targets"], TestKit.Imports(Path.Combine(TestKit.Gen(c), "Directory.Build.targets")));
         var csproj = TestKit.Read(c, "Northwind.Build.Sdk.csproj");
         Assert.DoesNotMatch("<(PackageId|Version|Authors|Company|Copyright|PackageLicenseExpression|PackageIcon|RepositoryUrl|RepositoryType|PackageProjectUrl)>", csproj);
-        Assert.DoesNotContain("git.northwind.example", csproj);
     }
 
     /// <summary>What the SDK's modules give the package is there too when the copy leaves them out.</summary>
@@ -92,7 +93,7 @@ public sealed class SelfPackTests : IDisposable
         var entries = Entries(Path.Combine(into, "Northwind.Build.Sdk.1.2.3.nupkg"));
         var nuspec = System.Text.Encoding.UTF8.GetString(entries["Northwind.Build.Sdk.nuspec"]);
         foreach (var line in new[] { "<version>1.2.3</version>", "<authors>Northwind</authors>", "<license type=\"expression\">MIT</license>", "<readme>README.md</readme>",
-                     "<copyright>(c) Northwind</copyright>", "<description>MSBuild SDK with the build defaults of Northwind Traders.</description>", "<tags>msbuild sdk</tags>",
+                     "<copyright>(c) Northwind</copyright>", "<description>MSBuild SDK with the build defaults of the repositories that import it.</description>", "<tags>msbuild sdk</tags>",
                      "<packageType name=\"MSBuildSdk\" />", "<repository type=\"git\" url=\"https://git.northwind.example/build/sdk\" branch=\"feature/ab-1\" commit=\"0123456789012345678901234567890123456789\" />" })
             Assert.Contains(line, nuspec);
         Assert.DoesNotContain("<dependencies>", nuspec);
@@ -101,19 +102,47 @@ public sealed class SelfPackTests : IDisposable
     }
 
     [Fact]
-    public void An_SDK_that_gives_its_packages_no_owner_names_its_own()
+    public void A_company_value_is_written_once_and_never_by_the_generator()
     {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "license MIT", "owner-defaults none"]);
-        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+        (string Name, string Value)[] values = [("ManufacturerName", "Nwnd"), ("FullManufacturerName", "Traders of the North"), ("PackageLicenseExpression", "Zlib"), ("NWB_GitLabHost", "git.nwnd.example"),
+            ("PackageProjectUrl", "https://nwnd.example/packages"), ("NWB_IsStableBranchRegex", "^trunk$"), ("NWB_VersionStrategy", "SemVer4"), ("NWB_DefaultPackageTags", "nwnd-tag"),
+            ("Description", "What the package is."), ("PackageTags", "of-the-package")];
+        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "docs-url https://sdk.nwnd.example"]), ("init.props", TestKit.Values(values)));
+        var r = TestKit.DaSdk("generate", c);
+        Assert.True(r.Code == 0, r.All);
+        var generated = string.Concat(TestKit.Files(TestKit.Gen(c)).Select(f => TestKit.Read(c, f)));
+        var all = File.ReadAllText(c) + File.ReadAllText(Dir(c, "company/init.props")) + generated;
+        // The strategy names are the version engine's own.
+        foreach (var (name, value) in values.Where(v => v.Name != "NWB_VersionStrategy")) Assert.Equal((name, 0, 1), (name, generated.Split(value).Length - 1, all.Split(value).Length - 1));
+        // The address of the docs is a key: the EF scripts print it, and they read no property.
+        var scripts = TestKit.Files(TestKit.Gen(c)).Where(f => f.EndsWith(".ps1", StringComparison.Ordinal)).ToList();
+        Assert.Equal(1, string.Concat(TestKit.Files(TestKit.Gen(c)).Except(scripts).Select(f => TestKit.Read(c, f))).Split("https://sdk.nwnd.example").Length - 1);
+
         var nuspec = System.Text.Encoding.UTF8.GetString(Entries(Pack(c))["Northwind.Build.Sdk.nuspec"]);
-        Assert.Contains("<authors>Northwind</authors>", nuspec);
-        Assert.Contains("<license type=\"expression\">MIT</license>", nuspec);
-        Assert.DoesNotContain("<icon>", nuspec);
+        foreach (var line in new[] { "<authors>Nwnd</authors>", "Traders of the North</copyright>", "<license type=\"expression\">Zlib</license>", "<description>What the package is.</description>", "<tags>of-the-package</tags>" })
+            Assert.Contains(line, nuspec);
     }
 
     [Theory]
+    [InlineData("manufacturer Northwind")]
+    [InlineData("full-manufacturer Northwind")]
+    [InlineData("copyright (c) Northwind")]
+    [InlineData("license MIT")]
+    [InlineData("ci-host git.northwind.example")]
+    [InlineData("build-number id")]
+    [InlineData("deferred-version version-prefix")]
+    [InlineData("version-strategy SemVer")]
+    [InlineData("stable-branches ^main$")]
+    [InlineData("packable true")]
+    [InlineData("warnings-as-errors true")]
+    [InlineData("owner-defaults none")]
+    [InlineData("package-description Ours")]
+    [InlineData("package-tags ours")]
+    public void A_value_MSBuild_reads_is_no_key(string line) => A_key_the_company_folder_replaces_is_unknown(line);
+
+    [Theory]
     [InlineData("icon company/package.icon.png")]
-    [InlineData("package-props company/before-sdk.props")]
+    [InlineData("package-props company/init.props")]
     [InlineData("local-folder-readme company/folder-readme.md")]
     [InlineData("package-url ci")]
     public void A_key_the_company_folder_replaces_is_unknown(string line)
@@ -137,7 +166,7 @@ public sealed class SelfPackTests : IDisposable
     public void Packing_writes_nothing_into_the_repository()
     {
         var c = Generated("c");
-        TestKit.Company(c, ("before-sdk.props", "<Project>\n  <PropertyGroup>\n    <NWB_ScaffoldPackageFiles>True</NWB_ScaffoldPackageFiles>\n    <PackageChangesFileEnabled>true</PackageChangesFileEnabled>\n  </PropertyGroup>\n</Project>\n"));
+        TestKit.Company(c, ("init.props", "<Project>\n  <PropertyGroup>\n    <NWB_ScaffoldPackageFiles>True</NWB_ScaffoldPackageFiles>\n    <PackageChangesFileEnabled>true</PackageChangesFileEnabled>\n  </PropertyGroup>\n</Project>\n"));
         Directory.CreateDirectory(Dir(c, ".msbuild/.local"));
         File.WriteAllText(Dir(c, "global.json"), "{}\n");
         TestKit.Git(Path.GetDirectoryName(c)!, "init", "-q");
@@ -151,13 +180,13 @@ public sealed class SelfPackTests : IDisposable
     [Fact]
     public void A_version_a_company_file_gives_is_the_SDKs()
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("after-sdk.targets", "<Project>\n  <ItemGroup>\n    <PackageVersion Include=\"Acme.Lib\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>\n"));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.targets", "<Project>\n  <ItemGroup>\n    <PackageVersion Include=\"Acme.Lib\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>\n"));
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var repo = ConsumerWinsTests.Repo(c, "repo", [("ManagePackageVersionsCentrally", "true")]);
         File.WriteAllText(Path.Combine(repo, "Directory.Packages.props"), "<Project>\n  <ItemGroup>\n    <PackageVersion Include=\"Acme.Lib\" Version=\"2.0.0\" />\n  </ItemGroup>\n</Project>\n");
         var r = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:NWB_CheckImplicitPackageDuplicates", "-getItem:PackageVersion");
         Assert.Contains("\"Version\": \"2.0.0\"", r.Output);
         Assert.DoesNotContain("\"Version\": \"1.0.0\"", r.Output);
-        Assert.Matches(@"warning NWBDUP001: .*after-sdk\.targets", ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:NWB_CheckImplicitPackageDuplicates").Output);
+        Assert.Matches(@"warning NWBDUP001: .*init\.targets", ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:NWB_CheckImplicitPackageDuplicates").Output);
     }
 }

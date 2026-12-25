@@ -12,6 +12,10 @@
 #             skipped by its code in __P__SkipErrors; any other error cannot be switched off
 # The message is: <text> Fix: <fix> Or: <or>; <or>. <silence> Docs: <the code's docs URL>.
 
+[family Teams]
+module = Core
+intro = The files the SDK loads for one team of the company, by its name. Background: [Teams](../how-tos/customizing.md#teams).
+
 [family Versioning]
 module = Core
 intro = Background: [Versioning](./versioning.md).
@@ -43,6 +47,16 @@ intro = Background: [Testing](./testing.md).
 [family Entity Framework]
 module = EF
 intro = The errors the EF scripts print. Background: [EF](../how-tos/ef.md).
+
+[TEAM001]
+severity = error
+family = Teams
+title = `__P__Team` names no team of this SDK
+when = `__P__Team` names a team without a file in the SDK's `company/teams/`, has a character other than letters, digits, `-`, `_` and `.`, or is set below the `Sdk.props` import, where it is read too late
+text = __P__Team='$(__P__Team)' loads no team of __N__.Sdk; its teams: @(___P__KnownTeam, ', ').
+fix = name one of them in Directory.Build.props, above the Sdk.props import: <__P__Team>one-of-them</__P__Team>
+or = delete <__P__Team>: a repository without a team gets the company's defaults
+silence = none
 
 [VER001]
 severity = warning
@@ -92,7 +106,7 @@ text = Release tag '$(__P__ReleaseTagRaw)' is version $(___P__ReleaseTagCore), b
 fix = raise the prefix in Directory.Version.props after the release, so later builds sort above the tag: <VersionPrefix>2.2.0</VersionPrefix>
 silence = nowarn
 
-[VER008 run-number]
+[VER008]
 severity = error
 family = Versioning
 title = Deferred version packed without a run number
@@ -103,16 +117,6 @@ or = pass an explicit version: -p:Version=1.2.3
 or = set <__P__DeferredVersion>false</__P__DeferredVersion> in Directory.Build.props above the SDK import
 silence = none
 
-[VER008 version-prefix]
-severity = error
-family = Versioning
-title = Deferred build packs another version than `VersionPrefix`
-when = a copy with `deferred-version version-prefix`: a deferred build packs a version other than `VersionPrefix` (a `-p:Version`, a `<Version>`)
-text = A deferred build packs VersionPrefix '$(VersionPrefix)' for a later job to version, but '$(MSBuildProjectName)' packs Version '$(Version)'.
-fix = remove -p:Version from the build, or the <Version> line from the csproj or Directory.Build.props
-or = build without the deferred switch (__P__DeferredVersion)
-silence = none
-
 [VER009]
 severity = error
 family = Versioning
@@ -121,6 +125,16 @@ when = a pack with `CI=true` whose version is `9999.x`: a CI neither the GitHub 
 text = '$(MSBuildProjectName)' is packed on a CI (CI=true) as $(PackageVersion), the version of a developer machine, which is never published.
 fix = pass the version to the pack step: dotnet pack -c Release -p:Version=1.4.0
 or = give the SDK your CI's run: set <__P__IsDevEnv>False</__P__IsDevEnv> and <__P__BuildNumber> from the CI's variables in Directory.Build.props above the SDK import
+silence = none
+
+[VER010]
+severity = error
+family = Versioning
+title = Deferred build packs another version than `VersionPrefix`
+when = with `__P__DeferredVersionMode=version-prefix`, a deferred build packs a version other than `VersionPrefix` (a `-p:Version`, a `<Version>`)
+text = A deferred build packs VersionPrefix '$(VersionPrefix)' for a later job to version, but '$(MSBuildProjectName)' packs Version '$(Version)'.
+fix = remove -p:Version from the build, or the <Version> line from the csproj or Directory.Build.props
+or = build without the deferred switch (__P__DeferredVersion)
 silence = none
 
 [DUP001]

@@ -1,11 +1,11 @@
 <Project>
 
-  <!-- The defaults of the kit owner's own repositories (the hook before the SDK's props), loaded only where a repository sets
-       DASDK_OwnerDefaults to true above the Sdk.props import. Without it the SDK gives a package nothing of its owner. -->
-  <PropertyGroup Condition="'$(DASDK_OwnerDefaults)'=='true'">
+  <!-- The published package is neutral: what is built with it carries no name, licence or icon of this owner and gets no rule of
+       his. The package itself does, and so do his repositories, which set DASDK_OwnerDefaults to true above the Sdk.props import. -->
+  <PropertyGroup Condition="'$(DASDK_OwnerDefaults)'=='true' OR '$(MSBuildProjectName)'=='DragoAnt.Build.Sdk'">
     <ManufacturerName Condition="'$(ManufacturerName)'==''">DragoAnt</ManufacturerName>
     <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">MIT</PackageLicenseExpression>
-    <PackageIconPath Condition="'$(PackageIconPath)'==''">$(MSBuildThisFileDirectory)package.icon.png</PackageIconPath>
+    <PackageIconPath Condition="'$(PackageIconPath)'==''">$(MSBuildThisFileDirectory)owner.icon.png</PackageIconPath>
 
     <DASDK_PrereleasePackagePrefix Condition="'$(DASDK_PrereleasePackagePrefix)'==''">DragoAnt.</DASDK_PrereleasePackagePrefix>
     <DASDK_IsStableBranchRegex Condition="'$(DASDK_IsStableBranchRegex)'==''">^(main|release/.+)$</DASDK_IsStableBranchRegex>
@@ -19,6 +19,12 @@
     <!-- A newly disclosed vulnerability in a dependency stays a warning, so the fix can be
          scheduled instead of blocking every build. -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!-- What nuget.org shows of the package. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)'=='DragoAnt.Build.Sdk'">
+    <Description>MSBuild SDK: versioning, packaging defaults, testing defaults and local files for every project of a repository.</Description>
+    <PackageTags>msbuild sdk nuget packaging versioning</PackageTags>
   </PropertyGroup>
 
 </Project>

@@ -168,10 +168,10 @@ if [ -n "$list" ]; then cat "$work/$list"; exit 0; fi
 
 # Retired names (retired_* in tools/kit-names: the names of the releases before 11.0.0) and a code spelled
 # with an underscore after a prefix appear only in released changelog sections, in migration.yml, in the kit's guard
-# that stops on them (company/before-sdk.targets) and, as bare prefixes, in Markdown.
+# that stops on them (company/init.targets) and, as bare prefixes, in Markdown.
 if [ -e .git ]; then git ls-files -co --exclude-standard
 else find . \( -name .git -o -name bin -o -name obj -o -name dist -o -name .claude -o -name node_modules \) -prune \
-  -o -type f -print | sed 's|^\./||'; fi | grep -v -e '^tools/kit-names$' -e '^migration\.yml$' -e '^company/before-sdk\.targets$' > "$work/files"
+  -o -type f -print | sed 's|^\./||'; fi | grep -v -e '^tools/kit-names$' -e '^migration\.yml$' -e '^company/init\.targets$' > "$work/files"
 released=$(grep -n '^## \[[0-9]' CHANGELOG.md 2>/dev/null | sed -n '1,1p' | cut -d: -f1)
 rstem=${retired_property_prefix%_}
 lrcp=$(printf '%s' "$retired_code_prefix" | tr '[:upper:]' '[:lower:]')

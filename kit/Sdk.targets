@@ -2,7 +2,8 @@
 
   <!-- __N__.Sdk targets: Directory.Build.targets imports it with <Import Project="Sdk.targets" Sdk="__N__.Sdk" />.
        Everything this SDK loads in the targets phase is listed below, in load order. -->
-  <Import Project="$(MSBuildThisFileDirectory)../company/before-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)../company/before-sdk.targets')" />
+  <Import Project="$(___P__TeamFile).targets" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)../company/init.targets" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.targets')" />
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__BeforeInitTargets)" Condition="'$(__P__BeforeInitTargets)' != '' and Exists('$(__P__BeforeInitTargets)')" />
   <!--#endif -->
@@ -13,7 +14,6 @@
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__AfterInitTargets)" Condition="'$(__P__AfterInitTargets)' != '' and Exists('$(__P__AfterInitTargets)')" />
   <!--#endif -->
-  <Import Project="$(MSBuildThisFileDirectory)../company/after-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)../company/after-sdk.targets')" />
   <!--#if (Feature_Core_ImplicitVersionsAudit || Module_Parity) -->
 
   <!-- After every module and the company added their PackageVersion items. An item a file beside this one or in company/ defines

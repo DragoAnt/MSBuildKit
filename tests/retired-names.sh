@@ -1,4 +1,4 @@
-# Retired names: the kit's own copy stops on every public name of the releases before 11.0.0 (company/before-sdk.targets),
+# Retired names: the kit's own copy stops on every public name of the releases before 11.0.0 (company/init.targets),
 # set in a project file, on the command line or in the environment, and says the new one.
 # Sourced by tests/suite.sh after tests/sdk.sh: uses its sdk_* helpers, $sdk_out, $sample_src and $clean_env.
 

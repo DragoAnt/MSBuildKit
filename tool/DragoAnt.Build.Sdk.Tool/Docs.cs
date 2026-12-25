@@ -93,7 +93,7 @@ internal sealed class DocsWriter(Kit kit, Config config)
     internal static Check? CheckOf(Kit kit, Config config, string bare)
     {
         var all = kit.Checks.All.Where(c => c.Code == bare).ToList();
-        var want = bare switch { "VER008" => config.DeferredVersion, "TEST013" => config.TestsCsprojSwitch, _ => null };
+        var want = bare switch { "TEST013" => config.TestsCsprojSwitch, _ => null };
         return all.FirstOrDefault(c => c.Variant == want) ?? all.FirstOrDefault();
     }
 
@@ -101,6 +101,7 @@ internal sealed class DocsWriter(Kit kit, Config config)
     {
         var rows = Rows();
         var features = Features();
+        string[] values = File.Exists(config.Values) && !own ? [File.ReadAllText(config.Values)] : [];
         var inventory = Inventory.Of(generated, pp, cp);
         var sb = new StringBuilder();
         sb.Append($"# Properties and items\n\nEvery public property and item of {config.PackageId}, written by the SDK generator. **set**: a value a repository may set, above the `Sdk.props` import unless the row says otherwise. **out**: a value the SDK computes, to read. A module's feature is named where the property belongs to one.\n");
@@ -114,8 +115,10 @@ internal sealed class DocsWriter(Kit kit, Config config)
             foreach (var (name, item, _) in mine)
             {
                 var row = rows.GetValueOrDefault(name);
+                // The company's default comes before the kit's.
+                var ours = Default(values, name);
                 var value = Default(generated.Select(f => f.Text), name);
-                sb.Append($"| <a id=\"{name}\"></a>`{name}` | {row.Kind ?? (value != null ? "set" : item ? "item" : "")} | {(row.Default is { Length: > 0 } d ? Links(d) : Cell(value))} | {features.GetValueOrDefault(name, "")} | {Links(row.Meaning ?? "")} |\n");
+                sb.Append($"| <a id=\"{name}\"></a>`{name}` | {row.Kind ?? (value != null ? "set" : item ? "item" : "")} | {(ours != null ? Cell(ours) : row.Default is { Length: > 0 } d ? Links(d) : Cell(value))} | {features.GetValueOrDefault(name, "")} | {Links(row.Meaning ?? "")} |\n");
             }
         }
         foreach (var file in CustomFiles.Files(config))

@@ -4,7 +4,8 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 
 | Family | Module | Codes |
 | --- | --- | --- |
-| [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009` |
+| [Teams](#teams) | Core | `TEAM001` |
+| [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009`, `VER010` |
 | [References](#references) | Core | `DUP001`, `PRE001`, `RES001`, `RES002`, `RES003`, `RES004` |
 | [Shared properties](#shared-properties) | Core | `SHARED006`, `SHARED007`, `SHARED008`, `SHARED009`, `SHARED010`, `SHARED020` |
 | [Protected values](#protected-values) | Core | `OVR001`, `OVR002`, `OVR003`, `OVR004` |
@@ -14,6 +15,24 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 | [Entity Framework](#entity-framework) | EF | `EF001`, `EF002`, `EF003`, `EF004`, `EF005`, `EF006`, `EF007`, `EF009`, `EF010`, `EF011` |
 | [Roslyn](#roslyn) | Roslyn | `ROSLYN002`, `ROSLYN003` |
 | [Company checks](#company-checks) | `company/` | `CORE005` |
+
+## Teams
+
+The files the SDK loads for one team of the company, by its name. Background: [Teams](../how-tos/customizing.md#teams).
+
+### DASDKTEAM001
+
+**`DASDK_Team` names no team of this SDK**
+
+`DASDKTEAM001` (error) — `DASDK_Team` names a team without a file in the SDK's `company/teams/`, has a character other than letters, digits, `-`, `_` and `.`, or is set below the `Sdk.props` import, where it is read too late.
+
+**Message:** DASDK_Team='&lt;value&gt;' loads no team of DragoAnt.Build.Sdk; its teams: &lt;id&gt;.
+
+**Fix:** Name one of them in Directory.Build.props, above the Sdk.props import: `<DASDK_Team>one-of-them</DASDK_Team>`
+
+**Or:** Delete &lt;DASDK_Team&gt;: a repository without a team gets the company's defaults.
+
+It cannot be switched off.
 
 ## Versioning
 
@@ -112,6 +131,20 @@ It cannot be switched off.
 **Fix:** Pass the version to the pack step: `dotnet pack -c Release -p:Version=1.4.0`
 
 **Or:** Give the SDK your CI's run: set `<DASDK_IsDevEnv>False</DASDK_IsDevEnv>` and &lt;DASDK_BuildNumber&gt; from the CI's variables in Directory.Build.props above the SDK import.
+
+It cannot be switched off.
+
+### DASDKVER010
+
+**Deferred build packs another version than `VersionPrefix`**
+
+`DASDKVER010` (error) — with `DASDK_DeferredVersionMode=version-prefix`, a deferred build packs a version other than `VersionPrefix` (a `-p:Version`, a `<Version>`).
+
+**Message:** A deferred build packs VersionPrefix '&lt;value&gt;' for a later job to version, but '&lt;project&gt;' packs Version '&lt;value&gt;'.
+
+**Fix:** Remove -p:Version from the build, or the &lt;Version&gt; line from the csproj or Directory.Build.props.
+
+**Or:** Build without the deferred switch (DASDK_DeferredVersion)
 
 It cannot be switched off.
 
@@ -683,4 +716,4 @@ The checks of `company/`, from the message and the comment above each.
 
 It cannot be switched off.
 
-**Defined in:** `company/before-sdk.targets`
+**Defined in:** `company/init.targets`

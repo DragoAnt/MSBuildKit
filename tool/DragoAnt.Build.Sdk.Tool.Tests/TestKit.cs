@@ -66,6 +66,10 @@ internal static class TestKit
         return config;
     }
 
+    /// <summary>The text of a company file that gives values, each in the form a repository can override.</summary>
+    public static string Values(params (string Name, string Value)[] values) =>
+        "<Project>\n  <PropertyGroup>\n" + string.Concat(values.Select(v => $"    <{v.Name} Condition=\"'$({v.Name})'==''\">{v.Value}</{v.Name}>\n")) + "  </PropertyGroup>\n</Project>\n";
+
     /// <summary>The kit's own configuration, generated in a folder of its own.</summary>
     public static string OwnCopy(Scratch scratch)
     {
@@ -95,7 +99,7 @@ internal static class TestKit
     }
 
     public static readonly string[] Minimal =
-        ["prefix Northwind.Build", "manufacturer Northwind", "property-prefix NWB_", "code-prefix NWB", "ci gitlab"];
+        ["prefix Northwind.Build", "property-prefix NWB_", "code-prefix NWB", "ci gitlab"];
 
     /// <summary>A copy of the kit checkout to change, for an upgrade from one kit to the next.</summary>
     public static string KitCopy(Scratch scratch, string name)

@@ -58,7 +58,7 @@ du_page=$(sed -n 's/^| `DASDK_Module_\([A-Za-z]*\)` | `\(true\|false\)` .*/\1=\2
 
 # The three layers, each cell from the packed package: neutral here, the switch here, a copy in tests/company-copy.sh.
 du_names="TreatWarningsAsErrors IsPackable DASDK_IsStableBranchRegex DASDK_PrereleasePackagePrefix Authors PackageLicenseExpression PackageIconPath NoWarn"
-du_layer() { sdk_props "$du/Probe/Probe.csproj" $du_names -p:DASDK_IsDevEnv=False DASDK_VersionStrategy | grep -v MSBuildProjectName | sed 's/\\u002B/+/g; s#=.*company[/\\]*package.icon.png#=<kit icon>#' | tr '\n' ' '; }
+du_layer() { sdk_props "$du/Probe/Probe.csproj" $du_names -p:DASDK_IsDevEnv=False DASDK_VersionStrategy | grep -v MSBuildProjectName | sed 's/\\u002B/+/g; s#=.*company[/\\]*owner.icon.png#=<kit icon>#' | tr '\n' ' '; }
 mkdir -p "$du/Probe"; printf '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n' > "$du/Probe/Probe.csproj"
 printf '<Project>\n  <PropertyGroup>\n  </PropertyGroup>\n  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" />\n</Project>\n' > "$du_out/page.props"
 du_with ""; du_got=$(du_layer)

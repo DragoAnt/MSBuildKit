@@ -132,9 +132,9 @@ public sealed class GenerateTests : IDisposable
         string Custom(string hook) => "$(MSBuildThisFileDirectory)../company/" + hook;
         string Modules(string ext, Func<ModuleInfo, bool> imports) =>
             string.Join("|", selection.Kept.Where(imports).Select(m => $"$(MSBuildThisFileDirectory)Contoso.Build.{m.Name}/{m.Name}.{ext}"));
-        var props = string.Join("|", new[] { Custom("before-sdk.props"), "$(CTSDK_BeforeInitProps)", Modules("props", m => m.ImportsProps), "$(CTSDK_AfterInitProps)", Custom("after-sdk.props") }.Where(s => s.Length > 0));
-        var targets = string.Join("|", new[] { Custom("before-sdk.targets"), "$(CTSDK_BeforeInitTargets)", Modules("targets", m => m.ImportsTargets),
-            "$(CTSDK_SlnFileDirectory)Directory.Packages.Metadata.targets", "$(CTSDK_AfterInitTargets)", Custom("after-sdk.targets") }.Where(s => s.Length > 0));
+        var props = string.Join("|", new[] { "$(_CTSDK_TeamFile).props", Custom("init.props"), "$(CTSDK_BeforeInitProps)", Modules("props", m => m.ImportsProps), "$(CTSDK_AfterInitProps)" }.Where(s => s.Length > 0));
+        var targets = string.Join("|", new[] { "$(_CTSDK_TeamFile).targets", Custom("init.targets"), "$(CTSDK_BeforeInitTargets)", Modules("targets", m => m.ImportsTargets),
+            "$(CTSDK_SlnFileDirectory)Directory.Packages.Metadata.targets", "$(CTSDK_AfterInitTargets)" }.Where(s => s.Length > 0));
         Assert.Equal(props, string.Join("|", TestKit.Imports(Path.Combine(TestKit.Gen(c), "Sdk.props"))));
         Assert.Equal(targets, string.Join("|", TestKit.Imports(Path.Combine(TestKit.Gen(c), "Sdk.targets"))));
         Assert.DoesNotContain(TestKit.Files(TestKit.Gen(c)), f => f.Contains("init.company") || f.EndsWith("init.props") || f.EndsWith("init.targets"));
@@ -162,11 +162,11 @@ public sealed class GenerateTests : IDisposable
     public void A_copy_needs_prefixes_of_its_own()
     {
         var own = TestKit.Kit.OwnConfig;
-        var c = TestKit.Config(scratch, "c", "prefix Northwind.Build", "manufacturer Northwind", $"property-prefix {own.PropertyPrefix}", "code-prefix NWB", "ci gitlab");
+        var c = TestKit.Config(scratch, "c", "prefix Northwind.Build", $"property-prefix {own.PropertyPrefix}", "code-prefix NWB", "ci gitlab");
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(1, r.Code);
         Assert.Contains("must not contain the kit's names", r.Error);
-        var d = TestKit.Config(scratch, "d", "prefix Northwind.Build", "manufacturer Northwind", $"property-prefix X{own.PropertyPrefix}", "code-prefix NWB", "ci gitlab");
+        var d = TestKit.Config(scratch, "d", "prefix Northwind.Build", $"property-prefix X{own.PropertyPrefix}", "code-prefix NWB", "ci gitlab");
         Assert.Equal(1, TestKit.DaSdk("generate", d).Code);
     }
 
@@ -185,7 +185,7 @@ public sealed class GenerateTests : IDisposable
     [Fact]
     public void Every_MSBuild_condition_of_the_kit_survives_the_template_engine()
     {
-        var c = TestKit.Config(scratch, "c", "prefix Fabrikam.Kit", "manufacturer X", "property-prefix PX_", "code-prefix PX", "ci github", "ci gitlab",
+        var c = TestKit.Config(scratch, "c", "prefix Fabrikam.Kit", "property-prefix PX_", "code-prefix PX", "ci github", "ci gitlab",
             "help-url https://example.test/codes.md", "module Roslyn on", "module EF on", "module Microsoft on");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var gen = TestKit.Gen(c);

@@ -26,7 +26,7 @@ Swap the names for the way back, and read `git diff`. A file that ships inside o
    ```
 
    Add any property your company SDK or the repository sets. Check: `before.json` lists every name with a value.
-2. **Write the configuration.** Rename your company SDK's `Sdk.props` to your prefixes ([Renaming a repository](#renaming-a-repository)) and save it as `company/before-sdk.props`; import the kit's own defaults you rely on (its [`company/before-sdk.props`](https://github.com/DragoAnt/MSBuildKit/blob/main/company/before-sdk.props), renamed the same way) from there, and set the modules your company SDK switched on to `on` under `module`. Generate, pack and publish from the kit release your company SDK imports ([Generating your own copy of the SDK](./generate-sdk.md)). Check: `da-sdk test sdk.yml` passes.
+2. **Write the configuration.** Rename your company SDK's `Sdk.props` to your prefixes ([Renaming a repository](#renaming-a-repository)) and save it as `company/init.props`; import the kit's own defaults you rely on (its [`company/init.props`](https://github.com/DragoAnt/MSBuildKit/blob/main/company/init.props), renamed the same way) from there, and set the modules your company SDK switched on to `on` under `module`. Generate, pack and publish from the kit release your company SDK imports ([Generating your own copy of the SDK](./generate-sdk.md)). Check: `da-sdk test sdk.yml` passes.
 3. **Point the repository at the copy** with the two names of [Renaming a repository](#renaming-a-repository), and pin the copy's version in `global.json`.
 
    Check: `global.json` pins `Contoso.Build.Sdk` at the copy's version, both `Directory.Build.*` imports name it, and `git grep Acme.Build.Sdk` finds nothing.

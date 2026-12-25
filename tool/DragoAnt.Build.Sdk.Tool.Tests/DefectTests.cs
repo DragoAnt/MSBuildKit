@@ -45,9 +45,6 @@ public sealed class DefectTests : IDisposable
         Assert.DoesNotContain("Use NSubstitute for test doubles.", all);
         Assert.DoesNotContain("CS1591;xUnit1051", all);
         Assert.DoesNotContain("<TreatWarningsAsErrors Condition=\"'$(TreatWarningsAsErrors)'==''\">True", all);
-        var d = TestKit.Config(scratch, "d", [.. TestKit.Minimal, "license Apache-2.0"]);
-        Assert.Equal(0, TestKit.DaSdk("generate", d).Code);
-        Assert.Contains(">Apache-2.0</PackageLicenseExpression>", TestKit.Read(d, "Sdk.props"));
     }
 
     [Fact]
@@ -69,11 +66,11 @@ public sealed class DefectTests : IDisposable
     public void A_company_file_may_not_redefine_a_target_of_the_SDK()
     {
         var c = TestKit.Sample(scratch, "c");
-        var file = Path.Combine(Path.GetDirectoryName(c)!, "company", "after-sdk.targets");
+        var file = Path.Combine(Path.GetDirectoryName(c)!, "company", "init.targets");
         File.WriteAllText(file, "<Project>\n  <Target Condition=\"true\" Name=\"CheckPrereleasePackages\" />\n  <Target Name=\"renderversionfromtemplate\" />\n</Project>\n");
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(1, r.Code);
-        Assert.Contains("company/after-sdk.targets:3: redefines the SDK's target RenderVersionFromTemplate", r.Error);
+        Assert.Contains("company/init.targets:3: redefines the SDK's target RenderVersionFromTemplate", r.Error);
         Assert.DoesNotContain("CheckPrereleasePackages", r.Error);
     }
 

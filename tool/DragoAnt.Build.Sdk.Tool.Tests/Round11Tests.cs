@@ -63,7 +63,7 @@ public sealed class Round11Tests : IDisposable
     [Fact]
     public void A_project_that_loses_IsPackable_late_keeps_real_source_paths_on_a_CI()
     {
-        var c = Copy("c", "packable true");
+        var c = TestKit.Company(Copy("c"), ("init.props", TestKit.Values(("IsPackable", "true"))));
         (string, string)[] ci = [("NWB_IsDevEnv", "False")];
         Assert.Equal("true,true", CiBuild(c, "packed", ci, ""));
         Assert.Equal(",", CiBuild(c, "tests", ci, "<IsTestsProject>True</IsTestsProject>"));

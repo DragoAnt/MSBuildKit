@@ -16,7 +16,7 @@ public sealed class OwnCheckTests : IDisposable
     {
         var c = TestKit.Config(scratch, name, [.. TestKit.Minimal, .. lines]);
         Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(c)!, "company"));
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "after-sdk.targets"), $"<Project>{company}</Project>");
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "init.targets"), $"<Project>{company}</Project>");
         return TestKit.DaSdk("generate", c);
     }
 
@@ -82,7 +82,7 @@ public sealed class OwnCheckTests : IDisposable
     [InlineData("<Import Condition=\"'$(X)'!=''\" Project=\"$(MSBuildThisFileDirectory)sub/*.targets\" />", "<Import Project=\"$(MSBuildThisFileDirectory)..\\c.targets\" />")]
     public void A_check_replaces_the_kits_from_any_file_the_hooks_lead_to(string first, string second)
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("after-sdk.targets", $"<Project>{first}</Project>"), ("sub/b.targets", $"<Project>{second}</Project>"), ("c.targets", $"<Project>{Check("Ours", "Warning", "NWBVER001")}</Project>"));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.targets", $"<Project>{first}</Project>"), ("sub/b.targets", $"<Project>{second}</Project>"), ("c.targets", $"<Project>{Check("Ours", "Warning", "NWBVER001")}</Project>"));
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         Assert.Contains("NWBVER001: company/c.targets raises it in place of the SDK", r.Output);
@@ -91,7 +91,7 @@ public sealed class OwnCheckTests : IDisposable
 
     [Theory]
     [InlineData("<Project />", "c.targets", "NWBVER001: company/c.targets raises it too, but no hook file imports that file: the SDK's check stays")]
-    [InlineData("<Project><Import Project=\"$(Folder)c.targets\" /></Project>", "c.targets", "company/after-sdk.targets:1: Import $(Folder)c.targets leads to no file of company/")]
+    [InlineData("<Project><Import Project=\"$(Folder)c.targets\" /></Project>", "c.targets", "company/init.targets:1: Import $(Folder)c.targets leads to no file of company/")]
     [InlineData("<Project><Import Condition=\"false\" Project=\"c.targets\" /></Project>", "c.targets", "but no hook file imports that file")]
     [InlineData("<Project><Import Project=\"c.targets\" /></Project>", "c.targets", "but its condition is false", "false")]
     [InlineData("<Project><Import Project=\"c.targets\" /></Project>", "c.targets", "but its condition is false", "'False'")]
@@ -99,7 +99,7 @@ public sealed class OwnCheckTests : IDisposable
     public void A_check_no_build_reaches_replaces_nothing(string hook, string file, string? said, string when = "true")
     {
         var check = file.EndsWith(".ps1") ? "# NWBVER001 is the SDK's.\nFail 'NWBVER001' \"text\"\n" : $"<Project>{Check("Ours", "Warning", "NWBVER001", when)}</Project>";
-        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("after-sdk.targets", hook), (file, check));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.targets", hook), (file, check));
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         if (said != null) Assert.Contains(said, r.Output);

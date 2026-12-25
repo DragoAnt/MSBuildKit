@@ -10,8 +10,8 @@ gn_a="$gn_out/a"
 rm -rf "$gn_out"; mkdir -p "$gn_a"
 cp "$here/samples/CompanyCopy/sdk.yml" "$gn_a/"; cp -R "$here/samples/CompanyCopy/company" "$gn_a/"
 cp "$here/tests/fixtures/Generate/icon.png" "$gn_a/company/package.icon.png"
-# A trace per hook file: into the one the sample has, else a file of its own.
-for gc_h in before-sdk.props after-sdk.props before-sdk.targets after-sdk.targets; do
+# A trace per hook file: into the one the sample has, else a file of its own. The sample repository is one of the team payments.
+for gc_h in teams/payments.props init.props teams/payments.targets init.targets; do
   gc_f="$gn_a/company/$gc_h"
   [ -f "$gc_f" ] || printf '<Project>\n</Project>\n' > "$gc_f"
   sed "s#^</Project>#  <PropertyGroup>\n    <CTSDK_Trace>\$(CTSDK_Trace);$gc_h</CTSDK_Trace>\n  </PropertyGroup>\n</Project>#" "$gc_f" > "$gc_f.new" && mv "$gc_f.new" "$gc_f"
@@ -36,10 +36,10 @@ if [ -n "$gn_nupkg" ]; then
   zip_cat "$gn_nupkg" "$gn_id.nuspec" | tr -d '\r' > "$gn_out/nuspec"
   gn_missing=""
   for f in Sdk/Sdk.props Sdk/Sdk.targets Sdk/Contoso.Build.Core/Core.props \
-      company/before-sdk.props company/package.icon.png icon.png README.md THIRD-PARTY-NOTICES.txt; do
+      company/init.props company/package.icon.png icon.png README.md THIRD-PARTY-NOTICES.txt; do
     [ "$(grep -cx "$f" "$gn_out/nupkg.files")" = 1 ] || gn_missing="$gn_missing $f"
   done
-  [ -z "$gn_missing" ] && [ "$(grep -c '\.png$' "$gn_out/nupkg.files")" = 2 ] && [ "$(grep -c 'company/before-sdk\.props$' "$gn_out/nupkg.files")" = 1 ] \
+  [ -z "$gn_missing" ] && [ "$(grep -c '\.png$' "$gn_out/nupkg.files")" = 2 ] && [ "$(grep -c 'company/init\.props$' "$gn_out/nupkg.files")" = 1 ] \
     && pass "company copy: the package holds Sdk/ with the modules, each company file, the readme and licence notice once, and the icon in company/ and as the package icon" \
     || bad "company copy: the package lacks, or holds twice:$gn_missing (see $gn_out/nupkg.files)"
   gn_top=$(cd "$gn_a/gen" && ls -A | tr '\n' ' ')
@@ -60,16 +60,17 @@ sdk_convert "$sample_src" "$gn_sample" "$gn_id" && pass "company copy: the sampl
 gn_lib="$gn_sample/src/DragoAnt.Samples.MinimalLibrary/DragoAnt.Samples.MinimalLibrary.csproj"
 # The copy does not read the kit's names, so the sample moves to the copy's prefixes, as a repository would.
 sdk_reprefix "$gn_sample" "$kit_property_prefix" "$kit_code_prefix" CTSDK_ CTSDK
+sed "s#<PropertyGroup>#<PropertyGroup>\n    <CTSDK_Team>Payments</CTSDK_Team>#" "$gn_sample/Directory.Build.props" > "$gn_sample/Directory.Build.props.new" && mv "$gn_sample/Directory.Build.props.new" "$gn_sample/Directory.Build.props"
 sdk_props "$gn_lib" ManufacturerName Authors CTSDK_Module_GitLab CTSDK_Module_GitHub CTSDK_StableBranchRegex CTSDK_IsStableBranchRegex CTSDK_Trace DASDK_Module_GitLab > "$gn_out/sample.props"
-gn_want="ManufacturerName=Contoso Authors=Contoso CTSDK_Module_GitLab=true CTSDK_Module_GitHub= CTSDK_StableBranchRegex=^(main|release/.+)$ CTSDK_IsStableBranchRegex= CTSDK_Trace=;before-sdk.props;after-sdk.props;before-sdk.targets;after-sdk.targets DASDK_Module_GitLab="
+gn_want="ManufacturerName=Contoso Authors=Contoso CTSDK_Module_GitLab=true CTSDK_Module_GitHub= CTSDK_StableBranchRegex=^(main|release/.+)$ CTSDK_IsStableBranchRegex= CTSDK_Trace=;teams/payments.props;init.props;teams/payments.targets;init.targets DASDK_Module_GitLab="
 [ "$(grep -v '^MSBuildProjectName=' "$gn_out/sample.props" | sed 's/\\u002B/+/g' | tr '\n' ' ')" = "$gn_want " ] \
-  && pass "company copy: the sample loads the copy owned by Contoso, GitLab on, GitHub left out, the renamed property set by a custom file, the hook files in order" \
+  && pass "company copy: the sample loads the copy owned by Contoso, GitLab on, GitHub left out, the renamed property set by a custom file, the files of the team Payments before the company's" \
   || bad "company copy: sample properties: $(tr '\n' ' ' < "$gn_out/sample.props") (see $sdk_out/props.err)"
-# The company layer of the three (neutral and the owner's: tests/direct-use.sh): what sdk.yml says, nothing of the kit's owner.
-sdk_props "$gn_lib" TreatWarningsAsErrors IsPackable CTSDK_VersionStrategy CTSDK_PrereleasePackagePrefix PackageLicenseExpression NoWarn -p:CTSDK_IsDevEnv=False > "$gn_out/layer.props"
-gn_want="TreatWarningsAsErrors=true IsPackable=true CTSDK_VersionStrategy=ReleaseTag CTSDK_PrereleasePackagePrefix= PackageLicenseExpression=MIT NoWarn=1701;1702 "
+# The company layer of the three (neutral and the owner's: tests/direct-use.sh): what company/ says, nothing of the kit's owner.
+sdk_props "$gn_lib" TreatWarningsAsErrors IsPackable CTSDK_DefaultPackageTags CTSDK_TeamPackageTags CTSDK_VersionStrategy CTSDK_PrereleasePackagePrefix PackageLicenseExpression NoWarn -p:CTSDK_IsDevEnv=False > "$gn_out/layer.props"
+gn_want="TreatWarningsAsErrors=true IsPackable=true CTSDK_DefaultPackageTags=contoso CTSDK_TeamPackageTags=team:payments CTSDK_VersionStrategy=ReleaseTag CTSDK_PrereleasePackagePrefix= PackageLicenseExpression=MIT NoWarn=1701;1702 "
 [ "$(grep -v '^MSBuildProjectName=' "$gn_out/layer.props" | tr '\n' ' ')" = "$gn_want" ] \
-  && pass "company copy: warnings are errors, packing and the version strategy are the configuration's, and no prefix or NoWarn of the kit's owner" \
+  && pass "company copy: warnings are errors and packing is on as the company says, the version strategy too, and no prefix or NoWarn of the kit's owner" \
   || bad "company copy: the layer: $(tr '\n' ' ' < "$gn_out/layer.props"), expected $gn_want"
 gn_items=$($clean_env $sdk_env dotnet msbuild "$gn_lib" -nologo -p:TargetFramework=net8.0 -getItem:PackageVersion 2> /dev/null | tr -d '\r' | tr -d ' \n')
 # One item per line, its metadata in any order (the order differs between SDK lines).
@@ -90,10 +91,10 @@ if $clean_env $sdk_env $gn_gl CI_COMMIT_REF_NAME=v0.1.0 CI_COMMIT_TAG=v0.1.0 \
   zip_cat "$gn_pkg" DragoAnt.Samples.MinimalLibrary.nuspec 2> /dev/null | tr -d '\r' > "$gn_out/sample.nuspec" || true
   zip_cat "$gn_pkg" icon.png > "$gn_out/sample-icon.png" 2> /dev/null || true
   grep -qF '<authors>Contoso</authors>' "$gn_out/sample.nuspec" && grep -qF 'Contoso Ltd</copyright>' "$gn_out/sample.nuspec" \
-    && grep -qF 'contoso</tags>' "$gn_out/sample.nuspec" && grep -qF 'commit="0123456789abcdef0123456789abcdef01234567"' "$gn_out/sample.nuspec" \
-    && grep -qF '<projectUrl>https://contoso.example/packages</projectUrl>' "$gn_out/sample.nuspec" && ! grep -q '<releaseNotes>' "$gn_out/sample.nuspec" \
+    && grep -qF '<tags>sample msbuild nuget packaging</tags>' "$gn_out/sample.nuspec" && grep -qF 'commit="0123456789abcdef0123456789abcdef01234567"' "$gn_out/sample.nuspec" \
+    && grep -qF '<projectUrl>https://contoso.example/payments</projectUrl>' "$gn_out/sample.nuspec" && ! grep -q '<releaseNotes>' "$gn_out/sample.nuspec" \
     && cmp -s "$gn_out/sample-icon.png" "$here/tests/fixtures/Generate/icon.png" \
-    && pass "company copy: a GitLab tag build packs 0.1.0 with Contoso as owner, the custom tag and project URL (so no GitLab release link), the CI commit and the icon" \
+    && pass "company copy: a GitLab tag build packs 0.1.0 with Contoso as owner, the project's own tags, the team's project URL (so no GitLab release link), the CI commit and the icon" \
     || bad "company copy: the packed sample (see $gn_out/sample.nuspec)"
 else
   bad "company copy: GitLab tag pack (see $gn_out/sample-pack.log)"; grep -m 3 "error" "$gn_out/sample-pack.log"
@@ -118,11 +119,11 @@ if [ -n "$gn_nupkg" ]; then
     pass "company copy: da-sdk test passes every check on the package ($(grep -c '^ok:' "$gn_out/test-copy.log"))"
   else bad "company copy: da-sdk test (see $gn_out/test-copy.log)"; grep -A2 '^FAIL' "$gn_out/test-copy.log" | sed -n '1,12p'; fi
   # A company file edited: gen/ does not change, and the next package carries the edit.
-  printf '<!-- edited by the company -->\n' >> "$gn_a/company/after-sdk.targets"
+  printf '<!-- edited by the company -->\n' >> "$gn_a/company/init.targets"
   gn_edit="$gn_out/edited"; mkdir -p "$gn_edit"
   if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$gn_a/sdk.yml")" --check > "$gn_out/check-edit.log" 2>&1 && grep -q 'no change' "$gn_out/check-edit.log" \
       && gn_ed=$(gn_pack "$sdk_version-edit" "$gn_edit" 2> "$gn_out/pack-edit.log") \
-      && zip_cat "$gn_ed" company/after-sdk.targets | grep 'edited by the company' > /dev/null; then
+      && zip_cat "$gn_ed" company/init.targets | grep 'edited by the company' > /dev/null; then
     pass "company copy: an edited company file needs no generate (--check: no change), and the next package carries the edit"
   else bad "company copy: an edited company file (see $gn_out/check-edit.log, $gn_out/pack-edit.log)"; fi
 fi

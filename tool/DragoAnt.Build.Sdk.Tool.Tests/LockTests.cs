@@ -104,11 +104,11 @@ public sealed class LockTests : IDisposable
     {
         var c = Generated("c");
         var whole = TestKit.Files(TestKit.Gen(c)).ToDictionary(f => f, f => File.ReadAllText(Dir(c, "gen/" + f)));
-        TestKit.Edit(c, "manufacturer: 'Northwind'", "manufacturer: 'Northwind Ltd'");
+        TestKit.Edit(c, "code-prefix: 'NWB'", "code-prefix: 'NWC'");
         File.Delete(Dir(c, "gen/Sdk.targets"));
         File.SetAttributes(Dir(c, "gen/Sdk.props"), FileAttributes.ReadOnly);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        TestKit.Edit(c, "manufacturer: 'Northwind Ltd'", "manufacturer: 'Northwind'");
+        TestKit.Edit(c, "code-prefix: 'NWC'", "code-prefix: 'NWB'");
         // Half of the new files are there, and the lock is still the old one.
         File.WriteAllText(Dir(c, "gen/Sdk.props"), whole["Sdk.props"]);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);

@@ -65,7 +65,7 @@ internal static class TestSdk
                 () => Content(config, unpacked, nuspec, id),
                 () => [Listed("every check has the one shape", Shape.Problems(config))],
                 () => [Listed("every code has its docs section", Undocumented(kit, config))],
-                consumer.Modules, consumer.LegacyFolder, consumer.Readme,
+                consumer.Modules, consumer.Teams, consumer.LegacyFolder, consumer.Readme,
                 .. tests.Select(t => (Func<IEnumerable<Outcome>>)(() => [CompanyTests(config, t, package, packageVersion)])),
             ];
             foreach (var outcomes in checks.Select(c => Task.Run(() => c().ToList())).ToList().Select(t => t.GetAwaiter().GetResult()))
@@ -157,6 +157,15 @@ internal static class TestSdk
             var text = File.Exists(whole) ? File.ReadAllText(whole).Replace('\\', '/') : "";
             var at = hooks.Select(h => text.IndexOf("/company/" + h, StringComparison.OrdinalIgnoreCase)).ToList();
             yield return new(r.Code == 0 && at.All(i => i >= 0) && at.SequenceEqual(at.Order()), "it imports " + string.Join(", ", hooks.Select(h => "company/" + h)), r.Output);
+        }
+
+        public IEnumerable<Outcome> Teams()
+        {
+            var teams = CustomFiles.Teams(config);
+            if (teams.Count == 0) yield break;
+            var repo = Repo("teams");
+            var failed = teams.Select(t => Build(repo, $"-t:_{pp}ValidateTeam", $"-p:{pp}Team={t}")).FirstOrDefault(r => r.Code != 0);
+            yield return new(failed.Output == null, $"a repository of each team loads it ({string.Join(", ", teams)})", failed.Output ?? "");
         }
 
         public IEnumerable<Outcome> LegacyFolder()

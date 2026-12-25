@@ -20,7 +20,7 @@ internal sealed class Kit
     /// <summary>The markers of the kit's source: the property prefix, the code prefix, its lower case, the prefix.</summary>
     public const string P = "__P__", C = "__C__", CLower = "__c__", N = "__N__";
 
-    public static readonly string[] ValueMarkers = ["__MANUFACTURER__", "__FULL_MANUFACTURER__", "__LICENSE__", "__HELP_URL__", "__COPYRIGHT__", "__CI_HOST__", "__LOCAL_FOLDER__", "__DOCS_URL__"];
+    public static readonly string[] ValueMarkers = ["__HELP_URL__", "__LOCAL_FOLDER__", "__DOCS_URL__"];
 
     public required string Root { get; init; }
     public string Source => Path.Combine(Root, "kit");

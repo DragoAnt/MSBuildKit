@@ -6,7 +6,7 @@
     <___P__PackagingOn>$(IsPackable)</___P__PackagingOn>
   </PropertyGroup>
 
-  <!-- Tags: a project's own PackageTags as written; else the repository's __P__DefaultPackageTags, the Roslyn kind's
+  <!-- Tags: a project's own PackageTags as written; else __P__DefaultPackageTags, the team's __P__TeamPackageTags, the Roslyn kind's
        tags (__P__RoslynPackageTags) and the ticket of a feature branch, each from its own property. Plain concatenation only: a
        property function's result is stored escaped, and pack would read ';' as part of one tag. -->
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
@@ -15,6 +15,8 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(___P__TagsOwn)'==''">
     <PackageTags>$(__P__DefaultPackageTags)</PackageTags>
+    <PackageTags Condition="'$(__P__TeamPackageTags)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(__P__TeamPackageTags)</PackageTags>
+    <PackageTags Condition="'$(__P__TeamPackageTags)'!='' AND '$(PackageTags)'==''">$(__P__TeamPackageTags)</PackageTags>
     <PackageTags Condition="'$(__P__RoslynPackageTags)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(__P__RoslynPackageTags)</PackageTags>
     <PackageTags Condition="'$(__P__RoslynPackageTags)'!='' AND '$(PackageTags)'==''">$(__P__RoslynPackageTags)</PackageTags>
     <PackageTags Condition="'$(__P__TicketPackageTag)'!='' AND '$(PackageTags)'!=''">$(PackageTags);$(__P__TicketPackageTag)</PackageTags>

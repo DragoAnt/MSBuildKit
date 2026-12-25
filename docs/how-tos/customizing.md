@@ -1,6 +1,6 @@
 # Customizing the defaults
 
-Three ways to change what the kit does without editing its files (an SDK update replaces them): set a property, add one of the extension files the kit looks for, or hook your own file in around the kit. To use the kit for another owner, publish a [company SDK](./company-sdk.md) on top of it.
+Three ways to change what the kit does without editing its files (an SDK update replaces them): set a property, add one of the extension files the kit looks for, or hook your own file in around the kit. A company does it once for all its repositories, and for each team, in [files of its own](#company-and-team-files). To use the kit for another owner, publish a [company SDK](./company-sdk.md) on top of it.
 
 ## Overriding a default
 
@@ -13,24 +13,111 @@ Almost every default is written as `<X Condition="'$(X)'==''">`, so the first va
 | the csproj | one project; it runs after all props, so it wins except for what the kit decides in the props phase (test-project detection, Roslyn role detection, `TargetFramework` shape) |
 | `-p:Name=Value` | one build; a global property beats everything |
 
+## Company and team files
+
+A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `company/`. The SDK finds these files by their names; each is optional:
+
+| File | Loaded | Holds |
+| --- | --- | --- |
+| `company/init.props` | in every repository, before the SDK's props | the company's values: owner, licence, version strategy, warnings, `NoWarn`, banned packages |
+| `company/init.targets` | in every repository, before the SDK's targets | what needs the csproj: package versions, checks |
+| `company/init.globalconfig` | in every C# project | rule severities |
+| `company/teams/<team>.props`, `.targets`, `.globalconfig` | the same three, in a repository of that team | the team's values |
+| `company/package.icon.png` | | the icon of the SDK package, and the default one of the packages built on it |
+| `company/folder-readme.md` | | the text of `<local-folder>/README.md` instead of the kit's; `{docs-url}`, `{package}` and `{folder}` are replaced |
+
+**A value goes to the first that sets it: the repository, its team, the company, the SDK.** So write each one in the form of `ManufacturerName` below, with the condition; a line without it takes the choice away from the repository. **Lists add up**: `NoWarn`, `WarningsNotAsErrors` and items such as `DASDK_RestrictPackageReference` keep what the levels before put in.
+
+```xml
+<!-- company/init.props -->
+<Project>
+  <PropertyGroup>
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">Acme</ManufacturerName>
+    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">Acme Ltd</FullManufacturerName>
+    <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">MIT</PackageLicenseExpression>
+    <TreatWarningsAsErrors Condition="'$(TreatWarningsAsErrors)'==''">true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>
+```
+
+Write a value once. `Authors` and `LegalTrademarks` follow `ManufacturerName`, `Company` and `Copyright` follow `FullManufacturerName`, and that is `ManufacturerName` when nothing else sets it; each can still be set by itself. A setting of the SDK package alone, its `Description` or `PackageTags`, goes under `Condition="'$(MSBuildProjectName)'=='Acme.Build.Sdk'"`. Without `company/init.props` a copy is as neutral as the kit's own package.
+
+### Teams
+
+A repository names its team above the `Sdk.props` import, in any case; the files under `company/teams/` have lower-case names:
+
+```xml
+<PropertyGroup>
+  <DASDK_Team>payments</DASDK_Team>
+</PropertyGroup>
+<Import Project="Sdk.props" Sdk="Acme.Build.Sdk" />
+```
+
+```xml
+<!-- company/teams/payments.props -->
+<Project>
+  <PropertyGroup>
+    <DASDK_VersionStrategy Condition="'$(DASDK_VersionStrategy)'==''">SemVer</DASDK_VersionStrategy>
+    <DASDK_TeamPackageTags Condition="'$(DASDK_TeamPackageTags)'==''">team:payments</DASDK_TeamPackageTags>
+  </PropertyGroup>
+</Project>
+```
+
+`DASDK_TeamPackageTags` are added to the company's `DASDK_DefaultPackageTags`; a project's own `PackageTags` stay as written. A name without a file, or one set too late, stops the build with [`DASDKTEAM001`](../reference/codes.md#dasdkteam001), which lists the teams. A repository without a team gets the company's defaults.
+
+### Levels between team and company
+
+A chapter, a department, a group of teams: the SDK knows none of them. Give each a file of its own and import it at the **end** of the file below it, so the first that sets a value still wins:
+
+```xml
+<!-- company/teams/payments.props -->
+<Project>
+  <PropertyGroup>
+    <DASDK_TeamPackageTags Condition="'$(DASDK_TeamPackageTags)'==''">team:payments</DASDK_TeamPackageTags>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)../chapters/shop.props" />
+</Project>
+```
+
+```xml
+<!-- company/chapters/shop.props: a tag of its own before the team's -->
+<Project>
+  <PropertyGroup>
+    <DASDK_TeamPackageTags>chapter:shop;$(DASDK_TeamPackageTags)</DASDK_TeamPackageTags>
+  </PropertyGroup>
+</Project>
+```
+
+### Rule severities
+
+A `.globalconfig` file sets the severity of compiler and analyzer rules. Its first lines are `is_global = true` and a `global_level`: the higher level wins, so the company has `1` and each team `2`, and `da-sdk generate` refuses a team's file that is not above the company's. An `.editorconfig` of the repository wins over both.
+
+```ini
+# company/teams/payments.globalconfig
+is_global = true
+global_level = 2
+dotnet_diagnostic.CA1305.severity = error
+```
+
 ## The owner layer
 
-The published package is neutral: it gives a repository no name, licence, icon or rule. Whose defaults apply is decided in one of three places:
+The published package is neutral: it gives a repository no name, licence, icon or rule. A switch loads the defaults of the kit's owner:
 
-| Default | Neutral: `DragoAnt.Build.Sdk` as it is | With `DASDK_OwnerDefaults=true` | A [generated copy](./generate-sdk.md) |
-| --- | --- | --- | --- |
-| `ManufacturerName`, `FullManufacturerName` | none | `DragoAnt` | `manufacturer`, `full-manufacturer` |
-| `PackageLicenseExpression` | none | `MIT` | `license` |
-| `PackageIconPath` | none | the kit's icon | `company/package.icon.png`, else none |
-| `IsPackable` | `false` | `True` | `packable` (`false`) |
-| `TreatWarningsAsErrors` | not set | `True` | `warnings-as-errors` (`true`) |
-| `DASDK_IsStableBranchRegex` | `^main$` | `^(main\|release/.+)$` | `stable-branches` (`^main$`) |
-| `DASDK_VersionStrategy` | `ReleaseTag` | `ReleaseTag` | `version-strategy` (`ReleaseTag`) |
-| `DASDK_PrereleasePackagePrefix` | none | `DragoAnt.` | a company file |
-| `NoWarn` | nothing added | `CS1591;xUnit1051` | a company file |
-| `WarningsNotAsErrors` | nothing added | `NU1901` to `NU1904`: a newly disclosed vulnerability stays a warning, so the fix can be scheduled | the same, with `warnings-as-errors true` |
+| Default | Neutral: `DragoAnt.Build.Sdk` as it is | With `DASDK_OwnerDefaults=true` |
+| --- | --- | --- |
+| `ManufacturerName`, `FullManufacturerName` | none | `DragoAnt` |
+| `PackageLicenseExpression` | none | `MIT` |
+| `PackageIconPath` | none | the kit's icon |
+| `IsPackable` | `false` | `True` |
+| `TreatWarningsAsErrors` | not set | `True` |
+| `DASDK_IsStableBranchRegex` | `^main$` | `^(main\|release/.+)$` |
+| `DASDK_VersionStrategy` | `ReleaseTag` | `ReleaseTag` |
+| `DASDK_PrereleasePackagePrefix` | none | `DragoAnt.` |
+| `NoWarn` | nothing added | `CS1591;xUnit1051` |
+| `WarningsNotAsErrors` | nothing added | `NU1901` to `NU1904`: a newly disclosed vulnerability stays a warning, so the fix can be scheduled |
 
-The middle column is [`company/before-sdk.props`](https://github.com/DragoAnt/MSBuildKit/blob/main/company/before-sdk.props), for the repositories of the kit's owner; the kit's own sample uses it. Set the switch, like every value here, above the import. `Authors` and `LegalTrademarks` follow `ManufacturerName`; `Company` and `Copyright` follow `FullManufacturerName`, which is `ManufacturerName` when you set only that.
+The right column is the kit's own [`company/init.props`](https://github.com/DragoAnt/MSBuildKit/blob/main/company/init.props), for the repositories of its owner; the kit's sample uses it. In a generated copy the company's file takes that place, with no switch. Set the switch, like every value here, above the import.
 
 **Another owner:** publish a [company SDK](./company-sdk.md) that sets your owner, icon and defaults and imports this one; nothing is forked. When your builds may load only packages of your own, [your own copy of the SDK](./generate-sdk.md) renames the whole kit. No module names an owner.
 
@@ -50,7 +137,7 @@ Name your own files in `Directory.Build.props` above the kit import; each is imp
 
 | Property | Imported |
 | --- | --- |
-| `DASDK_BeforeInitProps` | before the owner's defaults and every module's props |
+| `DASDK_BeforeInitProps` | after the company's files, before every module's props |
 | `DASDK_AfterInitProps` | after every module's props, the version engine included |
 | `DASDK_BeforeInitTargets` | before every module's targets |
 | `DASDK_AfterInitTargets` | after every module's targets and audits |

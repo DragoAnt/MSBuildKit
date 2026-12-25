@@ -48,56 +48,35 @@ This page and the others write `gen/` for the generated folder; [`generated-fold
 
 ## The configuration
 
-A YAML file of keys. Paths are relative to its folder and stay inside it. The lock takes its name: `modules.yml` and `modules.lock`.
+A YAML file of keys. Paths are relative to its folder and stay inside it. The lock takes its name: `sdk.yml` and `sdk.lock`.
 
 | Key | Value | Required |
 | --- | --- | --- |
 | `prefix` | the prefix of the package id and the module folders, `Contoso.Build`: the package is `Contoso.Build.Sdk`, the folders `Contoso.Build.Core`, … | yes |
-| `manufacturer`, `full-manufacturer` | the default `Authors` and `Company` of your packages | `manufacturer` |
 | `property-prefix` | your property prefix, `CTSDK_` (a letter, letters, digits or `_`, ending in `_`) | yes |
 | `code-prefix` | your warning and error code prefix, `CTSDK` | yes |
 | `ci` | `github`, `gitlab`, a list of both, or `none`, each on by default (a module reads only its own CI): a copy holds nothing of a CI vendor it does not name | yes |
 | `help-url` | where the codes' help links point, an `http(s)` URL; without it no code carries a help link | no |
-| `license` | an SPDX expression: the default `PackageLicenseExpression` of your packages and the licence of the SDK package; without it, neither has one | no |
-| `warnings-as-errors` | the default `TreatWarningsAsErrors` of your repositories, `true` unless you say otherwise. With `true`, a NuGet advisory (`NU1901` to `NU1904`) stays a warning. The Packaging module writes XML documentation, so with `true` a public member without a comment (`CS1591`) stops the build: document it, or add `CS1591` to `NoWarn` in a custom file | no |
-| `packable` | the default `IsPackable`: `false` unless you say `true` | no |
-| `stable-branches` | the branches whose builds are stable versions (`<prefix>IsStableBranchRegex`), `^main$` by default | no |
-| `version-strategy` | the default [version strategy](../reference/versioning.md#other-strategies), `ReleaseTag` by default | no |
-| `owner-defaults` | `none`: the packages built on the SDK get no name, copyright, licence or icon from it, only the SDK package itself does; `keep` by default | no |
 | `module` | a map, `<Module>: on`, `off` or `out`: a module's default, on, off (shipped, a repository switches it on) or left out of the copy | no |
 | `feature` | a map, `<Module>.<Feature>: out`: a feature left out: the lines of the module that make it, and every property, code and target they set, are not in the copy | no |
 | `rename` | a map, `<kit name>: <new name>`: a kit property under a name of yours, `IsStableBranchRegex: CTSDK_StableBranchRegex` (the kit name without its prefix) | no |
-| `package-description`, `package-tags` | the description and tags of the SDK package | no |
-| `copyright` | the default `Copyright` of your packages | no |
-| `ci-host` | the host of a self-hosted GitLab, for Source Link and release-notes links when the CI's variables do not name it (`<prefix>GitLabHost`) | no |
-| `build-number` | the CI number `{buildNumber}` takes: `counter`, the per-project one (`CI_PIPELINE_IID`, `GITHUB_RUN_NUMBER`, the default), or `id`, the instance-wide one (`CI_PIPELINE_ID`, `GITHUB_RUN_ID`) | no |
 | `generated-folder` | the folder beside the configuration the copy is generated into, `gen` by default ([The name of the generated folder](#the-name-of-the-generated-folder)) | no |
 | `local-folder` | the folder at a repository's root that holds what the repository customizes (`<name>/.local/`, `<name>/.init/`), `.msbuild` by default; every read, message and doc line of the copy uses it, and the SDK writes `<name>/README.md` with the link to your docs site when it is missing | no |
-| `deferred-version` | what a [deferred build](../reference/versioning.md#deferred-versions) (`<prefix>DeferredVersion`) packs: a placeholder until its run number comes (`run-number`, the default), or `VersionPrefix` for a later job to version (`version-prefix`) | no |
 | `docs-url` | the root of your docs site: the folder README links it, and `help-url` defaults to its `codes.html` | no |
 | `tests-csproj-switch` | `read` (the default) or `refuse`: a csproj's own `<IsTestsProject>` is not read and fails with `<CODE>TEST013`; a test project is one by its name or by importing `$(TestsProjectCommonPropsPath)` | no |
 | `readme` | the package readme, instead of the generated one | no |
 | `notice` | `keep` or `omit`: the licence notice ([The licence](#the-licence)); `keep` by default | no |
 
-A key the tool does not know stops the run with its line and the list of keys. A copy gets none of the kit owner's defaults. Its own come from the keys above and from your files; a value `company/before-sdk.props` sets wins over a key ([who sets what](./customizing.md#the-owner-layer)). The Packaging module fills a package's metadata for `IsPackable=True` projects, so a copy whose libraries are packages says `packable: true`, as [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/sdk.yml) does.
+A key the tool does not know stops the run with its line and the list of keys.
+
+**The company's values are no keys.** The owner of the packages, the licence, the version strategy, warnings as errors and every other default are properties, each written once in [`company/init.props`](./customizing.md#company-and-team-files). A key is here because the generator needs it before MSBuild runs. The first `generate` of a new company writes a small `company/init.props` to fill in, and no run writes over it. The Packaging module fills a package's metadata for `IsPackable=True` projects, so a company whose libraries are packages sets that there, as [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/company/init.props) does.
 
 ### Company files
 
-Your own MSBuild goes into `company/`; `gen/` is rewritten on every run, so nothing else survives there. The package carries the folder whole, beside `Sdk/`, and the SDK uses six files of it when they are there:
-
-| File | Used |
-| --- | --- |
-| `company/before-sdk.props` | before the SDK's props: your defaults, written with `Condition="'$(X)'==''"` so a repository can still override them |
-| `company/after-sdk.props` | after them: values that read the SDK's |
-| `company/before-sdk.targets` | before the SDK's targets |
-| `company/after-sdk.targets` | after them |
-| `company/package.icon.png` | the icon of the SDK package, and the default one of the packages built on it |
-| `company/folder-readme.md` | your text for `<local-folder>/README.md` instead of the kit's; `{docs-url}`, `{package}` and `{folder}` are replaced |
-
-The hook files import whatever else you keep in the folder, in your own order:
+Your own MSBuild goes into `company/`; `gen/` is rewritten on every run, so nothing else survives there. The package carries the folder whole, beside `Sdk/`. The SDK finds a few files by their names, `init.*` for every repository and `teams/<team>.*` for a team ([Company and team files](./customizing.md#company-and-team-files)), and these import whatever else you keep in the folder, in your own order:
 
 ```xml
-<!-- company/after-sdk.targets -->
+<!-- company/init.targets -->
 <Project>
   <Import Project="$(MSBuildThisFileDirectory)checks.targets" />
   <Import Project="$(MSBuildThisFileDirectory)packaging.targets" />
@@ -107,17 +86,17 @@ The hook files import whatever else you keep in the folder, in your own order:
 - `company/` holds files, no links: `generate` and `pack` stop at one.
 - The files stay where you keep them: the package project includes them by link, so an edit needs no generate; the next pack carries it. The package readme is named by its key and stays outside `company/`, or the package holds it twice.
 - **Add, never replace.** A company file may not redefine a target of the SDK (hook into it with `BeforeTargets` / `AfterTargets`); the run fails with the file and line. Give private names a word of your own, `_CTSDK_Co_Refused`: the SDK's own are `_CTSDK_…`.
-- **The package's repository URL, branch and commit** come from the CI that packs it. A setting of the SDK package alone goes into `company/before-sdk.props` under `Condition="'$(MSBuildProjectName)'=='Contoso.Build.Sdk'"`.
-- A repository's own `<prefix>BeforeInitProps` and friends (the feature `Core.InitHooks`) load just inside your hooks.
+- **The package's repository URL, branch and commit** come from the CI that packs it.
+- A repository's own `<prefix>BeforeInitProps` and friends (the feature `Core.InitHooks`) load right after your files.
 
 ### A check of your own
 
 Raise a code of the SDK in a company file, and your check replaces the SDK's: its `Error` or `Warning` of that code is not in the copy, so yours decides the text, the severity and the condition. There is nothing to configure: `generate` prints a line for each, `CTSDKVER001: company/checks.targets raises it in place of the SDK`.
 
-Only a check a build can reach replaces one: a hook file imports its file, directly or through others, by a path relative to the file or with `$(MSBuildThisFileDirectory)`, or an `MSBuild` task in one of them builds it. A check with `Condition="false"`, one in a file no hook leads to and a code in a script leave the SDK's check in place. `generate` names such a check, and an `Import` whose path it cannot work out.
+Only a check a build can reach replaces one: `company/init.props` or `init.targets` imports its file, directly or through others, by a path relative to the file or with `$(MSBuildThisFileDirectory)`, or an `MSBuild` task in one of them builds it. A check with `Condition="false"`, one in a file neither leads to, one in a team's file (the others still need the SDK's) and a code in a script leave the SDK's check in place. `generate` names such a check, and an `Import` whose path it cannot work out.
 
 ```xml
-<!-- company/checks.targets, imported by after-sdk.targets -->
+<!-- company/checks.targets, imported by init.targets -->
 <Target Name="RestrictManualVersion" BeforeTargets="CoreCompile">
   <!-- CTSDKVER001: a project sets its own version, which the release tag gives. -->
   <Warning Condition="'$(ProjectVersion)'!=''" Code="CTSDKVER001" HelpLink="$(CTSDK_CodesHelpBaseUrl)#ctsdkver001" File="$(MSBuildProjectFullPath)"
@@ -128,7 +107,7 @@ Only a check a build can reach replaces one: a hook file imports its file, direc
 - **To leave a check out**, leave its feature out.
 - **The target goes too** when it holds nothing but such checks and nothing else in the SDK uses it, so your file may define a target of its name. Otherwise it stays, and your target needs another name.
 - The [reference pages](#the-reference-pages) list the code with your message and the comment above it. The EF scripts keep their codes.
-- **A name your repositories used before** is a check of your own as well: an `Error` on `'$(CT_OldName)'!=''`, as in the sample's `company/before-sdk.targets`. Without one, MSBuild ignores the old name in silence.
+- **A name your repositories used before** is a check of your own as well: an `Error` on `'$(CT_OldName)'!=''`, as in the sample's `company/init.targets`. Without one, MSBuild ignores the old name in silence.
 
 ### Modules and features
 
@@ -190,7 +169,7 @@ Without `--config` the tool moves a repository from the kit's releases before 11
 
 1. `gen/` is what the configuration generates (`generate --check`).
 2. The copy packs, into a scratch folder, or `--package <nupkg>` names the package to test. The package holds `gen/` and `company/` byte for byte.
-3. A repository that restores the package, from a feed of its own into a package folder of its own, gets the default of each module and your hook files, and stops on the old local-file folder.
+3. A repository that restores the package, from a feed of its own into a package folder of its own, gets the default of each module and your files, loads each team, and stops on the old local-file folder.
 4. Every check, yours included, has the one shape: a code of the SDK on one element, `HelpLink` and `File`, and a text of one line that ends with how to fix it, how to silence it and the docs link; a comment `<code>: <when it fires>` above it.
 5. Every code has its section in the reference pages, and nothing names the kit.
 6. Each test project under `tests/` passes. It runs with `DA_SDK_PACKAGE`, the path of the package, and `DA_SDK_VERSION` set.

@@ -7,4 +7,9 @@
            Text="CT_PackageGitLabel is set and ignored. Fix: rename it to &lt;CTSDK_PackageGitLabel&gt; where it is set. Cannot be switched off. Docs: $(CTSDK_CodesHelpBaseUrl)#ctsdkren001" />
   </Target>
 
+  <!-- A version a repository declares itself is compared with the one the platform asks for. -->
+  <ItemGroup>
+    <CTSDK_ParitySource Include="platform" Packages="Contoso.Platform.*" />
+  </ItemGroup>
+
 </Project>

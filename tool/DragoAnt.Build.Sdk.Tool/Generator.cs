@@ -86,6 +86,12 @@ internal static class Generator
                     throw new ConfigException($"{folder}/ is written in part: {e.Message} Close what holds the file open, then generate again");
                 }
                 File.WriteAllText(LockFile.PathOf(config.File), lockText);
+                if (locked == null && !File.Exists(config.Values))
+                {
+                    Directory.CreateDirectory(config.CompanyFolder);
+                    File.WriteAllText(config.Values, Starter(config).Replace("\r\n", "\n"));
+                    output.WriteLine("  added    company/init.props, the company's values: fill it in");
+                }
             }
             output.WriteLine(changes.Count == 0 ? $"da-sdk generate: no change in {folder}/" : $"da-sdk generate: wrote {folder}/ ({fresh.Files.Count} files, {changes.Count} changed)");
             return 0;
@@ -104,7 +110,7 @@ internal static class Generator
         bool Holds(string value) => names.Any(n => value.Contains(n, StringComparison.OrdinalIgnoreCase));
         if (Holds(config.PropertyPrefix)) errors.Add($"property-prefix {config.PropertyPrefix} must not contain the kit's names ({string.Join(", ", names)})");
         if (Holds(config.CodePrefix)) errors.Add($"code-prefix {config.CodePrefix} must not contain the kit's names ({string.Join(", ", names)})");
-        foreach (var v in new[] { config.Prefix, config.Manufacturer, config.FullManufacturer, config.HelpUrl, config.GeneratedFolder })
+        foreach (var v in new[] { config.Prefix, config.HelpUrl, config.GeneratedFolder })
             if (Holds(v)) errors.Add($"'{v}' must not contain the kit's names");
         if (errors.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errors));
     }
@@ -133,7 +139,6 @@ internal static class Generator
 
         Placeholders(Path.Combine(stage, "Sdk.props"), new()
         {
-            ["configured-defaults"] = ConfiguredDefaults(config),
             ["module-switches"] = switches,
             ["module-props"] = Imports("props", m => m.ImportsProps),
         });
@@ -160,17 +165,23 @@ internal static class Generator
         CustomFiles.Check(config, inventory);
     }
 
-    /// <summary>The defaults the configuration names for every repository; a value set above the import, or by a company file, wins.</summary>
-    static string ConfiguredDefaults(Config config)
-    {
-        var pp = config.PropertyPrefix;
-        (string Name, string? Value)[] defaults = [("TreatWarningsAsErrors", config.WarningsAsErrors), ("IsPackable", config.Packable),
-            (pp + "IsStableBranchRegex", config.StableBranches), (pp + "VersionStrategy", config.VersionStrategy)];
-        // An advisory published overnight is a warning, so it does not stop every repository at once.
-        var advisories = config.WarningsAsErrors == "true" ? "    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>\n" : "";
-        return string.Concat(defaults.Where(d => !string.IsNullOrEmpty(d.Value))
-            .Select(d => $"    <{d.Name} Condition=\"'$({d.Name})'==''\">{System.Security.SecurityElement.Escape(d.Value)}</{d.Name}>\n")) + advisories;
-    }
+    /// <summary>The first run for a company writes the file of its values, to fill in; it is the company's from then on.</summary>
+    static string Starter(Config config) => $"""
+<Project>
+
+  <!-- The company's values: the defaults of every repository on this SDK, and the owner of its packages. Each has the form
+       below, so a repository (above its Sdk.props import) and a team (teams/<team>.props) win over it. Others to set here:
+       FullManufacturerName, Copyright, PackageLicenseExpression, IsPackable, {config.PropertyPrefix}VersionStrategy, NoWarn. -->
+  <PropertyGroup>
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">{config.Prefix.Split('.')[0]}</ManufacturerName>
+    <TreatWarningsAsErrors Condition="'$(TreatWarningsAsErrors)'==''">true</TreatWarningsAsErrors>
+    <!-- A vulnerability published overnight stays a warning, so it does not stop every repository at once. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+</Project>
+
+""";
 
     static List<string> MsBuildFilePaths(string stage) =>
         Directory.EnumerateFiles(stage, "*", SearchOption.AllDirectories)
@@ -218,24 +229,21 @@ internal static class Generator
 
     /// <summary>
     /// The package project, a consumer of the SDK beside it: it states what no module of this copy gives. A module or
-    /// feature left out, or owner-defaults none, moves its values here.
+    /// feature left out moves its values here.
     /// </summary>
     static void WritePackage(Kit kit, Config config, Selection selection, string stage)
     {
         var (id, pp) = (config.PackageId, config.PropertyPrefix);
         bool In(string feature) => selection.FeaturesIn.Contains(feature);
-        static string Xml(string text) => System.Security.SecurityElement.Escape(text);
         var branch = string.Concat(config.Ci.Select(vendor => vendor == "github" ? "$(GITHUB_REF_NAME)" : "$(CI_COMMIT_REF_NAME)"));
         (bool Stated, string Name, string Value)[] properties =
         [
             (true, "TargetFramework", "net10.0"),
             (true, "PackageType", "MSBuildSdk"),
-            (true, "Description", Xml(config.PackageDescription.Length > 0 ? config.PackageDescription : $"MSBuild SDK with the build defaults of {config.FullManufacturer}.")),
-            (true, "PackageTags", Xml(config.PackageTags.Length > 0 ? config.PackageTags : "msbuild sdk")),
+            (true, "Description", "MSBuild SDK with the build defaults of the repositories that import it."),
+            (true, "PackageTags", "msbuild sdk"),
             (true, "PackageReadmeFile", "README.md"),
-            (!config.OwnerDefaults, "Authors", config.Manufacturer),
-            (!config.OwnerDefaults && config.License.Length > 0, "PackageLicenseExpression", config.License),
-            (File.Exists(config.Icon) && !(config.OwnerDefaults && In("Packaging.Icon")), "PackageIcon", "company/package.icon.png"),
+            (File.Exists(config.Icon) && !In("Packaging.Icon"), "PackageIcon", "company/package.icon.png"),
             (!selection.Has("Packaging"), "RepositoryType", "git"),
             (!selection.Has("CiMetadata"), "RepositoryUrl", $"$({CopyName(config, "CIRepositoryUrl")})"),
             (!In("CiMetadata.Branch") && branch.Length > 0, "RepositoryBranch", branch),
@@ -252,7 +260,7 @@ internal static class Generator
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-{string.Concat(properties.Where(p => p.Stated).Select(p => $"    <{p.Name}>{p.Value}</{p.Name}>\n"))}  </PropertyGroup>
+{string.Concat(properties.Where(p => p.Stated).Select(p => $"    <{p.Name}{(p.Name is "Description" or "PackageTags" ? $" Condition=\"'$({p.Name})'==''\"" : "")}>{p.Value}</{p.Name}>\n"))}  </PropertyGroup>
   <ItemGroup>
     <None Include="Sdk.*;{config.Prefix}.*/**" Pack="true" PackagePath="Sdk/" />
     <None Include="../company/**" Pack="true" PackagePath="company/" />
@@ -282,7 +290,7 @@ internal static class Generator
             Write("README.md", $"""
 # {id}
 
-An MSBuild project SDK with the build defaults of {config.FullManufacturer}: versioning, packaging, testing defaults and local files for every project of a repository.
+An MSBuild project SDK with the build defaults of the repositories that import it: versioning, packaging, testing defaults and local files for every project of a repository.
 
 `global.json`:
 
@@ -305,7 +313,7 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
         if (config.KeepNotice) File.Copy(Path.Combine(kit.Root, "LICENSE"), Path.Combine(stage, "THIRD-PARTY-NOTICES.txt"));
     }
 
-    static readonly Regex AnyMarker = new(@"__(P|C|c|N|MANUFACTURER|FULL_MANUFACTURER|LICENSE|HELP_URL|COPYRIGHT|CI_HOST|LOCAL_FOLDER|DOCS_URL)__|<!--\s*generator:|<!--#(if|else|elseif|endif)");
+    static readonly Regex AnyMarker = new(@"__(P|C|c|N|HELP_URL|LOCAL_FOLDER|DOCS_URL)__|<!--\s*generator:|<!--#(if|else|elseif|endif)");
 
     /// <summary>The output holds no marker, no module left out, no other CI vendor and (a copy) no name of the kit, nor do the company's files in the package.</summary>
     static void CheckOutput(Kit kit, Config config, Selection selection, string stage, bool own)

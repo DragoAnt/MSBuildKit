@@ -1,4 +1,4 @@
-<Project InitialTargets="___P__ValidateLocalFilesFolder;___P__ProtectedValues;___P__WriteLocalFolderReadme;RestrictPackageReferenceAudit;RestrictProjectReferenceAudit;RestrictAllowedPackageReferenceAudit;SharedPropertiesProjectAudit;SharedTreatWarningsAsErrorsAudit;RestrictManualVersion;ValidateVersionTemplate;ValidateReleaseTag">
+<Project InitialTargets="___P__ValidateTeam;___P__ValidateLocalFilesFolder;___P__ProtectedValues;___P__WriteLocalFolderReadme;RestrictPackageReferenceAudit;RestrictProjectReferenceAudit;RestrictAllowedPackageReferenceAudit;SharedPropertiesProjectAudit;SharedTreatWarningsAsErrorsAudit;RestrictManualVersion;ValidateVersionTemplate;ValidateReleaseTag">
 
   <!--#if (Feature_Core_LegacyLocalFolders) -->
   <!-- Stops the build before a target writes a file. -->
@@ -7,6 +7,17 @@
            File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
   </Target>
   <!--#endif -->
+
+  <!-- The team as the files were loaded for it, not as a csproj sets it later. -->
+  <Target Name="___P__ValidateTeam">
+    <ItemGroup Condition="'$(__P__Team)'!='$(___P__LoadedTeam)'">
+      <___P__TeamFiles Include="$(MSBuildThisFileDirectory)../../company/teams/*.props;$(MSBuildThisFileDirectory)../../company/teams/*.targets;$(MSBuildThisFileDirectory)../../company/teams/*.globalconfig" />
+      <___P__KnownTeam Include="@(___P__TeamFiles->'%(Filename)'->Distinct())" />
+      <___P__KnownTeam Include="none" Condition="'@(___P__TeamFiles)'==''" />
+    </ItemGroup>
+    <Error Condition="'$(__P__Team)'!='$(___P__LoadedTeam)'" Code="__C__TEAM001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__team001"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
 
   <!-- MSBuild takes NoWarn and WarningsAsErrors for its own warnings from Microsoft.Common.CurrentVersion.targets, which the
        outer build of a multi-target project does not load. -->
@@ -42,14 +53,14 @@
   <Target Name="___P__WriteLocalFolderReadme"
           Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__LocalFolderReadme)'=='true' AND '$(__P__IsDevEnv)'=='True' AND Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__') AND !Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md')">
     <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)../../company/folder-readme.md')">
-      <___P__LocalFolderReadmeText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../company/folder-readme.md').TrimEnd().Replace('{docs-url}', '__DOCS_URL__').Replace('{package}', '__N__.Sdk').Replace('{folder}', '__LOCAL_FOLDER__'))</___P__LocalFolderReadmeText>
+      <___P__LocalFolderReadmeText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../company/folder-readme.md').TrimEnd().Replace('{docs-url}', '$(___P__DocsUrl)').Replace('{package}', '__N__.Sdk').Replace('{folder}', '__LOCAL_FOLDER__'))</___P__LocalFolderReadmeText>
     </PropertyGroup>
     <ItemGroup Condition="'$(___P__LocalFolderReadmeText)'==''">
       <___P__LocalFolderReadmeLine Include="# __LOCAL_FOLDER__" />
       <___P__LocalFolderReadmeLine Include="This folder holds what this repository customizes for the __N__.Sdk build SDK: local-file templates in .local/ and init files in .init/." />
       <___P__LocalFolderReadmeLine Include="The SDK wrote this file because it was missing and never changes it; set __P__LocalFolderReadme=false to stop it." />
       <!--#if (HasDocsUrl) -->
-      <___P__LocalFolderReadmeLine Include="Documentation: __DOCS_URL__" />
+      <___P__LocalFolderReadmeLine Include="Documentation: $(___P__DocsUrl)" />
       <!--#endif -->
     </ItemGroup>
     <WriteLinesToFile File="$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md" Lines="$(___P__LocalFolderReadmeText);@(___P__LocalFolderReadmeLine)" Overwrite="true" ContinueOnError="true" />
@@ -475,21 +486,13 @@ Valid placeholders:
              File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
   </Target>
 
-  <!--#if (DeferredPacksPrefix) -->
-  <!-- __C__VER008: a deferred build packs VersionPrefix for a later job to version; any other version breaks that. -->
-  <Target Name="ValidateDeferredVersion"
-          Condition="'$(__P__DeferredVersion)'=='true' AND '$(Version)'!='$(VersionPrefix)'"
-          BeforeTargets="GenerateNuspec">
-    <Error Code="__C__VER008" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver008" File="$(MSBuildProjectFullPath)" Text="__CHECK:version-prefix__" />
+  <!-- A deferred build packed before its run number arrived, or (version-prefix) one that packs another version than the later job expects. -->
+  <Target Name="ValidateDeferredVersion" Condition="'$(__P__DeferredVersion)'=='true'" BeforeTargets="GenerateNuspec">
+    <Error Condition="'$(__P__DeferredVersionMode)'!='version-prefix' AND '$(___P__HasRunNumber)'!='true' AND '$(__P__ExplicitVersion)'==''" Code="__C__VER008" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver008"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+    <Error Condition="'$(__P__DeferredVersionMode)'=='version-prefix' AND '$(Version)'!='$(VersionPrefix)'" Code="__C__VER010" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver010"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
   </Target>
-  <!--#else -->
-  <!-- __C__VER008: a deferred-version build packed before its run number arrived. -->
-  <Target Name="ValidateDeferredVersion"
-          Condition="'$(__P__DeferredVersion)'=='true' AND '$(___P__HasRunNumber)'!='true' AND '$(__P__ExplicitVersion)'==''"
-          BeforeTargets="GenerateNuspec">
-    <Error Code="__C__VER008" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver008" File="$(MSBuildProjectFullPath)" Text="__CHECK:run-number__" />
-  </Target>
-  <!--#endif -->
 
   <!--#if (Feature_Core_LocalVersionCheck) -->
   <!-- __C__VER009: 9999.x is a developer machine's version. A CI that packs it would publish a version above every

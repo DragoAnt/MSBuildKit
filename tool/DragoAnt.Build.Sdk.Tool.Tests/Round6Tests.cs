@@ -34,7 +34,7 @@ public sealed class Round6Tests : IDisposable
         var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "module Roslyn on"]);
         var dir = Path.GetDirectoryName(c)!;
         Directory.CreateDirectory(Path.Combine(dir, "company"));
-        File.WriteAllText(Path.Combine(dir, "company", "before-sdk.props"),
+        File.WriteAllText(Path.Combine(dir, "company", "init.props"),
             "<Project>\n  <PropertyGroup>\n    <IsPackable Condition=\"'$(IsPackable)'==''\">False</IsPackable>\n  </PropertyGroup>\n</Project>\n");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         (string, string)[] set = [("IncludeSymbols", "True"), ("NoPackageAnalysis", "False"), ("EnforceExtendedAnalyzerRules", "False"),
@@ -124,13 +124,13 @@ public sealed class Round6Tests : IDisposable
     [Fact]
     public void L5_a_deferred_build_packs_VersionPrefix()
     {
-        var c = Copy("c", "deferred-version version-prefix");
+        var c = TestKit.Company(Copy("c"), ("init.props", TestKit.Values(("NWB_DeferredVersionMode", "version-prefix"))));
         var repo = ConsumerWinsTests.Repo(c, "repo", [("VersionPrefix", "3.2.1")]);
         var env = new Dictionary<string, string> { ["NWB_DeferredVersion"] = "true", ["GITLAB_CI"] = "true", ["CI_PIPELINE_IID"] = "5" };
         var got = ConsumerWinsTests.Evaluate(repo, env, ["NWB_DeferredVersion", "Version", "NWB_IsDevEnv"]);
         Assert.Equal(["true", "3.2.1", "False"], [got["NWB_DeferredVersion"], got["Version"], got["NWB_IsDevEnv"]]);
         var bad = ConsumerWinsTests.Run(repo, env, "msbuild", "Probe.csproj", "-nologo", "-t:ValidateDeferredVersion", "-p:Version=9.9.9");
-        Assert.Contains("error NWBVER008: A deferred build packs VersionPrefix '3.2.1' for a later job to version, but 'Probe' packs Version '9.9.9'.", bad.Output);
+        Assert.Contains("error NWBVER010: A deferred build packs VersionPrefix '3.2.1' for a later job to version, but 'Probe' packs Version '9.9.9'.", bad.Output);
     }
 
     [Fact]

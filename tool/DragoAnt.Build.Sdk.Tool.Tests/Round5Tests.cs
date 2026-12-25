@@ -72,34 +72,19 @@ public sealed class Round5Tests : IDisposable
     }
 
     [Fact]
-    public void Copyright_ci_host_and_the_build_number_source_come_from_the_configuration()
+    public void The_values_of_the_company_file_reach_the_modules_that_read_them()
     {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "copyright (c) Northwind & partners", "ci-host git.northwind.example", "build-number id"]);
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.props", TestKit.Values(("Copyright", "(c) Northwind &amp; partners"), ("NWB_GitLabHost", "git.northwind.example"), ("NWB_BuildNumber", "$(CI_PIPELINE_ID)"))));
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        var props = TestKit.Read(c, "Sdk.props");
-        Assert.Contains("<Copyright Condition=\"'$(Copyright)'==''\">(c) Northwind &amp; partners</Copyright>", props);
-        Assert.Contains("<NWB_GitLabHost Condition=\"'$(NWB_GitLabHost)'==''\">git.northwind.example</NWB_GitLabHost>", props);
-        var gitlab = TestKit.Read(c, "Northwind.Build.GitLab/GitLab.props");
-        Assert.Contains(">$(CI_PIPELINE_ID)</NWB_BuildNumber>", gitlab);
-        Assert.DoesNotContain("CI_PIPELINE_IID", gitlab);
+        var ci = new Dictionary<string, string> { ["CI_PIPELINE_ID"] = "777", ["CI_PIPELINE_IID"] = "7", ["CI_SERVER_HOST"] = "other.example" };
+        string[] names = ["Copyright", "NWB_GitLabHost", "NWB_BuildNumber"];
+        var got = ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(c, "repo", []), ci, names);
+        Assert.Equal(["(c) Northwind & partners", "git.northwind.example", "777"], names.Select(n => got[n]));
 
         var d = TestKit.Config(scratch, "d", TestKit.Minimal);
         Assert.Equal(0, TestKit.DaSdk("generate", d).Code);
-        Assert.DoesNotContain("<Copyright", TestKit.Read(d, "Sdk.props"));
-        Assert.DoesNotContain("GitLabHost Condition=\"'$(NWB_GitLabHost)'==''\">", TestKit.Read(d, "Sdk.props"));
-        Assert.Contains(">$(CI_PIPELINE_IID)</NWB_BuildNumber>", TestKit.Read(d, "Northwind.Build.GitLab/GitLab.props"));
-        Assert.NotEqual(0, TestKit.DaSdk("generate", TestKit.Config(scratch, "bad", [.. TestKit.Minimal, "build-number serial"])).Code);
-    }
-
-    [Fact]
-    public void The_package_metadata_comes_from_the_configuration()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "package-description Northwind build defaults.",
-            "package-tags msbuild sdk northwind"]);
-        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        var csproj = TestKit.Read(c, "Northwind.Build.Sdk.csproj");
-        Assert.Contains("<Description>Northwind build defaults.</Description>", csproj);
-        Assert.Contains("<PackageTags>msbuild sdk northwind</PackageTags>", csproj);
+        var kits = ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(d, "repo", []), ci, names);
+        Assert.Equal([$"Copyright (c) {DateTime.UtcNow.Year} Northwind", "other.example", "7"], names.Select(n => kits[n]));
     }
 
     static string Gen(string config)
@@ -111,7 +96,7 @@ public sealed class Round5Tests : IDisposable
     [Fact]
     public void Nothing_the_consumer_does_not_read_is_written_or_shipped()
     {
-        var c = TestKit.Config(scratch, "c", ["prefix Northwind.Build", "manufacturer Northwind", "property-prefix NWB_", "code-prefix NWB", "ci github", "ci gitlab", "feature CiMetadata.Branch out", "feature CiMetadata.Commit out", "module Microsoft on"]);
+        var c = TestKit.Config(scratch, "c", ["prefix Northwind.Build", "property-prefix NWB_", "code-prefix NWB", "ci github", "ci gitlab", "feature CiMetadata.Branch out", "feature CiMetadata.Commit out", "module Microsoft on"]);
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         var gen = TestKit.Gen(c);

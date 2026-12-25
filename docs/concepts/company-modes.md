@@ -13,7 +13,7 @@
 | Property and code prefixes | the kit's: `DASDK_`, `DASDK` | yours (`property-prefix`, `code-prefix`) |
 | Docs and help links | this documentation | your own, at `help-url` |
 
-Your defaults are the same file in both modes: what a company SDK sets in `Sdk/Sdk.props` is `company/before-sdk.props` of the copy, and vice versa.
+Your defaults are the same file in both modes: what a company SDK sets in `Sdk/Sdk.props` is `company/init.props` of the copy, and vice versa.
 
 **The trade-off:** a copy is yours to carry. It receives no fix until you regenerate it from a later release.
 

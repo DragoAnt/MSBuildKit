@@ -116,7 +116,7 @@ internal static class OwnChecks
             var live = Live(text);
             foreach (Match m in Element.Matches(Inventory.StripComments(text)))
             {
-                var stays = !reached.Contains(file) ? "no hook file imports that file" : live[m.Index + m.Value.IndexOf('<')] == ' ' ? "its condition is false" : null;
+                var stays = !reached.Contains(file) ? file.StartsWith("company/teams/", StringComparison.Ordinal) ? "only one team loads that file" : "no hook file imports that file" : live[m.Index + m.Value.IndexOf('<')] == ' ' ? "its condition is false" : null;
                 var code = Regex.Match(m.Groups["a"].Value, @"\bCode=""([^""]+)""");
                 if (!code.Success) continue;
                 var message = WebUtility.HtmlDecode(Regex.Match(m.Groups["a"].Value, @"\bText=""([^""]*)""").Groups[1].Value);

@@ -35,14 +35,14 @@ public sealed class Round9Tests : IDisposable
     {
         var c = TestKit.Sample(scratch, "c");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        var defaults = Path.Combine(Path.GetDirectoryName(c)!, "company", "before-sdk.props");
+        var defaults = Path.Combine(Path.GetDirectoryName(c)!, "company", "init.props");
         File.WriteAllText(defaults, File.ReadAllText(defaults).Replace("</Project>", "  <PropertyGroup>\n    <Round9Edit>yes</Round9Edit>\n  </PropertyGroup>\n</Project>"));
         var check = TestKit.DaSdk("generate", c, "--check");
         Assert.True(check.Code == 0, check.All);
         Assert.Contains("no change", check.Output);
         var p = TestKit.DaSdk("pack", c, "1.2.4");
         Assert.True(p.Code == 0, p.All);
-        Assert.Contains("<Round9Edit>yes</Round9Edit>", Entry(p.Output.Trim(), "company/before-sdk.props"));
+        Assert.Contains("<Round9Edit>yes</Round9Edit>", Entry(p.Output.Trim(), "company/init.props"));
     }
 
 

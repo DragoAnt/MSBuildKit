@@ -45,8 +45,11 @@ public sealed class Round7Tests : IDisposable
     public void M4_the_docs_root_gives_the_folder_README_link_and_the_codes_page()
     {
         var c = Copy("c", "docs-url https://sdk.northwind.example/");
-        Assert.Contains(">https://sdk.northwind.example/codes.html<", TestKit.Read(c, "Northwind.Build.Core/Core.props"));
-        Assert.Contains("Documentation: https://sdk.northwind.example/", TestKit.Read(c, "Northwind.Build.Core/Core.targets"));
+        var repo = ConsumerWinsTests.Repo(c, "repo", []);
+        Directory.CreateDirectory(Path.Combine(repo, ".msbuild"));
+        Assert.Equal("https://sdk.northwind.example/codes.html", ConsumerWinsTests.Evaluate(repo, null, ["NWB_CodesHelpBaseUrl", "Version"])["NWB_CodesHelpBaseUrl"]);
+        Assert.Equal(0, ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_WriteLocalFolderReadme", "-p:NWB_IsDevEnv=True").Code);
+        Assert.Contains("Documentation: https://sdk.northwind.example", File.ReadAllText(Path.Combine(repo, ".msbuild", "README.md")));
         var both = Copy("d", "docs-url https://sdk.northwind.example", "help-url https://sdk.northwind.example/reference/codes.html");
         Assert.Contains(">https://sdk.northwind.example/reference/codes.html<", TestKit.Read(both, "Northwind.Build.Core/Core.props"));
     }

@@ -26,6 +26,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_CIRepositoryUrl` | set | `GITHUB_SERVER_URL/GITHUB_REPOSITORY` or `CI_PROJECT_URL` | The repository URL the CI gives; `CiMetadata` makes it the `RepositoryUrl` ([CI](./ci.md#cimetadata)) |
 | `DASDK_GitLabHost` | set | `CI_SERVER_HOST`, else the host of `CI_PROJECT_URL` | The GitLab host: release-notes links, and a `SourceLinkGitLabHost` item when it is not `gitlab.com` ([GitLab](./ci.md#gitlab)) |
 | `DASDK_DeferredVersion` | set | | `true`: a CI build whose run number arrives later; a pack without one fails with `DASDKVER008` ([Deferred versions](./versioning.md#deferred-versions)) |
+| `DASDK_DeferredVersionMode` | set | empty | `version-prefix`: a deferred build packs `VersionPrefix`, for a later job to version ([Deferred versions](./versioning.md#deferred-versions)) |
 | `DASDK_CIPipelineId` | set | `GITHUB_RUN_ID` or `CI_PIPELINE_ID`, else `0` | `{pipelineId}` |
 | `DASDK_BuildNumber` | set | `GITHUB_RUN_NUMBER` or `CI_PIPELINE_IID`, else `0` | `{buildNumber}` |
 | `DASDK_CommitSha` | set | `GITHUB_SHA` on CI, else empty | `{commitShaShort}`, and the commit a generated readme pins links to when Source Link has none |
@@ -86,6 +87,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_RestrictProjectReferences`, `DASDK_RestrictPackageReferences` | set | `DASDK_RestrictReferences` | Allow-list mode for one kind (`Allowed="True"` required) |
 | `DASDK_PrereleasePackagePrefix` | set | empty: nothing is checked | Ids the prerelease check covers |
 | `DASDK_OwnerDefaults` | set | empty | `true` loads the defaults of the kit owner's own repositories ([Customizing](../how-tos/customizing.md#the-owner-layer)) |
+| `DASDK_Team` | set | empty | The repository's team, whose files of `company/teams/` the SDK loads; the name in any case, above the `Sdk.props` import ([Teams](../how-tos/customizing.md#teams)) |
 | `ManufacturerName`, `FullManufacturerName` | set | empty; `FullManufacturerName` is `ManufacturerName` | Who makes the packages; `Authors`, `Company`, `LegalTrademarks` and `Copyright` are derived from it in the props phase, so set it above the kit import ([Customizing](../how-tos/customizing.md#the-owner-layer)) |
 
 ## Package versions
@@ -99,9 +101,10 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `IsPackable` | set | `false`; `False` for test projects and code fixes | A test project or code fix is packed only by a line of its own csproj, with [`DASDKOVR002`](./codes.md#dasdkovr002) / [`DASDKOVR003`](./codes.md#dasdkovr003) |
-| `PackageTags` | set | empty | A project's own tags, used as written; empty: `DASDK_DefaultPackageTags`, the Roslyn kind's tags and `DASDK_TicketPackageTag` |
+| `PackageTags` | set | empty | A project's own tags, used as written; empty: `DASDK_DefaultPackageTags`, `DASDK_TeamPackageTags`, the Roslyn kind's tags and `DASDK_TicketPackageTag` |
 | `DASDK_ScaffoldPackageFiles` | set | empty (off) | `True` writes the missing readme and changes stubs of a packed project on a developer build ([Packaging](./packaging.md#features)) |
-| `DASDK_DefaultPackageTags` | set | empty | The tags of every package that sets no `PackageTags` (a team, a department), set once in `Directory.Build.props` |
+| `DASDK_DefaultPackageTags` | set | empty | The tags of every package that sets no `PackageTags`, set once in `Directory.Build.props` |
+| `DASDK_TeamPackageTags` | set | empty | Added to the default tags by a team's file ([Teams](../how-tos/customizing.md#teams)) |
 | `DASDK_TicketPackageTag` | set | `ticket:ABC-123` on a branch whose name holds a ticket: no stable branch, no release tag, no deferred build | Added to the default tags |
 | `PackageIconPath` | set | none | The icon (PNG or JPEG), packed as `icon<extension, lowercased>` |
 | `DASDK_DefaultPackageIconUrl` | set | empty (off) | A URL of the same icon, written as `PackageIconUrl` next to the kit's embedded icon for older clients; ignored when the project sets `PackageIcon` or `PackageIconUrl` ([Packaging](./packaging.md#package-metadata)) |

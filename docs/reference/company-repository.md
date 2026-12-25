@@ -3,7 +3,7 @@
 The repository of your own copy of the SDK ([Generating it](../how-tos/generate-sdk.md)) holds the configuration, your files, the generated package project and a short CI file of your own. Nothing else: no rename script, no name map, no check script of your own.
 
 ```text
-sdk.yml                     the configuration: names, modules, features, defaults
+sdk.yml                     the configuration of the generator: names, modules, features
 sdk.lock                    written by generate: the tool that wrote gen/, and each file's hash
 migration.yml               what a repository changes when it moves to your SDK
 company/                    everything of the company, packed whole: MSBuild files, scripts, package.icon.png, folder-readme.md
@@ -21,7 +21,7 @@ The folder is `gen/` unless the configuration names another with [`generated-fol
 
 **One layout.** The package has `gen/` as `Sdk/` and `company/` beside it, so every file finds the others by the same relative path in the repository and in the package. `gen/` holds no copy of your files, and editing a company file needs no generate: `generate --check` still says no change, and the next package carries the edit.
 
-**The SDK packs itself.** The package project is a consumer of the SDK in `gen/`, as your repositories are: the authors, copyright, licence, icon and repository URL come from the configuration and `company/` through the SDK's own modules. The project states what they cannot know: the package type, the description, the tags, the readme and the files. A module or feature the copy leaves out moves its value into the project.
+**The SDK packs itself.** The package project is a consumer of the SDK in `gen/`, as your repositories are: the authors, copyright, licence, icon and repository URL come from `company/` through the SDK's own modules. The project states what they cannot know: the package type, the description, the tags, the readme and the files. A module or feature the copy leaves out moves its value into the project.
 
 ## The tool manifest
 

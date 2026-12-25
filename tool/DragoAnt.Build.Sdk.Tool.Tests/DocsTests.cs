@@ -43,9 +43,9 @@ public sealed class DocsTests : IDisposable
     public void The_companys_checks_scripts_and_properties_are_documented_from_their_files()
     {
         var (codes, properties) = Pages(
-            ("before-sdk.props", "<Project>\n  <PropertyGroup>\n    <!-- doc: The feed | of the team. -->\n    <NWB_Feed Condition=\"'$(NWB_Feed)'==''\">https://feed</NWB_Feed>\n  </PropertyGroup>\n</Project>\n"),
-            ("before-sdk.targets", "<Project>\n  <Target Name=\"Old\">\n    <ItemGroup><_Old Include=\"NWB_Gone\" Condition=\"'$(NWB_Gone)'!=''\" /></ItemGroup>\n  </Target>\n</Project>\n"),
-            ("after-sdk.targets", """
+            ("init.props", "<Project>\n  <PropertyGroup>\n    <!-- doc: The feed | of the team. -->\n    <NWB_Feed Condition=\"'$(NWB_Feed)'==''\">https://feed</NWB_Feed>\n  </PropertyGroup>\n</Project>\n"),
+            ("old.targets", "<Project>\n  <Target Name=\"Old\">\n    <ItemGroup><_Old Include=\"NWB_Gone\" Condition=\"'$(NWB_Gone)'!=''\" /></ItemGroup>\n  </Target>\n</Project>\n"),
+            ("init.targets", """
 <Project>
   <Target Name="Ours" BeforeTargets="CoreCompile">
     <!-- NWBVER001: a version by hand. -->
@@ -55,10 +55,10 @@ public sealed class DocsTests : IDisposable
 """),
             ("ef/errors.ps1", "# NWBEF901: the tool is missing.\nStop-Nw 'NWBEF901' \"No `$tool in \"\"PATH\"\". Fix: run dotnet tool restore. Cannot be switched off.\"\n".Replace("\"\"", "`\"")));
         Assert.Equal(1, codes.Split("\n### NWBVER001\n").Length - 1);
-        Assert.Contains("<a id=\"NWBVER001\"></a>`NWBVER001` (warning) — a version by hand.\n\n**Message:** the csproj sets &lt;Version&gt; '&lt;value&gt;'.\n\n**Fix:** Remove `<Version>$(Version)</Version>`.\n\n**Or:** Keep it.\n\n**Silence:** `<NoWarn>$(NoWarn);NWBVER001</NoWarn>` in the csproj.\n\n**Defined in:** `company/after-sdk.targets`", codes);
+        Assert.Contains("<a id=\"NWBVER001\"></a>`NWBVER001` (warning) — a version by hand.\n\n**Message:** the csproj sets &lt;Version&gt; '&lt;value&gt;'.\n\n**Fix:** Remove `<Version>$(Version)</Version>`.\n\n**Or:** Keep it.\n\n**Silence:** `<NoWarn>$(NoWarn);NWBVER001</NoWarn>` in the csproj.\n\n**Defined in:** `company/init.targets`", codes);
         Assert.Contains("(error) — the tool is missing.\n\n**Message:** No $tool in \"PATH\".\n\n**Fix:** Run `dotnet tool restore`.\n\nIt cannot be switched off.\n\n**Defined in:** `company/ef/errors.ps1`", codes);
         Assert.Contains("| [Company checks](#company-checks) | `company/` | `EF901`, `VER001` |", codes);
-        Assert.Contains("## company/before-sdk.props\n", properties);
+        Assert.Contains("## company/init.props\n", properties);
         Assert.Contains("| <a id=\"NWB_Feed\"></a>`NWB_Feed` | `https://feed` | The feed &#124; of the team. |", properties);
         Assert.DoesNotContain("NWB_Gone", properties);
     }

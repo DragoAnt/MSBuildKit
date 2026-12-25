@@ -13,11 +13,7 @@
 
     <__P__CIPipelineId Condition="'$(__P__CIPipelineId)'==''">$(GITHUB_RUN_ID)</__P__CIPipelineId>
     <!-- The run number, not the run id: run ids are ~11 digits and overflow version parts. -->
-    <!--#if (BuildNumberFromId) -->
-    <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">$(GITHUB_RUN_ID)</__P__BuildNumber>
-    <!--#else -->
     <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">$(GITHUB_RUN_NUMBER)</__P__BuildNumber>
-    <!--#endif -->
     <__P__CommitSha Condition="'$(__P__IsDevEnv)'!='True' AND '$(__P__CommitSha)'==''">$(GITHUB_SHA)</__P__CommitSha>
 
     <__P__IsReleaseTag Condition="'$(__P__IsReleaseTag)'=='' AND '$(GITHUB_REF_TYPE)'=='tag'">True</__P__IsReleaseTag>

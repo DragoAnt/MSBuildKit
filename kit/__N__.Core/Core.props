@@ -4,6 +4,9 @@
        Loads after the CI modules, which map the CI environment onto the properties read here. -->
 
   <PropertyGroup>
+    <!--#if (HasDocsUrl) -->
+    <___P__DocsUrl>__DOCS_URL__</___P__DocsUrl>
+    <!--#endif -->
     <__P__CodesHelpBaseUrl Condition="'$(__P__CodesHelpBaseUrl)'==''">__HELP_URL__</__P__CodesHelpBaseUrl>
     <!-- True on a developer machine; a CI module flips it to False on its CI. -->
     <__P__IsDevEnv Condition="'$(__P__IsDevEnv)'=='' AND '$(__P__DeferredVersion)'=='true'">False</__P__IsDevEnv>
@@ -12,10 +15,8 @@
     <!-- A Version that exists before the kit loads (-p:Version=... or Directory.Build.props
          above the import) is the caller's decision: the version engine then renders nothing. -->
     <__P__ExplicitVersion Condition="'$(__P__ExplicitVersion)'==''">$(Version)</__P__ExplicitVersion>
-    <!--#if (DeferredPacksPrefix) -->
-    <!-- A deferred build renders no version: it packs VersionPrefix, and a later job versions the package. -->
-    <__P__ExplicitVersion Condition="'$(__P__ExplicitVersion)'=='' AND '$(__P__DeferredVersion)'=='true'">deferred</__P__ExplicitVersion>
-    <!--#endif -->
+    <!-- With __P__DeferredVersionMode=version-prefix a deferred build renders no version: it packs VersionPrefix for a later job to version. -->
+    <__P__ExplicitVersion Condition="'$(__P__ExplicitVersion)'=='' AND '$(__P__DeferredVersion)'=='true' AND '$(__P__DeferredVersionMode)'=='version-prefix'">deferred</__P__ExplicitVersion>
 
     <__P__ImplicitPackageVersions Condition="'$(__P__ImplicitPackageVersions)'==''">True</__P__ImplicitPackageVersions>
 
@@ -58,13 +59,6 @@
     <__P__IsStableBranchRegex Condition="'$(__P__IsStableBranchRegex)'==''">^main$</__P__IsStableBranchRegex>
     <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'=='' AND '$(__P__PullRequestNumber)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Branch), $(__P__IsStableBranchRegex), RegexOptions.IgnoreCase))">true</__P__IsStableBranch>
     <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'==''">false</__P__IsStableBranch>
-  </PropertyGroup>
-
-  <!-- The csproj text, read once for the modules that look into it before its body is evaluated. -->
-  <PropertyGroup>
-    <___P__CsprojText Condition="'$(___P__CsprojText)'=='' AND Exists('$(MSBuildProjectFullPath)')">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__CsprojText>
-    <!-- The csproj without its XML comments: a commented-out element is not a setting. -->
-    <___P__CsprojCode>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojText), '&lt;!--[\s\S]*?--&gt;', ''))</___P__CsprojCode>
   </PropertyGroup>
 
   <!--#if (Feature_Core_TfmRoutine) -->

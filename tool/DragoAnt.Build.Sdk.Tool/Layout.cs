@@ -6,7 +6,7 @@ namespace DragoAnt.Build.Sdk.Tool;
 /// </summary>
 internal static class Layout
 {
-    public static readonly string[] HookFiles = ["before-sdk.props", "after-sdk.props", "before-sdk.targets", "after-sdk.targets"];
+    public static readonly string[] HookFiles = ["init.props", "init.targets"];
 
     /// <summary>Whether the package carries a file of the generated folder in Sdk/; the rest is the package project.</summary>
     static bool InSdk(Config config, string path) =>

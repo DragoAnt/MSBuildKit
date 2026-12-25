@@ -23,7 +23,7 @@ public sealed class TestCommandTests : IDisposable
     [Fact]
     public void A_good_copy_passes_and_its_test_project_gets_the_package()
     {
-        var c = Generated("c", ("after-sdk.targets", Good));
+        var c = Generated("c", ("init.targets", Good));
         var tests = Path.Combine(Path.GetDirectoryName(c)!, "tests", "Own");
         Directory.CreateDirectory(tests);
         File.WriteAllText(Path.Combine(tests, "Own.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
@@ -32,7 +32,7 @@ public sealed class TestCommandTests : IDisposable
         Assert.True(r.Code == 0, r.All);
         Assert.DoesNotContain("FAIL", r.Output);
         foreach (var line in new[] { "gen/ is what sdk.yml generates", "it packs", "every check has the one shape", "every code has its docs section", "a repository restores it and gets each module's default",
-                     "it imports company/after-sdk.targets", "stops with NWBCORE003", "tests/Own/Own.csproj passes" })
+                     "it imports company/init.props, company/init.targets", "stops with NWBCORE003", "tests/Own/Own.csproj passes" })
             Assert.Matches($"(?m)^ok:   .*{System.Text.RegularExpressions.Regex.Escape(line)}", r.Output);
         Assert.False(Directory.Exists(Path.Combine(Path.GetDirectoryName(c)!, "dist")));
 
@@ -46,15 +46,15 @@ public sealed class TestCommandTests : IDisposable
     [Fact]
     public void A_package_of_another_state_and_an_edited_copy_fail()
     {
-        var c = Generated("c", ("after-sdk.targets", Good));
+        var c = Generated("c", ("init.targets", Good));
         var package = TestKit.DaSdk("pack", c, "1.2.3").Output.Trim();
-        File.AppendAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "after-sdk.targets"), "<!-- later -->\n");
+        File.AppendAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "init.targets"), "<!-- later -->\n");
         File.AppendAllText(Path.Combine(TestKit.Gen(c), "Sdk.props"), "<!-- edit -->\n");
         var r = TestKit.DaSdk("test", c, "--package", package);
         Assert.Equal(1, r.Code);
         Assert.Contains("FAIL: gen/ is what sdk.yml generates", r.Output);
         Assert.Contains("FAIL: it holds gen/ and the company's files, byte for byte", r.Output);
-        Assert.Contains("company/after-sdk.targets", r.Output);
+        Assert.Contains("company/init.targets", r.Output);
         Assert.DoesNotContain("it packs", r.Output);
         Assert.Equal(1, TestKit.DaSdk("test", c, "--package", "none.nupkg").Code);
     }
@@ -74,9 +74,9 @@ public sealed class TestCommandTests : IDisposable
     public void A_check_of_the_company_out_of_shape_is_named(string from, string to, string problem)
     {
         Assert.Contains(from, Good);
-        var c = Generated("c", ("after-sdk.targets", Good.Replace(from, to)));
-        Assert.Contains(Shape.Problems(Config.Load(c)), p => p.StartsWith("company/after-sdk.targets", StringComparison.Ordinal) && p.Contains(problem));
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "after-sdk.targets"), Good);
+        var c = Generated("c", ("init.targets", Good.Replace(from, to)));
+        Assert.Contains(Shape.Problems(Config.Load(c)), p => p.StartsWith("company/init.targets", StringComparison.Ordinal) && p.Contains(problem));
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "init.targets"), Good);
         Assert.Empty(Shape.Problems(Config.Load(c)));
     }
 }

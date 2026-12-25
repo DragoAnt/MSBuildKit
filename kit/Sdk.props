@@ -11,39 +11,42 @@
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</__P__SlnFileDirectory>
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'Directory.Build.props'))</__P__SlnFileDirectory>
     <__P__SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(__P__SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</__P__SlnFileDirectory>
+    <!-- The csproj text, read once for the files that look into it before its body is evaluated; Code is without its XML comments. -->
+    <___P__CsprojText Condition="'$(___P__CsprojText)'=='' AND Exists('$(MSBuildProjectFullPath)')">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__CsprojText>
+    <___P__CsprojCode>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojText), '&lt;!--[\s\S]*?--&gt;', ''))</___P__CsprojCode>
     <___P__TemplatesDefaulted Condition="'$(__P__Templates)'==''">true</___P__TemplatesDefaulted>
     <__P__Templates Condition="'$(__P__Templates)'==''">$(__P__SlnFileDirectory)__LOCAL_FOLDER__/.local/</__P__Templates>
   </PropertyGroup>
 
-  <Import Project="$(MSBuildThisFileDirectory)../company/before-sdk.props" Condition="Exists('$(MSBuildThisFileDirectory)../company/before-sdk.props')" />
+  <!-- The company's files, each optional. A value goes to the first that sets it: the repository (above the import), its team
+       (__P__Team), the company, the SDK. A team's files are read by its name in lower case; a name with no file is __C__TEAM001. -->
+  <PropertyGroup Condition="'$(__P__Team)'!=''">
+    <___P__TeamFile Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Team), '^[A-Za-z0-9._-]+$'))">$(MSBuildThisFileDirectory)../company/teams/$(__P__Team.ToLowerInvariant())</___P__TeamFile>
+    <___P__LoadedTeam Condition="'$(___P__TeamFile)'!='' AND (Exists('$(___P__TeamFile).props') OR Exists('$(___P__TeamFile).targets') OR Exists('$(___P__TeamFile).globalconfig'))">$(__P__Team)</___P__LoadedTeam>
+  </PropertyGroup>
+  <Import Project="$(___P__TeamFile).props" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).props')" />
+  <PropertyGroup>
+    <!-- A repository or team that sets only ManufacturerName is its own full name too, never half the company's. -->
+    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">$(ManufacturerName)</FullManufacturerName>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)../company/init.props" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.props')" />
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__BeforeInitProps)" Condition="'$(__P__BeforeInitProps)' != '' and Exists('$(__P__BeforeInitProps)')" />
   <!--#endif -->
 
-  <!-- The owner's defaults: a value set above the Sdk.props import, or by a file imported above, wins. A repository that
-       sets only ManufacturerName is its own full name too, never half the owner's. -->
   <PropertyGroup>
-    <!--#if (OwnerDefaults) -->
-    <FullManufacturerName Condition="'$(FullManufacturerName)'=='' AND '$(ManufacturerName)'!='' AND '$(ManufacturerName)'!='__MANUFACTURER__'">$(ManufacturerName)</FullManufacturerName>
-    <ManufacturerName Condition="'$(ManufacturerName)'==''">__MANUFACTURER__</ManufacturerName>
-    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">__FULL_MANUFACTURER__</FullManufacturerName>
-    <!--#else -->
     <FullManufacturerName Condition="'$(FullManufacturerName)'==''">$(ManufacturerName)</FullManufacturerName>
-    <!--#endif -->
-    <!--#if (HasCopyright && OwnerDefaults) -->
-    <Copyright Condition="'$(Copyright)'==''">__COPYRIGHT__</Copyright>
-    <!--#endif -->
-    <!--#if (Module_GitLab && HasCiHost) -->
-    <__P__GitLabHost Condition="'$(__P__GitLabHost)'==''">__CI_HOST__</__P__GitLabHost>
-    <!--#endif -->
-    <!--#if (HasLicense && OwnerDefaults) -->
-    <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">__LICENSE__</PackageLicenseExpression>
-    <!--#endif -->
-    <!--#if (Feature_Packaging_Icon && OwnerDefaults) -->
+    <!--#if (Feature_Packaging_Icon) -->
     <PackageIconPath Condition="'$(PackageIconPath)'=='' AND Exists('$(MSBuildThisFileDirectory)../company/package.icon.png')">$(MSBuildThisFileDirectory)../company/package.icon.png</PackageIconPath>
     <!--#endif -->
-    <!-- generator:configured-defaults -->
+    <IsPackable Condition="'$(IsPackable)'==''">false</IsPackable>
   </PropertyGroup>
+
+  <!-- Rule severities. The files' own global_level decides between them, and an .editorconfig wins over both. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)'=='.csproj'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)../company/init.globalconfig" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.globalconfig')" />
+    <GlobalAnalyzerConfigFiles Include="$(___P__TeamFile).globalconfig" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).globalconfig')" />
+  </ItemGroup>
 
   <!-- The module switches, __P__Module_<name>. The imports read the internal ___P__Module_<name> copies, so a
        project file cannot switch a module off halfway. Core has none. -->
@@ -65,7 +68,6 @@
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__AfterInitProps)" Condition="'$(__P__AfterInitProps)' != '' and Exists('$(__P__AfterInitProps)')" />
   <!--#endif -->
-  <Import Project="$(MSBuildThisFileDirectory)../company/after-sdk.props" Condition="Exists('$(MSBuildThisFileDirectory)../company/after-sdk.props')" />
 
   <PropertyGroup>
     <___P__SdkIsPackable>$(IsPackable)</___P__SdkIsPackable>

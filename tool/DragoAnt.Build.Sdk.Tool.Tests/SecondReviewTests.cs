@@ -26,7 +26,7 @@ public sealed class SecondReviewTests : IDisposable
 
     [Fact]
     public void A_url_of_the_configuration_may_name_a_CI_the_copy_leaves_out() =>
-        Ok(TestKit.DaSdk("generate", TestKit.Config(scratch, "c", [.. TestKit.Minimal.Where(l => l != "ci gitlab"), "ci none", "help-url https://github.com/northwind/sdk", "package-description Build SDK for GitHub & GitLab"])));
+        Ok(TestKit.DaSdk("generate", TestKit.Config(scratch, "c", [.. TestKit.Minimal.Where(l => l != "ci gitlab"), "ci none", "help-url https://github.com/northwind/sdk"])));
 
     [Fact]
     public void The_configuration_in_another_letter_case_is_the_same_file()

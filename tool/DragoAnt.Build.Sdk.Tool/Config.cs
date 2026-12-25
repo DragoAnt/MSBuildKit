@@ -9,9 +9,7 @@ internal sealed class ConfigException(string message) : Exception(message);
 internal sealed class Config
 {
     static readonly string[] SingleKeys =
-        ["prefix", "manufacturer", "full-manufacturer", "property-prefix", "code-prefix", "help-url", "license", "readme", "notice",
-         "copyright", "ci-host", "build-number", "package-description", "package-tags", "generated-folder", "local-folder",
-         "deferred-version", "tests-csproj-switch", "docs-url", "owner-defaults", "warnings-as-errors", "packable", "stable-branches", "version-strategy"];
+        ["prefix", "property-prefix", "code-prefix", "help-url", "docs-url", "readme", "notice", "generated-folder", "local-folder", "tests-csproj-switch"];
 
     static readonly string[] ListKeys = ["ci", "module", "feature", "rename"];
 
@@ -19,39 +17,17 @@ internal sealed class Config
     public required string Directory { get; init; }
     public required string Prefix { get; init; }
     public string PackageId => Prefix + ".Sdk";
-    public required string Manufacturer { get; init; }
-    public required string FullManufacturer { get; init; }
     public required string PropertyPrefix { get; init; }
     public required string CodePrefix { get; init; }
     public string HelpUrl { get; init; } = "";
-    public string License { get; init; } = "";
     public string? Readme { get; init; }
     public bool KeepNotice { get; init; } = true;
     public required IReadOnlyList<string> Ci { get; init; }
     public required IReadOnlyDictionary<string, string> Modules { get; init; }
     public required IReadOnlyDictionary<string, string> Features { get; init; }
     public required IReadOnlyList<(string Name, string NewName)> Renames { get; init; }
-    /// <summary>owner-defaults none: the SDK gives the packages built on it no name, copyright, licence or icon of its owner.</summary>
-    public bool OwnerDefaults { get; init; } = true;
-    /// <summary>The default TreatWarningsAsErrors of a repository: true unless the configuration says false or unset (null).</summary>
-    public string? WarningsAsErrors { get; init; } = "true";
-    /// <summary>The default IsPackable of a project: false unless the configuration says true.</summary>
-    public string Packable { get; init; } = "false";
-    /// <summary>The branches whose builds are stable versions, a regular expression (empty: the kit's, main).</summary>
-    public string StableBranches { get; init; } = "";
-    /// <summary>The default version strategy (empty: the kit's, ReleaseTag).</summary>
-    public string VersionStrategy { get; init; } = "";
-    static readonly string[] Strategies = ["ReleaseTag", "SemVer", "SemVer4", "DateBased", "VersionTag", "Manual"];
     /// <summary>Every line of the configuration: its key, its value and where it stands.</summary>
     public required IReadOnlyList<(string Key, string Value, int Line)> Lines { get; init; }
-    /// <summary>The default Copyright of the packages built on the SDK (empty: "Copyright (c) year full-manufacturer").</summary>
-    public string Copyright { get; init; } = "";
-    /// <summary>The host of a self-hosted CI for Source Link (GitLab), when the CI's variables do not name it.</summary>
-    public string CiHost { get; init; } = "";
-    /// <summary>The CI number a build number is taken from: counter (per project, the default) or id (instance-wide).</summary>
-    public string BuildNumber { get; init; } = "counter";
-    public string PackageDescription { get; init; } = "";
-    public string PackageTags { get; init; } = "";
     /// <summary>The folder beside the configuration the copy is generated into (generated-folder).</summary>
     public string GeneratedFolder { get; init; } = Tool.GeneratedFolder.Default;
     public string GeneratedPath => System.IO.Path.Combine(Directory, GeneratedFolder);
@@ -59,13 +35,16 @@ internal sealed class Config
     public string LocalFolder { get; init; } = ".msbuild";
     /// <summary>docs-url: the root of the SDK's docs site; help-url defaults to its codes.html.</summary>
     public string DocsRoot { get; init; } = "";
-    /// <summary>A deferred build packs a placeholder version until its run number comes (run-number), or VersionPrefix (version-prefix).</summary>
-    public string DeferredVersion { get; init; } = "run-number";
+    /// <summary>help-url is the codes.html of docs-url, so the copy writes the address once.</summary>
+    public bool HelpFromDocs { get; init; }
     /// <summary>A csproj's own &lt;IsTestsProject&gt;: read in the props phase (read), or refused with TEST013 (refuse).</summary>
     public string TestsCsprojSwitch { get; init; } = "read";
     /// <summary>The docs site of the SDK, derived from help-url: its index page when help-url names codes.html.</summary>
     public string DocsUrl => DocsRoot.Length > 0 ? DocsRoot : HelpUrl.EndsWith("/codes.html", StringComparison.Ordinal) ? HelpUrl[..^"codes.html".Length] + "index.html"
         : HelpUrl.EndsWith("/reference/codes.md", StringComparison.Ordinal) ? HelpUrl[..^"reference/codes.md".Length] + "README.md" : HelpUrl;
+
+    /// <summary>The company's values: a default of every repository, read by MSBuild and never by the generator.</summary>
+    public string Values => System.IO.Path.Combine(CompanyFolder, "init.props");
 
     /// <summary>The folder of the company's own files (CustomFiles).</summary>
     public string CompanyFolder => System.IO.Path.Combine(Directory, "company");
@@ -109,29 +88,22 @@ internal sealed class Config
         }
 
         var prefix = Required("prefix");
-        var manufacturer = Required("manufacturer");
-        var fullManufacturer = Get("full-manufacturer");
-        if (fullManufacturer.Length == 0) fullManufacturer = manufacturer;
         var pp = Required("property-prefix");
         var cp = Required("code-prefix");
+        var docsRoot = Get("docs-url").TrimEnd('/');
         var helpUrl = Get("help-url");
-        if (helpUrl.Length == 0 && Get("docs-url").Length > 0) helpUrl = Get("docs-url").TrimEnd('/') + "/codes.html";
-        var license = Get("license");
+        var helpFromDocs = helpUrl.Length == 0 && docsRoot.Length > 0;
+        if (helpFromDocs) helpUrl = docsRoot + "/codes.html";
         var notice = Get("notice");
 
         if (prefix.Length > 0 && !Regex.IsMatch(prefix, @"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$"))
             errors.Add($"prefix '{prefix}': letters, digits, '_' and '.' only");
-        foreach (var m in new[] { manufacturer, fullManufacturer })
-            if (m.Length > 0 && !Regex.IsMatch(m, @"^[A-Za-z0-9][A-Za-z0-9 .,()-]*$"))
-                errors.Add($"manufacturer '{m}': letters, digits, spaces and . , ( ) - only");
         if (pp.Length > 0 && !Regex.IsMatch(pp, "^[A-Za-z][A-Za-z0-9_]*_$"))
             errors.Add($"property-prefix '{pp}': a letter, then letters, digits or '_', ending with '_'");
         if (cp.Length > 0 && !Regex.IsMatch(cp, "^[A-Z][A-Z0-9]*$"))
             errors.Add($"code-prefix '{cp}': upper-case letters and digits, starting with a letter");
         if (helpUrl.Length > 0 && !Regex.IsMatch(helpUrl, "^https?://[^ \"<>&#']+$"))
             errors.Add($"help-url '{helpUrl}': an http(s) URL without spaces, quotes, '&', '<', '>' or '#'");
-        if (license.Length > 0 && !Regex.IsMatch(license, @"^[A-Za-z0-9.+-]+( (AND|OR|WITH) [A-Za-z0-9.+-]+)*$"))
-            errors.Add($"license '{license}': an SPDX license expression");
         if (notice is not ("" or "keep" or "omit"))
             errors.Add($"notice '{notice}': keep (the MIT licence requires it in every copy) or omit");
 
@@ -172,39 +144,13 @@ internal sealed class Config
             renames.Add((p[0], p[1]));
         }
 
-
-        var buildNumber = Get("build-number");
-        if (buildNumber.Length == 0) buildNumber = "counter";
-        if (buildNumber is not ("counter" or "id")) errors.Add($"build-number '{buildNumber}': counter (the project's pipeline or run number) or id (the instance-wide id)");
         var localFolder = Get("local-folder");
         if (localFolder.Length == 0) localFolder = ".msbuild";
         else if (!Regex.IsMatch(localFolder, @"^\.?[A-Za-z0-9_][A-Za-z0-9_.-]*$")) errors.Add($"local-folder '{localFolder}': one folder name at the repository root, '.msbuild'");
-        var ciHost = Get("ci-host");
-        if (ciHost.Length > 0 && !Regex.IsMatch(ciHost, "^[A-Za-z0-9.-]+(:[0-9]+)?$")) errors.Add($"ci-host '{ciHost}': a host name");
-        var docsRoot = Get("docs-url");
         if (docsRoot.Length > 0 && !Regex.IsMatch(docsRoot, "^https?://[^ \"<>&']+$")) errors.Add($"docs-url '{docsRoot}': an http(s) URL");
-        var deferredVersion = Get("deferred-version");
-        if (deferredVersion.Length == 0) deferredVersion = "run-number";
-        if (deferredVersion is not ("run-number" or "version-prefix")) errors.Add($"deferred-version '{deferredVersion}': run-number or version-prefix");
         var testsSwitch = Get("tests-csproj-switch");
         if (testsSwitch.Length == 0) testsSwitch = "read";
         if (testsSwitch is not ("read" or "refuse")) errors.Add($"tests-csproj-switch '{testsSwitch}': read or refuse");
-
-        var ownerDefaults = Get("owner-defaults");
-        if (ownerDefaults is not ("" or "keep" or "none")) errors.Add($"owner-defaults '{ownerDefaults}': keep (the default) or none");
-        if (ownerDefaults == "none" && Get("copyright").Length > 0) errors.Add("copyright is a default of the packages built on the SDK, and owner-defaults none gives them none; delete one of the two lines");
-        string OneOf(string key, string byDefault, params string[] values)
-        {
-            var v = Get(key);
-            if (v.Length > 0 && !values.Contains(v)) errors.Add($"{key} '{v}': one of {string.Join(", ", values)}");
-            return v.Length > 0 ? v : byDefault;
-        }
-        var warningsAsErrors = OneOf("warnings-as-errors", "true", "true", "false", "unset");
-        var packable = OneOf("packable", "false", "true", "false");
-        var versionStrategy = OneOf("version-strategy", "", Strategies);
-        var stableBranches = Get("stable-branches");
-        try { _ = new Regex(stableBranches); }
-        catch (ArgumentException e) { errors.Add($"stable-branches '{stableBranches}': not a regular expression ({e.Message})"); }
 
         var generatedFolder = Get("generated-folder");
         if (generatedFolder.Length == 0) generatedFolder = Tool.GeneratedFolder.Default;
@@ -214,17 +160,12 @@ internal sealed class Config
 
         var config = new Config
         {
-            File = full, Directory = dir, Prefix = prefix, Manufacturer = manufacturer, FullManufacturer = fullManufacturer,
-            PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, License = license, Readme = readme.Length > 0 ? readme : null,
+            File = full, Directory = dir, Prefix = prefix,
+            PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, HelpFromDocs = helpFromDocs, Readme = readme.Length > 0 ? readme : null,
             KeepNotice = notice != "omit", Ci = vendors, Modules = modules, Features = features,
-            Renames = renames, 
-            Copyright = Get("copyright"), CiHost = ciHost, BuildNumber = buildNumber,
-            PackageDescription = Get("package-description"), PackageTags = Get("package-tags"),
-            GeneratedFolder = generatedFolder, LocalFolder = localFolder,
-            DeferredVersion = deferredVersion,
+            Renames = renames, GeneratedFolder = generatedFolder, LocalFolder = localFolder,
             DocsRoot = docsRoot, TestsCsprojSwitch = testsSwitch,
-            Lines = all, OwnerDefaults = ownerDefaults != "none",
-            WarningsAsErrors = warningsAsErrors == "unset" ? null : warningsAsErrors, Packable = packable, StableBranches = stableBranches, VersionStrategy = versionStrategy,
+            Lines = all,
         };
         if (checkFiles) config.CheckFiles();
         return config;
