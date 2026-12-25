@@ -7,14 +7,14 @@ sdk.yml                     the configuration: names, modules, features, default
 sdk.lock                    written by generate: the tool that wrote gen/, and each file's hash
 migration.yml               what a repository changes when it moves to your SDK
 company/                    your own MSBuild files and scripts, packed whole
-gen/                        written by da-sdk-gen generate, committed, never edited by hand
+gen/                        written by da-sdk generate, committed, never edited by hand
   Sdk.props, Sdk.targets    the SDK's entry points: the load order, one flat list each
   Contoso.Build.Core/ ...   one folder per module the copy keeps
   res/                      the kit's package icon (when you give none)
   Contoso.Build.Sdk.csproj  the package project: packs gen/ and your company files from where they are
-tests/                      your own test projects, run by da-sdk-gen test
+tests/                      your own test projects, run by da-sdk test
 .config/dotnet-tools.json   the tool, at the exact version that generated gen/
-Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk-gen pack
+Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk pack
 .gitlab-ci.yml              GitLab, or .github/workflows/sdk.yml: test, pack, publish
 ```
 
@@ -24,7 +24,7 @@ The folder is `gen/` unless the configuration names another with [`generated-fol
 
 ## The tool manifest
 
-`dotnet new tool-manifest` and `dotnet tool install --local DragoAnt.Build.Sdk.Gen` write it; `dotnet tool restore` gives the CI and your colleagues the same tool. `sdk.lock` names the tool that wrote `gen/`, so `generate --check` fails when the manifest has another version: generate again with the new one.
+`dotnet new tool-manifest` and `dotnet tool install --local DragoAnt.Build.Sdk.Tool` write it; `dotnet tool restore` gives the CI and your colleagues the same tool. `sdk.lock` names the tool that wrote `gen/`, so `generate --check` fails when the manifest has another version: generate again with the new one.
 
 ## The CI
 
@@ -37,8 +37,8 @@ sdk:
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
     - dotnet tool restore
-    - dotnet tool run da-sdk-gen pack sdk.yml "${CI_COMMIT_TAG:-0.0.0-ci.$CI_PIPELINE_IID}"
-    - dotnet tool run da-sdk-gen test sdk.yml --package dist/*.nupkg
+    - dotnet tool run da-sdk pack sdk.yml "${CI_COMMIT_TAG:-0.0.0-ci.$CI_PIPELINE_IID}"
+    - dotnet tool run da-sdk test sdk.yml --package dist/*.nupkg
   artifacts:
     paths:
       - dist/
@@ -80,10 +80,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet tool restore
-      - run: dotnet tool run da-sdk-gen pack sdk.yml "$VERSION"
+      - run: dotnet tool run da-sdk pack sdk.yml "$VERSION"
         env:
           VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('0.0.0-ci.{0}', github.run_number) }}
-      - run: dotnet tool run da-sdk-gen test sdk.yml --package dist/*.nupkg
+      - run: dotnet tool run da-sdk test sdk.yml --package dist/*.nupkg
       - uses: actions/upload-artifact@v5
         with:
           name: sdk
@@ -107,10 +107,10 @@ Pin the actions to commit SHAs in your own file, as your policy asks.
 
 ## Pointing the codes at the site
 
-Publish the [reference pages](./generate-sdk.md#the-reference-pages) with your docs engine: `da-sdk-gen docs sdk.yml --out docs`, then `mkdocs build --no-directory-urls`, for example. Set `help-url` to the published `codes.html`, `https://contoso.gitlab.io/build/sdk/codes.html`: every warning and error then links to its own section of it.
+Publish the [reference pages](./generate-sdk.md#the-reference-pages) with your docs engine: `da-sdk docs sdk.yml --out docs`, then `mkdocs build --no-directory-urls`, for example. Set `help-url` to the published `codes.html`, `https://contoso.gitlab.io/build/sdk/codes.html`: every warning and error then links to its own section of it.
 
 ## Updating to a new kit release
 
-1. Install the new tool: `dotnet tool update --local DragoAnt.Build.Sdk.Gen --version <version>`.
-2. Run `da-sdk-gen generate sdk.yml`, read `git diff`, and run `da-sdk-gen test sdk.yml`.
+1. Install the new tool: `dotnet tool update --local DragoAnt.Build.Sdk.Tool --version <version>`.
+2. Run `da-sdk generate sdk.yml`, read `git diff`, and run `da-sdk test sdk.yml`.
 3. Commit `gen/`, `sdk.lock` and the manifest, bump `Directory.Version.props`, and tag.

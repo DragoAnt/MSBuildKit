@@ -1,6 +1,6 @@
 #!/bin/sh
 # Keeps the documentation honest against the kit, read as the kit's own copy (the markers of kit/ replaced
-# with the names of sdk.yml, as da-sdk-gen generate does): every property and item the kit defines has a row
+# with the names of sdk.yml, as da-sdk generate does): every property and item the kit defines has a row
 # in docs/reference/properties.md, every code it reports a section headed by the code id in
 # docs/reference/codes.md, every <Warning>/<Error> a HelpLink to that section, every name and code with
 # the kit's prefixes (tools/kit-names) the docs mention exists in the kit, no file spells a retired name

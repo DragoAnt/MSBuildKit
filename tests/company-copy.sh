@@ -1,5 +1,5 @@
-# A generated copy at work: da-sdk-gen generate writes the company copy of samples/CompanyCopy/sdk.yml (with a fixture
-# icon), da-sdk-gen pack packs it, and a subset of the Sdk-delivery checks runs against it under its own names: the
+# A generated copy at work: da-sdk generate writes the company copy of samples/CompanyCopy/sdk.yml (with a fixture
+# icon), da-sdk pack packs it, and a subset of the Sdk-delivery checks runs against it under its own names: the
 # package, the sample's properties (owner, modules, renamed property, Microsoft versions, the order of the
 # custom files), build, tests, a GitLab tag pack, and the guards. The generator's own cases: tool/*.Tests.
 # Sourced by tests/suite.sh after tests/sdk.sh: uses its sdk_* helpers, $sdk_feed and $sdk_version.
@@ -17,20 +17,20 @@ for gc_h in before-sdk.props after-sdk.props before-sdk.targets after-sdk.target
   [ -f "$gc_f" ] || printf '<Project>\n</Project>\n' > "$gc_f"
   sed "s#^</Project>#  <PropertyGroup>\n    <CTSDK_Trace>\$(CTSDK_Trace);$gc_h</CTSDK_Trace>\n  </PropertyGroup>\n</Project>#" "$gc_f" > "$gc_f.new" && mv "$gc_f.new" "$gc_f"
 done
-if sh "$here/tools/da-sdk-gen.sh" generate "$(sdk_native "$gn_a/sdk.yml")" > "$gn_out/generate.log" 2>&1; then
-  pass "company copy: da-sdk-gen generate writes $gn_id from samples/CompanyCopy/sdk.yml"
-else bad "company copy: da-sdk-gen generate (see $gn_out/generate.log)"; cat "$gn_out/generate.log"; fi
-if sh "$here/tools/da-sdk-gen.sh" generate "$(sdk_native "$gn_a/sdk.yml")" --check > "$gn_out/check.log" 2>&1 && grep -q 'no change' "$gn_out/check.log"; then
-  pass "company copy: da-sdk-gen generate --check on the unchanged copy says no change"
+if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$gn_a/sdk.yml")" > "$gn_out/generate.log" 2>&1; then
+  pass "company copy: da-sdk generate writes $gn_id from samples/CompanyCopy/sdk.yml"
+else bad "company copy: da-sdk generate (see $gn_out/generate.log)"; cat "$gn_out/generate.log"; fi
+if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$gn_a/sdk.yml")" --check > "$gn_out/check.log" 2>&1 && grep -q 'no change' "$gn_out/check.log"; then
+  pass "company copy: da-sdk generate --check on the unchanged copy says no change"
 else bad "company copy: --check on an unchanged copy (see $gn_out/check.log)"; fi
 gn_gl="GITLAB_CI=true CI_PIPELINE_ID=1234567890 CI_PIPELINE_IID=42 CI_COMMIT_SHA=0123456789abcdef0123456789abcdef01234567 CI_PROJECT_URL=https://gitlab.example.com/group/project CI_SERVER_HOST=gitlab.example.com CI_SERVER_URL=https://gitlab.example.com"
 # gn_pack <version> <out>: the package's path.
-gn_pack() { sh "$here/tools/da-sdk-gen.sh" pack "$(sdk_native "$gn_a/sdk.yml")" "$1" --out "$(sdk_native "$2")" | tr -d "\r"; }
+gn_pack() { sh "$here/tools/da-sdk.sh" pack "$(sdk_native "$gn_a/sdk.yml")" "$1" --out "$(sdk_native "$2")" | tr -d "\r"; }
 gn_nupkg=""
 if gn_nupkg=$(gn_pack "$sdk_version" "$sdk_feed" 2> "$gn_out/pack.log") && [ -f "$gn_nupkg" ]; then
-  pass "company copy: da-sdk-gen pack packs $gn_id $sdk_version"
+  pass "company copy: da-sdk pack packs $gn_id $sdk_version"
 else
-  bad "company copy: da-sdk-gen pack (see $gn_out/pack.log)"; tail -n 20 "$gn_out/pack.log"; gn_nupkg=""
+  bad "company copy: da-sdk pack (see $gn_out/pack.log)"; tail -n 20 "$gn_out/pack.log"; gn_nupkg=""
 fi
 if [ -n "$gn_nupkg" ]; then
   zip_list "$gn_nupkg" | sort > "$gn_out/nupkg.files"
@@ -47,7 +47,7 @@ if [ -n "$gn_nupkg" ]; then
   case " $gn_top" in *" Sdk "*|*" custom "*|*" msbuild "*|*" company "*|*".png "*) bad "company copy: gen/ is not flat or holds a company file: $gn_top" ;;
     *) pass "company copy: gen/ is flat (Sdk.props, Sdk.targets, a folder per module) and holds no company file, icon or readme" ;; esac
   grep -q '<packageType name="MSBuildSdk"' "$gn_out/nuspec" && grep -q '<authors>Contoso</authors>' "$gn_out/nuspec" \
-    && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|da-sdk-gen' "$gn_out/nuspec" "$gn_out/nupkg.files" \
+    && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|da-sdk' "$gn_out/nuspec" "$gn_out/nupkg.files" \
     && pass "company copy: the nuspec is an MSBuildSdk by Contoso, and no entry or nuspec field names the kit" \
     || bad "company copy: the nuspec or the file list (see $gn_out/nuspec, $gn_out/nupkg.files)"
   ! grep -Eq '(^|/)[^/]*\.lock$' "$gn_out/nupkg.files" \
@@ -114,20 +114,20 @@ rm -rf "$gn_sample/.mskit"
 
 # The copy and its package, checked by the tool; the reference pages of the copy.
 if [ -n "$gn_nupkg" ]; then
-  if sh "$here/tools/da-sdk-gen.sh" test "$(sdk_native "$gn_a/sdk.yml")" --package "$(sdk_native "$gn_nupkg")" > "$gn_out/test-copy.log" 2>&1; then
-    pass "company copy: da-sdk-gen test passes every check on the package ($(grep -c '^ok:' "$gn_out/test-copy.log"))"
-  else bad "company copy: da-sdk-gen test (see $gn_out/test-copy.log)"; grep -A2 '^FAIL' "$gn_out/test-copy.log" | sed -n '1,12p'; fi
+  if sh "$here/tools/da-sdk.sh" test "$(sdk_native "$gn_a/sdk.yml")" --package "$(sdk_native "$gn_nupkg")" > "$gn_out/test-copy.log" 2>&1; then
+    pass "company copy: da-sdk test passes every check on the package ($(grep -c '^ok:' "$gn_out/test-copy.log"))"
+  else bad "company copy: da-sdk test (see $gn_out/test-copy.log)"; grep -A2 '^FAIL' "$gn_out/test-copy.log" | sed -n '1,12p'; fi
   # A company file edited: gen/ does not change, and the next package carries the edit.
   printf '<!-- edited by the company -->\n' >> "$gn_a/company/after-sdk.targets"
   gn_edit="$gn_out/edited"; mkdir -p "$gn_edit"
-  if sh "$here/tools/da-sdk-gen.sh" generate "$(sdk_native "$gn_a/sdk.yml")" --check > "$gn_out/check-edit.log" 2>&1 && grep -q 'no change' "$gn_out/check-edit.log" \
+  if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$gn_a/sdk.yml")" --check > "$gn_out/check-edit.log" 2>&1 && grep -q 'no change' "$gn_out/check-edit.log" \
       && gn_ed=$(gn_pack "$sdk_version-edit" "$gn_edit" 2> "$gn_out/pack-edit.log") \
       && zip_cat "$gn_ed" Sdk/custom/company/after-sdk.targets | grep 'edited by the company' > /dev/null; then
     pass "company copy: an edited company file needs no generate (--check: no change), and the next package carries the edit"
   else bad "company copy: an edited company file (see $gn_out/check-edit.log, $gn_out/pack-edit.log)"; fi
 fi
-if sh "$here/tools/da-sdk-gen.sh" docs "$(sdk_native "$gn_a/sdk.yml")" --out "$(sdk_native "$gn_out/docs")" > "$gn_out/docs.log" 2>&1 \
+if sh "$here/tools/da-sdk.sh" docs "$(sdk_native "$gn_a/sdk.yml")" --out "$(sdk_native "$gn_out/docs")" > "$gn_out/docs.log" 2>&1 \
     && grep -qx '### CTSDKREN001' "$gn_out/docs/codes.md" && grep -q 'id="CTSDK_StableBranchRegex"' "$gn_out/docs/properties.md" \
     && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|dasdk' "$gn_out/docs"/*.md; then
-  pass "company copy: da-sdk-gen docs writes codes.md and properties.md, the company's included, with no name of the kit"
-else bad "company copy: da-sdk-gen docs (see $gn_out/docs.log)"; tail -n 5 "$gn_out/docs.log"; fi
+  pass "company copy: da-sdk docs writes codes.md and properties.md, the company's included, with no name of the kit"
+else bad "company copy: da-sdk docs (see $gn_out/docs.log)"; tail -n 5 "$gn_out/docs.log"; fi

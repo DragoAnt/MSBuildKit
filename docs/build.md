@@ -110,4 +110,4 @@ A reference to a `Type="Error"` package fails with [`DASDKRES001`](./reference/c
 
 ## Retired names
 
-A property or item set under its spelling before 11.0.0 (`MSKit_<Name>`) stops the build with [`DASDKCORE005`](./reference/codes.md#dasdkcore005) naming the new spelling or what to do: the kit's [`company/before-sdk.targets`](../company/before-sdk.targets) lists the names. [`da-sdk-gen migrate`](./migrating-to-sdk.md#4-rename-the-properties-turn-your-optional-parts-into-modules) changes them in a repository. A [copy](./generate-sdk.md) has no such check; a company writes its own.
+A property or item set under its spelling before 11.0.0 (`MSKit_<Name>`) stops the build with [`DASDKCORE005`](./reference/codes.md#dasdkcore005) naming the new spelling or what to do: the kit's [`company/before-sdk.targets`](../company/before-sdk.targets) lists the names. [`da-sdk migrate`](./migrating-to-sdk.md#4-rename-the-properties-turn-your-optional-parts-into-modules) changes them in a repository. A [copy](./generate-sdk.md) has no such check; a company writes its own.

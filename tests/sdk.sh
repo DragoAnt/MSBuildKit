@@ -87,9 +87,9 @@ sdk_prop() { sp_name="$2"; sdk_props "$@" | sed -n "s/^$sp_name=//p"; }
 sdk_kitconf="$sdk_out/kitconf"
 mkdir -p "$sdk_kitconf"
 cp "$here/sdk.yml" "$here/README.md" "$sdk_kitconf/"; cp -R "$here/company" "$sdk_kitconf/company"
-if sh "$here/tools/da-sdk-gen.sh" generate "$(sdk_native "$sdk_kitconf/sdk.yml")" > "$sdk_out/da-sdk-gen.log" 2>&1; then
-  pass "sdk: da-sdk-gen generate writes the kit's own SDK from sdk.yml"
-else bad "sdk: da-sdk-gen generate sdk.yml (see $sdk_out/da-sdk-gen.log)"; tail -n 20 "$sdk_out/da-sdk-gen.log"; fi
+if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$sdk_kitconf/sdk.yml")" > "$sdk_out/da-sdk.log" 2>&1; then
+  pass "sdk: da-sdk generate writes the kit's own SDK from sdk.yml"
+else bad "sdk: da-sdk generate sdk.yml (see $sdk_out/da-sdk.log)"; tail -n 20 "$sdk_out/da-sdk.log"; fi
 # The package's Sdk/ as gen/ maps to it (the module folders under msbuild/, res/, the company's files under custom/):
 # what every later check reads, and what the packed package must hold file for file.
 kit="$sdk_kitconf/view/Sdk"

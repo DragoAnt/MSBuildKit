@@ -1,5 +1,5 @@
 # The kit's own SDK package, DragoAnt.Build.Sdk, generated from the kit like any other copy: the kit is the
-# first user of its generator. tools/pack-sdk.sh runs `da-sdk-gen generate sdk.yml` and packs gen/. Keys: docs/generate-sdk.md.
+# first user of its generator. tools/pack-sdk.sh runs `da-sdk generate sdk.yml` and packs gen/. Keys: docs/generate-sdk.md.
 # company/ holds the owner's defaults and the guard of the names before 11.0.0; migration.yml has those names for `migrate`.
 
 prefix: DragoAnt.Build

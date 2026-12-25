@@ -1,5 +1,5 @@
 # Switching a repository between the two company modes: one company layer (tests/fixtures/CompanyModes) packed
-# as an extension SDK that imports this one, and as a copy from da-sdk-gen generate. A consumer built
+# as an extension SDK that imports this one, and as a copy from da-sdk generate. A consumer built
 # on each, its names changed between them, evaluates the same values (the prefix aside); the
 # same switch without the rename gives different ones, and switching back restores every file.
 # Sourced by tests/suite.sh after tests/sdk.sh: uses its sdk_* helpers, $sdk_out, $sdk_feed, $sdk_version,
@@ -23,10 +23,10 @@ mkdir -p "$cm/copy/company"; cp "$cm/layer.props" "$cm/copy/company/before-sdk.p
 sdk_reprefix "$cm/copy/company" "$kit_property_prefix" "$kit_code_prefix" "$cm_pp" "$cm_cp"
 printf 'prefix: Switchco.Build\nmanufacturer: Switchco\nfull-manufacturer: Switchco Ltd\nproperty-prefix: %s\ncode-prefix: %s\nlicense: MIT\nci: gitlab\n' \
   "$cm_pp" "$cm_cp" > "$cm/copy/sdk.yml"
-if sh "$here/tools/da-sdk-gen.sh" generate "$(sdk_native "$cm/copy/sdk.yml")" > "$cm/copy.log" 2>&1; then
-  sh "$here/tools/da-sdk-gen.sh" pack "$(sdk_native "$cm/copy/sdk.yml")" "$sdk_version" --out "$(sdk_native "$sdk_feed")" > "$cm/copy-pack.log" 2>&1 || bad "company modes: the copy did not pack (see $cm/copy-pack.log)"
+if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$cm/copy/sdk.yml")" > "$cm/copy.log" 2>&1; then
+  sh "$here/tools/da-sdk.sh" pack "$(sdk_native "$cm/copy/sdk.yml")" "$sdk_version" --out "$(sdk_native "$sdk_feed")" > "$cm/copy-pack.log" 2>&1 || bad "company modes: the copy did not pack (see $cm/copy-pack.log)"
 else
-  bad "company modes: da-sdk-gen generate (see $cm/copy.log)"
+  bad "company modes: da-sdk generate (see $cm/copy.log)"
 fi
 
 cm_repo="$cm/consumer"

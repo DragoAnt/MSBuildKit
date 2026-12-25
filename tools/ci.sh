@@ -8,7 +8,7 @@
 #   sdk-install <major>             the SDK versions of a line, as a multi-line step output (versions)
 #   shell-syntax                    sh -n on every script of tools/ and tests/
 #   step-summary <major>            the self-test totals and the coverage summary into the step summary
-#   tool-tests                      build the da-sdk-gen tool and run its tests
+#   tool-tests                      build the da-sdk tool and run its tests
 #   check-packages <version> <dir>  the SDK package's files, type and readme links, and the kit inside the tool
 #   tool-first-user <version> <dir> use the packed tool from <dir> as a repository does (tools/tool-first-user.sh)
 #   sample-manifest <out>           generate samples/CompanyCopy with the checkout and write the file hashes of its lock to <out>
@@ -46,8 +46,8 @@ case "$step" in
     { echo "### SDK $1"; cat "$here/dist/selftest/summary.txt" 2> /dev/null || true; } >> "$summary"
     if [ -f "$here/dist/coverage/SummaryGithub.md" ]; then cat "$here/dist/coverage/SummaryGithub.md" >> "$summary"; fi ;;
   tool-tests)
-    dotnet build "$here/tool/da-sdk-gen.slnx" -nologo -c Release
-    dotnet "$here/dist/tool/bin/DragoAnt.Build.Sdk.Gen.Tests/Release/net10.0/DragoAnt.Build.Sdk.Gen.Tests.dll" ;;
+    dotnet build "$here/tool/da-sdk.slnx" -nologo -c Release
+    dotnet "$here/dist/tool/bin/DragoAnt.Build.Sdk.Tool.Tests/Release/net10.0/DragoAnt.Build.Sdk.Tool.Tests.dll" ;;
   check-packages)
     version=$1; dir=$2
     . "$here/tools/zip.sh"
@@ -61,7 +61,7 @@ case "$step" in
     grep '<packageType name="MSBuildSdk"' "$dir/nuspec.xml" > /dev/null || fail "the package type is not MSBuildSdk"
     zip_cat "$nupkg" README.md > "$dir/readme.md"
     ! grep '](\./' "$dir/readme.md" > /dev/null || fail "the package README has relative links"
-    zip_list "$dir/DragoAnt.Build.Sdk.Gen.$version.nupkg" > "$dir/tool-files.txt"
+    zip_list "$dir/DragoAnt.Build.Sdk.Tool.$version.nupkg" > "$dir/tool-files.txt"
     grep 'tools/net10.0/any/kitroot/kit/kit.modules' "$dir/tool-files.txt" > /dev/null || fail "the tool package does not carry the kit" ;;
   tool-first-user) sh "$here/tools/tool-first-user.sh" "$1" "$2" || fail "the packed tool does not work as a repository uses it" ;;
   sample-manifest)
@@ -70,7 +70,7 @@ case "$step" in
     cp "$here/samples/CompanyCopy/sdk.yml" "$work/"; cp -R "$here/samples/CompanyCopy/company" "$work/company"
     conf=$work/sdk.yml
     ! command -v cygpath > /dev/null 2>&1 || conf=$(cygpath -m "$conf")
-    sh "$here/tools/da-sdk-gen.sh" generate "$conf" > "$work/generate.log" 2>&1 || { cat "$work/generate.log"; fail "the sample copy does not generate"; }
+    sh "$here/tools/da-sdk.sh" generate "$conf" > "$work/generate.log" 2>&1 || { cat "$work/generate.log"; fail "the sample copy does not generate"; }
     mkdir -p "$(dirname "$out")"; sed -n '/^files:/,$p' "$work/sdk.lock" > "$out"
     ! grep -q "$(printf '\r')" "$out" || fail "the sample manifest has CR line ends" ;;
   same-manifests)
@@ -93,7 +93,7 @@ case "$step" in
   nuget-key)
     [ -n "${NUGET_API_KEY:-}" ] || fail "The secret NUGET_ORG_API_KEY is not set for this repository, so nothing could be published. Give the repository access to the organisation secret (organisation Settings > Secrets and variables > Actions), then re-run this workflow." ;;
   push-packages)
-    for id in DragoAnt.Build.Sdk DragoAnt.Build.Sdk.Gen; do
+    for id in DragoAnt.Build.Sdk DragoAnt.Build.Sdk.Tool; do
       dotnet nuget push "$2/$id.$1.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
     done ;;
   release-notes)

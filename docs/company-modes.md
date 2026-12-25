@@ -6,7 +6,7 @@
 
 | | Extension mode (default) | Your own copy |
 | --- | --- | --- |
-| You publish | a company SDK: your defaults and two imports | the kit under your package id, from `da-sdk-gen generate` and one `sdk.yml` |
+| You publish | a company SDK: your defaults and two imports | the kit under your package id, from `da-sdk generate` and one `sdk.yml` |
 | Your builds load | your SDK and `DragoAnt.Build.Sdk` | your copy only |
 | You maintain | your defaults; the kit version you import | `sdk.yml` and `company/`; regenerate from each kit release |
 | A kit fix reaches you | bump the version your SDK imports and republish | regenerate from the release that has it, read the report, republish ([Regenerating](./generate-sdk.md#regenerating)) |
@@ -39,7 +39,7 @@ Swap the names for the way back, and read `git diff`. A file that ships inside o
    ```
 
    Add any property your company SDK or the repository sets. Check: `before.json` lists every name with a value.
-2. **Write the configuration.** Rename your company SDK's `Sdk.props` to your prefixes ([Renaming a repository](#renaming-a-repository)) and save it as `company/before-sdk.props`; import the kit's own defaults you rely on (its [`company/before-sdk.props`](../company/before-sdk.props), renamed the same way) from there, and set the modules your company SDK switched on to `on` under `module`. Generate, pack and publish from the kit release your company SDK imports ([Your own copy of the SDK](./generate-sdk.md)). Check: `da-sdk-gen test sdk.yml` passes.
+2. **Write the configuration.** Rename your company SDK's `Sdk.props` to your prefixes ([Renaming a repository](#renaming-a-repository)) and save it as `company/before-sdk.props`; import the kit's own defaults you rely on (its [`company/before-sdk.props`](../company/before-sdk.props), renamed the same way) from there, and set the modules your company SDK switched on to `on` under `module`. Generate, pack and publish from the kit release your company SDK imports ([Your own copy of the SDK](./generate-sdk.md)). Check: `da-sdk test sdk.yml` passes.
 3. **Point the repository at the copy** with the two names of [Renaming a repository](#renaming-a-repository), and pin the copy's version in `global.json`.
 
    Check: `global.json` pins `Contoso.Build.Sdk` at the copy's version, both `Directory.Build.*` imports name it, and `git grep Acme.Build.Sdk` finds nothing.
@@ -59,7 +59,7 @@ The kit's own test suite runs both switches on a fixture (`tests/company-modes.s
 
 ## What a switch cannot do
 
-- **A copy whose generated files were edited by hand.** `da-sdk-gen generate` refuses to regenerate it (exit 3) and lists the changed files, so there is no clean copy to switch to or from. Move each change into a file of `company/`, regenerate, and compare as in step 4; or pass `--force`, which discards the edits.
+- **A copy whose generated files were edited by hand.** `da-sdk generate` refuses to regenerate it (exit 3) and lists the changed files, so there is no clean copy to switch to or from. Move each change into a file of `company/`, regenerate, and compare as in step 4; or pass `--force`, which discards the edits.
 - **A file that ships in your packages.** Rename it if your packages' users should see the new names, and say so in your release notes.
 - **A name it cannot see as a whole word**, such as a property name built from pieces (`$(Prefix)Branch`) or spelled in a generated file you do not keep in the repository. The comparison in step 4 shows its value change.
 - **Settings of your organisation outside the repository**, such as CI variables (`DASDK_DeferredVersion`) or environment variables on build machines: rename them where they are set. A name of the other mode does nothing, which step 4 reveals.

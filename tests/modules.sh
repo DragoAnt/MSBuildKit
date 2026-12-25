@@ -2,7 +2,7 @@
 # Sdk.props / Sdk.targets behind its switch (Core has none), and tools/docs-check.sh holds every module to one
 # folder with at most <name>.props, <name>.targets and res/, the imports kit.modules names, and a doc page whose
 # heading names it; here a broken copy of the repository proves that each of those rules fails. The import order
-# itself is tested by the tool's tests (tool/DragoAnt.Build.Sdk.Gen.Tests).
+# itself is tested by the tool's tests (tool/DragoAnt.Build.Sdk.Tool.Tests).
 # Sourced by tests/suite.sh after tests/sdk.sh: uses its pass, bad, $out, $here and $kit (the generated Sdk/).
 
 md_ungated=$(cat "$kit/Sdk.props" "$kit/Sdk.targets" | grep 'MSBuildThisFileDirectory)msbuild/DragoAnt\.Build\.[^/]*/' | awk '

@@ -56,8 +56,8 @@ Everything you set above and below the old imports stays where it is.
 The plain-files releases named their properties `MSKit_*` and their codes `MSKIT*`; from 11.0.0 they are `DASDK_*` and `DASDK*`, and a build that still sets an old name stops with [`DASDKCORE005`](./reference/codes.md#dasdkcore005). Change them all with the kit's tool, run once without installing it (`dnx` comes with the .NET 10 SDK and later), at the release you pin:
 
 ```sh
-dnx DragoAnt.Build.Sdk.Gen@11.0.0 migrate . --dry-run   # every change, as file:line: old -> new
-dnx DragoAnt.Build.Sdk.Gen@11.0.0 migrate .
+dnx DragoAnt.Build.Sdk.Tool@11.0.0 migrate . --dry-run   # every change, as file:line: old -> new
+dnx DragoAnt.Build.Sdk.Tool@11.0.0 migrate .
 ```
 
 It moves the old local-file folders ([step 5](#5-move-the-local-files-delete-the-kit-folder)), changes your MSBuild files, scripts, CI files, configuration and Markdown, rewrites the switches 11.0 replaced, and lists what needs you: a removed setting with what to do instead, and files that ship inside your packages ([Moving a repository](./generate-sdk.md#moving-a-repository)).

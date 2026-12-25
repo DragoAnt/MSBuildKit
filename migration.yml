@@ -1,4 +1,4 @@
-# The names of the releases before 11.0.0, for da-sdk-gen migrate: the tool carries this file, so a repository needs no
+# The names of the releases before 11.0.0, for da-sdk migrate: the tool carries this file, so a repository needs no
 # configuration to move. company/before-sdk.targets stops a build that still sets one of them.
 
 # Text that starts with one of these and is no name below is listed, not changed.

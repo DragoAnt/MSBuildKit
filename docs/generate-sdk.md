@@ -1,6 +1,6 @@
 # Your own copy of the SDK
 
-Some organisations cannot build on a third-party SDK package: every package their builds load must be their own. `da-sdk-gen generate` writes an independent copy of the kit's SDK package project under names you choose, from **one configuration file**, and your repository holds that file, your own files in `company/`, and the generated output. A [company SDK](./company-sdk.md) is the other route: a thin package of yours that sets your defaults and imports this one.
+Some organisations cannot build on a third-party SDK package: every package their builds load must be their own. `da-sdk generate` writes an independent copy of the kit's SDK package project under names you choose, from **one configuration file**, and your repository holds that file, your own files in `company/`, and the generated output. A [company SDK](./company-sdk.md) is the other route: a thin package of yours that sets your defaults and imports this one.
 
 ## Which route
 
@@ -13,28 +13,28 @@ Some organisations cannot build on a third-party SDK package: every package thei
 
 **The trade-off:** a copy is yours to carry. It receives no fix until you regenerate it from a later release. Pick the company SDK unless the third-party package itself is the problem. Switching between the two: [Company modes](./company-modes.md).
 
-## The da-sdk-gen tool
+## The da-sdk tool
 
-`da-sdk-gen` is the [`DragoAnt.Build.Sdk.Gen`](https://www.nuget.org/packages/DragoAnt.Build.Sdk.Gen) package, a .NET tool of the same version as the SDK; the kit ships inside it, so no checkout of the kit is needed. It is for the maintainers of a copy: a repository that **uses** an SDK, the kit's or a copy, needs nothing but its `global.json` pin, and the tool once, to [move to it](#moving-a-repository). Install it as a local tool of the copy's repository; the tool manifest then says which version generates `gen/`:
+`da-sdk` is the [`DragoAnt.Build.Sdk.Tool`](https://www.nuget.org/packages/DragoAnt.Build.Sdk.Tool) package, a .NET tool of the same version as the SDK; the kit ships inside it, so no checkout of the kit is needed. It is for the maintainers of a copy: a repository that **uses** an SDK, the kit's or a copy, needs nothing but its `global.json` pin, and the tool once, to [move to it](#moving-a-repository). Install it as a local tool of the copy's repository; the tool manifest then says which version generates `gen/`:
 
 ```sh
 cd contoso-build-sdk
 dotnet new tool-manifest
-dotnet tool install --local DragoAnt.Build.Sdk.Gen --version 11.0.0
-dotnet tool run da-sdk-gen generate sdk.yml
-dotnet tool run da-sdk-gen test sdk.yml
-dotnet tool run da-sdk-gen pack sdk.yml 1.0.0
+dotnet tool install --local DragoAnt.Build.Sdk.Tool --version 11.0.0
+dotnet tool run da-sdk generate sdk.yml
+dotnet tool run da-sdk test sdk.yml
+dotnet tool run da-sdk pack sdk.yml 1.0.0
 ```
 
 | Command | Does |
 | --- | --- |
-| `da-sdk-gen generate <config>` | writes `gen/` (or the folder [`generated-folder`](#the-name-of-the-generated-folder) names) and the lock beside the configuration, and lists the files that changed |
-| `da-sdk-gen generate <config> --check` | writes nothing: `0` when `gen/` is what this tool and configuration generate, `1` when a file or the lock differs |
-| `da-sdk-gen generate <config> --force` | writes over the generated files that were changed by hand (otherwise exit `3`); a file the generator did not write stops the run with or without it |
-| `da-sdk-gen test <config> [--package <nupkg>]` | checks the copy and its package, your own tests included ([Testing a copy](#testing-a-copy)); `1` when a check fails |
-| `da-sdk-gen pack <config> [<version>] [--out <dir>]` | packs `gen/` into `dist/<id>.<version>.nupkg` beside the configuration; the version defaults to the `VersionPrefix` of a `Directory.Version.props` beside the configuration |
-| `da-sdk-gen docs <config> [--out <dir>]` | writes the reference pages of the copy, `dist/docs/` by default ([The reference pages](#the-reference-pages)) |
-| `da-sdk-gen migrate <repository> [--config <config>] [--dry-run]` | moves a repository to the SDK ([Moving a repository](#moving-a-repository)) |
+| `da-sdk generate <config>` | writes `gen/` (or the folder [`generated-folder`](#the-name-of-the-generated-folder) names) and the lock beside the configuration, and lists the files that changed |
+| `da-sdk generate <config> --check` | writes nothing: `0` when `gen/` is what this tool and configuration generate, `1` when a file or the lock differs |
+| `da-sdk generate <config> --force` | writes over the generated files that were changed by hand (otherwise exit `3`); a file the generator did not write stops the run with or without it |
+| `da-sdk test <config> [--package <nupkg>]` | checks the copy and its package, your own tests included ([Testing a copy](#testing-a-copy)); `1` when a check fails |
+| `da-sdk pack <config> [<version>] [--out <dir>]` | packs `gen/` into `dist/<id>.<version>.nupkg` beside the configuration; the version defaults to the `VersionPrefix` of a `Directory.Version.props` beside the configuration |
+| `da-sdk docs <config> [--out <dir>]` | writes the reference pages of the copy, `dist/docs/` by default ([The reference pages](#the-reference-pages)) |
+| `da-sdk migrate <repository> [--config <config>] [--dry-run]` | moves a repository to the SDK ([Moving a repository](#moving-a-repository)) |
 
 Exit codes of `generate`: `0` written or unchanged, `1` a configuration error, `2` a name it cannot rename or kit text left in the output, `3` `gen/` holds something a run would lose.
 
@@ -151,7 +151,7 @@ Every module and feature of the kit is in the copy unless the configuration says
 
 ## Regenerating
 
-Regenerate after every kit release, with that release's tool: `dotnet tool update --local DragoAnt.Build.Sdk.Gen`, then `generate`. It lists the files it added, changed and removed; `git diff` shows the rest, a changed default included.
+Regenerate after every kit release, with that release's tool: `dotnet tool update --local DragoAnt.Build.Sdk.Tool`, then `generate`. It lists the files it added, changed and removed; `git diff` shows the rest, a changed default included.
 
 **The lock.** `generate` writes one file beside the configuration, named after it: the tool's version (with the kit's commit when it is no release) and the SHA-256 of every generated file. Commit it with the generated folder. By it the tool tells its own files from yours: a generated file changed by hand and a file it did not write stop the run, and nothing is written. `--force` discards changes to generated files; it never deletes a file of yours. A lock that is edited or half merged stops the run too: restore it from source control.
 
@@ -184,7 +184,7 @@ metadata:                     # an attribute of a PackageReference, by package: 
     '*': NoWarn CTSDKRES002
 ```
 
-`da-sdk-gen migrate <repository> --config sdk.yml --dry-run` prints every change as `file:line: old -> new`; without `--dry-run` it makes them, in the tracked files of a repository with nothing uncommitted (`--force` takes one with changes). A second run changes nothing.
+`da-sdk migrate <repository> --config sdk.yml --dry-run` prints every change as `file:line: old -> new`; without `--dry-run` it makes them, in the tracked files of a repository with nothing uncommitted (`--force` takes one with changes). A second run changes nothing.
 
 - Look-alikes, changelogs, source files, `bin` and `obj` stay, and so do line ends and encodings.
 - A file that ships in one of the repository's packages is listed with `review:` and left alone (exit `3`): the package's users may still set the old names.
@@ -195,7 +195,7 @@ Without `--config` the tool moves a repository from the kit's releases before 11
 
 ## Testing a copy
 
-`da-sdk-gen test sdk.yml` is the one command of a copy's CI, and of its maintainer before a commit. It prints a line per check and exits with `1` when one failed:
+`da-sdk test sdk.yml` is the one command of a copy's CI, and of its maintainer before a commit. It prints a line per check and exits with `1` when one failed:
 
 1. `gen/` is what the configuration generates (`generate --check`).
 2. The copy packs, into a scratch folder, or `--package <nupkg>` names the package to test. The package holds `gen/` and `company/` byte for byte.
@@ -208,7 +208,7 @@ The scratch repositories see no CI variable and never your user secrets.
 
 ## The reference pages
 
-`da-sdk-gen docs sdk.yml --out <dir>` writes two Markdown pages for the docs engine you use, [MkDocs](https://www.mkdocs.org/) for example: `codes.md`, every check of the SDK, of `company/` and of its scripts, with its message, cause and fix, and `properties.md`, every public property and item with its default, module and meaning. They hold only what the copy has. Put them beside your own pages, and set `help-url` to the published `codes.html`: every code's `HelpLink` lands on its section.
+`da-sdk docs sdk.yml --out <dir>` writes two Markdown pages for the docs engine you use, [MkDocs](https://www.mkdocs.org/) for example: `codes.md`, every check of the SDK, of `company/` and of its scripts, with its message, cause and fix, and `properties.md`, every public property and item with its default, module and meaning. They hold only what the copy has. Put them beside your own pages, and set `help-url` to the published `codes.html`: every code's `HelpLink` lands on its section.
 
 A company file documents itself with comments: `<!-- CTSDKVER001: ... -->` (or `<!-- doc: ... -->`) right above an `Error` or `Warning`, and `<!-- doc: ... -->` right above a property it sets. A PowerShell script has `# CTSDKEF901: ...` for each code it reports.
 

@@ -591,7 +591,7 @@ The checks of `company/`, from the message and the comment above each.
 
 **Message:** Names of releases before 11.0.0 are set and ignored: &lt;id&gt;.
 
-**Fix:** Change each where it is set (csproj, Directory.Build.props or .targets, a -p: argument or an environment variable); dnx DragoAnt.Build.Sdk.Gen migrate . does it.
+**Fix:** Change each where it is set (csproj, Directory.Build.props or .targets, a -p: argument or an environment variable); dnx DragoAnt.Build.Sdk.Tool migrate . does it.
 
 It cannot be switched off.
 

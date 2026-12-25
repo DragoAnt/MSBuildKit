@@ -44,7 +44,7 @@ The values the SDK does not let a repository override, and why:
 | --- | --- | --- |
 | The build fails with [`DASDKCORE003`](./reference/codes.md#dasdkcore003) | the local-file templates are still in `.toolkit/.local/` or `.mskit/.local/` | move them to `.msbuild/.local/`, or set `DASDK_Templates` ([Local files](./local-files.md)) |
 | Extension files next to the `.slnx` are not found | the root is now the `global.json` folder, not the `.slnx` folder | move `global.json` next to the `.slnx`, or set `DASDK_SlnFileDirectory` ([The repository root](./sdk.md#the-repository-root)) |
-| `NoWarn`, `WarningsAsErrors` or `WarningsNotAsErrors` no longer affect a kit code (from 0.2.1 or earlier) | codes lost the underscore after the prefix (`DASDKVER006`) | rename the entries: `da-sdk-gen migrate` does it |
+| `NoWarn`, `WarningsAsErrors` or `WarningsNotAsErrors` no longer affect a kit code (from 0.2.1 or earlier) | codes lost the underscore after the prefix (`DASDKVER006`) | rename the entries: `da-sdk migrate` does it |
 
 ## Building
 

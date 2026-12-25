@@ -20,15 +20,15 @@ mkdir -p "$work/home"
 mkdir "$work/kit"; cd "$work/kit"
 cp "$here/sdk.yml" "$here/README.md" .; cp -R "$here/company" company
 dotnet new tool-manifest > /dev/null
-dotnet tool install DragoAnt.Build.Sdk.Gen --version "$version" --add-source "$feed"
-dotnet tool run da-sdk-gen generate sdk.yml || fail "the packed tool does not generate the kit's configuration"
+dotnet tool install DragoAnt.Build.Sdk.Tool --version "$version" --add-source "$feed"
+dotnet tool run da-sdk generate sdk.yml || fail "the packed tool does not generate the kit's configuration"
 # The package has the checkout's README with absolute links, so its own copy is what the tool tests.
-dotnet tool run da-sdk-gen test sdk.yml --package "$feed/DragoAnt.Build.Sdk.$version.nupkg" || fail "the kit's own SDK package fails the tool's test"
+dotnet tool run da-sdk test sdk.yml --package "$feed/DragoAnt.Build.Sdk.$version.nupkg" || fail "the kit's own SDK package fails the tool's test"
 
 mkdir "$work/copy"; cd "$work/copy"
 cp "$here/samples/CompanyCopy/sdk.yml" .; cp -R "$here/samples/CompanyCopy/company" company
-dotnet tool install DragoAnt.Build.Sdk.Gen --version "$version" --add-source "$feed" --tool-path "$(native "$work/tools")" > /dev/null
-"$work/tools/da-sdk-gen" generate sdk.yml || fail "the packed tool does not generate the sample copy"
-"$work/tools/da-sdk-gen" generate sdk.yml --check || fail "--check fails on a fresh copy"
-"$work/tools/da-sdk-gen" pack sdk.yml "$version" || fail "the packed tool does not pack the sample copy"
+dotnet tool install DragoAnt.Build.Sdk.Tool --version "$version" --add-source "$feed" --tool-path "$(native "$work/tools")" > /dev/null
+"$work/tools/da-sdk" generate sdk.yml || fail "the packed tool does not generate the sample copy"
+"$work/tools/da-sdk" generate sdk.yml --check || fail "--check fails on a fresh copy"
+"$work/tools/da-sdk" pack sdk.yml "$version" || fail "the packed tool does not pack the sample copy"
 echo "tool-first-user: the packed tool generates, checks, packs and tests at $version"

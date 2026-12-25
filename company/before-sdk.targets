@@ -1,7 +1,7 @@
 <Project InitialTargets="_DASDK_ValidateRetiredNames">
 
   <!-- The names of the releases before 11.0.0: a build that still sets one would lose the setting in silence. migration.yml
-       has the same names for da-sdk-gen migrate, and a test compares the two. -->
+       has the same names for da-sdk migrate, and a test compares the two. -->
   <Target Name="_DASDK_ValidateRetiredNames">
     <ItemGroup>
       <_DASDK_RetiredName Include="MSKit_AfterInitProps" Now="set DASDK_AfterInitProps" Condition="'$(MSKit_AfterInitProps)'!=''" />
@@ -143,7 +143,7 @@
     </ItemGroup>
     <!-- DASDKCORE005: a property or item is set under a name of a release before 11.0.0, which the SDK no longer reads. The check sees a property set in a project file, an imported file, a `-p:` argument or an environment variable. -->
     <Error Condition="'@(_DASDK_RetiredName)'!=''" Code="DASDKCORE005" HelpLink="$(DASDK_CodesHelpBaseUrl)#dasdkcore005" File="$(MSBuildProjectFullPath)"
-           Text="Names of releases before 11.0.0 are set and ignored: @(_DASDK_RetiredName-&gt;'%(Identity) (%(Now))', '; '). Fix: Change each where it is set (csproj, Directory.Build.props or .targets, a -p: argument or an environment variable); dnx DragoAnt.Build.Sdk.Gen migrate . does it. Cannot be switched off. Docs: $(DASDK_CodesHelpBaseUrl)#dasdkcore005" />
+           Text="Names of releases before 11.0.0 are set and ignored: @(_DASDK_RetiredName-&gt;'%(Identity) (%(Now))', '; '). Fix: Change each where it is set (csproj, Directory.Build.props or .targets, a -p: argument or an environment variable); dnx DragoAnt.Build.Sdk.Tool migrate . does it. Cannot be switched off. Docs: $(DASDK_CodesHelpBaseUrl)#dasdkcore005" />
   </Target>
 
 </Project>
