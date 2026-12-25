@@ -34,8 +34,7 @@ internal sealed class DocsWriter(Kit kit, Config config)
     readonly Selection selection = Selection.Of(kit, config);
     readonly bool own = kit.IsOwn(config);
     readonly IReadOnlyDictionary<string, CompanyCheck> company = OwnChecks.Raised(config);
-    readonly IReadOnlyList<(string Where, string Text)> generated = Layout.PackageFiles(config).Where(f => f.PackagePath.StartsWith("Sdk/", StringComparison.Ordinal) && !f.PackagePath.StartsWith("Sdk/custom/", StringComparison.Ordinal)
-        && Path.GetExtension(f.File) is ".props" or ".targets").Select(f => (f.PackagePath, File.ReadAllText(f.File))).ToList();
+    readonly IReadOnlyList<(string Where, string Text)> generated = Layout.PackageFiles(config).Where(f => f.PackagePath.StartsWith("Sdk/", StringComparison.Ordinal) && Path.GetExtension(f.File) is ".props" or ".targets").Select(f => (f.PackagePath, File.ReadAllText(f.File))).ToList();
 
     public string Codes()
     {

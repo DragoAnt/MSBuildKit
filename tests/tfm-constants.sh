@@ -19,7 +19,7 @@ tfm_validate() {
   fi
 }
 
-tfm_dir="$kit/msbuild/DragoAnt.Build.Core"
+tfm_dir="$kit/DragoAnt.Build.Core"
 grep -E '^ *<(IsNET[A-Z0-9_]*|TargetFrameworkVersionMajor) Condition=' "$tfm_dir/Core.props" > "$out/tfm-props.defs"
 grep -E '^ *<(IsNET[A-Z0-9_]*|TargetFrameworkVersionMajor) Condition=' "$tfm_dir/Core.targets" > "$out/tfm-targets.defs"
 cmp -s "$out/tfm-props.defs" "$out/tfm-targets.defs" && [ -s "$out/tfm-props.defs" ] \

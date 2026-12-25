@@ -34,6 +34,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `DASDKTEST030` is gone: it could not fire.
 - The targets `ValidateDASDKTestsDirSet` / `ValidateDASDKTestsDirExists` are `DASDK_ValidateTestsDirSet` / `DASDK_ValidateTestsDirExists`.
 
+- **The SDK packs itself, and `company/` holds everything of the company.** The package has the layout of the repository, `Sdk/` with a folder per module and `company/` beside it; `Sdk/msbuild/`, `Sdk/custom/` and `Sdk/res/` are gone, and `DASDK_ToolkitMSBuildDir` is `Sdk/` like `DASDK_ToolkitDir`. A copy's package project imports the generated SDK, so its authors, copyright, licence, icon and repository come from there. The icon is `company/package.icon.png` and the text of the local folder's README `company/folder-readme.md`: the configuration keys `icon`, `local-folder-readme`, `package-props` and `package-url` are gone, and a copy without an icon has none, not the kit's ([Company files](./docs/how-tos/generate-sdk.md#company-files)).
+
 ### Added
 
 - The optional module `Parity` (`DASDK_Module_Parity=true`): a build compares the package versions a repository declares itself with the ones its sources, `DASDK_ParitySource` items, ask for, and reports an older or newer one (`DASDKPAR001`) and two sources that disagree (`DASDKPAR002`). Microsoft's packages are a source from the start, for a stale `PackageVersion` that no project references ([Package parity](./docs/reference/parity.md)).

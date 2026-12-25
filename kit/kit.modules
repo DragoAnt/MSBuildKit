@@ -1,7 +1,7 @@
 # The modules: <name> <required|default|optional> <doc page> <imports>. The lines are in load order: the generator
 # writes the imports of Sdk/Sdk.props (a module's <name>.props) and Sdk/Sdk.targets (its <name>.targets) in this
 # order, for the modules a copy keeps; <imports> says which of the two the SDK imports (props, targets,
-# props+targets). The folder of a module is msbuild/__N__.<name>; it holds at most <name>.props,
+# props+targets). The folder of a module is __N__.<name>; it holds at most <name>.props,
 # <name>.targets and a res/ folder, and its doc page describes it (tools/docs-check.sh). GitHub and GitLab are
 # the CI vendors: the configuration's ci key keeps one of them, or neither.
 GitHub default docs/reference/ci.md props

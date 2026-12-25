@@ -54,7 +54,7 @@ public sealed class TestCommandTests : IDisposable
         Assert.Equal(1, r.Code);
         Assert.Contains("FAIL: gen/ is what sdk.yml generates", r.Output);
         Assert.Contains("FAIL: it holds gen/ and the company's files, byte for byte", r.Output);
-        Assert.Contains("Sdk/custom/company/after-sdk.targets", r.Output);
+        Assert.Contains("company/after-sdk.targets", r.Output);
         Assert.DoesNotContain("it packs", r.Output);
         Assert.Equal(1, TestKit.DaSdk("test", c, "--package", "none.nupkg").Code);
     }

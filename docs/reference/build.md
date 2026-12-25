@@ -37,7 +37,7 @@ Set `DASDK_IsDevEnv` yourself to build "as CI" locally (`-p:DASDK_IsDevEnv=False
 | `DASDK_SlnFileDirectory` | the repository root, ending with `/`: the folder of the nearest `global.json`, else of the nearest `Directory.Build.props` ([SDK](../concepts/sdk.md#the-repository-root)). A value you set before the kit import wins |
 | `DASDK_SlnFileName` | the solution name without extension, when building a `.slnx` |
 | `DASDK_GitRoot` | the nearest folder above the project with a `.git` (worktrees included) |
-| `DASDK_ToolkitDir`, `DASDK_ToolkitMSBuildDir` | the SDK package's `Sdk/` and `Sdk/msbuild/` in the NuGet packages folder; absolute, ending with `/` |
+| `DASDK_ToolkitDir`, `DASDK_ToolkitMSBuildDir` | the SDK package's `Sdk/` in the NuGet packages folder, which holds the module folders; absolute, ending with `/` |
 | `DASDK_ProjectObjDir` | the project's `obj` folder, absolute |
 | `DASDK_Branch` | on GitHub Actions `GITHUB_HEAD_REF` (pull requests) or `GITHUB_REF_NAME`; on GitLab CI `CI_COMMIT_REF_NAME` ([CI](./ci.md)); else read from `.git/HEAD`; else `unknown-branch` |
 | `DASDK_IsStableBranch` | `true` when `DASDK_Branch` matches `DASDK_IsStableBranchRegex` (case-insensitive), `^main$` by default; never for a pull request |

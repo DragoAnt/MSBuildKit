@@ -9,9 +9,9 @@ internal sealed class ConfigException(string message) : Exception(message);
 internal sealed class Config
 {
     static readonly string[] SingleKeys =
-        ["prefix", "manufacturer", "full-manufacturer", "property-prefix", "code-prefix", "help-url", "license", "icon", "readme", "package-props", "notice",
-         "copyright", "ci-host", "build-number", "package-url", "package-description", "package-tags", "generated-folder", "local-folder",
-         "local-folder-readme", "deferred-version", "tests-csproj-switch", "docs-url", "owner-defaults", "warnings-as-errors", "packable", "stable-branches", "version-strategy"];
+        ["prefix", "manufacturer", "full-manufacturer", "property-prefix", "code-prefix", "help-url", "license", "readme", "notice",
+         "copyright", "ci-host", "build-number", "package-description", "package-tags", "generated-folder", "local-folder",
+         "deferred-version", "tests-csproj-switch", "docs-url", "owner-defaults", "warnings-as-errors", "packable", "stable-branches", "version-strategy"];
 
     static readonly string[] ListKeys = ["ci", "module", "feature", "rename"];
 
@@ -25,9 +25,7 @@ internal sealed class Config
     public required string CodePrefix { get; init; }
     public string HelpUrl { get; init; } = "";
     public string License { get; init; } = "";
-    public string? Icon { get; init; }
     public string? Readme { get; init; }
-    public string? PackageProps { get; init; }
     public bool KeepNotice { get; init; } = true;
     public required IReadOnlyList<string> Ci { get; init; }
     public required IReadOnlyDictionary<string, string> Modules { get; init; }
@@ -52,7 +50,6 @@ internal sealed class Config
     public string CiHost { get; init; } = "";
     /// <summary>The CI number a build number is taken from: counter (per project, the default) or id (instance-wide).</summary>
     public string BuildNumber { get; init; } = "counter";
-    public string PackageUrl { get; init; } = "";
     public string PackageDescription { get; init; } = "";
     public string PackageTags { get; init; } = "";
     /// <summary>The folder beside the configuration the copy is generated into (generated-folder).</summary>
@@ -60,22 +57,21 @@ internal sealed class Config
     public string GeneratedPath => System.IO.Path.Combine(Directory, GeneratedFolder);
     /// <summary>The folder at a consumer repository's root that holds what the repository customizes (.local/, .init/).</summary>
     public string LocalFolder { get; init; } = ".msbuild";
-    /// <summary>A company file whose text is the repository folder's README ({docs-url}, {package}, {folder}).</summary>
-    public string? LocalFolderReadme { get; init; }
     /// <summary>docs-url: the root of the SDK's docs site; help-url defaults to its codes.html.</summary>
     public string DocsRoot { get; init; } = "";
     /// <summary>A deferred build packs a placeholder version until its run number comes (run-number), or VersionPrefix (version-prefix).</summary>
     public string DeferredVersion { get; init; } = "run-number";
     /// <summary>A csproj's own &lt;IsTestsProject&gt;: read in the props phase (read), or refused with TEST013 (refuse).</summary>
     public string TestsCsprojSwitch { get; init; } = "read";
-    /// <summary>package-url ci: the SDK package's URLs, branch and commit come from the packing CI run.</summary>
-    public bool PackageUrlFromCi => PackageUrl == "ci";
     /// <summary>The docs site of the SDK, derived from help-url: its index page when help-url names codes.html.</summary>
     public string DocsUrl => DocsRoot.Length > 0 ? DocsRoot : HelpUrl.EndsWith("/codes.html", StringComparison.Ordinal) ? HelpUrl[..^"codes.html".Length] + "index.html"
         : HelpUrl.EndsWith("/reference/codes.md", StringComparison.Ordinal) ? HelpUrl[..^"reference/codes.md".Length] + "README.md" : HelpUrl;
 
     /// <summary>The folder of the company's own files (CustomFiles).</summary>
     public string CompanyFolder => System.IO.Path.Combine(Directory, "company");
+
+    /// <summary>The icon of the SDK package and the default one of the packages built on it, when the file is there.</summary>
+    public string Icon => System.IO.Path.Combine(CompanyFolder, "package.icon.png");
 
     public string FullPath(string relative) => System.IO.Path.GetFullPath(System.IO.Path.Combine(Directory, relative));
 
@@ -147,17 +143,8 @@ internal sealed class Config
                 if (v is not ("github" or "gitlab") || vendors.Count(x => x == v) > 1)
                     errors.Add($"ci '{string.Join(", ", vendors)}': github, gitlab (one or both, the first on by default) or none");
 
-        string? PathOf(string key)
-        {
-            var v = Get(key);
-            if (v.Length == 0) return null;
-            CheckInside(v, key, errors);
-            return v;
-        }
-
-        var icon = PathOf("icon");
-        var readme = PathOf("readme");
-        var packageProps = PathOf("package-props");
+        var readme = Get("readme");
+        CheckInside(readme, "readme", errors);
 
         var modules = new Dictionary<string, string>();
         foreach (var (v, line) in lists["module"])
@@ -194,9 +181,6 @@ internal sealed class Config
         else if (!Regex.IsMatch(localFolder, @"^\.?[A-Za-z0-9_][A-Za-z0-9_.-]*$")) errors.Add($"local-folder '{localFolder}': one folder name at the repository root, '.msbuild'");
         var ciHost = Get("ci-host");
         if (ciHost.Length > 0 && !Regex.IsMatch(ciHost, "^[A-Za-z0-9.-]+(:[0-9]+)?$")) errors.Add($"ci-host '{ciHost}': a host name");
-        var packageUrl = Get("package-url");
-        if (packageUrl.Length > 0 && packageUrl != "ci" && !Regex.IsMatch(packageUrl, "^https?://[^ \"<>&']+$")) errors.Add($"package-url '{packageUrl}': an http(s) URL, or ci");
-        if (packageUrl == "ci" && vendors.Count == 0) errors.Add("package-url ci: the configuration names no CI vendor (ci)");
         var docsRoot = Get("docs-url");
         if (docsRoot.Length > 0 && !Regex.IsMatch(docsRoot, "^https?://[^ \"<>&']+$")) errors.Add($"docs-url '{docsRoot}': an http(s) URL");
         var deferredVersion = Get("deferred-version");
@@ -205,8 +189,6 @@ internal sealed class Config
         var testsSwitch = Get("tests-csproj-switch");
         if (testsSwitch.Length == 0) testsSwitch = "read";
         if (testsSwitch is not ("read" or "refuse")) errors.Add($"tests-csproj-switch '{testsSwitch}': read or refuse");
-        var folderReadme = Get("local-folder-readme");
-        if (folderReadme.Length > 0) CheckInside(folderReadme, "local-folder-readme", errors);
 
         var ownerDefaults = Get("owner-defaults");
         if (ownerDefaults is not ("" or "keep" or "none")) errors.Add($"owner-defaults '{ownerDefaults}': keep (the default) or none");
@@ -226,25 +208,20 @@ internal sealed class Config
 
         var generatedFolder = Get("generated-folder");
         if (generatedFolder.Length == 0) generatedFolder = Tool.GeneratedFolder.Default;
-        {
-            var used = new[] { icon, readme, packageProps, folderReadme }.OfType<string>()
-                .Select(Normal).Where(p => p.Contains('/')).Select(p => p.Split('/')[0])
-                .Append(System.IO.Path.GetFileName(full)).Append(System.IO.Path.GetFileName(LockFile.PathOf(full)));
-            if (Tool.GeneratedFolder.Problem(generatedFolder, used, localFolder) is { } problem) errors.Add(problem);
-        }
+        if (Tool.GeneratedFolder.Problem(generatedFolder, [Normal(readme).Split('/')[0], System.IO.Path.GetFileName(full), System.IO.Path.GetFileName(LockFile.PathOf(full))], localFolder) is { } problem) errors.Add(problem);
 
         if (errors.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errors));
 
         var config = new Config
         {
             File = full, Directory = dir, Prefix = prefix, Manufacturer = manufacturer, FullManufacturer = fullManufacturer,
-            PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, License = license, Icon = icon, Readme = readme,
-            PackageProps = packageProps, KeepNotice = notice != "omit", Ci = vendors, Modules = modules, Features = features,
+            PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, License = license, Readme = readme.Length > 0 ? readme : null,
+            KeepNotice = notice != "omit", Ci = vendors, Modules = modules, Features = features,
             Renames = renames, 
-            Copyright = Get("copyright"), CiHost = ciHost, BuildNumber = buildNumber, PackageUrl = packageUrl,
+            Copyright = Get("copyright"), CiHost = ciHost, BuildNumber = buildNumber,
             PackageDescription = Get("package-description"), PackageTags = Get("package-tags"),
             GeneratedFolder = generatedFolder, LocalFolder = localFolder,
-            LocalFolderReadme = folderReadme.Length > 0 ? folderReadme : null, DeferredVersion = deferredVersion,
+            DeferredVersion = deferredVersion,
             DocsRoot = docsRoot, TestsCsprojSwitch = testsSwitch,
             Lines = all, OwnerDefaults = ownerDefaults != "none",
             WarningsAsErrors = warningsAsErrors == "unset" ? null : warningsAsErrors, Packable = packable, StableBranches = stableBranches, VersionStrategy = versionStrategy,
@@ -259,25 +236,10 @@ internal sealed class Config
             errors.Add($"{key} '{path}': a path inside the configuration's folder, relative to it");
     }
 
-    /// <summary>Every listed file exists, and every file of the company folder is listed.</summary>
     void CheckFiles()
     {
-        var errors = new List<string>();
-        void Need(string? path, string what)
-        {
-            if (path == null) return;
-            if (!System.IO.File.Exists(FullPath(path))) errors.Add($"{what} {path}: no such file");
-        }
-        Need(LocalFolderReadme, "local-folder-readme");
-        Need(Icon, "icon");
-        Need(Readme, "readme");
-        Need(PackageProps, "package-props");
-        if (Icon != null && System.IO.File.Exists(FullPath(Icon)))
-        {
-            var head = System.IO.File.ReadAllBytes(FullPath(Icon)).Take(8).ToArray();
-            if (!head.SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) errors.Add($"icon {Icon}: not a PNG file");
-        }
-        if (errors.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errors));
+        if (Readme != null && !System.IO.File.Exists(FullPath(Readme))) throw new ConfigException($"readme {Readme}: no such file");
+        if (System.IO.File.Exists(Icon) && !System.IO.File.ReadAllBytes(Icon).AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) throw new ConfigException("company/package.icon.png: not a PNG file");
     }
 
     public static string Normal(string path)

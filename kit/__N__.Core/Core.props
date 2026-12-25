@@ -24,7 +24,7 @@
     <__P__SlnFileName Condition="'$(__P__SlnFileName)'=='' AND '$(SlnxFilePath)'!=''">$([System.IO.Path]::GetFileNameWithoutExtension('$(SlnxFilePath)'))</__P__SlnFileName>
 
     <__P__ToolkitMSBuildDir Condition="'$(__P__ToolkitMSBuildDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../').Replace('\', '/').TrimEnd('/'))/</__P__ToolkitMSBuildDir>
-    <__P__ToolkitDir Condition="'$(__P__ToolkitDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../').Replace('\', '/').TrimEnd('/'))/</__P__ToolkitDir>
+    <__P__ToolkitDir Condition="'$(__P__ToolkitDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../').Replace('\', '/').TrimEnd('/'))/</__P__ToolkitDir>
 
     <_ProjectObjDir>$(BaseIntermediateOutputPath)</_ProjectObjDir>
     <_ProjectObjDir Condition="'$(_ProjectObjDir)'==''">obj</_ProjectObjDir>

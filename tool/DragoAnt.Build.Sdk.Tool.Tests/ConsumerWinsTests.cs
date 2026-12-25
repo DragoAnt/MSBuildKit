@@ -110,7 +110,7 @@ public sealed class ConsumerWinsTests : IDisposable
             Assert.True(nuspec.Contains(want, StringComparison.Ordinal), $"{want} not in\n{nuspec}");
     }
 
-    /// <summary>Every property a PropertyGroup of the copy (its package's Sdk/, company files included) sets, the kit's private ones aside: the list the sentinel test covers.</summary>
+    /// <summary>Every property a PropertyGroup of the copy (the package's Sdk/ and company/) sets, the kit's private ones aside: the list the sentinel test covers.</summary>
     internal static List<string> PublicProperties(string sdk)
     {
         var names = new SortedSet<string>(StringComparer.Ordinal);
@@ -157,7 +157,7 @@ public sealed class ConsumerWinsTests : IDisposable
     public void Every_public_property_the_copy_sets_yields_to_the_repository()
     {
         var c = TestKit.OwnCopy(scratch);
-        var names = PublicProperties(TestKit.Sdk(c)).Where(n => !Excepted(n)).ToList();
+        var names = PublicProperties(Path.GetDirectoryName(TestKit.Sdk(c))!).Where(n => !Excepted(n)).ToList();
         Assert.True(names.Count > 100, string.Join(" ", names));
         var baseline = Evaluate(Repo(c, "baseline", []), null, names);
         var sentinels = names.Select(n => (Name: n, Value: Sentinel(n, baseline[n]))).ToList();

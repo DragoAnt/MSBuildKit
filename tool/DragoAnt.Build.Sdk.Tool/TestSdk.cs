@@ -84,7 +84,7 @@ internal static class TestSdk
     {
         yield return new(id == config.PackageId && nuspec.Contains("<packageType name=\"MSBuildSdk\"", StringComparison.Ordinal), $"the package is the MSBuild SDK {config.PackageId}", $"it is {id}");
         var want = Layout.PackageFiles(config).ToDictionary(f => f.PackagePath, f => f.File);
-        var got = Directory.EnumerateFiles(Path.Combine(unpacked, "Sdk"), "*", SearchOption.AllDirectories).ToDictionary(f => Config.Normal(Path.GetRelativePath(unpacked, f)));
+        var got = new[] { "Sdk", "company" }.Select(d => Path.Combine(unpacked, d)).Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)).ToDictionary(f => Config.Normal(Path.GetRelativePath(unpacked, f)));
         var differ = want.Keys.Union(got.Keys).Order(StringComparer.Ordinal).Where(p => !want.TryGetValue(p, out var a) || !got.TryGetValue(p, out var b) || !File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b))).ToList();
         yield return Listed($"it holds {config.GeneratedFolder}/ and the company's files, byte for byte", differ);
     }
@@ -155,7 +155,7 @@ internal static class TestSdk
             var whole = Path.Combine(repo, "whole.xml");
             r = Build(repo, "-preprocess:" + whole);
             var text = File.Exists(whole) ? File.ReadAllText(whole).Replace('\\', '/') : "";
-            var at = hooks.Select(h => text.IndexOf("/custom/company/" + h, StringComparison.OrdinalIgnoreCase)).ToList();
+            var at = hooks.Select(h => text.IndexOf("/company/" + h, StringComparison.OrdinalIgnoreCase)).ToList();
             yield return new(r.Code == 0 && at.All(i => i >= 0) && at.SequenceEqual(at.Order()), "it imports " + string.Join(", ", hooks.Select(h => "company/" + h)), r.Output);
         }
 

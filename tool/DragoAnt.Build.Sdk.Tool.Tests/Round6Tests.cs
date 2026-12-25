@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace DragoAnt.Build.Sdk.Tool.Tests;
 
-/// <summary>The findings of the fourth company regeneration (L1..L6) and package-url ci.</summary>
+/// <summary>The findings of the fourth company regeneration (L1..L6).</summary>
 public sealed class Round6Tests : IDisposable
 {
     readonly Scratch scratch = new();
@@ -90,15 +90,15 @@ public sealed class Round6Tests : IDisposable
     [Fact]
     public void L3_the_folder_README_is_the_companys_text_and_the_test_endpoint_and_switch_work()
     {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "help-url https://docs.northwind.example/sdk/codes.html", "local-folder-readme company/folder.md"]);
+        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "help-url https://docs.northwind.example/sdk/codes.html"]);
         var dir = Path.GetDirectoryName(c)!;
         Directory.CreateDirectory(Path.Combine(dir, "company"));
-        File.WriteAllText(Path.Combine(dir, "company", "folder.md"), "# Our {folder}\n\nThis repository's own settings for {package}; 100% ours.\n\nDocumentation: {docs-url}\n");
+        File.WriteAllText(Path.Combine(dir, "company", "folder-readme.md"), "# Our {folder}\n\nThis repository's own settings for {package}; 100% ours; $(all) of @it.\n\nDocumentation: {docs-url}\n");
         Assert.True(TestKit.DaSdk("generate", c).Code == 0);
         var repo = ConsumerWinsTests.Repo(c, "repo", []);
         Directory.CreateDirectory(Path.Combine(repo, ".msbuild"));
         Assert.Equal(0, ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_WriteLocalFolderReadme", "-p:NWB_IsDevEnv=True").Code);
-        Assert.Equal("# Our .msbuild\n\nThis repository's own settings for Northwind.Build.Sdk; 100% ours.\n\nDocumentation: https://docs.northwind.example/sdk/index.html\n",
+        Assert.Equal("# Our .msbuild\n\nThis repository's own settings for Northwind.Build.Sdk; 100% ours; $(all) of @it.\n\nDocumentation: https://docs.northwind.example/sdk/index.html\n",
             File.ReadAllText(Path.Combine(repo, ".msbuild", "README.md")).Replace("\r\n", "\n"));
 
         var endpoint = "Endpoint.csproj";
@@ -146,22 +146,5 @@ public sealed class Round6Tests : IDisposable
         var bare = ConsumerWinsTests.Repo(c, "bare", []);
         var generator = Project(bare, "My.Generators.csproj", "    <IsSourceGenerator>true</IsSourceGenerator>\n", "  <Import Project=\"$(SourceGeneratorCommonPropsPath)\" />\n");
         Assert.Equal("roslyn;code-analysis;source-generator", Eval(bare, generator, "PackageTags")["PackageTags"]);
-    }
-
-    [Fact]
-    public void Package_url_ci_takes_the_packing_runs_url_branch_and_commit()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal.Where(l => !l.StartsWith("ci ", StringComparison.Ordinal)), "ci github", "ci gitlab", "package-url ci"]);
-        var r = TestKit.DaSdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        var gen = TestKit.Gen(c);
-        Assert.DoesNotContain("<PackageProjectUrl>ci<", TestKit.Read(c, "Northwind.Build.Sdk.csproj"));
-        var env = new Dictionary<string, string> { ["CI_PROJECT_URL"] = "https://git.example/group/sdk", ["CI_COMMIT_REF_NAME"] = "main", ["CI_COMMIT_SHA"] = "abc123" };
-        var got = ConsumerWinsTests.Evaluate(gen, env, ["PackageProjectUrl", "RepositoryUrl", "RepositoryBranch", "RepositoryCommit"], "Northwind.Build.Sdk.csproj");
-        Assert.Equal(["", "https://git.example/group/sdk.git", "main", "abc123"],
-            [got["PackageProjectUrl"], got["RepositoryUrl"], got["RepositoryBranch"], got["RepositoryCommit"]]);
-        var gh = new Dictionary<string, string> { ["GITHUB_SERVER_URL"] = "https://github.com", ["GITHUB_REPOSITORY"] = "o/sdk", ["GITHUB_REF_NAME"] = "dev", ["GITHUB_SHA"] = "def456" };
-        Assert.Equal("https://github.com/o/sdk.git", ConsumerWinsTests.Evaluate(gen, gh, ["RepositoryUrl"], "Northwind.Build.Sdk.csproj")["RepositoryUrl"]);
-        Assert.NotEqual(0, TestKit.DaSdk("generate", TestKit.Config(scratch, "none", [.. TestKit.Minimal.Where(l => !l.StartsWith("ci ", StringComparison.Ordinal)), "ci none", "package-url ci"])).Code);
     }
 }

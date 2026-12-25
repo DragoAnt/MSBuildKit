@@ -10,12 +10,6 @@ public sealed class Round9Tests : IDisposable
 
     public void Dispose() => scratch.Dispose();
 
-    static List<string> Entries(string nupkg)
-    {
-        using var zip = ZipFile.OpenRead(nupkg);
-        return zip.Entries.Select(e => e.FullName).Where(e => !e.StartsWith("package/", StringComparison.Ordinal) && !e.StartsWith("_rels/", StringComparison.Ordinal) && e != "[Content_Types].xml").Order(StringComparer.Ordinal).ToList();
-    }
-
     static string Entry(string nupkg, string name)
     {
         using var zip = ZipFile.OpenRead(nupkg);
@@ -24,7 +18,7 @@ public sealed class Round9Tests : IDisposable
     }
 
     [Fact]
-    public void Gen_is_flat_and_the_package_keeps_the_resolver_layout_with_each_company_file_and_the_icon_once()
+    public void Gen_is_flat_and_holds_no_company_file()
     {
         var c = TestKit.Sample(scratch, "c");
         var r = TestKit.DaSdk("generate", c);
@@ -33,20 +27,7 @@ public sealed class Round9Tests : IDisposable
         var top = Directory.EnumerateFileSystemEntries(gen).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
         Assert.Equal(["Contoso.Build.CiMetadata", "Contoso.Build.Core", "Contoso.Build.EF", "Contoso.Build.GitLab",
             "Contoso.Build.Locals", "Contoso.Build.Microsoft", "Contoso.Build.Packaging", "Contoso.Build.Parity", "Contoso.Build.Roslyn", "Contoso.Build.Sdk.csproj", "Contoso.Build.Testing",
-            "README.md", "Sdk.props", "Sdk.targets", "THIRD-PARTY-NOTICES.txt", "res"], top);
-        Assert.DoesNotContain(TestKit.Files(gen), f => f.Contains("company/") || f.Contains("custom/") || f.StartsWith("Sdk/") || f.Contains("msbuild/"));
-
-        var p = TestKit.DaSdk("pack", c, "1.2.3");
-        Assert.True(p.Code == 0, p.All);
-        var nupkg = p.Output.Trim();
-        var entries = Entries(nupkg);
-        foreach (var e in new[] { "Sdk/Sdk.props", "Sdk/Sdk.targets", "Sdk/msbuild/Contoso.Build.Core/Core.props", "Sdk/msbuild/Contoso.Build.EF/res/init.ps1", "Sdk/custom/company/before-sdk.props",
-                     "Sdk/custom/company/after-sdk.targets", "Sdk/res/package.icon.png", "README.md", "THIRD-PARTY-NOTICES.txt" })
-            Assert.Single(entries, e);
-        Assert.Single(entries, e => e.EndsWith(".png", StringComparison.Ordinal));
-        Assert.DoesNotContain(entries, e => e.StartsWith("Sdk/ci/", StringComparison.Ordinal) || e.EndsWith(".csproj", StringComparison.Ordinal) || e.Contains("GENERATED"));
-        Assert.Contains("<icon>Sdk/res/package.icon.png</icon>", Entry(nupkg, "Contoso.Build.Sdk.nuspec"));
-        Assert.Equal(File.ReadAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "before-sdk.props")), Entry(nupkg, "Sdk/custom/company/before-sdk.props"));
+            "Directory.Build.props", "Directory.Build.targets", "README.md", "Sdk.props", "Sdk.targets", "THIRD-PARTY-NOTICES.txt"], top);
     }
 
     [Fact]
@@ -61,7 +42,7 @@ public sealed class Round9Tests : IDisposable
         Assert.Contains("no change", check.Output);
         var p = TestKit.DaSdk("pack", c, "1.2.4");
         Assert.True(p.Code == 0, p.All);
-        Assert.Contains("<Round9Edit>yes</Round9Edit>", Entry(p.Output.Trim(), "Sdk/custom/company/before-sdk.props"));
+        Assert.Contains("<Round9Edit>yes</Round9Edit>", Entry(p.Output.Trim(), "company/before-sdk.props"));
     }
 
 
@@ -70,14 +51,14 @@ public sealed class Round9Tests : IDisposable
     {
         var a = TestKit.Sample(scratch, "a");
         Assert.Equal(0, TestKit.DaSdk("generate", a).Code);
-        foreach (var f in TestKit.Files(TestKit.Gen(a)).Where(f => !f.EndsWith(".png")))
+        foreach (var f in TestKit.Files(TestKit.Gen(a)))
             Assert.DoesNotContain((byte)'\r', File.ReadAllBytes(Path.Combine(TestKit.Gen(a), f)));
         string[] Files(string conf) => [.. TestKit.Lock(conf).Split("\nfiles:\n")[1].Split('\n', StringSplitOptions.RemoveEmptyEntries)];
         var manifest = Files(a).Select(l => l.Split(':')[0].Trim()).ToList();
         Assert.Equal(manifest.Order(StringComparer.Ordinal), manifest);
 
         var kit = TestKit.KitCopy(scratch, "kit");
-        foreach (var f in new[] { "kit/msbuild/__N__.Core/Core.targets", "kit/Sdk.props", "kit/msbuild/__N__.EF/res/init.ps1" })
+        foreach (var f in new[] { "kit/__N__.Core/Core.targets", "kit/Sdk.props", "kit/__N__.EF/res/init.ps1" })
             File.WriteAllText(Path.Combine(kit, f), File.ReadAllText(Path.Combine(kit, f)).Replace("\r\n", "\n").Replace("\n", "\r\n"));
         var b = TestKit.Sample(scratch, "b");
         var r = TestKit.DaSdk("generate", b, "--kit", kit);

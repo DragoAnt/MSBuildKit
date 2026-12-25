@@ -55,12 +55,12 @@ else
 fi
 pd_net8=$($clean_env dotnet msbuild "$pd_dir/Defaults.Web/Defaults.Web.csproj" -nologo -p:TargetFramework=net8.0 -getItem:PackageVersion 2>/dev/null | tr -d '\r' \
   | awk '/"Identity": "Microsoft.AspNetCore.Authentication.JwtBearer"/ { f = 1 } f && !d && /"Version":/ { gsub(/[", ]/, ""); sub(/^Version:/, ""); print; d = 1 }')
-pd_n8=$(sed -n 's#.*<_DASDK_MicrosoftLine_Net8>\([^<]*\)<.*#\1#p' "$kit/msbuild/DragoAnt.Build.Microsoft/Microsoft.targets")
+pd_n8=$(sed -n 's#.*<_DASDK_MicrosoftLine_Net8>\([^<]*\)<.*#\1#p' "$kit/DragoAnt.Build.Microsoft/Microsoft.targets")
 [ -n "$pd_net8" ] && [ "$pd_net8" = "$pd_n8" ] && pass "package defaults: net8.0 takes the .NET 8 line of the Microsoft module ($pd_net8)" \
   || bad "package defaults: net8.0 got Microsoft.AspNetCore.Authentication.JwtBearer '$pd_net8', expected '$pd_n8'"
 pd_rt8=$($clean_env dotnet msbuild "$pd_dir/Defaults.Web/Defaults.Web.csproj" -nologo -p:TargetFramework=net8.0 -getItem:PackageVersion 2>/dev/null | tr -d '\r' \
   | awk '/"Identity": "Microsoft.Extensions.Caching.Memory"/ { f = 1 } f && !d && /"Version":/ { gsub(/[", ]/, ""); sub(/^Version:/, ""); print; d = 1 }')
-pd_n10=$(sed -n 's#.*<_DASDK_MicrosoftLine_Net10>\([^<]*\)<.*#\1#p' "$kit/msbuild/DragoAnt.Build.Microsoft/Microsoft.targets")
+pd_n10=$(sed -n 's#.*<_DASDK_MicrosoftLine_Net10>\([^<]*\)<.*#\1#p' "$kit/DragoAnt.Build.Microsoft/Microsoft.targets")
 [ -n "$pd_rt8" ] && [ "$pd_rt8" = "$pd_n10" ] && pass "package defaults: on net8.0 a runtime package takes the .NET 10 line ($pd_rt8)" \
   || bad "package defaults: net8.0 got Microsoft.Extensions.Caching.Memory '$pd_rt8', expected '$pd_n10'"
 rm -rf "$pd_dir"/*/bin "$pd_dir"/*/obj

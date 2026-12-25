@@ -28,6 +28,7 @@ internal sealed class Kit
     public required IReadOnlyList<FeatureInfo> Features { get; init; }
     public required string RetiredPropertyPrefix { get; init; }
     public required string RetiredCodePrefix { get; init; }
+    public required string Repository { get; init; }
     /// <summary>The kit's own configuration (sdk.yml): its names, which no other copy may carry.</summary>
     public required Config OwnConfig { get; init; }
     /// <summary>kit/kit.checks: every check's message and docs.</summary>
@@ -70,6 +71,7 @@ internal sealed class Kit
         {
             Root = root, Modules = modules, Features = features, 
             RetiredPropertyPrefix = names["retired_property_prefix"], RetiredCodePrefix = names["retired_code_prefix"],
+            Repository = names["kit_repository"].Split('/')[^1],
             OwnConfig = Config.Load(Path.Combine(root, "sdk.yml"), checkFiles: false),
             Checks = Checks.Load(Path.Combine(root, "kit", "kit.checks")),
             ToolStamp = own && !ToolVersion.StartsWith("0.0.0", StringComparison.Ordinal) ? ToolVersion : $"{ToolVersion}+{CommitOf(root)}",
@@ -111,7 +113,7 @@ internal sealed class Kit
     /// </summary>
     public IReadOnlyList<string> OwnNames()
     {
-        var names = new List<string> { OwnConfig.Prefix.Split('.')[0], OwnConfig.PackageUrl.TrimEnd('/').Split('/')[^1] };
+        var names = new List<string> { OwnConfig.Prefix.Split('.')[0], Repository };
         names.Add(OwnConfig.PropertyPrefix.TrimEnd('_'));
         names.Add(OwnConfig.CodePrefix);
         names.Add(RetiredPropertyPrefix.TrimEnd('_'));

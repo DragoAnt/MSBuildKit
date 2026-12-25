@@ -68,7 +68,7 @@
   <!--#endif -->
 
   <!--#if (Feature_Packaging_Icon) -->
-  <!-- Icon: PackageIconPath (the kit's company layer points it at the package's res/package.icon.png),
+  <!-- Icon: PackageIconPath (the company's company/package.icon.png by default),
        packed as icon.<extension, lowercased> (icon.png, icon.jpg) unless the project sets PackageIcon. -->
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageIcon)'=='' AND '$(PackageIconPath)'!='' AND Exists('$(PackageIconPath)')">
     <PackageIcon>icon$([System.IO.Path]::GetExtension('$(PackageIconPath)').ToLowerInvariant())</PackageIcon>

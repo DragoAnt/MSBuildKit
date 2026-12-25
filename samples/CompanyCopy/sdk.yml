@@ -16,7 +16,6 @@ ci: gitlab
 ci-host: git.contoso.example
 license: MIT
 copyright: Copyright (c) Contoso Ltd
-package-url: https://git.contoso.example/build/sdk
 package-description: Contoso's build defaults for every .NET repository.
 
 # Module defaults: on, off (shipped, switched on by a repository) or out (left out of the copy).

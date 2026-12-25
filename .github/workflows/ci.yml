@@ -61,7 +61,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dist/nuget-shared
-          key: nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-${{ hashFiles('kit/msbuild/**/*.targets', 'tool/**/*.csproj', 'samples/**/*.csproj', 'samples/**/*.props', 'tests/fixtures/**/*.csproj', 'tests/fixtures/**/*.props') }}
+          key: nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-${{ hashFiles('kit/**/*.targets', 'tool/**/*.csproj', 'samples/**/*.csproj', 'samples/**/*.props', 'tests/fixtures/**/*.csproj', 'tests/fixtures/**/*.props') }}
           restore-keys: |
             nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-
 

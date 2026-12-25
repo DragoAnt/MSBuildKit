@@ -90,22 +90,16 @@ cp "$here/sdk.yml" "$here/README.md" "$sdk_kitconf/"; cp -R "$here/company" "$sd
 if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$sdk_kitconf/sdk.yml")" > "$sdk_out/da-sdk.log" 2>&1; then
   pass "sdk: da-sdk generate writes the kit's own SDK from sdk.yml"
 else bad "sdk: da-sdk generate sdk.yml (see $sdk_out/da-sdk.log)"; tail -n 20 "$sdk_out/da-sdk.log"; fi
-# The package's Sdk/ as gen/ maps to it (the module folders under msbuild/, res/, the company's files under custom/):
-# what every later check reads, and what the packed package must hold file for file.
-kit="$sdk_kitconf/view/Sdk"
-mkdir -p "$kit/msbuild"
-cp "$sdk_kitconf/gen/Sdk.props" "$sdk_kitconf/gen/Sdk.targets" "$kit/"
-for sv_m in "$sdk_kitconf"/gen/DragoAnt.Build.*/; do cp -R "${sv_m%/}" "$kit/msbuild/"; done
-[ ! -d "$sdk_kitconf/gen/res" ] || cp -R "$sdk_kitconf/gen/res" "$kit/res"
-mkdir -p "$kit/custom"; cp -R "$sdk_kitconf/company" "$kit/custom/company"
+# The generated copy, which the package holds file for file: gen/ is its Sdk/, company/ stands beside it.
+kit="$sdk_kitconf/gen"
 if sh "$here/tools/pack-sdk.sh" "$sdk_version" "$sdk_feed" > "$sdk_out/pack-sdk.log" 2>&1; then pass "sdk: tools/pack-sdk.sh packs DragoAnt.Build.Sdk $sdk_version"
 else bad "sdk: tools/pack-sdk.sh (see $sdk_out/pack-sdk.log)"; tail -n 20 "$sdk_out/pack-sdk.log"; fi
 sdk_nupkg="$sdk_feed/DragoAnt.Build.Sdk.$sdk_version.nupkg"
 if [ -f "$sdk_nupkg" ]; then
   zip_list "$sdk_nupkg" | sort > "$sdk_out/sdk.files"
-  (cd "$kit" && find . -type f | sed 's#^\./#Sdk/#' | sort) > "$sdk_out/sdk.expected"
-  grep '^Sdk/' "$sdk_out/sdk.files" | cmp -s - "$sdk_out/sdk.expected" \
-    && pass "sdk: the package holds the generated Sdk/ file for file" \
+  (cd "$sdk_kitconf" && find gen/Sdk.* gen/*/ company -type f | sed 's#^gen/#Sdk/#; s#//#/#' | sort) > "$sdk_out/sdk.expected"
+  grep -E '^(Sdk|company)/' "$sdk_out/sdk.files" | cmp -s - "$sdk_out/sdk.expected" \
+    && pass "sdk: the package holds the generated Sdk/ and company/ file for file" \
     || bad "sdk: the package's Sdk/ differs from the generated copy (diff $sdk_out/sdk.files $sdk_out/sdk.expected)"
   grep -qx 'Sdk/Sdk.props' "$sdk_out/sdk.files" && grep -qx 'Sdk/Sdk.targets' "$sdk_out/sdk.files" \
     && pass "sdk: the package has Sdk/Sdk.props and Sdk/Sdk.targets" || bad "sdk: the package lacks Sdk/Sdk.props or Sdk/Sdk.targets"

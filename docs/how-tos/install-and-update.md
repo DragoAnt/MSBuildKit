@@ -27,7 +27,7 @@ To see which version a project loaded and from where:
 dotnet msbuild src/MyLibrary/MyLibrary.csproj -getProperty:DASDK_ToolkitDir
 ```
 
-`DASDK_ToolkitDir` is the package's `Sdk/` folder in the NuGet packages folder, for example `~/.nuget/packages/dragoant.build.sdk/<version>/Sdk/`, and `DASDK_ToolkitMSBuildDir` its `Sdk/msbuild/`; the version is part of the path.
+`DASDK_ToolkitDir` is the package's `Sdk/` folder in the NuGet packages folder, for example `~/.nuget/packages/dragoant.build.sdk/<version>/Sdk/`; the version is part of the path.
 
 ## Testing a local build
 

@@ -35,7 +35,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_GitRoot` | set | the nearest folder with `.git` | |
 | `DASDK_SlnFileDirectory` | set | the nearest `global.json` folder, else the nearest `Directory.Build.props` folder | The repository root, where the extension files are looked up; set it before the kit import to override ([The repository root](../concepts/sdk.md#the-repository-root)) |
 | `DASDK_SlnFileName` | set | the `.slnx` name | |
-| `DASDK_ToolkitDir`, `DASDK_ToolkitMSBuildDir` | out | | The SDK package's `Sdk/` and `Sdk/msbuild/`; absolute |
+| `DASDK_ToolkitDir`, `DASDK_ToolkitMSBuildDir` | out | | The SDK package's `Sdk/`, the folder of the modules; absolute |
 | `DASDK_ProjectObjDir` | out | | The project's `obj` folder, absolute |
 | `DASDK_LocalFolderReadme` | set | `true` | `false`: the SDK writes no `README.md` into the repository's `.msbuild/` folder ([Local files](./local-files.md)) |
 | `DASDK_Templates` | set | `<root>/.msbuild/.local/` | Templates for local files ([Local files](./local-files.md)); while it has this default, a leftover `.toolkit/.local/` or `.mskit/.local/` fails the build with `DASDKCORE003` |

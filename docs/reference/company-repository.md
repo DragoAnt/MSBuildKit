@@ -6,12 +6,11 @@ The repository of your own copy of the SDK ([Generating it](../how-tos/generate-
 sdk.yml                     the configuration: names, modules, features, defaults
 sdk.lock                    written by generate: the tool that wrote gen/, and each file's hash
 migration.yml               what a repository changes when it moves to your SDK
-company/                    your own MSBuild files and scripts, packed whole
+company/                    everything of the company, packed whole: MSBuild files, scripts, package.icon.png, folder-readme.md
 gen/                        written by da-sdk generate, committed, never edited by hand
   Sdk.props, Sdk.targets    the SDK's entry points: the load order, one flat list each
   Contoso.Build.Core/ ...   one folder per module the copy keeps
-  res/                      the kit's package icon (when you give none)
-  Contoso.Build.Sdk.csproj  the package project: packs gen/ and your company files from where they are
+  Contoso.Build.Sdk.csproj  the package project, with Directory.Build.props and .targets that import the SDK beside it
 tests/                      your own test projects, run by da-sdk test
 .config/dotnet-tools.json   the tool, at the exact version that generated gen/
 Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk pack
@@ -20,7 +19,9 @@ Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk pack
 
 The folder is `gen/` unless the configuration names another with [`generated-folder`](../how-tos/generate-sdk.md#the-name-of-the-generated-folder).
 
-`gen/` holds no copy of your files: the package project includes them by link, at their package paths (`Sdk/custom/company/`, the icon in `Sdk/res/`, the readme at the root). Editing a company file needs no generate: `generate --check` still says no change, and the next package carries the edit. The nupkg keeps the layout the MSBuild SDK resolver reads: `Sdk/Sdk.props`, `Sdk/Sdk.targets`, `Sdk/msbuild/<module>/`.
+**One layout.** The package has `gen/` as `Sdk/` and `company/` beside it, so every file finds the others by the same relative path in the repository and in the package. `gen/` holds no copy of your files, and editing a company file needs no generate: `generate --check` still says no change, and the next package carries the edit.
+
+**The SDK packs itself.** The package project is a consumer of the SDK in `gen/`, as your repositories are: the authors, copyright, licence, icon and repository URL come from the configuration and `company/` through the SDK's own modules. The project states what they cannot know: the package type, the description, the tags, the readme and the files. A module or feature the copy leaves out moves its value into the project.
 
 ## The tool manifest
 

@@ -139,7 +139,7 @@ public sealed class LockTests : IDisposable
     public void A_CRLF_checkout_is_no_hand_edit()
     {
         var c = Generated("c");
-        foreach (var f in TestKit.Files(TestKit.Gen(c)).Select(f => Dir(c, "gen/" + f)).Append(LockOf(c)).Where(f => !f.EndsWith(".png", StringComparison.Ordinal)))
+        foreach (var f in TestKit.Files(TestKit.Gen(c)).Select(f => Dir(c, "gen/" + f)).Append(LockOf(c)))
             File.WriteAllText(f, File.ReadAllText(f).Replace("\n", "\r\n"));
         var r = TestKit.DaSdk("generate", c, "--check");
         Assert.True(r.Code == 0, r.All);

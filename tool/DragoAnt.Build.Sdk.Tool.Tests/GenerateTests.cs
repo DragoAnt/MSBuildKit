@@ -13,13 +13,12 @@ public sealed class GenerateTests : IDisposable
     [InlineData("company/a/b.targets")]
     [InlineData("company/note.txt")]
     [InlineData("pkg/README.md")]
-    [InlineData("pkg/package.props")]
-    [InlineData("pkg/folder.md")]
+    [InlineData("company/folder-readme.md")]
     public void A_kit_name_in_a_file_of_the_company_stops_the_run(string file)
     {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "readme pkg/README.md", "package-props pkg/package.props", "local-folder-readme pkg/folder.md"]);
+        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "readme pkg/README.md"]);
         var dir = Path.GetDirectoryName(c)!;
-        foreach (var f in new[] { "pkg/README.md", "pkg/package.props", "pkg/folder.md", file })
+        foreach (var f in new[] { "pkg/README.md", file })
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dir, f))!);
             File.WriteAllText(Path.Combine(dir, f), "<Project />\n");
@@ -84,33 +83,9 @@ public sealed class GenerateTests : IDisposable
         var c = TestKit.Sample(scratch, "c");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var gen = TestKit.Gen(c);
-        foreach (var f in TestKit.Files(gen).Where(f => !f.EndsWith(".png")))
+        foreach (var f in TestKit.Files(gen))
             Assert.DoesNotMatch(@"__(P|C|c|N|MANUFACTURER|FULL_MANUFACTURER|LICENSE|HELP_URL)__|<!--#|<!-- generator:", File.ReadAllText(Path.Combine(gen, f)));
         Assert.Empty(Scan.Find(TestKit.Files(gen).Select(f => (f, Path.Combine(gen, f))), TestKit.Kit.OwnNames(), strict: false));
-    }
-
-    [Fact]
-    public void The_icon_replaces_the_package_icon_and_company_is_packed_whole_from_where_it_is()
-    {
-        var c = TestKit.Sample(scratch, "c", "icon art/icon.png");
-        var dir = Path.GetDirectoryName(c)!;
-        var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3 };
-        Directory.CreateDirectory(Path.Combine(dir, "art"));
-        File.WriteAllBytes(Path.Combine(dir, "art", "icon.png"), png);
-        Directory.CreateDirectory(Path.Combine(dir, "company", "extra"));
-        File.WriteAllText(Path.Combine(dir, "company", "extra", "data.json"), "{}");
-        var r = TestKit.DaSdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        Assert.False(Directory.Exists(Path.Combine(TestKit.Gen(c), "res")));
-        Assert.DoesNotContain(TestKit.Files(TestKit.Gen(c)), f => f.EndsWith(".png") || f.EndsWith("data.json"));
-        var csproj = TestKit.Read(c, "Contoso.Build.Sdk.csproj");
-        Assert.Contains("<None Include=\"../art/icon.png\" Pack=\"true\" PackagePath=\"Sdk/res/\" />", csproj);
-        Assert.Contains("<None Include=\"../company/**\" Pack=\"true\" PackagePath=\"Sdk/custom/company/\" />", csproj);
-        Assert.Contains("<PackageIcon>Sdk/res/icon.png</PackageIcon>", csproj);
-        Assert.Contains("$(MSBuildThisFileDirectory)res/icon.png", TestKit.Read(c, "Sdk.props"));
-        var sdk = TestKit.Sdk(c);
-        Assert.Equal(png, File.ReadAllBytes(Path.Combine(sdk, "res", "icon.png")));
-        Assert.Equal("{}", File.ReadAllText(Path.Combine(sdk, "custom", "company", "extra", "data.json")));
     }
 
     [Fact]
@@ -122,7 +97,7 @@ public sealed class GenerateTests : IDisposable
         var gen = TestKit.Gen(c);
         var files = TestKit.Files(gen).ToList();
         Assert.DoesNotContain(files, f => f.Contains("Contoso.Build.CiMetadata"));
-        var all = string.Concat(files.Where(f => !f.EndsWith(".png")).Select(f => File.ReadAllText(Path.Combine(gen, f))));
+        var all = string.Concat(files.Select(f => File.ReadAllText(Path.Combine(gen, f))));
         Assert.DoesNotContain("CTSDK_Module_CiMetadata", all);
         Assert.DoesNotContain("CheckPrereleasePackages", all);
         Assert.DoesNotContain("CTSDK_PrereleasePackagePrefix", all);
@@ -154,9 +129,9 @@ public sealed class GenerateTests : IDisposable
         Assert.True(r.Code == 0, r.All);
         var config = Config.Load(c);
         var selection = Selection.Of(TestKit.Kit, config);
-        string Custom(string hook) => "$(MSBuildThisFileDirectory)custom/company/" + hook;
+        string Custom(string hook) => "$(MSBuildThisFileDirectory)../company/" + hook;
         string Modules(string ext, Func<ModuleInfo, bool> imports) =>
-            string.Join("|", selection.Kept.Where(imports).Select(m => $"$(MSBuildThisFileDirectory)msbuild/Contoso.Build.{m.Name}/{m.Name}.{ext}"));
+            string.Join("|", selection.Kept.Where(imports).Select(m => $"$(MSBuildThisFileDirectory)Contoso.Build.{m.Name}/{m.Name}.{ext}"));
         var props = string.Join("|", new[] { Custom("before-sdk.props"), "$(CTSDK_BeforeInitProps)", Modules("props", m => m.ImportsProps), "$(CTSDK_AfterInitProps)", Custom("after-sdk.props") }.Where(s => s.Length > 0));
         var targets = string.Join("|", new[] { Custom("before-sdk.targets"), "$(CTSDK_BeforeInitTargets)", Modules("targets", m => m.ImportsTargets),
             "$(CTSDK_SlnFileDirectory)Directory.Packages.Metadata.targets", "$(CTSDK_AfterInitTargets)", Custom("after-sdk.targets") }.Where(s => s.Length > 0));
@@ -214,14 +189,14 @@ public sealed class GenerateTests : IDisposable
             "help-url https://example.test/codes.md", "module Roslyn on", "module EF on", "module Microsoft on");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var gen = TestKit.Gen(c);
-        foreach (var src in Directory.EnumerateFiles(Path.Combine(TestKit.Root, "kit", "msbuild"), "*.*", SearchOption.AllDirectories)
-                     .Where(f => f.EndsWith(".props") || f.EndsWith(".targets")))
+        foreach (var src in Directory.EnumerateFiles(Path.Combine(TestKit.Root, "kit"), "*.*", SearchOption.AllDirectories)
+                     .Where(f => Path.GetFileName(f) is not ("Sdk.props" or "Sdk.targets") && (f.EndsWith(".props") || f.EndsWith(".targets"))))
         {
             var rel = Config.Normal(Path.GetRelativePath(Path.Combine(TestKit.Root, "kit"), src)).Replace("__N__", "Fabrikam.Kit");
             var text = Regex.Replace(File.ReadAllText(src), @"<!--#if \((?!Feature_|Module_|!)[^)]*\) -->(?:(?!<!--#).)*?(?:<!--#else -->(?<b>(?:(?!<!--#).)*?))?<!--#endif -->", "${b}", RegexOptions.Singleline);
             text = Regex.Replace(text, @"<!--#else -->.*?<!--#endif -->", "", RegexOptions.Singleline);
             var want = Regex.Matches(text, @"Condition=""[^""]*""").Count;
-            var got = Regex.Matches(File.ReadAllText(Path.Combine(gen, rel["msbuild/".Length..])), @"Condition=""[^""]*""").Count;
+            var got = Regex.Matches(File.ReadAllText(Path.Combine(gen, rel)), @"Condition=""[^""]*""").Count;
             if (rel.EndsWith("Core.targets")) Assert.True(got >= want, rel);
             else Assert.True(want == got, $"{rel}: {want} conditions in the kit, {got} in the copy");
         }

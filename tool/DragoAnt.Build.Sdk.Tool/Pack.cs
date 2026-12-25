@@ -28,6 +28,8 @@ internal static class Pack
         {
             var psi = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
             foreach (var a in new[] { "pack", project, "-nologo", "-c", "Release", "-p:Version=" + version, "-o", dist,
+                         // Nothing of the SDK's own writes into the repository.
+                         $"-p:{Generator.CopyName(config, "ScaffoldPackageFiles")}=false", $"-p:{Generator.CopyName(config, "LocalFolderReadme")}=false",
                          "-p:BaseIntermediateOutputPath=" + Path.Combine(scratch, "obj") + Path.DirectorySeparatorChar, "-p:BaseOutputPath=" + Path.Combine(scratch, "bin") + Path.DirectorySeparatorChar })
                 psi.ArgumentList.Add(a);
             using var p = Process.Start(psi)!;

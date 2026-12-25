@@ -37,7 +37,7 @@ public sealed class DefectTests : IDisposable
         var c = TestKit.Config(scratch, "c", TestKit.Minimal);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var gen = TestKit.Gen(c);
-        var all = string.Concat(TestKit.Files(gen).Where(f => !f.EndsWith(".png")).Select(f => File.ReadAllText(Path.Combine(gen, f))));
+        var all = string.Concat(TestKit.Files(gen).Select(f => File.ReadAllText(Path.Combine(gen, f))));
         Assert.DoesNotContain("PackageLicenseExpression", all);
         // IsPackable, TreatWarningsAsErrors and the ReleaseTag strategy are the kit's or the configuration's own defaults, not the owner's.
         Assert.Contains("<IsPackable Condition=\"'$(IsPackable)'==''\">false</IsPackable>", TestKit.Read(c, "Sdk.props"));
@@ -47,7 +47,6 @@ public sealed class DefectTests : IDisposable
         Assert.DoesNotContain("<TreatWarningsAsErrors Condition=\"'$(TreatWarningsAsErrors)'==''\">True", all);
         var d = TestKit.Config(scratch, "d", [.. TestKit.Minimal, "license Apache-2.0"]);
         Assert.Equal(0, TestKit.DaSdk("generate", d).Code);
-        Assert.Contains("<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>", TestKit.Read(d, "Northwind.Build.Sdk.csproj"));
         Assert.Contains(">Apache-2.0</PackageLicenseExpression>", TestKit.Read(d, "Sdk.props"));
     }
 
@@ -88,7 +87,7 @@ public sealed class DefectTests : IDisposable
         foreach (var (config, other) in new[] { (gl, "github"), (gh, "gitlab") })
         {
             var gen = TestKit.Gen(config);
-            foreach (var f in TestKit.Files(gen).Where(f => !f.EndsWith(".png") && f != "THIRD-PARTY-NOTICES.txt"))
+            foreach (var f in TestKit.Files(gen).Where(f => f != "THIRD-PARTY-NOTICES.txt"))
             {
                 Assert.DoesNotContain(other, f, StringComparison.OrdinalIgnoreCase);
                 Assert.DoesNotContain(other, File.ReadAllText(Path.Combine(gen, f)), StringComparison.OrdinalIgnoreCase);

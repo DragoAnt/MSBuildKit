@@ -32,7 +32,7 @@ Exit codes of `generate`: `0` written or unchanged, `1` a configuration error, `
 ```text
 sdk.yml             the configuration: everything the generator needs
 sdk.lock            written by generate: the tool, and the hash of each file of gen/
-company/            your own MSBuild files and scripts, packed whole
+company/            everything of the company, packed whole: MSBuild files, scripts, the icon
 gen/                the generated package project: never edited by hand, and no copy of a company file
   Sdk.props         the SDK's entry points, one flat list of imports each
   Sdk.targets
@@ -64,21 +64,18 @@ A YAML file of keys. Paths are relative to its folder and stay inside it. The lo
 | `stable-branches` | the branches whose builds are stable versions (`<prefix>IsStableBranchRegex`), `^main$` by default | no |
 | `version-strategy` | the default [version strategy](../reference/versioning.md#other-strategies), `ReleaseTag` by default | no |
 | `owner-defaults` | `none`: the packages built on the SDK get no name, copyright, licence or icon from it, only the SDK package itself does; `keep` by default | no |
-| `icon` | a PNG for the default package icon, packed from where it is at `Sdk/res/` | no |
 | `module` | a map, `<Module>: on`, `off` or `out`: a module's default, on, off (shipped, a repository switches it on) or left out of the copy | no |
 | `feature` | a map, `<Module>.<Feature>: out`: a feature left out: the lines of the module that make it, and every property, code and target they set, are not in the copy | no |
 | `rename` | a map, `<kit name>: <new name>`: a kit property under a name of yours, `IsStableBranchRegex: CTSDK_StableBranchRegex` (the kit name without its prefix) | no |
-| `package-url`, `package-description`, `package-tags` | the SDK package's own `PackageProjectUrl` and `RepositoryUrl` (`ci`: the packing run's repository URL, with `.git`, its branch and commit, from the CI vendors of `ci`; no project URL), description and tags | no |
+| `package-description`, `package-tags` | the description and tags of the SDK package | no |
 | `copyright` | the default `Copyright` of your packages | no |
 | `ci-host` | the host of a self-hosted GitLab, for Source Link and release-notes links when the CI's variables do not name it (`<prefix>GitLabHost`) | no |
 | `build-number` | the CI number `{buildNumber}` takes: `counter`, the per-project one (`CI_PIPELINE_IID`, `GITHUB_RUN_NUMBER`, the default), or `id`, the instance-wide one (`CI_PIPELINE_ID`, `GITHUB_RUN_ID`) | no |
 | `generated-folder` | the folder beside the configuration the copy is generated into, `gen` by default ([The name of the generated folder](#the-name-of-the-generated-folder)) | no |
 | `local-folder` | the folder at a repository's root that holds what the repository customizes (`<name>/.local/`, `<name>/.init/`), `.msbuild` by default; every read, message and doc line of the copy uses it, and the SDK writes `<name>/README.md` with the link to your docs site when it is missing | no |
-| `local-folder-readme` | your text for `<folder>/README.md` instead of the kit's; `{docs-url}`, `{package}` and `{folder}` are replaced | no |
 | `deferred-version` | what a [deferred build](../reference/versioning.md#deferred-versions) (`<prefix>DeferredVersion`) packs: a placeholder until its run number comes (`run-number`, the default), or `VersionPrefix` for a later job to version (`version-prefix`) | no |
 | `docs-url` | the root of your docs site: the folder README links it, and `help-url` defaults to its `codes.html` | no |
 | `tests-csproj-switch` | `read` (the default) or `refuse`: a csproj's own `<IsTestsProject>` is not read and fails with `<CODE>TEST013`; a test project is one by its name or by importing `$(TestsProjectCommonPropsPath)` | no |
-| `package-props` | an MSBuild file with package settings of your own for the generated project, beyond the keys above | no |
 | `readme` | the package readme, instead of the generated one | no |
 | `notice` | `keep` or `omit`: the licence notice ([The licence](#the-licence)); `keep` by default | no |
 
@@ -86,16 +83,18 @@ A key the tool does not know stops the run with its line and the list of keys. A
 
 ### Company files
 
-Your own MSBuild goes into `company/`; `gen/` is rewritten on every run, so nothing else survives there. The package carries the folder whole, as `Sdk/custom/company/`, and the SDK imports four files of it when they are there:
+Your own MSBuild goes into `company/`; `gen/` is rewritten on every run, so nothing else survives there. The package carries the folder whole, beside `Sdk/`, and the SDK uses six files of it when they are there:
 
-| File | Imported |
+| File | Used |
 | --- | --- |
 | `company/before-sdk.props` | before the SDK's props: your defaults, written with `Condition="'$(X)'==''"` so a repository can still override them |
 | `company/after-sdk.props` | after them: values that read the SDK's |
 | `company/before-sdk.targets` | before the SDK's targets |
 | `company/after-sdk.targets` | after them |
+| `company/package.icon.png` | the icon of the SDK package, and the default one of the packages built on it |
+| `company/folder-readme.md` | your text for `<local-folder>/README.md` instead of the kit's; `{docs-url}`, `{package}` and `{folder}` are replaced |
 
-They import whatever else you keep in the folder, in your own order:
+The hook files import whatever else you keep in the folder, in your own order:
 
 ```xml
 <!-- company/after-sdk.targets -->
@@ -106,8 +105,9 @@ They import whatever else you keep in the folder, in your own order:
 ```
 
 - `company/` holds files, no links: `generate` and `pack` stop at one.
-- The files stay where you keep them: the package project includes them by link, so an edit needs no generate; the next pack carries it. The icon and the readme are named by their keys and stay outside `company/`, or the package holds them twice.
+- The files stay where you keep them: the package project includes them by link, so an edit needs no generate; the next pack carries it. The package readme is named by its key and stays outside `company/`, or the package holds it twice.
 - **Add, never replace.** A company file may not redefine a target of the SDK (hook into it with `BeforeTargets` / `AfterTargets`); the run fails with the file and line. Give private names a word of your own, `_CTSDK_Co_Refused`: the SDK's own are `_CTSDK_…`.
+- **The package's repository URL, branch and commit** come from the CI that packs it. A setting of the SDK package alone goes into `company/before-sdk.props` under `Condition="'$(MSBuildProjectName)'=='Contoso.Build.Sdk'"`.
 - A repository's own `<prefix>BeforeInitProps` and friends (the feature `Core.InitHooks`) load just inside your hooks.
 
 ### A check of your own
@@ -205,7 +205,7 @@ A company file documents itself with comments: `<!-- CTSDKVER001: ... -->` (or `
 
 ## No name of the kit
 
-A copy carries no name of the kit, in a file name or in a file: not in the generated files, not in `company/`, not in the readme, the package props and the folder readme the configuration names. The generator stops when one is left; `test` looks at the reference pages too. The licence notice is exempt.
+A copy carries no name of the kit, in a file name or in a file: not in the generated files, not in `company/`, not in the readme the configuration names. The generator stops when one is left; `test` looks at the reference pages too. The licence notice is exempt.
 
 ## Folder names that stay
 

@@ -10,3 +10,6 @@ kit_code_prefix=DASDK
 # names, and the history spell them; `da-sdk migrate` renames them in a repository.
 retired_property_prefix=MSKit_
 retired_code_prefix=MSKIT
+
+# The kit's repository: the links of the package readme, and a name no copy may carry.
+kit_repository=https://github.com/DragoAnt/MSBuildKit

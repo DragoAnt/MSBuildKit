@@ -1,6 +1,6 @@
 # Modules
 
-The kit is a handful of modules, one folder each under the SDK package's `Sdk/msbuild/` (`DragoAnt.Build.<Module>`), each holding at most one `<Module>.props`, one `<Module>.targets` and a `res/` folder. Default modules are on unless you switch them off; optional ones are off until you switch them on. The list lives in `kit.modules`.
+The kit is a handful of modules, one folder each under the SDK package's `Sdk/` (`DragoAnt.Build.<Module>`), each holding at most one `<Module>.props`, one `<Module>.targets` and a `res/` folder. Default modules are on unless you switch them off; optional ones are off until you switch them on. The list lives in `kit.modules`.
 
 | Module | Kind | What it does | Page |
 | --- | --- | --- | --- |

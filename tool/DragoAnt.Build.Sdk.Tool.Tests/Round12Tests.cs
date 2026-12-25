@@ -26,7 +26,7 @@ public sealed class Round12Tests : IDisposable
         Ok(TestKit.DaSdk("generate", c));
         Assert.False(Directory.Exists(Dir(c, "gen")));
         var src = Dir(c, "src");
-        foreach (var f in TestKit.Files(src).Where(f => !f.EndsWith(".png", StringComparison.Ordinal)))
+        foreach (var f in TestKit.Files(src))
             Assert.False(File.ReadAllText(Path.Combine(src, f)).Contains("gen/", StringComparison.Ordinal), f + " names gen/");
 
         Ok(TestKit.DaSdk("generate", c, "--check"));
@@ -62,9 +62,9 @@ public sealed class Round12Tests : IDisposable
     [InlineData("assets")]
     public void A_folder_name_that_is_no_plain_name_or_is_in_use_is_refused(string name)
     {
-        var c = Conf("c", "generated-folder " + name, "package-props assets/package.props");
+        var c = Conf("c", "generated-folder " + name, "readme assets/package.md");
         Directory.CreateDirectory(Dir(c, "assets"));
-        File.WriteAllText(Dir(c, "assets/package.props"), "<Project />\n");
+        File.WriteAllText(Dir(c, "assets/package.md"), "readme\n");
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(1, r.Code);
         Assert.Contains($"generated-folder '{name}'", r.Error);
@@ -77,8 +77,8 @@ public sealed class Round12Tests : IDisposable
         var c = Conf("c", "generated-folder src");
         Ok(TestKit.DaSdk("generate", c));
         var src = Dir(c, "src");
-        // The licence is verbatim, and an image has no text.
-        var silent = TestKit.Files(src).Where(f => f != "THIRD-PARTY-NOTICES.txt" && !f.EndsWith(".png", StringComparison.Ordinal))
+        // The licence is verbatim.
+        var silent = TestKit.Files(src).Where(f => f != "THIRD-PARTY-NOTICES.txt")
             .Where(f => !File.ReadLines(Path.Combine(src, f)).Take(8).Any(l => l.Contains("Generated", StringComparison.Ordinal) && l.Contains("enerat", StringComparison.Ordinal))).ToList();
         Assert.True(silent.Count == 0, "no word that they are generated: " + string.Join(", ", silent));
         foreach (var f in TestKit.Files(src).Where(f => f.EndsWith(".props", StringComparison.Ordinal) || f.EndsWith(".targets", StringComparison.Ordinal) || f.EndsWith(".csproj", StringComparison.Ordinal)))

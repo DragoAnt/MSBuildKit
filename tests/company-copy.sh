@@ -9,8 +9,7 @@ gn_id=Contoso.Build.Sdk
 gn_a="$gn_out/a"
 rm -rf "$gn_out"; mkdir -p "$gn_a"
 cp "$here/samples/CompanyCopy/sdk.yml" "$gn_a/"; cp -R "$here/samples/CompanyCopy/company" "$gn_a/"
-cp "$here/tests/fixtures/Generate/icon.png" "$gn_a/icon.png"
-printf 'icon: icon.png\n' >> "$gn_a/sdk.yml"
+cp "$here/tests/fixtures/Generate/icon.png" "$gn_a/company/package.icon.png"
 # A trace per hook file: into the one the sample has, else a file of its own.
 for gc_h in before-sdk.props after-sdk.props before-sdk.targets after-sdk.targets; do
   gc_f="$gn_a/company/$gc_h"
@@ -36,15 +35,15 @@ if [ -n "$gn_nupkg" ]; then
   zip_list "$gn_nupkg" | sort > "$gn_out/nupkg.files"
   zip_cat "$gn_nupkg" "$gn_id.nuspec" | tr -d '\r' > "$gn_out/nuspec"
   gn_missing=""
-  for f in Sdk/Sdk.props Sdk/Sdk.targets Sdk/msbuild/Contoso.Build.Core/Core.props \
-      Sdk/custom/company/before-sdk.props Sdk/res/icon.png README.md THIRD-PARTY-NOTICES.txt; do
+  for f in Sdk/Sdk.props Sdk/Sdk.targets Sdk/Contoso.Build.Core/Core.props \
+      company/before-sdk.props company/package.icon.png icon.png README.md THIRD-PARTY-NOTICES.txt; do
     [ "$(grep -cx "$f" "$gn_out/nupkg.files")" = 1 ] || gn_missing="$gn_missing $f"
   done
-  [ -z "$gn_missing" ] && [ "$(grep -c '\.png$' "$gn_out/nupkg.files")" = 1 ] && [ "$(grep -c 'company/before-sdk\.props$' "$gn_out/nupkg.files")" = 1 ] \
-    && pass "company copy: the package holds Sdk/ with the modules, each company file, the readme and licence notice once, and the company icon once" \
+  [ -z "$gn_missing" ] && [ "$(grep -c '\.png$' "$gn_out/nupkg.files")" = 2 ] && [ "$(grep -c 'company/before-sdk\.props$' "$gn_out/nupkg.files")" = 1 ] \
+    && pass "company copy: the package holds Sdk/ with the modules, each company file, the readme and licence notice once, and the icon in company/ and as the package icon" \
     || bad "company copy: the package lacks, or holds twice:$gn_missing (see $gn_out/nupkg.files)"
   gn_top=$(cd "$gn_a/gen" && ls -A | tr '\n' ' ')
-  case " $gn_top" in *" Sdk "*|*" custom "*|*" msbuild "*|*" company "*|*".png "*) bad "company copy: gen/ is not flat or holds a company file: $gn_top" ;;
+  case " $gn_top" in *" Sdk "*|*" company "*|*".png "*) bad "company copy: gen/ is not flat or holds a company file: $gn_top" ;;
     *) pass "company copy: gen/ is flat (Sdk.props, Sdk.targets, a folder per module) and holds no company file, icon or readme" ;; esac
   grep -q '<packageType name="MSBuildSdk"' "$gn_out/nuspec" && grep -q '<authors>Contoso</authors>' "$gn_out/nuspec" \
     && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|da-sdk' "$gn_out/nuspec" "$gn_out/nupkg.files" \
@@ -122,7 +121,7 @@ if [ -n "$gn_nupkg" ]; then
   gn_edit="$gn_out/edited"; mkdir -p "$gn_edit"
   if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$gn_a/sdk.yml")" --check > "$gn_out/check-edit.log" 2>&1 && grep -q 'no change' "$gn_out/check-edit.log" \
       && gn_ed=$(gn_pack "$sdk_version-edit" "$gn_edit" 2> "$gn_out/pack-edit.log") \
-      && zip_cat "$gn_ed" Sdk/custom/company/after-sdk.targets | grep 'edited by the company' > /dev/null; then
+      && zip_cat "$gn_ed" company/after-sdk.targets | grep 'edited by the company' > /dev/null; then
     pass "company copy: an edited company file needs no generate (--check: no change), and the next package carries the edit"
   else bad "company copy: an edited company file (see $gn_out/check-edit.log, $gn_out/pack-edit.log)"; fi
 fi

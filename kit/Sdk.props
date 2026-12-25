@@ -15,7 +15,7 @@
     <__P__Templates Condition="'$(__P__Templates)'==''">$(__P__SlnFileDirectory)__LOCAL_FOLDER__/.local/</__P__Templates>
   </PropertyGroup>
 
-  <Import Project="$(MSBuildThisFileDirectory)custom/company/before-sdk.props" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/before-sdk.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)../company/before-sdk.props" Condition="Exists('$(MSBuildThisFileDirectory)../company/before-sdk.props')" />
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__BeforeInitProps)" Condition="'$(__P__BeforeInitProps)' != '' and Exists('$(__P__BeforeInitProps)')" />
   <!--#endif -->
@@ -40,7 +40,7 @@
     <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">__LICENSE__</PackageLicenseExpression>
     <!--#endif -->
     <!--#if (Feature_Packaging_Icon && OwnerDefaults) -->
-    <PackageIconPath Condition="'$(PackageIconPath)'==''">$(MSBuildThisFileDirectory)res/package.icon.png</PackageIconPath>
+    <PackageIconPath Condition="'$(PackageIconPath)'=='' AND Exists('$(MSBuildThisFileDirectory)../company/package.icon.png')">$(MSBuildThisFileDirectory)../company/package.icon.png</PackageIconPath>
     <!--#endif -->
     <!-- generator:configured-defaults -->
   </PropertyGroup>
@@ -54,7 +54,7 @@
   <!--#if (Module_Roslyn) -->
   <!-- The Roslyn module's props are imported by the authoring csproj itself, never here. -->
   <PropertyGroup>
-    <RoslynComponentCommonPropsPath Condition="'$(RoslynComponentCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(MSBuildThisFileDirectory)msbuild/__N__.Roslyn/Roslyn.props</RoslynComponentCommonPropsPath>
+    <RoslynComponentCommonPropsPath Condition="'$(RoslynComponentCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(MSBuildThisFileDirectory)__N__.Roslyn/Roslyn.props</RoslynComponentCommonPropsPath>
     <CodeAnalyzerCommonPropsPath Condition="'$(CodeAnalyzerCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(RoslynComponentCommonPropsPath)</CodeAnalyzerCommonPropsPath>
     <CodeFixerCommonPropsPath Condition="'$(CodeFixerCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(RoslynComponentCommonPropsPath)</CodeFixerCommonPropsPath>
     <SourceGeneratorCommonPropsPath Condition="'$(SourceGeneratorCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(RoslynComponentCommonPropsPath)</SourceGeneratorCommonPropsPath>
@@ -65,7 +65,7 @@
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__AfterInitProps)" Condition="'$(__P__AfterInitProps)' != '' and Exists('$(__P__AfterInitProps)')" />
   <!--#endif -->
-  <Import Project="$(MSBuildThisFileDirectory)custom/company/after-sdk.props" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/after-sdk.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)../company/after-sdk.props" Condition="Exists('$(MSBuildThisFileDirectory)../company/after-sdk.props')" />
 
   <PropertyGroup>
     <___P__SdkIsPackable>$(IsPackable)</___P__SdkIsPackable>

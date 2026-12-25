@@ -25,7 +25,7 @@ else
 
   mkdir -p "$ef_out/package"
   zip_extract "$sdk_nupkg" "$ef_out/package"
-  ef_sdk_scripts="$ef_out/package/Sdk/msbuild/DragoAnt.Build.EF/res"
+  ef_sdk_scripts="$ef_out/package/Sdk/DragoAnt.Build.EF/res"
   mkdir -p "$ef_out/repo/src/app" "$ef_out/repo/nested/app" "$ef_out/other" "$ef_out/dbp/src/app"
   printf '{}\n' > "$ef_out/repo/global.json"; ef_init "$ef_out/repo" repo-root
   printf '{}\n' > "$ef_out/repo/nested/global.json"; ef_init "$ef_out/repo/nested" nested-root
@@ -38,7 +38,7 @@ else
   ef_case sdk-DASDK_SlnFileDirectory other-root "$ef_sdk_scripts" "$ef_out/repo/src/app"
   unset DASDK_SlnFileDirectory
   ef_case sdk-absolute-initFile other-root "$ef_sdk_scripts" "$ef_out/repo/src/app" -initFile "$(sdk_native "$ef_out/other/ef-scripts-init.ps1")"
-  ef_init "$ef_out/package/Sdk/msbuild/DragoAnt.Build.EF" scripts-relative
+  ef_init "$ef_out/package/Sdk/DragoAnt.Build.EF" scripts-relative
   ef_init "$ef_out/repo/src" cwd-relative
   ef_case sdk-relative-initFile cwd-relative "$ef_sdk_scripts" "$ef_out/repo/src/app" -initFile ../ef-scripts-init.ps1
 fi

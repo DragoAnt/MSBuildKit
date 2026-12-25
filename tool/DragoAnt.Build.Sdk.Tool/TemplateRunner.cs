@@ -49,7 +49,6 @@ internal static class TemplateRunner
                 ["LocalFolder"] = config.LocalFolder,
                 ["DeferredPacksPrefix"] = config.DeferredVersion == "version-prefix" ? "true" : "false",
                 ["TestsCsprojRefused"] = config.TestsCsprojSwitch == "refuse" ? "true" : "false",
-                ["CustomLocalFolderReadme"] = config.LocalFolderReadme != null ? "true" : "false",
                 ["DocsUrl"] = System.Security.SecurityElement.Escape(config.DocsUrl),
                 ["HasDocsUrl"] = config.DocsUrl.Length > 0 ? "true" : "false",
             };
@@ -116,7 +115,6 @@ internal static class TemplateRunner
             ["LocalFolder"] = Text("__LOCAL_FOLDER__"),
             ["DeferredPacksPrefix"] = Bool(),
             ["TestsCsprojRefused"] = Bool(),
-            ["CustomLocalFolderReadme"] = Bool(),
             ["DocsUrl"] = Text("__DOCS_URL__"),
             ["HasDocsUrl"] = Bool(),
         };
@@ -124,14 +122,14 @@ internal static class TemplateRunner
         foreach (var m in kit.Modules)
         {
             symbols["Module_" + m.Name] = Bool();
-            modifiers.Add(new JsonObject { ["condition"] = $"(!Module_{m.Name})", ["exclude"] = new JsonArray($"msbuild/{Kit.N}.{m.Name}/**") });
+            modifiers.Add(new JsonObject { ["condition"] = $"(!Module_{m.Name})", ["exclude"] = new JsonArray($"{Kit.N}.{m.Name}/**") });
         }
         foreach (var f in kit.Features)
         {
             symbols[f.Symbol] = Bool();
             // A feature that is files of its module (feature <Module>.<Feature> <doc> <file>...) leaves them out with it.
             if (f.Files is { Count: > 0 })
-                modifiers.Add(new JsonObject { ["condition"] = $"(!{f.Symbol})", ["exclude"] = new JsonArray(f.Files.Select(x => (JsonNode)$"msbuild/{Kit.N}.{f.Module}/{x}").ToArray()) });
+                modifiers.Add(new JsonObject { ["condition"] = $"(!{f.Symbol})", ["exclude"] = new JsonArray(f.Files.Select(x => (JsonNode)$"{Kit.N}.{f.Module}/{x}").ToArray()) });
         }
 
         var template = new JsonObject
@@ -170,7 +168,6 @@ internal static class TemplateRunner
             {
                 ["source"] = "./",
                 ["target"] = "./",
-                ["copyOnly"] = new JsonArray("**/*.png"),
                 ["modifiers"] = modifiers,
             }),
         };

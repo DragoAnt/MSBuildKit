@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.Build.Sdk.Tool;
 
 /// <summary>
-/// The folder company/ beside the configuration: the package carries it whole as Sdk/custom/company/, and the SDK imports
+/// The folder company/ beside the configuration: the package carries it whole, and the SDK imports
 /// its four hook files (Layout.HookFiles) when they are there. The rest is imported by them, or read by the company's own MSBuild.
 /// </summary>
 internal static class CustomFiles

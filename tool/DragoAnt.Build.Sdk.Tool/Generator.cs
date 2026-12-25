@@ -47,13 +47,12 @@ internal static class Generator
         var stage = Path.Combine(Path.GetTempPath(), "da-sdk-gen-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var sdk = Path.Combine(stage, "Sdk");
-            TemplateRunner.Instantiate(kit, config, selection, sdk);
-            Layout.NormalizeLineEnds(sdk);
-            var replaced = OwnChecks.Apply(kit, config, sdk);
-            Checks.Fill(kit.Checks, kit, config, selection, sdk);
-            Write(kit, config, selection, stage);
-            Layout.Flatten(stage);
+            TemplateRunner.Instantiate(kit, config, selection, stage);
+            Layout.NormalizeLineEnds(stage);
+            var replaced = OwnChecks.Apply(kit, config, stage);
+            Checks.Fill(kit.Checks, kit, config, selection, stage);
+            Write(config, selection, stage);
+            WritePackage(kit, config, selection, stage);
             Layout.NormalizeLineEnds(stage);
             GeneratedFolder.Mark(config, stage);
             CheckOutput(kit, config, selection, stage, own);
@@ -114,16 +113,14 @@ internal static class Generator
     internal static string CopyName(Config config, string bare) =>
         config.Renames.FirstOrDefault(r => r.Name == bare) is { NewName: { } n } ? n : config.PropertyPrefix + bare;
 
-    static void Write(Kit kit, Config config, Selection selection, string stage)
+    static void Write(Config config, Selection selection, string stage)
     {
-        var sdk = Path.Combine(stage, "Sdk");
-        var msbuild = Path.Combine(sdk, "msbuild");
         var pp = config.PropertyPrefix;
 
         // The flat import lists: the modules a copy keeps, in kit.modules order. The company's hook files stand in the template.
         string Imports(string ext, Func<ModuleInfo, bool> imports) => string.Concat(selection.Kept.Where(imports).Select(m =>
         {
-            var path = $"$(MSBuildThisFileDirectory)msbuild/{config.Prefix}.{m.Name}/{m.Name}.{ext}";
+            var path = $"$(MSBuildThisFileDirectory){config.Prefix}.{m.Name}/{m.Name}.{ext}";
             return m.Kind == "required"
                 ? $"  <Import Project=\"{path}\" />\n"
                 : $"  <Import Project=\"{path}\" Condition=\"'$(_{pp}Module_{m.Name})'=='true'\" />\n";
@@ -134,19 +131,18 @@ internal static class Generator
             + (switchable.Count > 0 ? "\n" : "")
             + string.Concat(switchable.Select(m => $"    <_{pp}Module_{m.Name}>$({pp}Module_{m.Name})</_{pp}Module_{m.Name}>\n"));
 
-        Placeholders(Path.Combine(sdk, "Sdk.props"), new()
+        Placeholders(Path.Combine(stage, "Sdk.props"), new()
         {
             ["configured-defaults"] = ConfiguredDefaults(config),
             ["module-switches"] = switches,
             ["module-props"] = Imports("props", m => m.ImportsProps),
         });
-        Placeholders(Path.Combine(sdk, "Sdk.targets"), new()
+        Placeholders(Path.Combine(stage, "Sdk.targets"), new()
         {
             ["module-targets"] = Imports("targets", m => m.ImportsTargets),
         });
 
-
-        var files = MsBuildFilePaths(sdk);
+        var files = MsBuildFilePaths(stage);
         foreach (var file in files) Rewrite(file, t => RenameWhole(t, config.Renames.Select(r => (pp + r.Name, r.NewName))));
         foreach (var r in config.Renames)
         {
@@ -157,25 +153,11 @@ internal static class Generator
 
         // The copy's own names, before the guard is written, so the guard names what the copy has.
         var inventory = Inventory.Of(files.Select(f => (Config.Normal(Path.GetRelativePath(stage, f)), File.ReadAllText(f))), pp, config.CodePrefix);
-        var core = Path.Combine(msbuild, $"{config.Prefix}.Core", "Core.targets");
-        Placeholders(core, new()
-        {
-            ["local-folder-readme"] = LocalFolderReadme(config),
-        }, "local-folder-readme");
         PruneInitialTargets(files);
         if (config.HelpUrl.Length == 0)
             foreach (var file in files) Rewrite(file, t => Regex.Replace(t, @" HelpLink=""[^""]*""", ""));
 
-        // The company's files and icon stay where the company keeps them: the package project packs them from there.
-        if (config.Icon != null)
-        {
-            File.Delete(Path.Combine(sdk, "res", "package.icon.png"));
-            if (!Directory.EnumerateFileSystemEntries(Path.Combine(sdk, "res")).Any()) Directory.Delete(Path.Combine(sdk, "res"));
-            Rewrite(Path.Combine(sdk, "Sdk.props"), t => t.Replace("res/package.icon.png", "res/" + Path.GetFileName(config.Icon)));
-        }
         CustomFiles.Check(config, inventory);
-
-        WritePackage(kit, config, selection, stage);
     }
 
     /// <summary>The defaults the configuration names for every repository; a value set above the import, or by a company file, wins.</summary>
@@ -190,10 +172,9 @@ internal static class Generator
             .Select(d => $"    <{d.Name} Condition=\"'$({d.Name})'==''\">{System.Security.SecurityElement.Escape(d.Value)}</{d.Name}>\n")) + advisories;
     }
 
-    static List<string> MsBuildFilePaths(string sdk) =>
-        Directory.EnumerateFiles(sdk, "*", SearchOption.AllDirectories)
+    static List<string> MsBuildFilePaths(string stage) =>
+        Directory.EnumerateFiles(stage, "*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".props", StringComparison.Ordinal) || f.EndsWith(".targets", StringComparison.Ordinal))
-            .Where(f => !Config.Normal(Path.GetRelativePath(sdk, f)).StartsWith("custom/", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal).ToList();
 
     static void Rewrite(string file, Func<string, string> change)
@@ -204,12 +185,11 @@ internal static class Generator
     }
 
     /// <summary>A placeholder line "  &lt;!-- generator:&lt;name&gt; --&gt;" becomes its text (empty: the line goes).</summary>
-    static void Placeholders(string file, Dictionary<string, string> values, params string[] optional) => Rewrite(file, text =>
+    static void Placeholders(string file, Dictionary<string, string> values) => Rewrite(file, text =>
     {
         foreach (var (name, value) in values)
         {
             var m = Regex.Match(text, $@"^[ \t]*<!-- generator:{Regex.Escape(name)} -->\r?\n", RegexOptions.Multiline);
-            if (!m.Success && optional.Contains(name)) continue;
             if (!m.Success) throw new CannotException($"{Path.GetFileName(file)}: no <!-- generator:{name} --> line for the generator");
             text = text[..m.Index] + value + text[(m.Index + m.Length)..];
         }
@@ -221,22 +201,6 @@ internal static class Generator
         foreach (var (from, to) in renames)
             text = Regex.Replace(text, $@"(?<![A-Za-z0-9_]){Regex.Escape(from)}(?![A-Za-z0-9_])", to.Replace("$", "$$"));
         return text;
-    }
-
-    /// <summary>The public names of a generated copy, read from its Sdk/ folder in the package layout (Layout.View).</summary>
-    internal static Inventory InventoryOf(string sdk, Config config) =>
-        Inventory.Of(MsBuildFilePaths(sdk).Select(f => (Config.Normal(Path.GetRelativePath(Path.GetDirectoryName(sdk)!, f)), File.ReadAllText(f))), config.PropertyPrefix, config.CodePrefix);
-
-    /// <summary>The company's README text for the repository folder, as one item whose escaped line breaks MSBuild writes back.</summary>
-    static string LocalFolderReadme(Config config)
-    {
-        if (config.LocalFolderReadme == null) return "";
-        var text = File.ReadAllText(config.FullPath(config.LocalFolderReadme)).Replace("\r\n", "\n").TrimEnd('\n')
-            .Replace("{docs-url}", config.DocsUrl).Replace("{package}", config.PackageId).Replace("{folder}", config.LocalFolder);
-        var escaped = new StringBuilder();
-        foreach (var ch in text)
-            escaped.Append(ch switch { '\n' => "%0A", '%' => "%25", ';' => "%3B", '$' => "%24", '@' => "%40", '\'' => "%27", '*' => "%2A", '?' => "%3F", _ => ch.ToString() });
-        return $"      <_{config.PropertyPrefix}LocalFolderReadmeLine Include=\"{System.Security.SecurityElement.Escape(escaped.ToString())}\" />\n";
     }
 
     /// <summary>InitialTargets keeps only the targets the copy defines, whatever the order of a Target's attributes.</summary>
@@ -252,84 +216,70 @@ internal static class Generator
             }));
     }
 
+    /// <summary>
+    /// The package project, a consumer of the SDK beside it: it states what no module of this copy gives. A module or
+    /// feature left out, or owner-defaults none, moves its values here.
+    /// </summary>
     static void WritePackage(Kit kit, Config config, Selection selection, string stage)
     {
-        var id = config.PackageId;
-        var sdk = Path.Combine(stage, "Sdk");
-        var items = new StringBuilder("    <None Include=\"Sdk.props;Sdk.targets\" Pack=\"true\" PackagePath=\"Sdk/\" />\n");
-        foreach (var module in Directory.EnumerateDirectories(Path.Combine(sdk, "msbuild")).Select(Path.GetFileName).Order(StringComparer.Ordinal))
-            items.Append($"    <None Include=\"{module}/**\" Pack=\"true\" PackagePath=\"Sdk/msbuild/{module}/\" />\n");
-        if (Directory.Exists(Path.Combine(sdk, "res"))) items.Append("    <None Include=\"res/**\" Pack=\"true\" PackagePath=\"Sdk/res/\" />\n");
-        var company = new StringBuilder();
-        if (Directory.Exists(config.CompanyFolder)) company.Append("    <None Include=\"../company/**\" Pack=\"true\" PackagePath=\"Sdk/custom/company/\" />\n");
-        if (config.Icon != null) company.Append($"    <None Include=\"../{Config.Normal(config.Icon)}\" Pack=\"true\" PackagePath=\"Sdk/res/\" />\n");
-        var readmeName = config.Readme != null ? Path.GetFileName(config.Readme) : "README.md";
-        var root = new List<string> { config.Readme != null ? "../" + Config.Normal(config.Readme) : "README.md" };
-        if (config.KeepNotice) root.Add("THIRD-PARTY-NOTICES.txt");
-        var packageProps = config.PackageProps != null ? $"\n  <Import Project=\"../{Config.Normal(config.PackageProps)}\" />\n" : "";
-        var license = config.License.Length > 0 ? $"    <PackageLicenseExpression>{config.License}</PackageLicenseExpression>\n" : "";
-        var tfm = "net10.0";
-        var repository = config.PackageUrl.Length == 0 || config.PackageUrlFromCi ? "" :
-            $"    <PackageProjectUrl>{config.PackageUrl}</PackageProjectUrl>\n    <RepositoryUrl>{config.PackageUrl}</RepositoryUrl>\n    <RepositoryType>git</RepositoryType>\n";
-        var fromCi = new StringBuilder();
-        if (config.PackageUrlFromCi)
-        {
-            if (config.Ci.Contains("github"))
-                fromCi.Append("""
-
-  <!-- package-url ci: the packing run's repository, branch and commit (GitHub Actions). -->
-  <PropertyGroup Condition="'$(GITHUB_REPOSITORY)'!=''">
-    <RepositoryUrl>$(GITHUB_SERVER_URL)/$(GITHUB_REPOSITORY).git</RepositoryUrl>
-    <RepositoryType>git</RepositoryType>
-    <RepositoryBranch>$(GITHUB_REF_NAME)</RepositoryBranch>
-    <RepositoryCommit>$(GITHUB_SHA)</RepositoryCommit>
-  </PropertyGroup>
-""");
-            if (config.Ci.Contains("gitlab"))
-                fromCi.Append("""
-
-  <!-- package-url ci: the packing pipeline's project, branch and commit (GitLab CI). -->
-  <PropertyGroup Condition="'$(CI_PROJECT_URL)'!=''">
-    <RepositoryUrl>$(CI_PROJECT_URL).git</RepositoryUrl>
-    <RepositoryType>git</RepositoryType>
-    <RepositoryBranch>$(CI_COMMIT_REF_NAME)</RepositoryBranch>
-    <RepositoryCommit>$(CI_COMMIT_SHA)</RepositoryCommit>
-  </PropertyGroup>
-""");
-        }
-        File.WriteAllText(Path.Combine(stage, id + ".csproj"), $"""
+        var (id, pp) = (config.PackageId, config.PropertyPrefix);
+        bool In(string feature) => selection.FeaturesIn.Contains(feature);
+        static string Xml(string text) => System.Security.SecurityElement.Escape(text);
+        var branch = string.Concat(config.Ci.Select(vendor => vendor == "github" ? "$(GITHUB_REF_NAME)" : "$(CI_COMMIT_REF_NAME)"));
+        (bool Stated, string Name, string Value)[] properties =
+        [
+            (true, "TargetFramework", "net10.0"),
+            (true, "PackageType", "MSBuildSdk"),
+            (true, "Description", Xml(config.PackageDescription.Length > 0 ? config.PackageDescription : $"MSBuild SDK with the build defaults of {config.FullManufacturer}.")),
+            (true, "PackageTags", Xml(config.PackageTags.Length > 0 ? config.PackageTags : "msbuild sdk")),
+            (true, "PackageReadmeFile", "README.md"),
+            (!config.OwnerDefaults, "Authors", config.Manufacturer),
+            (!config.OwnerDefaults && config.License.Length > 0, "PackageLicenseExpression", config.License),
+            (File.Exists(config.Icon) && !(config.OwnerDefaults && In("Packaging.Icon")), "PackageIcon", "company/package.icon.png"),
+            (!selection.Has("Packaging"), "RepositoryType", "git"),
+            (!selection.Has("CiMetadata"), "RepositoryUrl", $"$({CopyName(config, "CIRepositoryUrl")})"),
+            (!In("CiMetadata.Branch") && branch.Length > 0, "RepositoryBranch", branch),
+            (!In("CiMetadata.Commit"), "RepositoryCommit", $"$({CopyName(config, "CommitSha")})"),
+            (true, "IsPackable", "true"),
+            (true, "IncludeBuildOutput", "false"),
+            (true, "SuppressDependenciesWhenPacking", "true"),
+            (true, "EnableDefaultItems", "false"),
+            (true, "NoDefaultExcludes", "true"),
+            (true, "NoWarn", "$(NoWarn);NU5128;NU5107;NU5110;NU5111"),
+        ];
+        void Write(string file, string text) => File.WriteAllText(Path.Combine(stage, file), text.Replace("\r\n", "\n"));
+        Write(id + ".csproj", $"""
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Generated: {config.GeneratedFolder}/ is rewritten on every run. Package settings of your own go into the configuration's
-       package-props file. The company's files are packed from where the company keeps them. -->
   <PropertyGroup>
-    <TargetFramework>{tfm}</TargetFramework>
-    <PackageId>{id}</PackageId>
-    <PackageType>MSBuildSdk</PackageType>
-    <Version Condition="'$(Version)'==''">0.0.0-local</Version>
-    <Authors>{config.Manufacturer}</Authors>
-    <Company>{config.FullManufacturer}</Company>
-    <Description>{System.Security.SecurityElement.Escape(config.PackageDescription.Length > 0 ? config.PackageDescription : $"MSBuild SDK with the build defaults of {config.FullManufacturer}.")}</Description>
-    <PackageTags>{System.Security.SecurityElement.Escape(config.PackageTags.Length > 0 ? config.PackageTags : "msbuild sdk")}</PackageTags>
-{license}{repository}    <IncludeBuildOutput>false</IncludeBuildOutput>
-    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
-    <EnableDefaultItems>false</EnableDefaultItems>
-    <NoDefaultExcludes>true</NoDefaultExcludes>
-    <PackageReadmeFile>{readmeName}</PackageReadmeFile>
-    <PackageIcon>{Layout.IconPackagePath(config)}</PackageIcon>
-    <NoWarn>$(NoWarn);NU5128;NU5107;NU5110;NU5111</NoWarn>
-  </PropertyGroup>
-{fromCi}
+{string.Concat(properties.Where(p => p.Stated).Select(p => $"    <{p.Name}>{p.Value}</{p.Name}>\n"))}  </PropertyGroup>
   <ItemGroup>
-{items}{company}    <None Include="{string.Join(";", root)}" Pack="true" PackagePath="/" />
-  </ItemGroup>
-{packageProps}
+    <None Include="Sdk.*;{config.Prefix}.*/**" Pack="true" PackagePath="Sdk/" />
+    <None Include="../company/**" Pack="true" PackagePath="company/" />
+    <None Include="{(config.Readme != null ? "../" + Config.Normal(config.Readme) : "README.md")}" Pack="true" PackagePath="README.md" />
+{(config.KeepNotice ? "    <None Include=\"THIRD-PARTY-NOTICES.txt\" Pack=\"true\" PackagePath=\"/\" />\n" : "")}  </ItemGroup>
+
 </Project>
 
-""".Replace("\r\n", "\n"));
-        var readme = Path.Combine(stage, "README.md");
+""");
+        var strategy = CopyName(config, "VersionStrategy");
+        Write("Directory.Build.props", $"""
+<Project>
+  <PropertyGroup>
+    <{strategy}>SemVer</{strategy}>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)Sdk.props" />
+</Project>
+
+""");
+        Write("Directory.Build.targets", """
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)Sdk.targets" />
+</Project>
+
+""");
         if (config.Readme == null)
-            File.WriteAllText(readme, $"""
+            Write("README.md", $"""
 # {id}
 
 An MSBuild project SDK with the build defaults of {config.FullManufacturer}: versioning, packaging, testing defaults and local files for every project of a repository.
@@ -351,7 +301,7 @@ An MSBuild project SDK with the build defaults of {config.FullManufacturer}: ver
 
 Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs site of this SDK lists the modules it has.{(config.KeepNotice ? " Parts of it are under the MIT licence; see `THIRD-PARTY-NOTICES.txt`." : "")}
 
-""".Replace("\r\n", "\n"));
+""");
         if (config.KeepNotice) File.Copy(Path.Combine(kit.Root, "LICENSE"), Path.Combine(stage, "THIRD-PARTY-NOTICES.txt"));
     }
 
@@ -366,13 +316,12 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
         {
             var rel = Config.Normal(Path.GetRelativePath(stage, file));
             if (AnyMarker.IsMatch(rel)) problems.Add($"{config.GeneratedFolder}/{rel}: a marker is left in the file name");
-            if (rel.EndsWith(".png", StringComparison.Ordinal)) continue;
             var lines = File.ReadAllLines(file);
             for (var i = 0; i < lines.Length; i++)
                 if (AnyMarker.IsMatch(lines[i])) problems.Add($"{config.GeneratedFolder}/{rel}:{i + 1}: a marker is left: {lines[i].Trim()}");
         }
         foreach (var m in kit.Modules.Where(m => !selection.Has(m.Name)))
-            foreach (var file in files.Where(f => !f.EndsWith(".png")))
+            foreach (var file in files)
             {
                 var rel = Config.Normal(Path.GetRelativePath(stage, file));
                 var text = File.ReadAllText(file);
@@ -380,7 +329,7 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
                     problems.Add($"{config.GeneratedFolder}/{rel}: the module {m.Name} is left out, but this file still names it");
             }
         foreach (var vendor in Selection.Vendors.Where(v => !selection.Has(v)))
-            foreach (var file in files.Where(f => !f.EndsWith(".png")))
+            foreach (var file in files)
             {
                 var rel = Config.Normal(Path.GetRelativePath(stage, file));
                 if (rel == "THIRD-PARTY-NOTICES.txt") continue;
@@ -395,8 +344,8 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
         if (!own)
         {
             var packed = files.Select(f => ($"{config.GeneratedFolder}/" + Config.Normal(Path.GetRelativePath(stage, f)), f))
-                .Concat(Layout.CompanyFiles(config).Select(f => f.Source).Where(f => config.Icon == null || f != Config.Normal(config.Icon))
-                    .Concat(new[] { config.Readme, config.PackageProps, config.LocalFolderReadme }.OfType<string>().Select(Config.Normal)).Select(f => (f, config.FullPath(f))));
+                .Concat(Layout.PackageFiles(config).Where(f => f.PackagePath.StartsWith("company/", StringComparison.Ordinal) && f.File != config.Icon))
+                .Concat(config.Readme != null ? [(Config.Normal(config.Readme), config.FullPath(config.Readme))] : []);
             var found = Scan.Find(packed, kit.OwnNames(), strict: !config.KeepNotice).ToList();
             if (found.Count > 0)
                 throw new CannotException("the kit's names are left in the package:" + Environment.NewLine + string.Join(Environment.NewLine, found.Select(f => "  " + f)));

@@ -21,7 +21,7 @@ The published package is neutral: it gives a repository no name, licence, icon o
 | --- | --- | --- | --- |
 | `ManufacturerName`, `FullManufacturerName` | none | `DragoAnt` | `manufacturer`, `full-manufacturer` |
 | `PackageLicenseExpression` | none | `MIT` | `license` |
-| `PackageIconPath` | none | the kit's icon | `icon`, else the kit's |
+| `PackageIconPath` | none | the kit's icon | `company/package.icon.png`, else none |
 | `IsPackable` | `false` | `True` | `packable` (`false`) |
 | `TreatWarningsAsErrors` | not set | `True` | `warnings-as-errors` (`true`) |
 | `DASDK_IsStableBranchRegex` | `^main$` | `^(main\|release/.+)$` | `stable-branches` (`^main$`) |

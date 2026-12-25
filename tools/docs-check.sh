@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
 done
 case "$list" in ""|properties|items|codes|diagnostics|modules|features) ;; *) echo "docs-check: --list takes properties, items, codes, diagnostics, modules or features" >&2; exit 2 ;; esac
 
-[ -d "$root/kit/msbuild" ] || { echo "docs-check: no kit at $root/kit/msbuild" >&2; exit 2; }
+[ -d "$root/kit" ] || { echo "docs-check: no kit at $root/kit" >&2; exit 2; }
 . "$root/tools/kit-names"
 conf() { tr -d '\r' < "$root/sdk.yml" | awk -v k="$1:" '$1 == k && !d { print $2; d = 1 }'; }
 pp=$(conf property-prefix) cp=$(conf code-prefix) ns=$(conf prefix) helpurl=$(conf help-url)
@@ -36,7 +36,7 @@ mkdir -p "$work/src"
 cp -R kit "$work/src/kit"
 # The kit's own layer (company/ of its configuration) defines and reads names too.
 [ -d company ] && cp -R company "$work/src/company" || mkdir "$work/src/company"
-for d in "$work"/src/kit/msbuild/__N__.*; do [ -d "$d" ] && mv "$d" "$work/src/kit/msbuild/$ns.${d##*/__N__.}"; done
+for d in "$work"/src/kit/__N__.*; do [ -d "$d" ] && mv "$d" "$work/src/kit/$ns.${d##*/__N__.}"; done
 find "$work/src/kit" -type f \( -name '*.props' -o -name '*.targets' -o -name '*.ps1' \) | while IFS= read -r f; do
   sed -e "s#___P__#_$pp#g; s#__P__#$pp#g; s#__C__#$cp#g; s#__c__#$lcp#g; s#__N__#$ns#g; s#__HELP_URL__#$helpurl#g" "$f" > "$f.new" && mv "$f.new" "$f"
 done
@@ -120,7 +120,7 @@ done
     if (!match(s, "[[:space:]]" name "=\"[^\"]*\"")) return "-"
     v = substr(s, RSTART, RLENGTH); sub(/^[[:space:]]*[A-Za-z]+="/, "", v); sub(/"$/, "", v)
     return v == "" ? "-" : v
-  }' {} +) | sed "s#kit/msbuild/$(printf '%s' "$ns" | sed 's/\./\\./g')\\.#kit/msbuild/__N__.#g" > "$work/raw"
+  }' {} +) | sed "s#kit/$(printf '%s' "$ns" | sed 's/\./\\./g')\\.#kit/__N__.#g" > "$work/raw"
 # The module switches the generator writes into Sdk.props.
 tr -d '\r' < kit/kit.modules | sed 's/#.*//' | awk -v pp="$pp" 'NF && $1 != "feature" && $2 != "required" { print "P", pp "Module_" $1, "kit/kit.modules:" NR }' >> "$work/raw"
 # The check lint (tools/check-lint.sh): every check of the kit in the one shape of kit/kit.checks.
@@ -306,7 +306,7 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
   }
   function problem(m) { print "docs-check: " m; problems++ }
   function fileof(w) { sub(/:[0-9]+$/, "", w); return w }
-  function partof(w) { sub(/^kit\/msbuild\//, "", w); return sub(/\/.*$/, "", w) ? w : "" }
+  function partof(w) { sub(/^kit\//, "", w); return sub(/\/.*$/, "", w) ? w : "" }
   function unxml(t) { gsub(/&lt;/, "<", t); gsub(/&gt;/, ">", t); gsub(/&quot;/, "\"", t); gsub(/&apos;/, "\047", t); gsub(/&amp;/, "\\&", t); return t }
   function squeeze(t) { gsub(/[[:space:]]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t); return t }
   # A task text with every MSBuild expression as {}, and a message format with every {n} as {}.
@@ -388,7 +388,7 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
     # in it, a switch in the entry points with the listed default, and a doc page with a heading that starts with its name.
     if (nm == 0) problem("kit/kit.modules lists no module")
     for (i = 1; i <= nm; i++) {
-      m = mname[i]; d = "kit/msbuild/" ns "." m
+      m = mname[i]; d = "kit/" ns "." m
       if (!(d in exists)) { problem("kit/kit.modules: module " m " has no folder " d); continue }
       if (!((d "/" m ".props") in exists) && !((d "/" m ".targets") in exists)) problem(d ": module " m " has neither " m ".props nor " m ".targets")
       if (mstate[i] !~ /^(required|default|optional)$/) problem("kit/kit.modules: module " m " is \047" mstate[i] "\047; use required, default or optional")
@@ -399,14 +399,13 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
       else if (!((mdoc[i] "#" tolower(m)) in headword)) problem(mdoc[i] ": no heading starts with the name of module " m)
       listed[m] = 1
     }
-    for (k in exists) if (k ~ ("^kit/msbuild/" nsre "\\.[^/]+/")) {
-      split(substr(k, length("kit/msbuild/") + 1), seg, "/"); m = substr(seg[1], length(ns) + 2)
-      if (!(m in listed)) { if (!(seg[1] in reported)) problem("kit/msbuild/" seg[1] ": a module folder kit/kit.modules does not list"); reported[seg[1]] = 1; continue }
+    for (k in exists) if (k ~ ("^kit/" nsre "\\.[^/]+/")) {
+      split(substr(k, length("kit/") + 1), seg, "/"); m = substr(seg[1], length(ns) + 2)
+      if (!(m in listed)) { if (!(seg[1] in reported)) problem("kit/" seg[1] ": a module folder kit/kit.modules does not list"); reported[seg[1]] = 1; continue }
       if (seg[2] == "res" || (seg[3] == "" && (seg[2] == m ".props" || seg[2] == m ".targets"))) continue
       if (seg[3] == "" && !(k in isdir)) problem(k ": a module holds only " m ".props, " m ".targets and res/")
     }
-    for (k in exists) if (k ~ "^kit/msbuild/[^/]+$" && !(k in isdir)) problem(k ": kit/msbuild holds the module folders only")
-    for (k in exists) if (k ~ "^kit/[^/]+$" && k !~ /^kit\/(Sdk\.props|Sdk\.targets|kit\.modules|kit\.checks|msbuild|res)$/) problem(k ": kit/ holds Sdk.props, Sdk.targets, kit.modules, kit.checks, msbuild/ and res/ only")
+    for (k in exists) if (k ~ "^kit/[^/]+$" && k !~ /^kit\/(Sdk\.props|Sdk\.targets|kit\.modules|kit\.checks)$/ && !(k in isdir)) problem(k ": kit/ holds Sdk.props, Sdk.targets, kit.modules, kit.checks and the module folders only")
     relative = 0
     for (i = 1; i <= nl; i++) {
       split(links[i], l, "\t"); src = l[2]; ln = l[3]; base = l[4]; target = l[5]

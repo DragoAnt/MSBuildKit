@@ -2,7 +2,7 @@
 
   <!-- __N__.Sdk targets: Directory.Build.targets imports it with <Import Project="Sdk.targets" Sdk="__N__.Sdk" />.
        Everything this SDK loads in the targets phase is listed below, in load order. -->
-  <Import Project="$(MSBuildThisFileDirectory)custom/company/before-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/before-sdk.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)../company/before-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)../company/before-sdk.targets')" />
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__BeforeInitTargets)" Condition="'$(__P__BeforeInitTargets)' != '' and Exists('$(__P__BeforeInitTargets)')" />
   <!--#endif -->
@@ -13,16 +13,19 @@
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__AfterInitTargets)" Condition="'$(__P__AfterInitTargets)' != '' and Exists('$(__P__AfterInitTargets)')" />
   <!--#endif -->
-  <Import Project="$(MSBuildThisFileDirectory)custom/company/after-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/after-sdk.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)../company/after-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)../company/after-sdk.targets')" />
   <!--#if (Feature_Core_ImplicitVersionsAudit || Module_Parity) -->
 
-  <!-- After every module and the company added their PackageVersion items. An item a file under the SDK's folder defines is
-       the SDK's and gets that file as SdkFile; any other gets its file as RepositoryFile. The one place that tells them apart:
+  <!-- After every module and the company added their PackageVersion items. An item a file beside this one or in company/ defines
+       is the SDK's and gets that file as SdkFile; any other gets its file as RepositoryFile. The one place that tells them apart:
        MSBuild gives a copied item the copying file, so a check reads these two. For a package both give a version the
        repository's wins (__C__DUP001 names both files). -->
+  <PropertyGroup>
+    <___P__CompanyDirectory>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../company/'))</___P__CompanyDirectory>
+  </PropertyGroup>
   <ItemGroup Condition="'$(ManagePackageVersionsCentrally)'=='true'">
     <PackageVersion Update="@(PackageVersion)">
-      <SdkFile Condition="$([System.String]::Copy('%(DefiningProjectFullPath)').StartsWith('$(MSBuildThisFileDirectory)', StringComparison.OrdinalIgnoreCase))">%(DefiningProjectFullPath)</SdkFile>
+      <SdkFile Condition="$([System.String]::Copy('%(DefiningProjectFullPath)').StartsWith('$(MSBuildThisFileDirectory)', StringComparison.OrdinalIgnoreCase)) OR $([System.String]::Copy('%(DefiningProjectFullPath)').StartsWith('$(___P__CompanyDirectory)', StringComparison.OrdinalIgnoreCase))">%(DefiningProjectFullPath)</SdkFile>
       <RepositoryFile Condition="'%(SdkFile)'==''">%(DefiningProjectFullPath)</RepositoryFile>
     </PackageVersion>
     <___P__SdkPackageVersion Include="@(PackageVersion->HasMetadata('SdkFile'))" />
