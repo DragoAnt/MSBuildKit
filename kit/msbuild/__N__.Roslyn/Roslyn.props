@@ -17,10 +17,8 @@
   <PropertyGroup>
     <DisableSharedGlobalUsings Condition="'$(DisableSharedGlobalUsings)'==''">True</DisableSharedGlobalUsings>
 
-    <!--#if (Feature_Core_TfmRoutine) -->
     <!-- A component's netstandard2.0 differs from the shared target framework by design. -->
-    <___P__SkipTfmOverrideWarnings>True</___P__SkipTfmOverrideWarnings>
-    <!--#endif -->
+    <___P__RoslynKind>True</___P__RoslynKind>
     <TargetFrameworks />
     <TargetFramework>netstandard2.0</TargetFramework>
 
@@ -78,8 +76,8 @@
 
   <!-- Code-fix provider: ships inside the sibling analyzer's package, never on its own. -->
   <PropertyGroup Condition="'$(IsCodeFixer)'=='True'">
-    <!-- Packed inside its analyzer's package, unless the repository set IsPackable above the import (__C__OVR003). -->
-    <IsPackable Condition="'$(___P__RepositoryIsPackable)'==''">false</IsPackable>
+    <!-- Packed inside its analyzer's package: a repository-wide IsPackable does not pack it, a line below the import does (__C__OVR003). -->
+    <IsPackable>false</IsPackable>
     <Description Condition="'$(Description)'==''">Code fix providers</Description>
   </PropertyGroup>
 

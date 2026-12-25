@@ -151,7 +151,7 @@ public sealed class ConsumerWinsTests : IDisposable
     static bool Excepted(string name) => Exceptions.Keys.Any(k => k.EndsWith('*') ? name.StartsWith(k[..^1], StringComparison.Ordinal) : name == k);
 
     /// <summary>Lists the SDK adds to: the repository's value stays in them.</summary>
-    static readonly HashSet<string> Appended = new(StringComparer.Ordinal) { "NoWarn", "WarningsNotAsErrors", "TargetsForTfmSpecificContentInPackage" };
+    static readonly HashSet<string> Appended = new(StringComparer.Ordinal) { "NoWarn", "MSBuildWarningsAsMessages", "WarningsNotAsErrors", "TargetsForTfmSpecificContentInPackage" };
 
     [Fact]
     public void Every_public_property_the_copy_sets_yields_to_the_repository()

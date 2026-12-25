@@ -78,9 +78,8 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_IncludeCodeAnalysisGlobalUsings` | set | `True` | The kit's [global usings](./build.md#global-usings) |
 | `ExcludeFromCodeCoverage` | set | `True` for test projects | Adds `[ExcludeFromCodeCoverage]` to the assembly |
 | `DASDK_TreatWarningsAsErrors_Shared` | out | | `TreatWarningsAsErrors` before the csproj body |
-| `DASDK_SkipAudit_TreatWarningsAsErrors` | set | `True` on CI | Skips `DASDKSHARED020` |
 | `DASDK_ImplicitPackageVersions` | set | `True` | The kit's [package versions](./build.md#central-package-versions) |
-| `DASDK_SkipAudit_ImplicitPackageDuplicates` | set | `False` | `True` skips `DASDKDUP001` |
+| `DASDK_SkipErrors` | set | empty | Codes of errors to skip, `;`-separated, as a property or on one `PackageReference`; only an error whose message says `Skip:` can be skipped (`DASDKRES001`) |
 | `DASDK_RestrictPackageReference` | item | none | A banned (`Type="Error"`) or discouraged (`Type="Warning"`) package, with a `Message` ([reference checks](./build.md#reference-checks)) |
 | `DASDK_PackageReferenceNotAllowed`, `DASDK_ProjectReferenceNotAllowed` | item | | The checks' findings; read-only |
 | `DASDK_RestrictReferences` | set | `False` | Allow-list mode for both reference kinds |
@@ -99,7 +98,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
-| `IsPackable` | set | `false`; `False` for test projects and code fixes | A value set in `Directory.Build.props` above the import wins for test projects and code fixes too, with [`DASDKOVR002`](./codes.md#dasdkovr002) / [`DASDKOVR003`](./codes.md#dasdkovr003) |
+| `IsPackable` | set | `false`; `False` for test projects and code fixes | A test project or code fix is packed only by a line of its own csproj, with [`DASDKOVR002`](./codes.md#dasdkovr002) / [`DASDKOVR003`](./codes.md#dasdkovr003) |
 | `PackageTags` | set | empty | A project's own tags, used as written; empty: `DASDK_DefaultPackageTags`, the Roslyn kind's tags and `DASDK_TicketPackageTag` |
 | `DASDK_DefaultPackageTags` | set | empty | The tags of every package that sets no `PackageTags` (a team, a department), set once in `Directory.Build.props` |
 | `DASDK_TicketPackageTag` | set | the ticket of a feature-branch CI build (`ABC-123` in the branch name) | Added to the default tags; empty leaves it out |
@@ -123,6 +122,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_TestingFramework` | set | `xunit.v3` | `xunit.v3`, or `None` to reference a test framework yourself |
 | `DASDK_TestsAssertions` | set | `AwesomeAssertions` | `AwesomeAssertions`, `FluentAssertions`, `Shouldly`, `None` |
 | `DASDK_TestsMocking` | set | `NSubstitute` | `NSubstitute`, `None` |
+| `DASDK_TestsSuitePackage` | set | empty | The id of a package of yours that brings the test stack and its versions: the kit then adds none ([Testing](./testing.md#a-test-stack-of-your-own)) |
 | `DASDK_TestsImplicitReferences` | set | empty (on) | `False` leaves the assertion and mocking references out |
 | `InternalsVisibleToAllTestsProjects` | set | `True` for non-test projects | [`InternalsVisibleTo`](./testing.md#internalsvisibleto) to every test project |
 | `DASDK_TestsDir` | set | the solution folder | Where test projects are looked for |

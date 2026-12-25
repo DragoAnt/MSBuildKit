@@ -52,7 +52,7 @@ trap 'rm -f "$cl_out"' EXIT INT TERM
       split(key, p, "|"); c = p[1]
       if (sev[key] !~ /^(error|warning|script)$/) print "kit/kit.checks:" at[key] ": " c ": severity is error, warning or script"
       if (sev[key] == "warning" && sil[key] != "nowarn") print "kit/kit.checks:" at[key] ": " c ": a warning is silenced with NoWarn (silence = nowarn)"
-      if (sev[key] != "warning" && sil[key] != "none" && sil[key] !~ /^skip __P__SkipAudit_[A-Za-z]+$/) print "kit/kit.checks:" at[key] ": " c ": an error cannot be switched off (silence = none) or has one __P__SkipAudit_<Name> switch"
+      if (sev[key] != "warning" && sil[key] != "none" && sil[key] != "skip __P__SkipErrors") print "kit/kit.checks:" at[key] ": " c ": an error cannot be switched off (silence = none) or is skipped by its code (silence = skip __P__SkipErrors)"
       if (fix[key] !~ /<[A-Za-z_]/ && fix[key] !~ /(git|dotnet|pwsh) / && fix[key] !~ /(\.props|\.targets|csproj|global\.json|\.ps1)/) print "kit/kit.checks:" at[key] ": " c ": the fix names no line to write, file or command"
       if (txt[key] == "") print "kit/kit.checks:" at[key] ": " c ": no text"
       if (!(key in used)) print "kit/kit.checks:" at[key] ": " c (p[2] != "" ? " " p[2] : "") " is used by no check of the kit"

@@ -96,8 +96,6 @@ public sealed class Round8Tests : IDisposable
         (string Code, (string, string)[] Set, string Project, string Body, string Property, string Want)[] cases =
         [
             ("NWBOVR001", [("NWB_VersionStrategy", "SemVer")], "Probe.csproj", "", "NWB_VersionStrategy", "SemVer"),
-            ("NWBOVR002", [("IsPackable", "True")], "Probe.Tests.csproj", "", "IsPackable", "True"),
-            ("NWBOVR003", [("IsPackable", "True")], "My.CodeFixes.csproj", "  <Import Project=\"$(CodeFixerCommonPropsPath)\" />\n", "IsPackable", "True"),
             ("NWBOVR004", [("NWB_VersionStrategy", "DateBased"), ("VersionPrefix", "5.0.0")], "Probe.csproj", "", "VersionPrefix", "5.0.0"),
         ];
         foreach (var (code, set, project, body, property, want) in cases)
@@ -105,7 +103,7 @@ public sealed class Round8Tests : IDisposable
             foreach (var silenced in new[] { false, true })
             {
                 var dir = ConsumerWinsTests.Repo(c, code + silenced, silenced ? [.. set, ("NoWarn", $"$(NoWarn);{code}")] : set);
-                File.WriteAllText(Path.Combine(dir, project), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n{(project.Contains("CodeFixes") ? "    <IsCodeFixer>True</IsCodeFixer>\n" : "")}  </PropertyGroup>\n{body}</Project>\n");
+                File.WriteAllText(Path.Combine(dir, project), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n{body}</Project>\n");
                 Assert.Equal(want, ConsumerWinsTests.Evaluate(dir, null, [property], project)[property]);
                 var r = Run(dir, "msbuild", project, "-nologo", "-t:_NWB_ProtectedValues", "-p:NWB_IsDevEnv=True");
                 if (silenced) Assert.DoesNotContain($"warning {code}", r.Output);

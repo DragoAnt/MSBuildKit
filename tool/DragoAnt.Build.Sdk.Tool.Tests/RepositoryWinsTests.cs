@@ -1,0 +1,107 @@
+namespace DragoAnt.Build.Sdk.Tool.Tests;
+
+/// <summary>A value of the repository's replaces the SDK's with a warning, which NoWarn silences and WarningsAsErrors makes an error.</summary>
+public sealed class RepositoryWinsTests : IDisposable
+{
+    readonly Scratch scratch = new();
+    public void Dispose() => scratch.Dispose();
+
+    string Copy(string name, params string[] extra)
+    {
+        var c = TestKit.Config(scratch, name, [.. TestKit.Minimal, .. extra]);
+        var r = TestKit.DaSdk("generate", c);
+        Assert.True(r.Code == 0, r.All);
+        return c;
+    }
+
+    const string Net10 = "<TargetFramework>net10.0</TargetFramework>";
+    const string Both = "<TargetFrameworks>net10.0;net8.0</TargetFrameworks>";
+    const string Analyzer = "<Import Project=\"$(CodeAnalyzerCommonPropsPath)\" />", CodeFixer = "<Import Project=\"$(CodeFixerCommonPropsPath)\" />";
+
+    /// <summary>A repository with one project: shared properties above the import, what the csproj imports, sets and references.</summary>
+    string Repo(string c, string name, string project, string shared, string import, string properties, string items = "", string central = "")
+    {
+        var dir = ConsumerWinsTests.Repo(c, name, []);
+        var props = Path.Combine(dir, "Directory.Build.props");
+        File.WriteAllText(props, File.ReadAllText(props).Replace("<Project>", $"<Project>\n  <PropertyGroup>{shared}</PropertyGroup>"));
+        File.WriteAllText(Path.Combine(dir, project), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  {import}\n  <PropertyGroup>{properties}</PropertyGroup>\n  <ItemGroup>{items}</ItemGroup>\n</Project>\n");
+        if (central.Length > 0) File.WriteAllText(Path.Combine(dir, "Directory.Packages.props"), $"<Project>\n  <PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup>\n  <ItemGroup>{central}</ItemGroup>\n</Project>\n");
+        return dir;
+    }
+
+    static string Codes(string dir, string project, string target, params string[] args) =>
+        string.Join(", ", System.Text.RegularExpressions.Regex.Matches(ConsumerWinsTests.Run(dir, null, ["msbuild", project, "-nologo", "-t:" + target, .. args]).Output, "(error|warning) NWB[A-Z]+[0-9]{3}").Select(m => m.Value).Distinct().Order());
+
+    [Fact]
+    public void A_value_of_the_repository_wins_with_a_warning_NoWarn_silences()
+    {
+        var c = Copy("c", "module Roslyn on", "module Microsoft on");
+        const string Jwt = "<PackageVersion Include=\"Microsoft.AspNetCore.Authentication.JwtBearer\" Version=\"9.0.0\" />";
+        (string Code, string Project, string Shared, string Import, string Set, string Central, string Target)[] cases =
+        [
+            ("SHARED007", "App.csproj", Both, "", Both, "", "SharedPropertiesProjectAudit"),
+            ("SHARED020", "App.csproj", Net10, "", "<TreatWarningsAsErrors>False</TreatWarningsAsErrors>", "", "SharedTreatWarningsAsErrorsAudit"),
+            ("OVR002", "App.Tests.csproj", Net10, "", "<IsPackable>true</IsPackable>", "", "_NWB_ProtectedValues"),
+            ("OVR003", "App.CodeFixes.csproj", "", CodeFixer, "<IsPackable>true</IsPackable>", "", "_NWB_ProtectedValues"),
+            ("ROSLYN002", "App.Analyzers.csproj", "", Analyzer, Net10, "", "ValidateRoslynKindOverrides"),
+            ("ROSLYN003", "App.Analyzers.csproj", "", Analyzer, "<IncludeBuildOutput>True</IncludeBuildOutput>", "", "ValidateRoslynKindOverrides"),
+            ("TEST014", "App.Tests.csproj", Net10, "<Import Project=\"$(TestsLibProjectCommonPropsPath)\" />", "", "", "ValidateAutoDetectVsLibConflict"),
+            ("TEST041", "App.Tests.csproj", Net10, "", "<OutputType>Library</OutputType>", "", "ValidateTestProjectOverrides"),
+            ("DUP001", "App.csproj", Net10, "", "", Jwt, "NWB_CheckImplicitPackageDuplicates"),
+        ];
+        foreach (var (code, project, shared, import, set, central, target) in cases)
+        {
+            Assert.Equal((code, $"warning NWB{code}"), (code, Codes(Repo(c, code, project, shared, import, set, "", central), project, target, "-p:NWB_IsDevEnv=True")));
+            Assert.Equal((code, ""), (code, Codes(Repo(c, code + "-quiet", project, shared, import, $"{set}<NoWarn>$(NoWarn);NWB{code}</NoWarn>", "", central), project, target, "-p:NWB_IsDevEnv=True")));
+            Assert.Equal((code, $"error NWB{code}"), (code, Codes(Repo(c, code + "-strict", project, shared, import, $"{set}<WarningsAsErrors>NWB{code}</WarningsAsErrors>", "", central), project, target, "-p:NWB_IsDevEnv=True")));
+        }
+    }
+
+    [Fact]
+    public void A_repository_wide_IsPackable_packs_no_test_or_code_fix_project_and_the_pinned_version_is_the_one_used()
+    {
+        var c = Copy("c", "module Roslyn on", "module Microsoft on");
+        foreach (var (project, import) in new[] { ("App.Tests.csproj", ""), ("App.CodeFixes.csproj", CodeFixer) })
+        {
+            var dir = Repo(c, project, project, Net10 + "<IsPackable>True</IsPackable>", import, "");
+            Assert.Equal("false", ConsumerWinsTests.Evaluate(dir, null, ["IsPackable"], project)["IsPackable"].ToLowerInvariant());
+            Assert.Equal("", Codes(dir, project, "_NWB_ProtectedValues"));
+        }
+        var pinned = Repo(c, "pinned", "App.csproj", Net10, "", "", "", "<PackageVersion Include=\"Microsoft.AspNetCore.Authentication.JwtBearer\" Version=\"9.0.7\" />");
+        var versions = ConsumerWinsTests.Run(pinned, null, "msbuild", "App.csproj", "-nologo", "-getItem:PackageVersion").Output;
+        Assert.Contains("\"9.0.7\"", versions);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(versions, "\"Identity\": \"Microsoft.AspNetCore.Authentication.JwtBearer\""));
+    }
+
+    [Fact]
+    public void A_ban_is_skipped_by_its_code_on_the_reference_or_the_project()
+    {
+        var c = Copy("c");
+        const string Rules = "<NWB_RestrictPackageReference Include=\"Bad\" Type=\"Error\" Message=\"Use Good.\" /><NWB_RestrictPackageReference Include=\"Old\" Type=\"Warning\" Message=\"Use New.\" />";
+        string Of(string name, string properties, string items) => Codes(Repo(c, name, "App.csproj", Net10, "", properties, Rules + items), "App.csproj", "RestrictPackageReferenceAudit");
+        const string Bad = "<PackageReference Include=\"Bad\" Version=\"1.0.0\" />", Old = "<PackageReference Include=\"Old\" Version=\"1.0.0\" />";
+
+        Assert.Equal("error NWBRES001", Of("banned", "", Bad));
+        Assert.Equal("warning NWBRES002", Of("discouraged", "", Old));
+        Assert.Equal("", Of("on-reference", "", Bad.Replace(" />", " NWB_SkipErrors=\"NWBRES001\" />") + Old.Replace(" />", " NoWarn=\"NWBRES002\" />")));
+        Assert.Equal("", Of("on-project", "<NWB_SkipErrors>NWBRES001</NWB_SkipErrors><NoWarn>NWBRES002</NoWarn>", Bad + Old));
+        Assert.Equal("error NWBRES001", Of("one-of-two", "", Bad + "<PackageReference Include=\"Other\" Version=\"1.0.0\" NWB_SkipErrors=\"NWBRES001\" />"));
+    }
+
+    [Fact]
+    public void A_test_suite_package_replaces_the_test_stack_and_a_project_no_package_makes_runnable_stops()
+    {
+        var c = Copy("c");
+        const string Suite = Net10 + "<NWB_TestsSuitePackage>Acme.Suite</NWB_TestsSuitePackage>";
+        string References(string dir) => ConsumerWinsTests.Run(dir, null, "msbuild", "App.Tests.csproj", "-nologo", "-getItem:PackageReference,PackageVersion", "-p:ManagePackageVersionsCentrally=true").Output;
+
+        Assert.Contains("xunit.v3.mtp-v2", References(Repo(c, "kit", "App.Tests.csproj", Net10, "", "")));
+        var dir = Repo(c, "suite", "App.Tests.csproj", Suite, "", "");
+        Assert.DoesNotMatch("xunit\\.v3|NSubstitute|AwesomeAssertions", References(dir));
+        var refused = ConsumerWinsTests.Run(dir, null, "msbuild", "App.Tests.csproj", "-nologo", "-t:ValidateTestApplication").Output;
+        Assert.Contains("error NWBTEST042", refused);
+        Assert.Contains("<PackageReference Include=\"Acme.Suite\" />", refused);
+        Assert.Equal("", Codes(dir, "App.Tests.csproj", "ValidateTestApplication", "-p:DesignTimeBuild=true"));
+        Assert.Equal("", Codes(dir, "App.Tests.csproj", "ValidateTestApplication", "-p:IsTestingPlatformApplication=true"));
+    }
+}

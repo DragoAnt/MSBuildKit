@@ -14,6 +14,20 @@
   <Import Project="$(__P__AfterInitTargets)" Condition="'$(__P__AfterInitTargets)' != '' and Exists('$(__P__AfterInitTargets)')" />
   <!--#endif -->
   <Import Project="$(MSBuildThisFileDirectory)custom/company/after-sdk.targets" Condition="Exists('$(MSBuildThisFileDirectory)custom/company/after-sdk.targets')" />
+  <!--#if (Feature_Core_ImplicitVersionsAudit) -->
+
+  <!-- After every module and the company added their PackageVersion items, which carry ControlledBy: a version the
+       repository's Directory.Packages.props pins wins over the SDK's for the same package (__C__DUP001 names it). -->
+  <ItemGroup Condition="'$(ManagePackageVersionsCentrally)'=='true'">
+    <___P__SdkPackageVersion Include="@(PackageVersion->HasMetadata('ControlledBy'))" />
+    <___P__RepositoryPackageVersion Include="@(PackageVersion)" />
+    <___P__RepositoryPackageVersion Remove="@(___P__SdkPackageVersion)" MatchOnMetadata="ControlledBy" />
+    <___P__RepositoryOnlyPackageVersion Include="@(___P__RepositoryPackageVersion)" Exclude="@(___P__SdkPackageVersion)" />
+    <___P__DuplicateReport Include="@(___P__RepositoryPackageVersion)" Exclude="@(___P__RepositoryOnlyPackageVersion)" />
+    <PackageVersion Remove="@(___P__DuplicateReport)" />
+    <PackageVersion Include="@(___P__DuplicateReport)" />
+  </ItemGroup>
+  <!--#endif -->
   <!--#if (Module_Packaging) -->
 
   <!-- Last, when IsPackable is final. A project that is not packed keeps real source paths on a CI: with /_/ paths in

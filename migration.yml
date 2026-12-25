@@ -86,8 +86,6 @@ names:
   MSKit_RestrictProjectReferences: DASDK_RestrictProjectReferences
   MSKit_RestrictReferences: DASDK_RestrictReferences
   MSKit_ScaffoldTestConfig: DASDK_ScaffoldTestConfig
-  MSKit_SkipAudit_ImplicitPackageDuplicates: DASDK_SkipAudit_ImplicitPackageDuplicates
-  MSKit_SkipAudit_TreatWarningsAsErrors: DASDK_SkipAudit_TreatWarningsAsErrors
   MSKit_SlnFileDirectory: DASDK_SlnFileDirectory
   MSKit_SlnFileName: DASDK_SlnFileName
   MSKit_StableVersionTemplate: DASDK_StableVersionTemplate
@@ -205,6 +203,12 @@ removed:
 # Switches a line of another kind replaces, by the value they have ("*": any): nowarn <codes>, warnaserror <codes>,
 # set <name>=<value>, or delete.
 switches:
+  MSKit_SkipAudit_ImplicitPackageDuplicates:
+    'true': nowarn DASDKDUP001
+    'false': delete
+  MSKit_SkipAudit_TreatWarningsAsErrors:
+    'true': nowarn DASDKSHARED020
+    'false': delete
   MSKit_SkipAudit_ReleaseTagPrefix:
     'true': nowarn DASDKVER007
     'false': delete

@@ -35,7 +35,6 @@
     <!-- Test helper libraries: shared fixtures and base classes that are not runnable themselves. -->
     <__P__TestsLibProjectNameRegex Condition="'$(__P__TestsLibProjectNameRegex)'==''">\.(TestsSuite|TestsFixtures|Fixtures)$</__P__TestsLibProjectNameRegex>
     <__P__IsTestsLibProjectAutoDetected Condition="'$(__P__IsTestsLibProjectAutoDetected)'==''
-                                                     AND '$(IsTestsLibProject)'==''
                                                      AND '$(__P__DisableTestsLibProjectAutoDetect)'!='true'
                                                      AND '$(__P__TestsLibProjectNameRegex)'!=''">$([System.Text.RegularExpressions.Regex]::IsMatch($(MSBuildProjectName), $(__P__TestsLibProjectNameRegex)))</__P__IsTestsLibProjectAutoDetected>
     <IsTestsLibProject Condition="'$(IsTestsLibProject)'=='' AND '$(__P__IsTestsLibProjectAutoDetected)'=='True'">True</IsTestsLibProject>
@@ -46,9 +45,10 @@
 
   <Import Project="$(MSBuildThisFileDirectory)res/TestsProject.props" Condition="'$(IsTestsProject)'=='True' AND '$(IsTestsLibProject)'!='True'" />
 
-  <!-- A runnable test project the name rule misses imports this at the top of its csproj. -->
+  <!-- A project the name rule misses imports one of these at the top of its csproj: a runnable test project, a test helper library. -->
   <PropertyGroup>
     <TestsProjectCommonPropsPath Condition="'$(TestsProjectCommonPropsPath)'==''">$(MSBuildThisFileDirectory)res/TestsEndpoint.props</TestsProjectCommonPropsPath>
+    <TestsLibProjectCommonPropsPath Condition="'$(TestsLibProjectCommonPropsPath)'==''">$(MSBuildThisFileDirectory)res/TestsLibEndpoint.props</TestsLibProjectCommonPropsPath>
   </PropertyGroup>
 
   <!-- What the props phase knew: a test project known only later misses the wiring above (__C__TEST013). -->

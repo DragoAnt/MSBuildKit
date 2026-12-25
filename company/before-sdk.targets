@@ -71,8 +71,8 @@
       <_DASDK_RetiredName Include="MSKit_RestrictProjectReferences" Now="set DASDK_RestrictProjectReferences" Condition="'$(MSKit_RestrictProjectReferences)'!=''" />
       <_DASDK_RetiredName Include="MSKit_RestrictReferences" Now="set DASDK_RestrictReferences" Condition="'$(MSKit_RestrictReferences)'!=''" />
       <_DASDK_RetiredName Include="MSKit_ScaffoldTestConfig" Now="set DASDK_ScaffoldTestConfig" Condition="'$(MSKit_ScaffoldTestConfig)'!=''" />
-      <_DASDK_RetiredName Include="MSKit_SkipAudit_ImplicitPackageDuplicates" Now="set DASDK_SkipAudit_ImplicitPackageDuplicates" Condition="'$(MSKit_SkipAudit_ImplicitPackageDuplicates)'!=''" />
-      <_DASDK_RetiredName Include="MSKit_SkipAudit_TreatWarningsAsErrors" Now="set DASDK_SkipAudit_TreatWarningsAsErrors" Condition="'$(MSKit_SkipAudit_TreatWarningsAsErrors)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SkipAudit_ImplicitPackageDuplicates" Now="silence DASDKDUP001 with &lt;NoWarn&gt;%24(NoWarn);DASDKDUP001&lt;/NoWarn&gt;" Condition="'$(MSKit_SkipAudit_ImplicitPackageDuplicates)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SkipAudit_TreatWarningsAsErrors" Now="silence DASDKSHARED020 with &lt;NoWarn&gt;%24(NoWarn);DASDKSHARED020&lt;/NoWarn&gt;" Condition="'$(MSKit_SkipAudit_TreatWarningsAsErrors)'!=''" />
       <_DASDK_RetiredName Include="MSKit_SlnFileDirectory" Now="set DASDK_SlnFileDirectory" Condition="'$(MSKit_SlnFileDirectory)'!=''" />
       <_DASDK_RetiredName Include="MSKit_SlnFileName" Now="set DASDK_SlnFileName" Condition="'$(MSKit_SlnFileName)'!=''" />
       <_DASDK_RetiredName Include="MSKit_StableVersionTemplate" Now="set DASDK_StableVersionTemplate" Condition="'$(MSKit_StableVersionTemplate)'!=''" />
