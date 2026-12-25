@@ -55,7 +55,7 @@ Declare `TargetFramework` or `TargetFrameworks` once, in `Directory.Build.props`
 | [`DASDKSHARED008`](./codes.md#dasdkshared008), [`DASDKSHARED009`](./codes.md#dasdkshared009) | warning: the csproj sets a different value of the same shape; `<NoWarn>$(NoWarn);DASDKSHARED008;DASDKSHARED009</NoWarn>` accepts it |
 | [`DASDKSHARED010`](./codes.md#dasdkshared010) | error: the csproj declares both shapes |
 
-`DASDK_GuardXmlPeekRoutine=False` and `DASDK_GuardXmlPeekAudit=False` turn off a cheap text pre-check and always parse the csproj; leave them alone unless a declaration is missed.
+`DASDK_GuardXmlPeekRoutine=False` turns off a cheap text pre-check and always parses the csproj; leave it alone unless a declaration is missed.
 
 ## Target framework constants
 

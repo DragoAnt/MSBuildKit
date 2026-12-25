@@ -120,15 +120,15 @@ Background: [reference checks](./build.md#reference-checks), [central package ve
 
 ### DASDKDUP001
 
-**`Directory.Packages.props` pins a package the SDK gives a version**
+**The repository pins a package the SDK gives a version**
 
-`DASDKDUP001` (warning) — `Directory.Packages.props` declares a `PackageVersion` of a package the SDK gives a version too; the repository's version wins.
+`DASDKDUP001` (warning) — the repository declares a `PackageVersion`, in `Directory.Packages.props` or a file it imports, of a package the SDK gives a version too; the repository's version wins, and the message names both files.
 
-**Message:** Directory.Packages.props pins &lt;id&gt;, which the SDK provides, and its versions win.
+**Message:** &lt;id&gt; pins &lt;id&gt;, and its versions win over those of &lt;id&gt; in the SDK.&lt;id&gt;
 
-**Fix:** Delete the `<PackageVersion Include="..." Version="..." />` line of each from Directory.Packages.props to take the SDK's versions.
+**Fix:** Delete the `<PackageVersion Include="..." Version="..." />` line of each to take the SDK's versions.
 
-**Or:** Pin a whole family by its property: `<DASDK_MicrosoftPackagesVersion>10.0.1</DASDK_MicrosoftPackagesVersion>` in Directory.Packages.props.
+**Or:** Pin the family by the property in brackets, e.g. `<DASDK_MicrosoftPackagesVersion>10.0.1</DASDK_MicrosoftPackagesVersion>` in Directory.Packages.props.
 
 **Or:** Turn the SDK's versions off: `<DASDK_ImplicitPackageVersions>False</DASDK_ImplicitPackageVersions>`
 

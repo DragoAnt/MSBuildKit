@@ -36,6 +36,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `DASDKDUP001` names the file of the repository and the file of the SDK that give a package a version, one warning per pair. A `PackageVersion` is the SDK's when a file of the SDK defines it; the `ControlledBy` metadata is gone.
 - `DASDK_ScaffoldPackageFiles=True` writes the missing `package.readme.md` of a packed project on a developer build, and `PackageChangesFileEnabled=true` packs its `package.CHANGES.md` ([Packaging](./docs/reference/packaging.md#features)). `Description` defaults to the project name. `DASDK_RoslynPackageTags` sets the Roslyn tags of either kind.
 - `DASDK_TestsSuitePackage` names a package of yours that brings the test stack: the kit adds no reference or version of it ([Testing](./docs/reference/testing.md#a-test-stack-of-your-own)). `TestsLibProjectCommonPropsPath` marks a test helper library by an import. A test package a project references itself stays as it is written.
 - A company file that raises a code of the SDK (an `Error` or `Warning` with that `Code`) replaces the SDK's check of that code: the SDK's own leaves the copy, and the docs site lists the code with the company's text.

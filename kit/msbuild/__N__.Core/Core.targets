@@ -255,10 +255,20 @@
   <!--#endif -->
 
   <!--#if (Feature_Core_ImplicitVersionsAudit) -->
-  <!-- __C__DUP001: Directory.Packages.props pins a package the SDK gives a version; the repository's version wins (Sdk.targets). -->
-  <Target Name="__P__CheckImplicitPackageDuplicates" BeforeTargets="CollectPackageReferences;Restore;Build" Condition="'$(ManagePackageVersionsCentrally)'=='true'">
-    <Warning Condition="'@(___P__DuplicateReport)'!=''" Code="__C__DUP001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__dup001"
-             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  <!-- __C__DUP001: the repository pins a package the SDK gives a version; the repository's version wins (Sdk.targets). One
+       warning per file of the repository and file of the SDK; the batch per id pairs the two items. An item names the file that
+       includes it, so a version that file does not write beside the id gets a remark, and a warning of its own. -->
+  <Target Name="__P__CheckImplicitPackageDuplicates" BeforeTargets="CollectPackageReferences;Restore;Build"
+          Condition="'$(ManagePackageVersionsCentrally)'=='true' AND '@(___P__DuplicateReport)'!=''">
+    <ItemGroup>
+      <___P__Duplicate Include="@(___P__DuplicateReport)" Condition="'@(___P__DuplicateReport)'!='' AND '@(___P__SdkPackageVersion)'!='' AND '%(Identity)'!=''"
+                        SdkFile="@(___P__SdkPackageVersion->'%(SdkFile)')" VersionProperty="@(___P__SdkPackageVersion->'%(VersionProperty)')" />
+      <___P__Duplicate Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(RepositoryFile)')), $([System.String]::Concat('(?i)Include\s*=\s*.', $([System.Text.RegularExpressions.Regex]::Escape('%(Identity)')), '.[^&gt;]*\sVersion\s*=\s*.\s*', $([System.Text.RegularExpressions.Regex]::Escape('%(Version)')), '\s*[^\w.-]'))))">
+        <Remark> The first file includes the packages but does not write these versions: a property or a &lt;PackageVersion Update=&quot;...&quot; /&gt; in another file sets them, search for it.</Remark>
+      </___P__Duplicate>
+    </ItemGroup>
+    <Warning Condition="'%(___P__Duplicate.RepositoryFile)'!='' AND '%(___P__Duplicate.SdkFile)'!=''" Code="__C__DUP001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__dup001"
+             File="%(___P__Duplicate.RepositoryFile)" Text="__CHECK__" />
   </Target>
   <!--#endif -->
 
@@ -341,12 +351,9 @@
   <Target Name="SharedPropertiesProjectAudit" BeforeTargets="Restore;CoreCompile">
 
     <PropertyGroup>
-      <___P__GuardXmlPeek Condition="'$(__P__GuardXmlPeekAudit)'!='False'">True</___P__GuardXmlPeek>
-      <___P__SPC_CsprojText Condition="'$(___P__GuardXmlPeek)'=='True'">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__SPC_CsprojText>
-      <___P__HasTargetFramework Condition="'$(___P__GuardXmlPeek)'!='True'">True</___P__HasTargetFramework>
-      <___P__HasTargetFramework Condition="'$(___P__GuardXmlPeek)'=='True' AND ($(___P__SPC_CsprojText.Contains('&lt;TargetFramework&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFramework ')))">True</___P__HasTargetFramework>
-      <___P__HasTargetFrameworks Condition="'$(___P__GuardXmlPeek)'!='True'">True</___P__HasTargetFrameworks>
-      <___P__HasTargetFrameworks Condition="'$(___P__GuardXmlPeek)'=='True' AND ($(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks ')))">True</___P__HasTargetFrameworks>
+      <___P__SPC_CsprojText>$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__SPC_CsprojText>
+      <___P__HasTargetFramework Condition="$(___P__SPC_CsprojText.Contains('&lt;TargetFramework&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFramework '))">True</___P__HasTargetFramework>
+      <___P__HasTargetFrameworks Condition="$(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks '))">True</___P__HasTargetFrameworks>
     </PropertyGroup>
 
     <XmlPeek Condition="'$(___P__HasTargetFramework)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition)]">

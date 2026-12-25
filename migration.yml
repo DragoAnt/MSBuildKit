@@ -41,7 +41,6 @@ names:
   MSKit_EFScriptsDir: DASDK_EFScriptsDir
   MSKit_ExplicitVersion: DASDK_ExplicitVersion
   MSKit_GitRoot: DASDK_GitRoot
-  MSKit_GuardXmlPeekAudit: DASDK_GuardXmlPeekAudit
   MSKit_GuardXmlPeekRoutine: DASDK_GuardXmlPeekRoutine
   MSKit_HasCodeFixer: DASDK_HasCodeFixer
   MSKit_ImplicitPackageVersions: DASDK_ImplicitPackageVersions
@@ -169,6 +168,7 @@ removed:
   MSKit_IsCodeAnalyzerAutoDetected: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/how-tos/roslyn.md)'
   MSKit_IsCodeFixerAutoDetected: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/how-tos/roslyn.md)'
   MSKit_IsSourceGeneratorAutoDetected: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/how-tos/roslyn.md)'
+  MSKit_GuardXmlPeekAudit: 'nothing replaces it: delete it'
   MSKit_IssuesUrl: 'the package readme generator was removed: pack a package.readme.md of the project'
   MSKit_KitDirName: 'nothing replaces it: delete it'
   MSKit_PackageAssets: 'the package checks were removed: delete it'

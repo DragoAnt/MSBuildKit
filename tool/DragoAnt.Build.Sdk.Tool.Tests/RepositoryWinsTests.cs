@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace DragoAnt.Build.Sdk.Tool.Tests;
 
 /// <summary>A value of the repository's replaces the SDK's with a warning, which NoWarn silences and WarningsAsErrors makes an error.</summary>
@@ -30,7 +32,7 @@ public sealed class RepositoryWinsTests : IDisposable
     }
 
     static string Codes(string dir, string project, string target, params string[] args) =>
-        string.Join(", ", System.Text.RegularExpressions.Regex.Matches(ConsumerWinsTests.Run(dir, null, ["msbuild", project, "-nologo", "-t:" + target, .. args]).Output, "(error|warning) NWB[A-Z]+[0-9]{3}").Select(m => m.Value).Distinct().Order());
+        string.Join(", ", Regex.Matches(ConsumerWinsTests.Run(dir, null, ["msbuild", project, "-nologo", "-t:" + target, .. args]).Output, "(error|warning) NWB[A-Z]+[0-9]{3}").Select(m => m.Value).Distinct().Order());
 
     [Fact]
     public void A_value_of_the_repository_wins_with_a_warning_NoWarn_silences()
@@ -70,7 +72,7 @@ public sealed class RepositoryWinsTests : IDisposable
         var pinned = Repo(c, "pinned", "App.csproj", Net10, "", "", "", "<PackageVersion Include=\"Microsoft.AspNetCore.Authentication.JwtBearer\" Version=\"9.0.7\" />");
         var versions = ConsumerWinsTests.Run(pinned, null, "msbuild", "App.csproj", "-nologo", "-getItem:PackageVersion").Output;
         Assert.Contains("\"9.0.7\"", versions);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(versions, "\"Identity\": \"Microsoft.AspNetCore.Authentication.JwtBearer\""));
+        Assert.Single(Regex.Matches(versions, "\"Identity\": \"Microsoft.AspNetCore.Authentication.JwtBearer\""));
     }
 
     [Fact]
@@ -144,6 +146,43 @@ public sealed class RepositoryWinsTests : IDisposable
             foreach (var readme in Directory.GetFiles(dir, "README.md")) File.Delete(readme);
             ConsumerWinsTests.Run(dir, null, "msbuild", "App.csproj", "-nologo", "-t:RestrictManualVersion", "-p:NWB_IsDevEnv=True");
             Assert.Equal((scaffold == "True", scaffold == "True"), (File.Exists(Path.Combine(dir, "package.readme.md")), File.Exists(Path.Combine(dir, "package.CHANGES.md"))));
+        }
+    }
+
+    [Fact]
+    public void DUP001_names_the_file_that_pins_and_the_file_of_the_SDK_once_per_pair()
+    {
+        var c = Copy("c", "module Microsoft on");
+        static string Pin(string id, string version) => $"<PackageVersion Include=\"{id}\" Version=\"{version}\" />";
+        var dir = Repo(c, "pins", "App.csproj", Net10, "", "", "", Pin("Microsoft.EntityFrameworkCore", "9.0.1") + Pin("Microsoft.Extensions.Hosting", "9.0.2") + Pin("Mine", "1.0.0"));
+        var central = Path.Combine(dir, "Directory.Packages.props");
+        File.WriteAllText(central, File.ReadAllText(central).Replace("</Project>", "  <Import Project=\"build/../build/more.props\" />\n</Project>"));
+        var more = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "build")).FullName, "more.props");
+        File.WriteAllText(more, $"<Project>\n  <ItemGroup>{Pin("xunit.v3", "3.0.0")}</ItemGroup>\n</Project>\n");
+
+        // The version of an item changes in a file that does not include it.
+        File.WriteAllText(Path.Combine(dir, "Directory.Packages.Metadata.targets"), "<Project>\n  <ItemGroup><PackageVersion Update=\"Microsoft.Extensions.Hosting\" Version=\"9.0.9\" /></ItemGroup>\n</Project>\n");
+
+        var lines = ConsumerWinsTests.Run(dir, null, "msbuild", "App.csproj", "-nologo", "-t:NWB_CheckImplicitPackageDuplicates").Output.ReplaceLineEndings("\n").Split('\n').Where(l => l.Contains("warning NWBDUP001:")).Distinct().ToList();
+        Assert.Equal(3, lines.Count);
+        const string Remark = "does not write these versions: a property or a <PackageVersion Update=\"...\" /> in another file sets them";
+        foreach (var (file, pins, module, remark) in new[]
+        {
+            (central, "Microsoft.EntityFrameworkCore 9.0.1 (NWB_MicrosoftPackagesVersion),", "Microsoft", false),
+            (central, "Microsoft.Extensions.Hosting 9.0.9 (NWB_MicrosoftRuntimePackagesVersion),", "Microsoft", true),
+            (more, "xunit.v3 3.0.0 (NWB_PackageVersion_XunitV3),", "Testing", false),
+        })
+        {
+            var line = Assert.Single(lines, l => l.Contains($" pins {pins} and its versions win over those of "));
+            // The file the line is about, for an editor, and the two paths of the text, each between spaces.
+            var paths = Regex.Match(line, @"^\s*(?<at>.+?) ?: warning NWBDUP001: (?<pin>\S+) pins .* win over those of (?<sdk>\S+) in the SDK\.");
+            Assert.True(paths.Success, line);
+            Assert.Equal([file, file], [paths.Groups["at"].Value, paths.Groups["pin"].Value]);
+            Assert.True(File.Exists(paths.Groups["pin"].Value), line);
+            Assert.True(File.Exists(paths.Groups["sdk"].Value), line);
+            Assert.EndsWith(module + ".targets", paths.Groups["sdk"].Value);
+            Assert.DoesNotContain("..", paths.Groups["pin"].Value + paths.Groups["sdk"].Value);
+            Assert.Equal((pins, remark), (pins, line.Contains(Remark)));
         }
     }
 }

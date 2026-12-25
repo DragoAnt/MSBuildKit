@@ -69,7 +69,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `IsTfmConstantsImported` | out | | The constants file is loaded |
 | `DASDK_TargetFramework_Shared`, `DASDK_TargetFrameworks_Shared` | out | | The value declared in `Directory.Build.props` ([declared once](./build.md#target-frameworks-declared-once)) |
 | `DASDK_TargetFramework_Proj`, `DASDK_TargetFrameworks_Proj` | out | | The value declared in the csproj |
-| `DASDK_GuardXmlPeekRoutine`, `DASDK_GuardXmlPeekAudit` | set | empty (on) | `False` skips the text pre-check before parsing the csproj |
+| `DASDK_GuardXmlPeekRoutine` | set | empty (on) | `False` skips the text pre-check before parsing the csproj |
 
 ## Build defaults and reference checks
 

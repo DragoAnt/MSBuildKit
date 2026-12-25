@@ -26,7 +26,7 @@
       <_DASDK_RetiredName Include="MSKit_EFScriptsDir" Now="set DASDK_EFScriptsDir" Condition="'$(MSKit_EFScriptsDir)'!=''" />
       <_DASDK_RetiredName Include="MSKit_ExplicitVersion" Now="set DASDK_ExplicitVersion" Condition="'$(MSKit_ExplicitVersion)'!=''" />
       <_DASDK_RetiredName Include="MSKit_GitRoot" Now="set DASDK_GitRoot" Condition="'$(MSKit_GitRoot)'!=''" />
-      <_DASDK_RetiredName Include="MSKit_GuardXmlPeekAudit" Now="set DASDK_GuardXmlPeekAudit" Condition="'$(MSKit_GuardXmlPeekAudit)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_GuardXmlPeekAudit" Now="nothing replaces it: delete it" Condition="'$(MSKit_GuardXmlPeekAudit)'!=''" />
       <_DASDK_RetiredName Include="MSKit_GuardXmlPeekRoutine" Now="set DASDK_GuardXmlPeekRoutine" Condition="'$(MSKit_GuardXmlPeekRoutine)'!=''" />
       <_DASDK_RetiredName Include="MSKit_HasCodeFixer" Now="set DASDK_HasCodeFixer" Condition="'$(MSKit_HasCodeFixer)'!=''" />
       <_DASDK_RetiredName Include="MSKit_ImplicitPackageVersions" Now="set DASDK_ImplicitPackageVersions" Condition="'$(MSKit_ImplicitPackageVersions)'!=''" />

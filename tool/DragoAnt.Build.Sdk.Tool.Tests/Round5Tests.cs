@@ -123,7 +123,7 @@ public sealed class Round5Tests : IDisposable
         {
             var text = File.ReadAllText(f);
             Assert.DoesNotContain("VcsProvider", text);
-            foreach (Match m in Regex.Matches(text, @"<PackageVersion Include=""[^""]+""[^>]*ControlledBy=""[^""]+""[^>]*/>"))
+            foreach (Match m in Regex.Matches(text, @"<PackageVersion Include=""[^""@]+""[^>]*/>"))
                 Assert.Contains("VersionProperty=\"", m.Value);
         }
     }
