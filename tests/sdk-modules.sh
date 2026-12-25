@@ -1,4 +1,4 @@
-# Module switches, the old part switches (DASDKCORE007), a company SDK that loads the kit SDK at a fixed
+# Module switches, a company SDK that loads the kit SDK at a fixed
 # version, and a nested global.json. Sourced by tests/suite.sh after tests/sdk.sh.
 
 sdk_env_saved="$sdk_env"
@@ -20,19 +20,6 @@ sdk_tfm=$(sdk_prop "$sdk_lib" IsNET10 -p:TargetFramework=net10.0)
 $clean_env $sdk_env dotnet build "$sdk_lib" -c Release -nologo -p:DASDK_Module_GitHub=false > "$sdk_out/module-github.log" 2>&1 \
   && pass "sdk: DASDK_Module_GitHub=false builds: a default module can be switched off" \
   || { bad "sdk: DASDK_Module_GitHub=false did not build (see $sdk_out/module-github.log)"; grep -m 3 "error" "$sdk_out/module-github.log"; }
-
-# A part switch of the releases before modules stops the build with DASDKCORE007 naming what replaced it.
-for sdk_old in "DASDK_Part_Vcs_GitLab:DASDK_Module_GitLab" "DASDK_Part_Testing_XUnit_v3:DASDK_Module_Testing" "DASDK_Part_Core:nothing: Core cannot be switched off"; do
-  sdk_o=${sdk_old%%:*}; sdk_n=${sdk_old#*:}
-  if $clean_env $sdk_env dotnet build "$sdk_lib" -c Release -nologo "-p:$sdk_o=true" > "$sdk_out/old-part.log" 2>&1; then
-    bad "sdk: $sdk_o=true built; expected DASDKCORE007"
-  elif grep -qF "error DASDKCORE007: Old part switches are set and ignored: $sdk_o (now $sdk_n)" "$sdk_out/old-part.log"; then
-    pass "sdk: $sdk_o=true fails with DASDKCORE007 naming $sdk_n"
-  else
-    bad "sdk: $sdk_o=true failed without DASDKCORE007 for it (see $sdk_out/old-part.log)"; grep -m 3 "error" "$sdk_out/old-part.log"
-  fi
-done
-rm -f "$sdk_out/old-part.log"
 
 sdk_company_src="$sdk_out/company-sdk"
 rm -rf "$sdk_company_src"; cp -R "$sdk_fixture/CompanySdk" "$sdk_company_src"

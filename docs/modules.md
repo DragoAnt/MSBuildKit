@@ -38,7 +38,7 @@ Set them in `Directory.Build.props` **above** the `Sdk.props` import: the kit de
 
 ## From parts to modules
 
-Releases before modules had eighteen parts, each with a `DASDK_Part_<Name>` switch:
+Releases before modules had eighteen parts:
 
 | Part | Now |
 | --- | --- |
