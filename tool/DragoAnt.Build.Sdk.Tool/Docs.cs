@@ -105,7 +105,7 @@ internal sealed class DocsWriter(Kit kit, Config config)
         var sb = new StringBuilder();
         sb.Append($"# Properties and items\n\nEvery public property and item of {config.PackageId}, written by the SDK generator. **set**: a value a repository may set, above the `Sdk.props` import unless the row says otherwise. **out**: a value the SDK computes, to read. A module's feature is named where the property belongs to one.\n");
         var all = inventory.Properties.Select(p => (Name: p.Key, Where: p.Value, Item: false)).Concat(inventory.Items.Select(p => (Name: p.Key, Where: p.Value, Item: true)))
-            .Select(p => (p.Name, p.Item, Module: Regex.Match(p.Where, @"msbuild/[^/]+\.(?<m>[A-Za-z0-9]+)/") is { Success: true } m ? m.Groups["m"].Value : "Core")).ToList();
+            .Select(p => (p.Name, p.Item, Module: Regex.Match(p.Where, @"^Sdk/[^/]+\.(?<m>[A-Za-z0-9]+)/") is { Success: true } m ? m.Groups["m"].Value : "Core")).ToList();
         foreach (var module in selection.Kept.Select(m => m.Name))
         {
             var mine = all.Where(p => p.Module == module).OrderBy(p => p.Name, StringComparer.Ordinal).ToList();

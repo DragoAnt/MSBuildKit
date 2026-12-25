@@ -28,6 +28,7 @@ public sealed class DocsTests : IDisposable
         Assert.Contains("**Silence:** `<NoWarn>$(NoWarn);NWBVER007</NoWarn>`", codes);
         Assert.Contains("| <a id=\"NWB_Branch\"></a>`NWB_Branch` | set |", properties);
         Assert.Contains("`NWB_StableBranches`", properties);
+        foreach (var module in new[] { "Core", "GitLab", "CiMetadata", "Packaging", "Testing" }) Assert.Contains($"\n## {module}\n", properties);
         Assert.DoesNotContain("NWB_IsStableBranchRegex", properties);
         foreach (var page in new[] { codes, properties })
         {
