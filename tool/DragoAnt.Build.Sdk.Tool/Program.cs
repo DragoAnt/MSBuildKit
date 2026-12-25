@@ -23,7 +23,7 @@ usage: da-sdk generate <config> [--check] [--force]
   docs      writes codes.md and properties.md of the copy (default out: dist/docs/), for MkDocs or any Markdown engine.
   migrate   changes a git repository to the SDK as migration.yml beside the configuration says: folders, names, check
             codes, switches. Without --config: from the kit's releases before 11.0.0. Files that ship in a package are
-            only reported (exit 3), and so are files that differ between two folders (exit 4). --dry-run writes nothing;
+            only reported (exit 3), and so are what conflicts, left in place (exit 4). --dry-run writes nothing;
             --force takes a repository with uncommitted changes.
   --kit <checkout>  the kit to use instead of the one inside the tool, for every command.
 """;

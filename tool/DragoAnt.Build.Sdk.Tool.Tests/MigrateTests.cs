@@ -79,7 +79,8 @@ metadata:
 
     static string Read(string repo, string file) => File.ReadAllText(Path.Combine(repo, file));
 
-    static string Tree(string repo) => string.Join("\n", TestKit.Files(repo).Where(f => !f.StartsWith(".git/", StringComparison.Ordinal)).Select(f => f + " " + Convert.ToHexString(File.ReadAllBytes(Path.Combine(repo, f)))));
+    static string Tree(string repo) => string.Join("\n", global::DragoAnt.Build.Sdk.Tool.Tree.Entries(repo).Select(f => (Path: Path.GetRelativePath(repo, f.FullName), f.LinkTarget)).Where(f => !f.Path.StartsWith(".git" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        .OrderBy(f => f.Path, StringComparer.Ordinal).Select(f => f.Path + " " + (f.LinkTarget ?? Convert.ToHexString(File.ReadAllBytes(Path.Combine(repo, f.Path))))));
 
     /// <summary>A dry run that writes nothing, the run with the same lines, and a second one that changes nothing.</summary>
     string Migrated(string repo, int code)
@@ -186,7 +187,115 @@ metadata:
         Assert.Equal("old\n", Read(repo, ".tool/.local/differs.json"));
         Assert.Equal("new\n", Read(repo, ".nw/.local/differs.json"));
         Assert.False(File.Exists(Path.Combine(repo, ".tool/.local/same.json")));
-        Assert.Contains("1 file(s) differ between an old and a new folder", said);
+        Assert.Contains("1 conflict(s), listed above", said);
+    }
+
+    /// <summary>A link is one entry: nothing behind it moves, and it moves itself when it names the same thing from the new place.</summary>
+    [Fact]
+    public void A_link_in_a_moved_folder_is_never_looked_into()
+    {
+        var outside = scratch.Dir("outside");
+        Directory.CreateDirectory(Path.Combine(outside, "empty"));
+        File.WriteAllText(Path.Combine(outside, "far.json"), "far\n");
+        var repo = Repo("r", (".gitignore", "far*\n"), ("shared/x.json", "x\n"), (".tool/.local/keep.json", "k\n"), (".first/Compile/Dev.cs", "//\n"), (".nw/.local/same", "//\n"));
+        Link(repo, ".tool/.local/sh", "../../shared");
+        Link(repo, ".tool/.local/x.json", "../../shared/x.json");
+        Link(repo, ".tool/.local/near.json", "keep.json");
+        Link(repo, ".tool/.local/gone", "../nowhere");
+        Link(repo, ".first/Compile/up", "../../shared");
+        Directory.CreateSymbolicLink(Path.Combine(repo, ".tool", ".local", "far"), outside);
+        var said = Migrated(repo, 4);
+        Assert.Equal("far\n", File.ReadAllText(Path.Combine(outside, "far.json")));
+        Assert.True(Directory.Exists(Path.Combine(outside, "empty")));
+        Assert.Equal("x\n", Read(repo, "shared/x.json"));
+        Assert.Equal(outside, new DirectoryInfo(Path.Combine(repo, ".nw/.local/far")).LinkTarget);
+        foreach (var (link, target) in new[] { ("sh", "../../shared"), ("x.json", "../../shared/x.json"), ("near.json", "keep.json") })
+        {
+            Assert.Contains("120000", TestKit.Git(repo, "ls-files", "-s", ".nw/.local/" + link));
+            Assert.Equal(target, TestKit.Git(repo, "cat-file", "-p", ":.nw/.local/" + link));
+        }
+        Assert.Contains("move: .tool/.local/sh -> .nw/.local/sh\n", said);
+        Assert.DoesNotContain("far.json", said);
+        Assert.Contains("conflict: .first/Compile/up, a link to ", said);
+        Assert.Contains(", names another place from .nw/.local/Compile/up: left in place\n", said);
+        Assert.Contains("120000", TestKit.Git(repo, "ls-files", "-s", ".first/Compile/up"));
+        Assert.Contains("conflict: .tool/.local/gone, a link to ", said);
+    }
+
+    [Fact]
+    public void A_folder_that_is_a_link_moves_as_one_and_no_file_goes_behind_a_link()
+    {
+        var outside = scratch.Dir("outside");
+        File.WriteAllText(Path.Combine(outside, "far.json"), "far\n");
+        var repo = Repo("r", ("a.txt", "a\n"), (".gitignore", ".tool/.local\n.nw/\n"), (".tool/.init/a.ps1", "a\n"), (".trial/.local/b.json", "b\n"));
+        Directory.CreateSymbolicLink(Path.Combine(repo, ".tool", ".local"), outside);
+        var r = TestKit.DaSdk("migrate", repo, "--config", Conf());
+        Assert.True(r.Code == 4, r.All);
+        Assert.Equal(outside, new DirectoryInfo(Path.Combine(repo, ".nw", ".local")).LinkTarget);
+        Assert.Equal(["far.json"], TestKit.Files(outside));
+        Assert.Contains("conflict: .trial/.local/b.json: .nw/.local/ is behind a link: left in place", r.Output);
+        Assert.True(File.Exists(Path.Combine(repo, ".trial/.local/b.json")));
+        Assert.True(File.Exists(Path.Combine(repo, ".nw/.init/a.ps1")));
+    }
+
+    [Fact]
+    public void A_junction_is_a_link_too()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var outside = scratch.Dir("outside");
+        File.WriteAllText(Path.Combine(outside, "far.json"), "far\n");
+        var repo = Repo("r", (".tool/.local/keep.json", "k\n"));
+        using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", Path.Combine(repo, ".tool", ".local", "far"), outside]) { RedirectStandardOutput = true, CreateNoWindow = true })!) p.WaitForExit();
+        var r = TestKit.DaSdk("migrate", repo, "--config", Conf());
+        Assert.True(r.Code == 0, r.All);
+        Assert.Equal(["far.json"], TestKit.Files(outside));
+        Assert.Equal(outside, new DirectoryInfo(Path.Combine(repo, ".nw", ".local", "far")).LinkTarget);
+    }
+
+    [Fact]
+    public void The_same_link_in_two_folders_is_dropped()
+    {
+        var repo = Repo("r", ("shared/x.json", "x\n"), (".nw/.local/a", "a\n"), (".tool/.local/a", "a\n"));
+        Link(repo, ".nw/.local/sh", "../../shared");
+        Link(repo, ".tool/.local/sh", "../../shared");
+        Assert.Contains("drop: .tool/.local/sh (same as .nw/.local/sh)\n", Migrated(repo, 0));
+        Assert.Equal("x\n", Read(repo, "shared/x.json"));
+        Assert.False(Directory.Exists(Path.Combine(repo, ".tool")));
+    }
+
+    [Fact]
+    public void A_read_only_file_is_a_conflict_and_the_rest_is_changed()
+    {
+        var repo = Repo("r", ("a.props", "<Old_Branch />\n"), ("b.props", "<Old_Branch />\n"), ("c.props", "<Old_Branch />\n"));
+        File.SetAttributes(Path.Combine(repo, "b.props"), FileAttributes.ReadOnly);
+        var said = Migrated(repo, 4);
+        Assert.Contains("conflict: b.props: read-only: nothing in it was changed\n", said);
+        Assert.Contains("2 change(s) in 2 file(s); 1 conflict(s)", said);
+        Assert.Equal(["<NW_Branch />\n", "<Old_Branch />\n", "<NW_Branch />\n"], new[] { "a", "b", "c" }.Select(f => Read(repo, f + ".props")));
+    }
+
+    [Fact]
+    public void Folder_paths_change_whole_only()
+    {
+        var repo = Repo("r", ("a.yml", ".tool/.local-backup/a my.tool/.local/b .tool/.local.bak x-.tool/.local $(Root).tool/.local/c ./.tool/.local; see .tool/.local.\n"));
+        Migrated(repo, 0);
+        Assert.Equal(".tool/.local-backup/a my.tool/.local/b .tool/.local.bak x-.tool/.local $(Root).nw/.local/c ./.nw/.local; see .nw/.local.\n", Read(repo, "a.yml"));
+    }
+
+    [Fact]
+    public void A_pubxml_is_an_MSBuild_file_and_a_UTF_16_file_is_listed()
+    {
+        var repo = Repo("r", ("Properties/PublishProfiles/Prod.pubxml", "<Project><PropertyGroup>\n  <NW_SkipFrame>True</NW_SkipFrame>\n  <TestsDir>t</TestsDir>\n</PropertyGroup></Project>\n"));
+        foreach (var (name, encoding) in new[] { ("le", new System.Text.UnicodeEncoding(false, true)), ("be", new System.Text.UnicodeEncoding(true, true)), ("bare", new System.Text.UnicodeEncoding(false, false)) })
+            File.WriteAllText(Path.Combine(repo, name + ".props"), "<Project>\n  <Old_Branch>a</Old_Branch>\n</Project>\n", encoding);
+        File.WriteAllBytes(Path.Combine(repo, "data.json"), [1, 2, 0, 0, .. "Old_Branch"u8]);
+        TestKit.Git(repo, "add", "-A");
+        TestKit.Git(repo, "commit", "-q", "-m", "wide");
+        var said = Migrated(repo, 0);
+        Assert.Equal("<Project><PropertyGroup>\n  <NoWarn>$(NoWarn);NWSHARED008;NWSHARED009</NoWarn>\n  <NW_TestsDir>t</NW_TestsDir>\n</PropertyGroup></Project>\n", Read(repo, "Properties/PublishProfiles/Prod.pubxml"));
+        foreach (var name in new[] { "le", "be", "bare" }) Assert.Contains($"left: {name}.props:2: Old_Branch -> NW_Branch (a UTF-16 file: change it by hand)\n", said);
+        Assert.Contains("3 change(s) in 1 file(s)", said);
+        Assert.DoesNotContain("data.json", said);
     }
 
     [Fact]
@@ -243,6 +352,16 @@ metadata:
         Assert.Contains("left: a.csproj:5: NW_AsWarning=true is no value the migration knows", said);
         Assert.Contains("NW_SkipFrame in a shape the migration does not change", said);
         Assert.Contains("SkipRestriction as an element", said);
+    }
+
+    [Fact]
+    public void A_switch_that_stays_is_listed_wherever_it_is()
+    {
+        var repo = Repo("r", (".gitlab-ci.yml", "variables:\n  Old_SkipFrame: \"true\"\nscript: dotnet build -p:NW_CleanUp=true -p:NW_CleanUpNot=1\n"), ("a.csproj", "<Project>\n  <X Condition=\"'$(NW_AsWarning)'==''\">$(NoUsings)</X>\n  <NW_SkipFrame>True</NW_SkipFrame>\n</Project>\n"), ("b.rsp", "-p:NoUsings=true\n"));
+        var said = Migrated(repo, 0);
+        foreach (var (at, name) in new[] { (".gitlab-ci.yml:2", "NW_SkipFrame"), (".gitlab-ci.yml:3", "NW_CleanUp"), ("a.csproj:2", "NW_AsWarning"), ("a.csproj:2", "NoUsings"), ("b.rsp:1", "NoUsings") })
+            Assert.Contains($"left: {at}: {name}: the SDK reads no such switch", said);
+        Assert.Equal(5, Regex.Count(said, "reads no such switch"));
     }
 
     [Fact]

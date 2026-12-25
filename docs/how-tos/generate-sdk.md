@@ -177,8 +177,8 @@ metadata:                     # an attribute of a PackageReference, by package: 
 
 - Look-alikes, changelogs, source files, `bin` and `obj` stay, and so do line ends and encodings.
 - A file that ships in one of the repository's packages is listed with `review:` and left alone (exit `3`): the package's users may still set the old names.
-- A folder moves with `git mv`. When the new one is there already, a file with the same content is dropped and one with other content stays as a `conflict` (exit `4`).
-- `left:` lines name what needs a person: a removed name, a switch in another shape.
+- A folder moves with `git mv`. When the new one is there already, a file with the same content is dropped and one with other content stays as a `conflict` (exit `4`). A link moves as it is, and nothing behind it; one that would name another place from the new folder is a `conflict`, and so is a read-only file.
+- `left:` lines name what needs a person: a removed name, a switch in another shape or outside an MSBuild element (`-p:<name>=true`, a CI variable, `$(<name>)`), an old name in a UTF-16 file.
 
 Without `--config` the tool moves a repository from the kit's releases before 11.0.0 ([Migrating to the SDK](./migrating-to-sdk.md)).
 
