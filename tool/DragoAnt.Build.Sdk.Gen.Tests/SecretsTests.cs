@@ -25,10 +25,9 @@ public sealed class SecretsTests : IDisposable
     [Theory]
     [InlineData("GITLAB_CI")]
     [InlineData("NWB_DeferredVersion")]
-    [InlineData("CI_VersionLater")]
     public void Restore_build_publish_and_pack_leave_the_developers_secrets_byte_for_byte(string variable)
     {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "deferred-variable CI_VersionLater"]);
+        var c = TestKit.Config(scratch, "c", TestKit.Minimal);
         Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
         var repo = ConsumerWinsTests.Repo(c, "repo", [("IsPackable", "true"), ("NWB_VersionStrategy", "Manual")]);
         var id = "kept-" + Guid.NewGuid().ToString("N")[..8];

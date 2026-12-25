@@ -174,7 +174,7 @@ public sealed class Round9Tests : IDisposable
         Assert.Contains("line 6: 'package-id' is gone: the package id is <prefix>.Sdk; delete the line", id.Error);
         Assert.DoesNotContain("unknown key", id.Error);
 
-        var old = TestKit.Config(scratch, "old", [.. TestKit.Minimal, "help-url https://docs.northwind.example/sdk/", "deferred-text Run sdkgen generate first"]);
+        var old = TestKit.Config(scratch, "old", [.. TestKit.Minimal, "help-url https://docs.northwind.example/sdk/", "package-description Run sdkgen generate first"]);
         var o = TestKit.Dasdk("generate", old);
         Assert.Equal(1, o.Code);
         Assert.Contains("line 6: help-url changed in config-version 3 (this file is 1): help-url names the codes page", o.Error);

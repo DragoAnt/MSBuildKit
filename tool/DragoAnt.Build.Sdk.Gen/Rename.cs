@@ -96,7 +96,6 @@ internal static class Rename
         CheckNames(o, o.FromCode, tc);
         var renamer = new Renamer(null, config.PropertyPrefix, o.FromCode == null || o.FromCode == tc ? null : o.FromCode, tc, o.FromSdk, o.ToSdk, names, removed);
         var folders = KitFolders(kit, config.LocalFolder);
-        folders.AddRange(config.OldLocalFolders.Select(f => (f.Old, f.New)));
         folders.AddRange(config.RetiredFolders.Select(f => (f.Old, f.New)));
         // In the copy's own repository the configuration and the copy name the old names on purpose.
         string[] mine = [config.File, LockFile.PathOf(config.File), config.GeneratedPath + Path.DirectorySeparatorChar];

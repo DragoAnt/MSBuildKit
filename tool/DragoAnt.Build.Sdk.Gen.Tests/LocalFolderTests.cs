@@ -9,7 +9,7 @@ public sealed class LocalFolderTests : IDisposable
 
     public void Dispose() => scratch.Dispose();
 
-    static readonly string[] Copy = [.. TestKit.Minimal, "local-folder .northwind", "old-local-folder .msbuild", "old-local-folder .nw NWBREN007",
+    static readonly string[] Copy = [.. TestKit.Minimal, "local-folder .northwind",
         "help-url https://docs.northwind.example/sdk/codes.html"];
 
     static string Probe(string config)
@@ -62,29 +62,6 @@ public sealed class LocalFolderTests : IDisposable
         Assert.Contains(".northwind/.local/", props);
         Assert.DoesNotContain(".msbuild/", props);
         Assert.NotEqual(0, TestKit.Dasdk("generate", TestKit.Config(scratch, "bad", [.. TestKit.Minimal, "local-folder a/b"])).Code);
-    }
-
-    [Fact]
-    public void An_earlier_folder_name_fails_with_the_move_command_and_rename_moves_it()
-    {
-        var c = Generated();
-        var dir = Probe(c);
-        Directory.CreateDirectory(Path.Combine(dir, ".msbuild", ".local"));
-        File.WriteAllText(Path.Combine(dir, ".msbuild", ".local", "a.json"), "{}");
-        Directory.CreateDirectory(Path.Combine(dir, ".nw"));
-        var (code, output) = MsBuild(dir, "-t:_NWB_ValidateRetiredFolders");
-        Assert.NotEqual(0, code);
-        Assert.Contains("error NWBCORE006: The folder .msbuild/ is this SDK's repository folder under an earlier name; it reads .northwind/ now. Fix: Move it at the repository root: git mv .msbuild .northwind.", output);
-        Assert.Contains("error NWBREN007: The folder .nw/", output);
-
-        var r = TestKit.Dasdk("rename", "--repo", dir, "--config", c);
-        Assert.True(r.Code == 0, r.All);
-        Assert.Contains("move: .msbuild/.local/a.json -> .northwind/.local/a.json", r.Output);
-        Assert.True(File.Exists(Path.Combine(dir, ".northwind", ".local", "a.json")));
-        Assert.False(Directory.Exists(Path.Combine(dir, ".msbuild")));
-        Directory.CreateDirectory(Path.Combine(dir, ".nw"));
-        var (both, quiet) = MsBuild(dir, "-t:_NWB_ValidateRetiredFolders");
-        Assert.True(both == 0, quiet);
     }
 
     [Fact]

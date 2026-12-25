@@ -45,43 +45,6 @@ public sealed class Round4Tests : IDisposable
     }
 
     [Fact]
-    public void K2_a_code_has_its_own_message_and_mode_and_a_removed_setting_both_spellings()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, $"retired-prefix {CharRef(Rp)}",
-            "retired NWB_OldA NWB_Branch NWBREN001", "retired NWB_OldB NWB_DeferredVersion NWBREN001", "retired-per-name NWBREN001",
-            "retired-text NWBREN001 The property {old} was renamed to {new}: set {new} instead.",
-            $"retired NWB_Gone|{CharRef(Rp)}Gone - NWBREN002", "retired-text NWBREN002 Set, but no longer read: {list}."]);
-        var r = TestKit.Dasdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        var core = TestKit.Read(c, "Northwind.Build.Core/Core.targets");
-        Assert.Contains("Text=\"The property %(_NWB_RetiredNameSet_NWBREN001.Identity) was renamed to %(_NWB_RetiredNameSet_NWBREN001.Now): set %(_NWB_RetiredNameSet_NWBREN001.Now) instead.\"", core);
-        Assert.Contains("Text=\"Set, but no longer read: @(_NWB_RetiredNameSet_NWBREN002->'%(Identity)', ', ').\"", core);
-        Assert.Contains($"<_NWB_RetiredNameSet_NWBREN002 Include=\"{CharRef(Rp)}Gone\" Now=\"nothing: it was removed\"", core);
-        Assert.Contains("<_NWB_RetiredNameSet_NWBREN002 Include=\"&#78;WB_Gone\" Now=\"nothing: it was removed\"", core);
-
-        var (code, output) = Guard(c, "NWB_OldA=1", "NWB_OldB=1", "NWB_Gone=1", $"{Rp}Gone=1", $"{Rp}Branch=main");
-        Assert.NotEqual(0, code);
-        Assert.True(output.Contains("error NWBREN001: The property NWB_OldA was renamed to NWB_Branch: set NWB_Branch instead."), output);
-        Assert.Contains("error NWBREN001: The property NWB_OldB was renamed to NWB_DeferredVersion: set NWB_DeferredVersion instead.", output);
-        Assert.Contains($"error NWBREN002: Set, but no longer read: NWB_Gone, {Rp}Gone.", output);
-        Assert.Contains($"error NWBCORE005: Ignored old names are set: {Rp}Branch (now NWB_Branch).", output);
-        Assert.Equal(2, Count(output, "error NWBREN001"));
-    }
-
-    [Fact]
-    public void K2_the_default_group_takes_a_message_and_mode_too_and_defaults_stay()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, $"retired-prefix {CharRef(Rp)}", "retired-per-name NWBCORE005"]);
-        Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        var core = TestKit.Read(c, "Northwind.Build.Core/Core.targets");
-        Assert.Contains($"<_NWB_RetiredNameSet_NWBCORE005 Include=\"{CharRef(Rp)}Branch\"", core);
-        Assert.Contains("%(_NWB_RetiredNameSet_NWBCORE005.Identity) is set, but this SDK no longer reads it: set %(_NWB_RetiredNameSet_NWBCORE005.Now) instead", core);
-        var d = TestKit.Config(scratch, "d", [.. TestKit.Minimal, $"retired-prefix {CharRef(Rp)}"]);
-        Assert.Equal(0, TestKit.Dasdk("generate", d).Code);
-        Assert.DoesNotContain("_NWB_RetiredNameSet_", TestKit.Read(d, "Northwind.Build.Core/Core.targets"));
-    }
-
-    [Fact]
     public void K3_a_retired_prefix_a_character_away_from_a_known_one_warns_and_the_right_one_fires()
     {
         var wrong = TestKit.Config(scratch, "wrong", [.. TestKit.Minimal, "retired-prefix &#77;Kit_"]);

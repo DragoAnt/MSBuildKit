@@ -65,17 +65,6 @@ public sealed class Round3Tests : IDisposable
     }
 
     [Fact]
-    public void H2c_a_name_a_CI_exports_is_refused_only_when_its_value_is_not_the_environments()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, $"retired-prefix {CharRef(Rp)}", $"retired-env-exempt {CharRef(Rp)}BuildDateTimeUtc"]);
-        Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        var core = TestKit.Read(c, "Northwind.Build.Core/Core.targets");
-        var spelled = CharRef(Rp) + "BuildDateTimeUtc";
-        Assert.Contains($"Include=\"{spelled}\" Now=\"NWB_BuildDateTimeUtc\" Condition=\"'$({spelled})'!='' and '$({spelled})'!='$([System.Environment]::GetEnvironmentVariable(&quot;{spelled}&quot;))'\"", core);
-        Assert.Contains($"Include=\"{CharRef(Rp)}Branch\" Now=\"NWB_Branch\" Condition=\"'$({CharRef(Rp)}Branch)'!=''\"", core);
-    }
-
-    [Fact]
     public void H3_a_guard_of_the_companys_that_refuses_a_removed_name_is_no_use_of_it()
     {
         var c = TestKit.Sample(scratch, "c", "custom targets-before company/guards.targets");
@@ -134,37 +123,6 @@ public sealed class Round3Tests : IDisposable
         var perTarget = Evaluate(TestKit.Gen(c), "net11.0");
         Assert.Equal("10.0.16", VersionOf(perTarget, "Microsoft.AspNetCore.ConcurrencyLimiter"));
         Assert.Equal("11.0.1", VersionOf(perTarget, "Microsoft.Extensions.Caching.Memory"));
-    }
-
-    [Fact]
-    public void H5_the_configuration_moves_ids_between_the_microsoft_lists()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "module Microsoft on",
-            "microsoft framework Microsoft.Extensions.Validation Microsoft.EntityFrameworkCore.Tasks",
-            "microsoft runtime System.Drawing.Common Microsoft.Net.Http.Headers", "microsoft runtime Contoso.Not.In.The.Module"]);
-        var r = TestKit.Dasdk("generate", c);
-        Assert.True(r.Code == 0, r.All);
-        var ms = TestKit.Read(c, "Northwind.Build.Microsoft/Microsoft.targets");
-        Assert.Contains("Include=\"Microsoft.Extensions.Validation\" Version=\"$(_NWB_MicrosoftPackagesVersion)\"", ms);
-        Assert.Contains("Include=\"Microsoft.EntityFrameworkCore.Tasks\" Version=\"$(_NWB_MicrosoftPackagesVersion)\"", ms);
-        Assert.Contains("Include=\"System.Drawing.Common\" Version=\"$(_NWB_MicrosoftRuntimePackagesVersion)\"", ms);
-        Assert.Contains("Include=\"Contoso.Not.In.The.Module\" Version=\"$(_NWB_MicrosoftRuntimePackagesVersion)\"", ms);
-        Assert.Equal(211, System.Text.RegularExpressions.Regex.Matches(ms, "<PackageVersion Include=").Count);
-        var net8 = Evaluate(TestKit.Gen(c), "net8.0");
-        Assert.Equal("8.0.34", VersionOf(net8, "Microsoft.Extensions.Validation"));
-        Assert.Equal("10.0.16", VersionOf(net8, "System.Drawing.Common"));
-    }
-
-    [Fact]
-    public void H5_the_configuration_replaces_the_microsoft_lists()
-    {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "module Microsoft on", "microsoft-lists replace",
-            "microsoft framework Microsoft.AspNetCore.OpenApi", "microsoft runtime Microsoft.Extensions.Http"]);
-        Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
-        var ms = TestKit.Read(c, "Northwind.Build.Microsoft/Microsoft.targets");
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(ms, "<PackageVersion Include=").Count);
-        var out_ = TestKit.Config(scratch, "out", [.. TestKit.Minimal, "module Microsoft out", "microsoft runtime Microsoft.Extensions.Http"]);
-        Assert.Contains("the Microsoft module is out", TestKit.Dasdk("generate", out_).Error);
     }
 
     [Fact]

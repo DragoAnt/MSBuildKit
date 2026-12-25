@@ -27,7 +27,7 @@ public sealed class Round8Tests : IDisposable
     public void Every_check_of_a_copy_has_the_one_shape_with_its_docs_url_in_the_text()
     {
         var c = Copy("c", "module Roslyn on", "module EF on", "module Microsoft on", "retired NW_Old NWB_Branch", "old-part-switches all",
-            "retired-folder .init .msbuild/.init", "old-local-folder .old");
+            "retired-folder .init .msbuild/.init");
         var sdk = TestKit.Gen(c);
         var count = 0;
         foreach (var f in Directory.EnumerateFiles(sdk, "*", SearchOption.AllDirectories).Where(f => f.EndsWith(".props") || f.EndsWith(".targets")))
@@ -140,47 +140,6 @@ public sealed class Round8Tests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(TestKit.Gen(d), "Northwind.Build.Catalog")));
     }
 
-    [Fact]
-    public void N1_N2_N3_a_vendor_name_is_refused_an_item_is_checked_as_an_item_and_the_list_takes_its_format()
-    {
-        var c = Copy("c", "retired NWB_IsGitHubCI|NW_IsGitHubCI - NWBREN002 the GitHub module is out of this SDK",
-            "retired @NWB_OldItems - NWBREN002 list them in NWB_RestrictPackageReference",
-            "retired-text NWBREN002 Removed settings are set: {list:%(First) (%(Note))|; }. Remove each (Directory.Build.props).");
-        var repo = ConsumerWinsTests.Repo(c, "repo", []);
-        File.WriteAllText(Path.Combine(repo, "Probe.csproj"), File.ReadAllText(Path.Combine(repo, "Probe.csproj"))
-            .Replace("</Project>", "  <ItemGroup>\n    <NWB_OldItems Include=\"x\" />\n  </ItemGroup>\n</Project>"));
-        var r = Run(repo, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_ValidateGuards", "-p:NW_IsGitHubCI=1");
-        Assert.Contains("error NWBREN002: Removed settings are set: NWB_IsGitHubCI (the GitHub module is out of this SDK); NWB_OldItems (list them in NWB_RestrictPackageReference). Remove each", r.Output);
-        Assert.Contains("'@(&#78;WB_OldItems)'!=''", TestKit.Read(c, "Northwind.Build.Core/Core.targets"));
-    }
-
-    [Fact]
-    public void N4_N5_a_guard_stops_the_build_with_its_own_error_only_and_one_text_reports_once()
-    {
-        var c = Copy("c", "local-folder .northwind", "old-local-folder .msbuild/.local NWBCORE007 if-new-missing Move the old folders: git mv .msbuild .northwind.",
-            "old-local-folder .msbuild/.init NWBCORE007 if-new-missing Move the old folders: git mv .msbuild .northwind.");
-        var repo = ConsumerWinsTests.Repo(c, "repo", []);
-        Directory.CreateDirectory(Path.Combine(repo, ".msbuild", ".local"));
-        Directory.CreateDirectory(Path.Combine(repo, ".msbuild", ".init"));
-        var r = Run(repo, "msbuild", "Probe.csproj", "-nologo", "-restore", "-p:NWB_IsDevEnv=True");
-        Assert.NotEqual(0, r.Code);
-        var errors = Regex.Matches(r.Output, @"error (NWB[A-Z]+[0-9]{3}):").Select(m => m.Groups[1].Value).Distinct().ToList();
-        Assert.Equal(["NWBCORE007"], errors);
-        Assert.False(Directory.Exists(Path.Combine(repo, ".northwind")));
-        Assert.False(Directory.Exists(Path.Combine(repo, "bin")), "the build went on");
-        Assert.Single(Regex.Matches(TestKit.Read(c, "Northwind.Build.Core/Core.targets"), @"Code=""NWBCORE007"""));
-    }
-
-    [Fact]
-    public void N6_a_deferred_build_sets_every_listed_property()
-    {
-        var c = Copy("c", "deferred-variable CI_DeferredVersioning NWB_IsCIVersionDeferred");
-        var repo = ConsumerWinsTests.Repo(c, "repo", []);
-        var got = ConsumerWinsTests.Evaluate(repo, new Dictionary<string, string> { ["CI_DeferredVersioning"] = "True" }, ["NWB_DeferredVersion", "NWB_IsCIVersionDeferred"]);
-        Assert.Equal(["true", "True"], [got["NWB_DeferredVersion"], got["NWB_IsCIVersionDeferred"]]);
-        Assert.Equal("", ConsumerWinsTests.Evaluate(repo, null, ["NWB_IsCIVersionDeferred"])["NWB_IsCIVersionDeferred"]);
-    }
-
     static string Manifest(string version) =>
         $"{{\n  \"version\": 1,\n  \"isRoot\": true,\n  \"tools\": {{\n    \"{TestKit.Kit.ToolPackage.ToLowerInvariant()}\": {{\n      \"version\": \"{version}\",\n      \"commands\": [\n        \"{Kit.ToolCommand}\"\n      ]\n    }}\n  }}\n}}\n";
 
@@ -272,7 +231,7 @@ public sealed class Round8Tests : IDisposable
     public void G_the_EF_init_reads_every_init_script_names_the_file_and_keeps_its_root()
     {
         if (!HasPwsh()) return;
-        var c = Copy("c", "module EF on", "old-local-folder .old");
+        var c = Copy("c", "module EF on");
         var res = Path.Combine(TestKit.Gen(c), "Northwind.Build.EF", "res");
         Assert.True(File.Exists(Path.Combine(res, "apply-specific-migration.ps1")));
         Assert.Contains("--idempotent", File.ReadAllText(Path.Combine(res, "generate-migrations-sql-script.ps1")));
@@ -288,11 +247,11 @@ public sealed class Round8Tests : IDisposable
         Assert.Equal(1, missing.Code);
         Assert.Contains($"NWBEF009: -initFile {Path.Combine(repo, "nope.ps1")} does not exist.", missing.Output);
 
-        Directory.CreateDirectory(Path.Combine(repo, ".old", ".init"));
+        Directory.CreateDirectory(Path.Combine(repo, ".toolkit", ".init"));
         var old = Pwsh(repo, add);
         Assert.Equal(1, old.Code);
         Assert.Contains("NWBEF008: The EF init files are in", old.Output);
-        Directory.Delete(Path.Combine(repo, ".old"), true);
+        Directory.Delete(Path.Combine(repo, ".toolkit"), true);
 
         var init = Path.Combine(repo, ".msbuild", ".init");
         Directory.CreateDirectory(init);

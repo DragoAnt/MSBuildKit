@@ -84,7 +84,7 @@ internal static class Verify
                     Check(got == want, $"module {m.Name} defaults to {want}", $"got '{got}'");
                 }
 
-            if (config.Families.Count > 0 || config.MicrosoftLists.Count > 0)
+            if (config.Families.Count > 0)
             {
                 var items = Evaluate(consumer, scratch, [], ["PackageVersion"],
                     [.. config.Families.Where(f => f.DefaultVersion == null).Select(f => $"-p:{f.VersionProperty}=1.0.0"), "-p:ManagePackageVersionsCentrally=true"]);
@@ -92,8 +92,6 @@ internal static class Verify
                 foreach (var f in config.Families)
                     foreach (var pid in config.FamilyPackages[f.Name])
                         Check(versions.Contains((pid, f.VersionProperty)), $"family {f.Name}: {pid} pinned by {f.VersionProperty}");
-                foreach (var (list, pid) in config.MicrosoftLists)
-                    Check(versions.Any(v => v.Item1 == pid), $"microsoft {list}: {pid} has a central version");
             }
 
             var byCode = new Dictionary<string, string>();
@@ -101,20 +99,20 @@ internal static class Verify
                 if (!item) byCode.TryAdd(code ?? config.CodePrefix + "CORE005", old);
             foreach (var (code, old) in byCode)
             {
-                var r = Build(consumer, $"-t:{config.TargetName($"_{pp}ValidateRetiredNames")}", $"-p:{old}=x");
+                var r = Build(consumer, $"-t:{$"_{pp}ValidateRetiredNames"}", $"-p:{old}=x");
                 Check(r.Code != 0 && r.Output.Contains($"error {code}", StringComparison.Ordinal), $"retired {old} fails with {code}", r.Output);
             }
             var oldPart = Regex.Match(File.ReadAllText(Path.Combine(sdk, "msbuild", $"{config.Prefix}.Core", "Core.targets")), $@"<_{Regex.Escape(pp)}OldPartSwitch Include=""([^""]+)""");
             if (oldPart.Success)
             {
-                var r = Build(consumer, $"-t:{config.TargetName($"_{pp}ValidateModuleSwitches")}", $"-p:{oldPart.Groups[1].Value}=true");
+                var r = Build(consumer, $"-t:{$"_{pp}ValidateModuleSwitches"}", $"-p:{oldPart.Groups[1].Value}=true");
                 Check(r.Code != 0 && r.Output.Contains($"error {config.CodePrefix}CORE007", StringComparison.Ordinal), $"old part switch {oldPart.Groups[1].Value} fails with {config.CodePrefix}CORE007", r.Output);
             }
             if (selection.FeaturesIn.Contains("Core.LegacyLocalFolders") && selection.Has("Locals"))
             {
                 var legacy = Consumer(scratch, "legacy", feed, id, pkgVersion);
                 Directory.CreateDirectory(Path.Combine(legacy, ".toolkit", ".local"));
-                var r = Build(legacy, $"-t:{config.TargetName($"_{pp}ValidateLocalFilesFolder")}");
+                var r = Build(legacy, $"-t:{$"_{pp}ValidateLocalFilesFolder"}");
                 Check(r.Code != 0 && r.Output.Contains($"error {config.CodePrefix}CORE003", StringComparison.Ordinal), $"the old local-file folder fails with {config.CodePrefix}CORE003", r.Output);
             }
             foreach (var (old, _, code, _, _) in config.RetiredFolders)
@@ -122,23 +120,14 @@ internal static class Verify
                 var repo = Consumer(scratch, "folder-" + Guid.NewGuid().ToString("N")[..6], feed, id, pkgVersion);
                 Directory.CreateDirectory(Path.Combine(repo, old));
                 var want = code ?? config.CodePrefix + "CORE006";
-                var r = Build(repo, $"-t:{config.TargetName($"_{pp}ValidateRetiredFolders")}");
+                var r = Build(repo, $"-t:{$"_{pp}ValidateRetiredFolders"}");
                 Check(r.Code != 0 && r.Output.Contains($"error {want}", StringComparison.Ordinal), $"the retired folder {old}/ fails with {want}", r.Output);
-            }
-            foreach (var (old, _, code, _, text) in config.OldLocalFolders)
-            {
-                var repo = Consumer(scratch, "old-" + Guid.NewGuid().ToString("N")[..6], feed, id, pkgVersion);
-                Directory.CreateDirectory(Path.Combine(repo, old));
-                var want = code ?? config.CodePrefix + "CORE006";
-                var r = Build(repo, $"-t:{config.TargetName($"_{pp}ValidateRetiredFolders")}");
-                Check(r.Code != 0 && r.Output.Contains($"error {want}", StringComparison.Ordinal) && (text != null || r.Output.Contains($"git mv {old} {config.LocalFolder}", StringComparison.Ordinal)),
-                    $"the old repository folder {old}/ fails with {want} and the move command", r.Output);
             }
             if (selection.FeaturesIn.Contains("Core.LocalFolderReadme"))
             {
                 var repo = Consumer(scratch, "readme", feed, id, pkgVersion);
                 Directory.CreateDirectory(Path.Combine(repo, config.LocalFolder));
-                var r = Build(repo, $"-t:{config.TargetName($"_{pp}WriteLocalFolderReadme")}", $"-p:{pp}IsDevEnv=True");
+                var r = Build(repo, $"-t:{$"_{pp}WriteLocalFolderReadme"}", $"-p:{pp}IsDevEnv=True");
                 var readme = Path.Combine(repo, config.LocalFolder, "README.md");
                 Check(r.Code == 0 && File.Exists(readme) && (config.DocsUrl.Length == 0 || File.ReadAllText(readme).Contains(config.DocsUrl, StringComparison.Ordinal)),
                     $"{config.LocalFolder}/README.md is written, with the docs link", r.Output);
@@ -157,14 +146,6 @@ internal static class Verify
                 Check(r.Code == 0 && at.All(x => x.Index >= 0), "every custom file is imported", r.Output + string.Concat(at.Where(x => x.Index < 0).Select(x => "\nnot imported: " + x.Path)));
                 if (config.CustomHooks == null)
                     Check(at.Zip(at.Skip(1)).All(p => p.First.Index < p.Second.Index), "the custom files are imported at their hooks in order");
-            }
-            foreach (var script in config.VerifyChecks)
-            {
-                var full = config.FullPath(script);
-                var r = script.EndsWith(".ps1", StringComparison.Ordinal)
-                    ? Exec("pwsh", consumer, null, "-NoProfile", "-File", full, Path.GetFullPath(package), consumer)
-                    : Exec("sh", consumer, null, full, Path.GetFullPath(package), consumer);
-                Check(r.Code == 0, $"company check {script}", r.Output);
             }
         }
         finally

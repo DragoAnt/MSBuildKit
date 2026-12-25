@@ -92,21 +92,16 @@ public sealed class Round5Tests : IDisposable
     }
 
     [Fact]
-    public void The_package_metadata_and_the_build_only_list_come_from_the_configuration()
+    public void The_package_metadata_comes_from_the_configuration()
     {
         var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "package-url https://git.northwind.example/build/sdk", "package-description Northwind build defaults.",
-            "package-tags msbuild sdk northwind", "build-only-packages Fody Northwind.Analyzers"]);
+            "package-tags msbuild sdk northwind"]);
         Assert.Equal(0, TestKit.Dasdk("generate", c).Code);
         var csproj = TestKit.Read(c, "Northwind.Build.Sdk.csproj");
         Assert.Contains("<PackageProjectUrl>https://git.northwind.example/build/sdk</PackageProjectUrl>", csproj);
         Assert.Contains("<RepositoryUrl>https://git.northwind.example/build/sdk</RepositoryUrl>", csproj);
         Assert.Contains("<Description>Northwind build defaults.</Description>", csproj);
         Assert.Contains("<PackageTags>msbuild sdk northwind</PackageTags>", csproj);
-        var core = TestKit.Read(c, "Northwind.Build.Core/Core.targets");
-        Assert.Contains("<PackageReference Update=\"Fody\">\n      <PrivateAssets>all</PrivateAssets>\n      <IncludeAssets>all</IncludeAssets>", core.Replace("\r\n", "\n"));
-        Assert.Contains("<PackageReference Update=\"Northwind.Analyzers\">", core);
-        Assert.DoesNotContain("IgnoresAccessChecksToGenerator", core);
-        Assert.Contains("IgnoresAccessChecksToGenerator", TestKit.Read(Gen(TestKit.Config(scratch, "d", TestKit.Minimal)), "Northwind.Build.Core/Core.targets"));
     }
 
     static string Gen(string config)

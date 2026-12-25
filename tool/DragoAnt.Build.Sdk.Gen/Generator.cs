@@ -282,11 +282,6 @@ internal static class Generator
 
         if (selection.Has("Families")) WriteFamilies(config, Path.Combine(msbuild, $"{config.Prefix}.Families", "Families.targets"));
         if (config.PackageVersionsAlways && !selection.Has("Microsoft") && !selection.Has("Families")) throw new ConfigException("package-versions always is given, but the Microsoft and Families modules are out");
-        if (config.MicrosoftLists.Count > 0 || config.MicrosoftReplace || config.PackageVersionsAlways && selection.Has("Microsoft"))
-        {
-            if (!selection.Has("Microsoft")) throw new ConfigException("microsoft lists are given, but the Microsoft module is out");
-            MicrosoftLists(config, Path.Combine(msbuild, $"{config.Prefix}.Microsoft", "Microsoft.targets"));
-        }
 
         var files = MsBuildFilePaths(sdk);
         foreach (var file in files) Rewrite(file, t => RenameWhole(t, config.Renames.Select(r => (pp + r.Name, r.NewName))));
@@ -316,28 +311,6 @@ internal static class Generator
         });
         var efInit = Path.Combine(msbuild, $"{config.Prefix}.EF", "res", "init.ps1");
         if (File.Exists(efInit)) Rewrite(efInit, text => text.Replace("# generator:ef-old-init-folders", OldInitFolders(kit, config)));
-        if (config.BuildOnlyPackages != null) BuildOnlyPackages(config, core);
-        var deferred = CopyName(config, "DeferredVersion");
-        Placeholders(Path.Combine(msbuild, $"{config.Prefix}.Core", "Core.props"), new()
-        {
-            ["deferred-variables"] = string.Concat(config.DeferredVariables.Select(v =>
-                $"    <{deferred} Condition=\"'$({deferred})'=='' AND '$({v})'=='true'\">true</{deferred}>\n"))
-                + string.Concat(config.DeferredVariables.Select(v =>
-                    $"    <{v} Condition=\"'$({v})'=='' AND '$({deferred})'=='true'\">True</{v}>\n")),
-        }, "deferred-variables");
-        if (config.DeferredText.Length > 0) Rewrite(core, text =>
-        {
-            var re = new Regex(@"(<Error Code=""" + Regex.Escape(config.CodePrefix) + @"VER008""(?:[^""/>]|""[^""]*"")*?\sText="")[^""]*("")", RegexOptions.Singleline);
-            if (!re.IsMatch(text)) throw new CannotException("Core.targets: no VER008 message for deferred-text (is Core in the copy?)");
-            var message = System.Security.SecurityElement.Escape(config.DeferredText)!
-                .Replace("{prefix}", "$(VersionPrefix)").Replace("{version}", "$(Version)").Replace("{project}", "$(MSBuildProjectName)");
-            return re.Replace(text, m => m.Groups[1].Value + message + m.Groups[2].Value);
-        });
-        foreach (var (name, now) in config.TargetRenames)
-            if (!files.Any(f => Regex.IsMatch(File.ReadAllText(f), $@"<Target\b[^>]*\bName=""{Regex.Escape(name)}""")))
-                throw new ConfigException($"rename-target {name}: the copy has no such target");
-        if (config.TargetRenames.Count > 0)
-            foreach (var file in MsBuildFilePaths(sdk)) Rewrite(file, t => RenameWhole(t, config.TargetRenames));
         RefuseRetiredNamesTheSdkSets(config, inventory, files);
         PruneInitialTargets(files);
         if (config.HelpUrl.Length == 0)
@@ -464,8 +437,6 @@ internal static class Generator
     static (string Lines, List<string> Codes) Guard(Config config, Inventory inventory)
     {
         var pp = config.PropertyPrefix;
-        var core005 = config.CodePrefix + "CORE005";
-        var grouped = config.RetiredText.ContainsKey(core005) || config.RetiredPerName.Contains(core005);
         var sb = new StringBuilder();
         var codes = new List<string>();
         var firstOf = config.Retired.Where(r => r.First != null).GroupBy(r => r.Old).ToDictionary(g => g.Key, g => g.First().First!);
@@ -473,15 +444,13 @@ internal static class Generator
         foreach (var (old, retiredAs, item, given, note) in RetiredNames(config, inventory))
         {
             var now = retiredAs ?? "nothing: " + (note ?? "it was removed");
-            var code = given ?? (grouped ? core005 : null);
+            var code = given;
             var spelled = Spell(old);
             var first = firstOf.GetValueOrDefault(old, old);
             var shown = first == old ? spelled : $"{spelled} ({Spell(first)})";
             var firstSpelled = Spell(first);
             var read = (item ? "@(" : "$(") + spelled + ")";
             var condition = $"'{read}'!=''";
-            if (!item && config.RetiredEnvExempt.Contains(old))
-                condition += $" and '{read}'!='$([System.Environment]::GetEnvironmentVariable(\"{spelled}\"))'";
             if (code != null && !codes.Contains(code)) codes.Add(code);
             sb.Append($"      <_{pp}RetiredNameSet{(code == null ? "" : "_" + code)} Include=\"{spelled}\" Now=\"{System.Security.SecurityElement.Escape(now)}\" Condition=\"{condition.Replace("\"", "&quot;")}\" Shown=\"{shown}\" First=\"{firstSpelled}\" Note=\"{System.Security.SecurityElement.Escape(note ?? retiredAs ?? "it was removed")}\" />\n");
         }
@@ -489,10 +458,7 @@ internal static class Generator
     }
 
     /// <summary>
-    /// One Error per code of the configuration's, for its group of guard lines: the CORE005 wording unless the code has
-    /// a retired-text of its own ({old}, {new}, {list}, {pairs}, {removed}: each as "name (what to do)", the spelling set
-    /// first and the current one after it, {list:&lt;format&gt;} with %(Identity), %(Shown), %(Now), %(Note)), one error listing the names unless the code is
-    /// retired-per-name.
+    /// One Error per code of the configuration's, for its group of guard lines: the CORE005 wording, one error listing the names.
     /// </summary>
     static string GuardErrors(string coreTargets, Config config, List<string> codes)
     {
@@ -505,19 +471,6 @@ internal static class Generator
             var set = $"_{pp}RetiredNameSet_{code}";
             var rest = m.Groups["rest"].Value.Replace($"@(_{pp}RetiredNameSet->", $"@({set}->").Replace($"@(_{pp}RetiredNameSet-&gt;", $"@({set}-&gt;");
             rest = Regex.Replace(rest, @"HelpLink=""\$\(" + Regex.Escape(pp) + @"CodesHelpBaseUrl\)#[a-z0-9]+""", $"HelpLink=\"$({pp}CodesHelpBaseUrl)#{code.ToLowerInvariant()}\"");
-            var perName = config.RetiredPerName.Contains(code);
-            string? text = config.RetiredText.TryGetValue(code, out var t) ? t : perName
-                ? "{old} is set, but this SDK no longer reads it: set {new} instead, with the same value, where {old} is set (csproj, Directory.Build.props/.targets, -p: or an environment variable). This check cannot be switched off."
-                : null;
-            if (text != null)
-            {
-                var xml = System.Security.SecurityElement.Escape(text)!.Replace("\\n", "%0A")
-                    .Replace("{old}", $"%({set}.Identity)").Replace("{new}", $"%({set}.Now)")
-                    .Replace("{list}", $"@({set}->'%(Identity)', ', ')").Replace("{pairs}", $"@({set}->'%(Identity) is now %(Now)', '; ')")
-                    .Replace("{removed}", $"@({set}->'%(Shown) (%(Note))', ', ')");
-                xml = Regex.Replace(xml, @"\{list:(?<f>[^}|]*)(?:\|(?<s>[^}]*))?\}", m => $"@({set}->'{m.Groups["f"].Value}', '{(m.Groups["s"].Success ? m.Groups["s"].Value : ", ")}')");
-                rest = Regex.Replace(rest, @"Text=""[^""]*""", _ => $"Text=\"{xml}\"");
-            }
             sb.Append($"    <Error Condition=\"'@({set})'!=''\" Code=\"{code}\"{rest}/>\n");
         }
         return sb.ToString();
@@ -532,7 +485,7 @@ internal static class Generator
     {
         var pp = config.PropertyPrefix;
         var errors = new List<(string Code, string Text, List<string> Conditions)>();
-        foreach (var (g, local) in config.RetiredFolders.Select(g => (g, false)).Concat(config.OldLocalFolders.Select(g => (g, true))))
+        foreach (var (g, local) in config.RetiredFolders.Select(g => (g, false)))
         {
             var c = g.Code ?? config.CodePrefix + "CORE006";
             var oldPath = $"$({pp}SlnFileDirectory){g.Old}/";
@@ -620,8 +573,6 @@ internal static class Generator
     {
         var stem = kit.RetiredPropertyPrefix.TrimEnd('_').ToLowerInvariant();
         var list = new List<string> { "'.toolkit/.init'", $"('.' + '{stem[..1]}' + '{stem[1..]}/.init')" };
-        foreach (var g in config.OldLocalFolders)
-            list.Add(g.Old.EndsWith("/.init", StringComparison.Ordinal) ? $"'{g.Old}'" : g.Old.Contains('/') ? "" : $"'{g.Old}/.init'");
         foreach (var g in config.RetiredFolders.Where(g => g.New == config.LocalFolder + "/.init")) list.Add($"'{g.Old}'");
         return "$efOldInitFolders = @(" + string.Join(", ", list.Where(x => x.Length > 0).Distinct()) + ")";
     }
@@ -637,18 +588,6 @@ internal static class Generator
             escaped.Append(ch switch { '\n' => "%0A", '%' => "%25", ';' => "%3B", '$' => "%24", '@' => "%40", '\'' => "%27", '*' => "%2A", '?' => "%3F", _ => ch.ToString() });
         return $"      <_{config.PropertyPrefix}LocalFolderReadmeLine Include=\"{System.Security.SecurityElement.Escape(escaped.ToString())}\" />\n";
     }
-
-    /// <summary>Core.BuildOnlyPackages with the configuration's package list in place of the kit's.</summary>
-    static void BuildOnlyPackages(Config config, string coreTargets) => Rewrite(coreTargets, text =>
-    {
-        var m = Regex.Match(text, @"(  <!-- Build-time-only packages[^\n]*\n  <ItemGroup>\r?\n)(?<items>.*?)(  </ItemGroup>)", RegexOptions.Singleline);
-        if (!m.Success) throw new CannotException("Core.targets: no Build-time-only packages ItemGroup for build-only-packages (is Core.BuildOnlyPackages out?)");
-        var kitItems = Regex.Matches(m.Groups["items"].Value, @"    <PackageReference Update=""(?<id>[^""]+)"">.*?</PackageReference>\r?\n", RegexOptions.Singleline)
-            .ToDictionary(x => x.Groups["id"].Value, x => x.Value, StringComparer.OrdinalIgnoreCase);
-        var items = string.Concat(config.BuildOnlyPackages!.Select(id => kitItems.TryGetValue(id, out var kept) ? kept :
-            $"    <PackageReference Update=\"{id}\">\n      <PrivateAssets>all</PrivateAssets>\n    </PackageReference>\n"));
-        return text[..m.Groups["items"].Index] + items + text[(m.Groups["items"].Index + m.Groups["items"].Length)..];
-    });
 
     /// <summary>The old part switches the configuration refuses (CORE007), each naming its module or why it is gone.</summary>
     static string OldParts(Kit kit, Config config, Selection selection)
@@ -682,49 +621,6 @@ internal static class Generator
                 return kept.Count == 0 ? "<Project" : $"<Project{m.Groups[1].Value}InitialTargets=\"{string.Join(";", kept)}\"";
             }));
     }
-
-    /// <summary>
-    /// The Microsoft module's lists as the configuration has them: each listed id moves to its list (or joins it), or,
-    /// with microsoft-lists replace, the configuration's ids are the only ones.
-    /// </summary>
-    static void MicrosoftLists(Config config, string file) => Rewrite(file, text =>
-    {
-        var pp = config.PropertyPrefix;
-        var version = new Dictionary<string, string>
-        {
-            ["framework"] = $"_{pp}MicrosoftPackagesVersion", ["runtime"] = $"_{pp}MicrosoftRuntimePackagesVersion",
-            ["new10"] = $"_{pp}MicrosoftNew10PackagesVersion", ["no11"] = $"_{pp}MicrosoftNo11PackagesVersion",
-        };
-        var line = new Regex(@"^    <PackageVersion Include=""(?<id>[^""]+)"" Version=""\$\((?<v>[^)]+)\)"" ControlledBy=""(?<c>[^""]+)""[^/]*/>\r?\n", RegexOptions.Multiline);
-        var pin = new Dictionary<string, string>
-        {
-            ["framework"] = $"{pp}MicrosoftPackagesVersion", ["runtime"] = $"{pp}MicrosoftRuntimePackagesVersion",
-            ["new10"] = $"{pp}MicrosoftRuntimePackagesVersion", ["no11"] = $"{pp}MicrosoftPackagesVersion",
-        };
-        var all = line.Matches(text).ToList();
-        if (all.Count == 0) throw new CannotException("Microsoft.targets: no PackageVersion lines for the microsoft lists");
-        var controlled = all[0].Groups["c"].Value;
-        string Item(string id, string list) => $"    <PackageVersion Include=\"{id}\" Version=\"$({version[list]})\" ControlledBy=\"{controlled}\" VersionProperty=\"{pin[list]}\" />\n";
-        var start = all[0].Index;
-        var end = all[^1].Index + all[^1].Length;
-        var items = new List<(string Id, string Text)>();
-        if (!config.MicrosoftReplace)
-            foreach (var m in all) items.Add((m.Groups["id"].Value, m.Value));
-        foreach (var (list, id) in config.MicrosoftLists)
-        {
-            var at = items.FindIndex(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
-            if (at >= 0) items[at] = (items[at].Id, Item(items[at].Id, list));
-            else items.Add((id, Item(id, list)));
-        }
-        var head = text[..start];
-        if (config.PackageVersionsAlways)
-        {
-            const string central = " AND '$(ManagePackageVersionsCentrally)'=='true'";
-            if (!head.Contains(central, StringComparison.Ordinal)) throw new CannotException("Microsoft.targets: package-versions always finds no central package management condition");
-            head = head.Replace(central, "");
-        }
-        return head + string.Concat(items.Select(x => x.Text)) + text[end..];
-    });
 
     static void WriteFamilies(Config config, string file)
     {

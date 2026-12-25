@@ -16,23 +16,6 @@ public sealed class Round11Tests : IDisposable
     }
 
     [Fact]
-    public void A_deferred_variable_sets_the_renamed_switch()
-    {
-        var c = Copy("c", "rename DeferredVersion NWB_VersionLater", "deferred-variable CI_DeferredVersioning", "retired NWB_DeferredVersion NWB_VersionLater");
-        var repo = ConsumerWinsTests.Repo(c, "repo", []);
-        string[] names = ["NWB_VersionLater", "NWB_IsDevEnv", "CI_DeferredVersioning"];
-        var on = new Dictionary<string, string> { ["CI_DeferredVersioning"] = "true" };
-        var got = ConsumerWinsTests.Evaluate(repo, on, names);
-        Assert.Equal(["true", "False", "true"], names.Select(n => got[n]));
-        var guard = ConsumerWinsTests.Run(repo, on, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_ValidateRetiredNames");
-        Assert.True(guard.Code == 0, guard.Output);
-        var back = ConsumerWinsTests.Evaluate(repo, new Dictionary<string, string> { ["NWB_VersionLater"] = "true" }, names);
-        Assert.Equal(["true", "False", "True"], names.Select(n => back[n]));
-        var off = ConsumerWinsTests.Evaluate(repo, null, names);
-        Assert.Equal(["", "True", ""], names.Select(n => off[n]));
-    }
-
-    [Fact]
     public void A_retired_name_the_sdk_sets_itself_is_refused_with_the_rename_that_frees_it()
     {
         var r = TestKit.Dasdk("generate", TestKit.Config(scratch, "set", [.. TestKit.Minimal, "retired NWB_VersionStrategy NWB_Versioning"]));

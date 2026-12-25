@@ -122,36 +122,15 @@ public sealed class Round6Tests : IDisposable
     }
 
     [Fact]
-    public void L4_the_folder_guards_and_a_removed_name_take_the_configurations_text_and_condition()
+    public void L5_a_deferred_build_packs_VersionPrefix()
     {
-        var c = Copy("c", "retired-folder .init .msbuild/.init NWBREN008 if-new-missing Move {old}/ to {new}/ (git mv {old} {new}).",
-            "retired NW_Gone - NWBREN002 set NWB_Branch to the branch instead", "retired NW_Plain -");
-        var repo = ConsumerWinsTests.Repo(c, "repo", []);
-        Directory.CreateDirectory(Path.Combine(repo, ".init"));
-        var only = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_ValidateRetiredFolders");
-        Assert.Contains("error NWBREN008: Move .init/ to .msbuild/.init/ (git mv .init .msbuild/.init).", only.Output);
-        Directory.CreateDirectory(Path.Combine(repo, ".msbuild", ".init"));
-        var both = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_ValidateRetiredFolders");
-        Assert.True(both.Code == 0, both.Output);
-        var core = TestKit.Read(c, "Northwind.Build.Core/Core.targets");
-        Assert.Contains("Now=\"nothing: set NWB_Branch to the branch instead\"", core);
-        Assert.Contains("Now=\"nothing: it was removed\"", core);
-        var guard = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_ValidateRetiredNames", "-p:NW_Gone=1");
-        Assert.Contains("NW_Gone (now nothing: set NWB_Branch to the branch instead)", guard.Output);
-    }
-
-    [Fact]
-    public void L5_a_configured_variable_marks_a_deferred_build_that_packs_VersionPrefix()
-    {
-        var c = Copy("c", "deferred-variable CI_DeferredVersioning", "deferred-version version-prefix");
+        var c = Copy("c", "deferred-version version-prefix");
         var repo = ConsumerWinsTests.Repo(c, "repo", [("VersionPrefix", "3.2.1")]);
-        var env = new Dictionary<string, string> { ["CI_DeferredVersioning"] = "True", ["GITLAB_CI"] = "true", ["CI_PIPELINE_IID"] = "5" };
+        var env = new Dictionary<string, string> { ["NWB_DeferredVersion"] = "true", ["GITLAB_CI"] = "true", ["CI_PIPELINE_IID"] = "5" };
         var got = ConsumerWinsTests.Evaluate(repo, env, ["NWB_DeferredVersion", "Version", "NWB_IsDevEnv"]);
         Assert.Equal(["true", "3.2.1", "False"], [got["NWB_DeferredVersion"], got["Version"], got["NWB_IsDevEnv"]]);
         var bad = ConsumerWinsTests.Run(repo, env, "msbuild", "Probe.csproj", "-nologo", "-t:ValidateDeferredVersion", "-p:Version=9.9.9");
         Assert.Contains("error NWBVER008: A deferred build packs VersionPrefix '3.2.1' for a later job to version, but 'Probe' packs Version '9.9.9'.", bad.Output);
-        var none = ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(Copy("d"), "repo", []), env, ["NWB_DeferredVersion"]);
-        Assert.Equal("", none["NWB_DeferredVersion"]);
     }
 
     [Fact]

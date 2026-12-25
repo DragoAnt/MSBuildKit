@@ -5,7 +5,6 @@
 
   <PropertyGroup>
     <__P__CodesHelpBaseUrl Condition="'$(__P__CodesHelpBaseUrl)'==''">__HELP_URL__</__P__CodesHelpBaseUrl>
-    <!-- generator:deferred-variables -->
     <!-- True on a developer machine; a CI module flips it to False on its CI. -->
     <__P__IsDevEnv Condition="'$(__P__IsDevEnv)'=='' AND '$(__P__DeferredVersion)'=='true'">False</__P__IsDevEnv>
     <__P__IsDevEnv Condition="'$(__P__IsDevEnv)'==''">True</__P__IsDevEnv>

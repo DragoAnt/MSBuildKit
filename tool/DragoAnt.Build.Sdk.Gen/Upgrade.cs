@@ -87,7 +87,7 @@ internal static class Upgrade
         var uses = CustomFiles.Files(config, []).Concat(config.PackageProps is { } props ? [props] : []).Where(f => File.Exists(config.FullPath(f)))
             .Select(f => (File: Config.Normal(f), Lines: File.ReadAllLines(config.FullPath(f)).Select((text, i) => (Text: text, Line: i + 1)).ToList())).ToList();
         // A retired line of the configuration refuses the name: a removed one is what it is for.
-        uses.Insert(0, (Path.GetFileName(config.File), config.Lines.Where(l => l.Key is not ("retired" or "retired-env-exempt")).Select(l => (l.Value, l.Line)).ToList()));
+        uses.Insert(0, (Path.GetFileName(config.File), config.Lines.Where(l => l.Key is not ("retired")).Select(l => (l.Value, l.Line)).ToList()));
         var decisions = new List<string>();
         foreach (var n in names.Where(n => n.What.EndsWith(" removed") || n.What.EndsWith(" renamed")))
             foreach (var (file, lines) in uses)
