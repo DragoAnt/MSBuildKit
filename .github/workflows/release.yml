@@ -36,7 +36,7 @@ jobs:
       - name: Log in to nuget.org, so a missing policy fails before the tests
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
-          user: ${{ vars.NUGET_USER || 'DragoAnt' }}
+          user: ${{ secrets.NUGET_USER || vars.NUGET_USER || 'DragoAnt' }}
 
   self-test:
     name: Self-test
@@ -83,7 +83,7 @@ jobs:
         id: nuget
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
-          user: ${{ vars.NUGET_USER || 'DragoAnt' }}
+          user: ${{ secrets.NUGET_USER || vars.NUGET_USER || 'DragoAnt' }}
 
       - name: Publish the SDK and tool packages to nuget.org
         env:
