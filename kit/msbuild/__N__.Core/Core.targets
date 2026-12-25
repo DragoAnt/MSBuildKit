@@ -282,6 +282,8 @@
       <___P__AskedVersion Include="@(PackageReference)" Condition="'%(PackageReference.VersionOverride)'!=''" Version="%(PackageReference.VersionOverride)" />
       <___P__AskedVersion Include="@(PackageReference)" Condition="'%(PackageReference.VersionOverride)'=='' AND '%(PackageReference.Version)'!=''" />
       <___P__UnreferencedVersion Include="@(PackageVersion)" Exclude="@(PackageReference)" />
+      <!-- A pinned package another one brings: the pin is its version. -->
+      <___P__UnreferencedVersion Condition="'$(CentralPackageTransitivePinningEnabled)'=='true'" Remove="@(PackageDependencies)" />
       <___P__AskedVersion Include="@(PackageVersion)" Exclude="@(___P__UnreferencedVersion);@(___P__AskedVersion)" />
       <___P__PackagesWithVersion Include="@(___P__AskedVersion)" Exclude="@(___P__PackagesWithVersion)" />
       <___P__PrereleaseReferences Include="@(___P__PackagesWithVersion)"
