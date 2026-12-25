@@ -15,7 +15,7 @@
 #   same-manifests <a> <b>          fail unless the two manifests (two OSes) are byte for byte the same
 #   release-version <tag> <pre>     the release tag as a version (step output version), or an error; <pre> is the
 #                                   release's pre-release tick, true or false, which must agree with the tag's suffix
-#   nuget-user <user>               fails when the trusted-publishing user is not set
+#   nuget-key                       fails when the publishing key ($NUGET_API_KEY) is not set
 #   push-packages <version> <dir>   push the SDK and tool packages to nuget.org ($NUGET_API_KEY)
 #   release-notes <version> <tag>   the changelog section as the release's notes, unless it has notes already
 set -eu
@@ -67,8 +67,8 @@ case "$step" in
   sample-manifest)
     out=$1
     work=$(mktemp -d); trap 'rm -rf "$work"' EXIT INT TERM
-    cp "$here/samples/CompanyCopy/sdk.conf" "$work/"; cp -R "$here/samples/CompanyCopy/company" "$work/company"
-    conf=$work/sdk.conf
+    cp "$here/samples/CompanyCopy/sdk.yml" "$work/"; cp -R "$here/samples/CompanyCopy/company" "$work/company"
+    conf=$work/sdk.yml
     ! command -v cygpath > /dev/null 2>&1 || conf=$(cygpath -m "$conf")
     sh "$here/tools/da-sdk-gen.sh" generate "$conf" > "$work/generate.log" 2>&1 || { cat "$work/generate.log"; fail "the sample copy does not generate"; }
     mkdir -p "$(dirname "$out")"; sed -n '/^files:/,$p' "$work/sdk.lock" > "$out"
@@ -90,8 +90,8 @@ case "$step" in
       *) fail "release-version: the second argument is the release's pre-release tick, true or false, not '$pre'." ;;
     esac
     out "version=$version" ;;
-  nuget-user)
-    [ -n "${1:-}" ] || fail "The repository variable NUGET_USER is not set. Set it to the nuget.org account that owns DragoAnt.Build.Sdk (Settings > Secrets and variables > Actions > Variables), and add a trusted-publishing policy for this repository and release.yml on nuget.org, then re-run this workflow." ;;
+  nuget-key)
+    [ -n "${NUGET_API_KEY:-}" ] || fail "The secret NUGET_ORG_API_KEY is not set for this repository, so nothing could be published. Give the repository access to the organisation secret (organisation Settings > Secrets and variables > Actions), then re-run this workflow." ;;
   push-packages)
     for id in DragoAnt.Build.Sdk DragoAnt.Build.Sdk.Gen; do
       dotnet nuget push "$2/$id.$1.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

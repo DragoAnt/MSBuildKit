@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   preflight:
-    name: Check the tag and the publishing user
+    name: Check the tag and the publishing key
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -29,10 +29,10 @@ jobs:
           PRERELEASE: ${{ github.event.release.prerelease }}
         run: sh tools/ci.sh release-version "$TAG" "$PRERELEASE"
 
-      - name: Check the trusted-publishing user
+      - name: Check the publishing key
         env:
-          NUGET_USER: ${{ vars.NUGET_USER }}
-        run: sh tools/ci.sh nuget-user "$NUGET_USER"
+          NUGET_API_KEY: ${{ secrets.NUGET_ORG_API_KEY }}
+        run: sh tools/ci.sh nuget-key
 
   self-test:
     name: Self-test
@@ -53,7 +53,6 @@ jobs:
       url: https://www.nuget.org/packages/DragoAnt.Build.Sdk/${{ needs.preflight.outputs.version }}
     permissions:
       contents: write
-      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,15 +74,9 @@ jobs:
       - name: The packed tool at the released version, used as a repository uses it
         run: sh tools/ci.sh tool-first-user "${{ needs.preflight.outputs.version }}" dist/sdk
 
-      - name: Log in to nuget.org
-        id: nuget
-        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
-        with:
-          user: ${{ vars.NUGET_USER }}
-
       - name: Publish the SDK and tool packages to nuget.org
         env:
-          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ secrets.NUGET_ORG_API_KEY }}
         run: sh tools/ci.sh push-packages "${{ needs.preflight.outputs.version }}" dist/sdk
 
       - name: Release notes from the changelog
