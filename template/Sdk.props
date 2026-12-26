@@ -10,9 +10,8 @@
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</__P__SlnFileDirectory>
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'Directory.Build.props'))</__P__SlnFileDirectory>
     <__P__SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(__P__SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</__P__SlnFileDirectory>
-    <!-- The csproj text, read once for the files that look into it before its body is evaluated; Code is without its XML comments. -->
-    <___P__CsprojText Condition="'$(___P__CsprojText)'=='' AND Exists('$(MSBuildProjectFullPath)')">$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__CsprojText>
-    <___P__CsprojCode>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojText), '&lt;!--[\s\S]*?--&gt;', ''))</___P__CsprojCode>
+    <!-- The csproj text without its XML comments, read once for the files that look into it. -->
+    <___P__CsprojCode Condition="Exists('$(MSBuildProjectFullPath)')">$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)')), '&lt;!--[\s\S]*?--&gt;', ''))</___P__CsprojCode>
     <___P__TemplatesDefaulted Condition="'$(__P__Templates)'==''">true</___P__TemplatesDefaulted>
     <__P__Templates Condition="'$(__P__Templates)'==''">$(__P__SlnFileDirectory)__LOCAL_FOLDER__/.local/</__P__Templates>
   </PropertyGroup>
