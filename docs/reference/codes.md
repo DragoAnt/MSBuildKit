@@ -5,7 +5,7 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 | Family | Module | Codes |
 | --- | --- | --- |
 | [Teams](#teams) | Core | `TEAM001` |
-| [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009`, `VER010`, `VER011` |
+| [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009`, `VER010`, `VER012` |
 | [Company values](#company-values) | Core | `FIX001` |
 | [Implicit packages](#implicit-packages) | ImplicitPackages | `DUP001`, `FAM001` |
 | [Packages](#packages) | Packaging | `PACK001`, `PACK002`, `PACK003` |
@@ -151,11 +151,11 @@ It cannot be switched off.
 
 It cannot be switched off.
 
-### DASDKVER011
+### DASDKVER012
 
 **`DASDK_VersionStrategy` names no strategy**
 
-`DASDKVER011` (error) — `DASDK_VersionStrategy` is none of the [strategies](./versioning.md#other-strategies), on a developer machine too, whose version does not depend on it.
+`DASDKVER012` (error) — `DASDK_VersionStrategy` is none of the [strategies](./versioning.md#other-strategies), on a developer machine too, whose version does not depend on it.
 
 **Message:** DASDK_VersionStrategy='&lt;value&gt;' is no version strategy; the strategies: &lt;id&gt;.
 

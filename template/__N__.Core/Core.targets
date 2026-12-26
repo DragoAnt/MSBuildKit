@@ -413,13 +413,13 @@
              File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
   </Target>
 
-  <!-- __C__VER011: a developer build is DevEnv whatever the repository names, so the name it set is what counts. -->
+  <!-- __C__VER012: a developer build is DevEnv whatever the repository names, so the name it set is what counts. -->
   <Target Name="___P__ValidateVersionStrategy">
     <ItemGroup>
       <___P__KnownStrategy Include="ReleaseTag;SemVer;SemVer4;DateBased;VersionTag;Manual;DevEnv" />
       <___P__UnknownStrategy Include="$(___P__SetVersionStrategy)" Exclude="@(___P__KnownStrategy)" />
     </ItemGroup>
-    <Error Condition="'@(___P__UnknownStrategy)'!=''" Code="__C__VER011" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver011"
+    <Error Condition="'@(___P__UnknownStrategy)'!=''" Code="__C__VER012" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver012"
            File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
   </Target>
 

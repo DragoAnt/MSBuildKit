@@ -149,7 +149,7 @@ fix = remove -p:Version from the build, or the <Version> line from the csproj or
 or = build without the deferred switch (__P__DeferredVersion)
 silence = none
 
-[VER011]
+[VER012]
 severity = error
 family = Versioning
 title = `__P__VersionStrategy` names no strategy

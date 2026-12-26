@@ -70,13 +70,13 @@ du_want="TreatWarningsAsErrors=True IsPackable=True DASDK_IsStableBranchRegex=^(
 [ "$du_got" = "$du_want" ] && pass "direct use: DASDK_OwnerDefaults=true loads the owner's layer" || bad "direct use: the owner's switch: '$du_got', expected '$du_want'"
 
 # The consumer's PackageVersion wins, from the csproj and from Directory.Build.props, under every strategy; NuGet's own
-# default (Version, before the csproj's prefix is final) is not taken for one.
+# default (Version, before the csproj's prefix is final) is not taken for one. A pipeline packs nothing without an owner and a URL.
 # du_version <label> <expected> <xml in Directory.Build.props> <xml in the csproj> <strategy>
 du_version() {
   du_with "$3"; rm -rf "$du/Probe/out" "$du/Probe/obj" "$du/Probe/bin"
   printf '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <IsPackable>true</IsPackable>\n    %s\n  </PropertyGroup>\n</Project>\n' "$4" \
     | if [ "${6-}" = multi ]; then sed 's#<TargetFramework>net10.0</TargetFramework>#<TargetFrameworks>net8.0;net10.0</TargetFrameworks>#'; else cat; fi > "$du/Probe/Probe.csproj"
-  du_run dotnet pack Probe/Probe.csproj -nologo -o Probe/out "-p:DASDK_IsDevEnv=False" "-p:DASDK_Branch=main" "-p:DASDK_BuildNumber=77" "-p:DASDK_VersionStrategy=$5" > "$du_out/version-$1.log" 2>&1 || true
+  du_run dotnet pack Probe/Probe.csproj -nologo -o Probe/out "-p:DASDK_IsDevEnv=False" "-p:ManufacturerName=Contoso" "-p:PackageProjectUrl=https://example.com" "-p:DASDK_Branch=main" "-p:DASDK_BuildNumber=77" "-p:DASDK_VersionStrategy=$5" > "$du_out/version-$1.log" 2>&1 || true
   du_got=$(cd "$du/Probe/out" 2>/dev/null && ls *.nupkg | tr '\n' ' ') || true; du_nuspec=$(zip_cat "$du/Probe/out/Probe.$2.nupkg" Probe.nuspec 2>/dev/null | sed -n 's#.*<version>\(.*\)</version>.*#\1#p') || true
   [ "$du_nuspec" = "$2" ] && [ "$du_got" = "Probe.$2.nupkg " ] || du_bad="$du_bad $1: '$du_got';"
 }
@@ -103,7 +103,7 @@ du_flow() {
   [ "$df_got" = "$df_want " ] || du_bad="$du_bad $df_label: '${df_got% }' instead of '$df_want';"
   ! grep -Eq 'warning DASDK(VER|OVR)' "$du_out/flow-$df_label.log" || du_bad="$du_bad $df_label: a version warning;"
 }
-du_with ""; printf '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <IsPackable>true</IsPackable>\n  </PropertyGroup>\n</Project>\n' > "$du/Probe/Probe.csproj"
+du_with "<Authors>Jane Doe</Authors>"; printf '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <IsPackable>true</IsPackable>\n  </PropertyGroup>\n</Project>\n' > "$du/Probe/Probe.csproj"
 du_gh="GITHUB_ACTIONS=true CI=true GITHUB_RUN_ID=9100200300 GITHUB_RUN_NUMBER=77 GITHUB_SHA=0123456789abcdef0123456789abcdef01234567 GITHUB_REPOSITORY=jane/tiny GITHUB_SERVER_URL=https://github.com"
 du_gl="GITLAB_CI=true CI=true CI_PIPELINE_ID=5500600 CI_PIPELINE_IID=77 CI_COMMIT_SHA=0123456789abcdef0123456789abcdef01234567 CI_PROJECT_URL=https://gitlab.com/jane/tiny CI_SERVER_HOST=gitlab.com CI_SERVER_URL=https://gitlab.com"
 for du_p in 1.4.0 none; do

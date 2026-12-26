@@ -31,7 +31,7 @@ public sealed class RequiredValueTests : IDisposable
     {
         var c = Copy("");
         string Of(string name, string strategy, Dictionary<string, string>? env) =>
-            Regex.Match(ConsumerWinsTests.Run(ConsumerWinsTests.Repo(c, name, [("NWB_VersionStrategy", strategy)]), env, "msbuild", "Probe.csproj", "-nologo", "-t:CollectPackageReferences").Output, "error NWBVER011: (.*?)\\. Fix").Groups[1].Value;
+            Regex.Match(ConsumerWinsTests.Run(ConsumerWinsTests.Repo(c, name, [("NWB_VersionStrategy", strategy)]), env, "msbuild", "Probe.csproj", "-nologo", "-t:CollectPackageReferences").Output, "error NWBVER012: (.*?)\\. Fix").Groups[1].Value;
         const string Said = "NWB_VersionStrategy='SemVar' is no version strategy; the strategies: ReleaseTag, SemVer, SemVer4, DateBased, VersionTag, Manual, DevEnv";
         Assert.Equal((Said, Said), (Of("local", "SemVar", null), Of("ci", "SemVar", Ci)));
         foreach (var known in new[] { "ReleaseTag", "semver", "SemVer4", "DateBased", "VersionTag", "Manual", "DevEnv" }) Assert.Equal((known, ""), (known, Of(known, known, null)));
