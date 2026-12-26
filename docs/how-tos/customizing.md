@@ -24,7 +24,7 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 | `company/init.globalconfig` | in every C# project | rule severities |
 | `company/teams/<team>.props`, `.targets`, `.globalconfig` | the same three, in a repository of that team | the team's values |
 | `company/package.icon.png` | | the icon of the SDK package, and the default one of the packages built on it |
-| `company/folder-readme.md` | | the text of `<local-folder>/README.md` instead of the kit's; `{docs-url}`, `{package}` and `{folder}` are replaced |
+| `company/folder-readme.md` | | the text of `<local-folder>/README.md` instead of the kit's; `da-sdk generate` writes the finished text into `Sdk/`, with `{docs-url}`, `{package}` and `{folder}` filled in from `sdk.yml` (without a docs site, no line that names `{docs-url}`), and a build only copies it |
 
 **A value goes to the first that sets it: the repository, its team, the company, the SDK.** So write each one in the form of `ManufacturerName` below, with the condition; a line without it takes the choice away from the repository. In a `.targets` file the csproj has already spoken: there a property without the condition wins over the csproj, and the company's, read last, over the team's. **Lists add up**: `NoWarn`, `WarningsNotAsErrors` and items such as `DASDK_RestrictPackageReference` keep what the levels before put in.
 
@@ -59,12 +59,12 @@ A repository names its team above the `Sdk.props` import, in any case; the files
 <Project>
   <PropertyGroup>
     <DASDK_VersionStrategy Condition="'$(DASDK_VersionStrategy)'==''">SemVer</DASDK_VersionStrategy>
-    <PackageTags>$(PackageTags);money</PackageTags>
+    <PackageTags>$(PackageTags);team:payments</PackageTags>
   </PropertyGroup>
 </Project>
 ```
 
-**Tags** add up in `PackageTags`, as every list in MSBuild: a repository, a team, a [level](#levels-between-team-and-company) and the company each write `<PackageTags>$(PackageTags);money</PackageTags>`, without a condition. The packages of a team get `team:<team>`, `team:payments` here, with nothing to write; an empty team file is enough. `DASDK_TeamNameTag=false`, in a repository, a team's file or the company's, leaves that one out. A csproj adds in the same form, and one that writes `<PackageTags>api</PackageTags>` has that tag alone. No tag is packed twice.
+**Tags** add up in `PackageTags`, as every list in MSBuild: a repository, a team, a [level](#levels-between-team-and-company) and the company each write `<PackageTags>$(PackageTags);money</PackageTags>`, without a condition; the SDK adds none for a team. A csproj adds in the same form, and one that writes `<PackageTags>api</PackageTags>` has that tag alone. No tag is packed twice.
 
 A name without a file, or one set too late, stops the build with [`DASDKTEAM001`](../reference/codes.md#dasdkteam001), which lists the teams. A repository without a team gets the company's defaults.
 
@@ -75,6 +75,9 @@ A chapter, a department, a group of teams: the SDK knows none of them. Give each
 ```xml
 <!-- company/teams/payments.props -->
 <Project>
+  <PropertyGroup>
+    <PackageTags>$(PackageTags);team:payments</PackageTags>
+  </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)../chapters/shop.checkout.props" />
 </Project>
 ```
@@ -98,7 +101,7 @@ A chapter, a department, a group of teams: the SDK knows none of them. Give each
 </Project>
 ```
 
-A package of the team has the tags `money`, `shop` and `team:payments`.
+A package of the team has the tags `team:payments` and `shop`.
 
 ### Rule severities
 

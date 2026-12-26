@@ -32,7 +32,7 @@ public sealed class GenerateTests : IDisposable
 
     [Theory]
     [InlineData("company")]
-    [InlineData("gen")]
+    [InlineData("Sdk")]
     public void A_link_among_the_packed_files_stops_the_run(string folder)
     {
         var outside = scratch.Dir("outside");
@@ -58,7 +58,7 @@ public sealed class GenerateTests : IDisposable
         var rb = TestKit.DaSdk("generate", b);
         Assert.True(ra.Code == 0, ra.All);
         Assert.Equal(0, rb.Code);
-        Assert.Matches(@"wrote gen/ \(\d+ files", ra.Output);
+        Assert.Matches(@"wrote Sdk/ \(\d+ files", ra.Output);
         var fa = TestKit.Files(TestKit.Gen(a)).ToList();
         Assert.Equal(fa, TestKit.Files(TestKit.Gen(b)));
         foreach (var f in fa) Assert.Equal(File.ReadAllBytes(Path.Combine(TestKit.Gen(a), f)), File.ReadAllBytes(Path.Combine(TestKit.Gen(b), f)));
@@ -80,7 +80,7 @@ public sealed class GenerateTests : IDisposable
     [Fact]
     public void A_module_and_features_left_out_leave_no_file_property_or_target()
     {
-        var c = TestKit.Sample(scratch, "c", "module CiMetadata out", "feature Locals.Secrets out");
+        var c = TestKit.Sample(scratch, "c", "module CiMetadata off", "feature Locals.Secrets off");
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         var gen = TestKit.Gen(c);
@@ -105,7 +105,7 @@ public sealed class GenerateTests : IDisposable
     [InlineData("Roslyn.GeneratedFiles")]
     public void Each_feature_can_be_left_out_alone(string feature)
     {
-        var c = TestKit.Sample(scratch, "c", $"feature {feature} out");
+        var c = TestKit.Sample(scratch, "c", $"feature {feature} off");
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
     }
@@ -113,7 +113,7 @@ public sealed class GenerateTests : IDisposable
     [Fact]
     public void Sdk_props_and_targets_list_every_import_in_the_order_kit_modules_and_the_configuration_give()
     {
-        var c = TestKit.Sample(scratch, "c", "module CiMetadata out");
+        var c = TestKit.Sample(scratch, "c", "module CiMetadata off");
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         var config = Config.Load(c);
@@ -131,9 +131,9 @@ public sealed class GenerateTests : IDisposable
 
     [Theory]
     [InlineData("colour red", "unknown key 'colour'")]
-    [InlineData("module Core out", "the SDK cannot work without it")]
+    [InlineData("module Core off", "the SDK cannot work without it")]
     [InlineData("module GitHub on", "choose the CI vendor with 'ci'")]
-    [InlineData("feature Core.NoSuch out", "feature Core.NoSuch: no such feature")]
+    [InlineData("feature Core.NoSuch off", "feature Core.NoSuch: no such feature")]
     [InlineData("rename NoSuchProperty CTSDK_X", "rename NoSuchProperty: the copy has no property CTSDK_NoSuchProperty")]
     [InlineData("readme missing.md", "readme missing.md: no such file")]
     [InlineData("readme ../outside.txt", "a path inside the configuration's folder")]
@@ -175,7 +175,7 @@ public sealed class GenerateTests : IDisposable
     public void Every_MSBuild_condition_of_the_kit_survives_the_template_engine()
     {
         var c = TestKit.Config(scratch, "c", "prefix Fabrikam.Kit", "property-prefix PX_", "code-prefix PX", "ci github", "ci gitlab",
-            "help-url https://example.test/codes.md", "module Roslyn on", "module EF on", "module Microsoft on");
+            "help-url https://example.test/codes.md", "module Roslyn on", "module EF on", "module Microsoft on", "module Parity on");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var gen = TestKit.Gen(c);
         foreach (var src in Directory.EnumerateFiles(Path.Combine(TestKit.Root, "template"), "*.*", SearchOption.AllDirectories)

@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.Build.Sdk.Tool;
 
 /// <summary>
-/// da-sdk migrate: moves a git repository to an SDK as migration.yml says. Folders first (MigrateFolders), then the
+/// da-sdk migrate: moves a git repository to an SDK as a migration.yml says. Folders first (MigrateFolders), then the
 /// tracked text files: names, check codes, paths of the moved folders, switches. Whole names only, line ends and encoding
 /// kept, changelogs and links left alone. A file that ships inside a package is reported: its consumers may still set the
 /// old names. Exit 0: done. 3: done, shipped files left for review. 4: done, conflicts left: files that differ between two
@@ -15,11 +15,11 @@ internal static class Migrate
 {
     enum Kind { Skip, MsBuild, Script, Other, PathsOnly }
 
-    public static int Run(string repo, string? config, Kit kit, bool dryRun, bool force, TextWriter output)
+    public static int Run(string repo, string list, bool dryRun, bool force, TextWriter output)
     {
         if (!Directory.Exists(repo)) throw new ConfigException($"da-sdk migrate: no folder '{repo}'");
         var root = Git(repo, "rev-parse", "--show-toplevel") is { Code: 0 } top ? Path.GetFullPath(top.Out.Trim()) : throw new ConfigException($"da-sdk migrate: {repo} is no git repository");
-        var m = Migration.Load(config != null ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(config))!, Migration.FileName) : Path.Combine(kit.Root, Migration.FileName));
+        var m = Migration.Load(list);
         if (!force && !dryRun && Git(root, "status", "--porcelain", "--untracked-files=no").Out.Length > 0)
             throw new ConfigException($"da-sdk migrate: {root} has uncommitted changes; commit them first, or pass --force");
 

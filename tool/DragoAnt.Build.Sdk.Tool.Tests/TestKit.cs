@@ -121,9 +121,9 @@ internal static class TestKit
         return r.Out;
     }
 
-    public static string Gen(string config) => Path.Combine(Path.GetDirectoryName(config)!, "gen");
+    public static string Gen(string config) => Path.Combine(Path.GetDirectoryName(config)!, "Sdk");
 
-    /// <summary>The copy's Sdk/ as its package carries it (gen/ mapped, the company's files at their paths), a fresh one per call.</summary>
+    /// <summary>The copy's Sdk/ as its package carries it (Sdk/ mapped, the company's files at their paths), a fresh one per call.</summary>
     public static string Sdk(string config)
     {
         var into = Path.Combine(Path.GetDirectoryName(config)!, "pkg-" + Guid.NewGuid().ToString("N")[..8]);

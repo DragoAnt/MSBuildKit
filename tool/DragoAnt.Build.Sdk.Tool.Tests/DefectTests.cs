@@ -12,23 +12,23 @@ public sealed class DefectTests : IDisposable
     {
         var c = TestKit.Sample(scratch, "c");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        Assert.StartsWith("<Project InitialTargets=\"CreateLocalCompileFiles;CreateLocalSecretsTemplate;CreateLocalSecrets;CTSDK_CopySecretsToProject\">",
+        Assert.Contains("\n<Project InitialTargets=\"CreateLocalCompileFiles;CreateLocalSecretsTemplate;CreateLocalSecrets;CTSDK_CopySecretsToProject\">",
             TestKit.Read(c, "Contoso.Build.Locals/Locals.targets"));
         var m = TestKit.Config(scratch, "m", TestKit.Minimal);
         Assert.Equal(0, TestKit.DaSdk("generate", m).Code);
-        Assert.StartsWith("<Project InitialTargets=\"CreateMTPTestConfigJson;CreateXUnitRunnerJson\">",
+        Assert.Contains("\n<Project InitialTargets=\"CreateMTPTestConfigJson;CreateXUnitRunnerJson\">",
             TestKit.Read(m, "Northwind.Build.Testing/Testing.targets"));
-        Assert.StartsWith("<Project>", TestKit.Read(c, "Contoso.Build.Testing/Testing.targets"));
+        Assert.Contains("\n<Project>\n", TestKit.Read(c, "Contoso.Build.Testing/Testing.targets"));
         Assert.Matches("<Target Condition=\"[^\"]*LocalCompileFile[^\"]*\" Name=\"CreateLocalCompileFiles\">", TestKit.Read(c, "Contoso.Build.Locals/Locals.targets"));
     }
 
     [Fact]
     public void G1_a_target_left_out_with_its_feature_leaves_the_startup_list()
     {
-        var c = TestKit.Sample(scratch, "c", "feature Locals.Compile out");
+        var c = TestKit.Sample(scratch, "c", "feature Locals.Compile off");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var locals = TestKit.Read(c, "Contoso.Build.Locals/Locals.targets");
-        Assert.StartsWith("<Project InitialTargets=\"CreateLocalSecretsTemplate;CreateLocalSecrets;CTSDK_CopySecretsToProject\">", locals);
+        Assert.Contains("\n<Project InitialTargets=\"CreateLocalSecretsTemplate;CreateLocalSecrets;CTSDK_CopySecretsToProject\">", locals);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class DefectTests : IDisposable
         var c = TestKit.Config(scratch, "c", TestKit.Minimal);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         Assert.Contains("<_NWB_Ph_branchSlug></_NWB_Ph_branchSlug>", TestKit.Read(c, "Northwind.Build.Core/Core.props"));
-        var d = TestKit.Config(scratch, "d", [.. TestKit.Minimal, "feature GitLab.DeferredBuild out"]);
+        var d = TestKit.Config(scratch, "d", [.. TestKit.Minimal, "feature GitLab.DeferredBuild off"]);
         Assert.Equal(0, TestKit.DaSdk("generate", d).Code);
         Assert.DoesNotContain("<_NWB_Ph_branchSlug></_NWB_Ph_branchSlug>", TestKit.Read(d, "Northwind.Build.Core/Core.props"));
     }

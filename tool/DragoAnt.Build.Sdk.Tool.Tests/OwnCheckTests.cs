@@ -20,7 +20,7 @@ public sealed class OwnCheckTests : IDisposable
         return TestKit.DaSdk("generate", c);
     }
 
-    string Gen(string name, string file) => File.ReadAllText(Path.Combine(scratch.Path, name, "gen", file));
+    string Gen(string name, string file) => File.ReadAllText(Path.Combine(scratch.Path, name, "Sdk", file));
 
     [Fact]
     public void The_kits_check_and_its_target_leave_and_the_company_defines_both()
@@ -105,7 +105,7 @@ public sealed class OwnCheckTests : IDisposable
         if (said != null) Assert.Contains(said, r.Output);
         else Assert.DoesNotContain("in place of", r.Output);
         Assert.Contains("Code=\"NWBVER001\"", Gen("c", "Northwind.Build.Core/Core.targets"));
-        Assert.Single(Regex.Matches(new DocsWriter(TestKit.Kit, global::DragoAnt.Build.Sdk.Tool.Config.Load(c)).Codes(), "(?m)^### NWBVER001"));
+        Assert.Single(Regex.Matches(TestKit.Read(c, "docs/codes.md"), "(?m)^### NWBVER001"));
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public sealed class OwnCheckTests : IDisposable
     [Fact]
     public void A_check_the_copy_left_out_is_the_companys_alone()
     {
-        var r = Generate("c", Check("Own", "Error", "NWBPRE001"), "feature Core.PrereleaseCheck out");
+        var r = Generate("c", Check("Own", "Error", "NWBPRE001"), "feature Core.PrereleaseCheck off");
         Assert.True(r.Code == 0, r.All);
     }
 
@@ -144,7 +144,7 @@ public sealed class OwnCheckTests : IDisposable
         var one = Generate("all", "<Import Project=\"checks.targets\" Condition=\"Exists('$(MSBuildThisFileDirectory)checks.targets')\" />");
         Assert.True(one.Code == 0, one.All);
         var conf = Path.Combine(scratch.Path, "all", "sdk.yml");
-        var sources = Directory.EnumerateFiles(Path.Combine(scratch.Path, "all", "gen"), "*.targets", SearchOption.AllDirectories).ToList();
+        var sources = Directory.EnumerateFiles(Path.Combine(scratch.Path, "all", "Sdk"), "*.targets", SearchOption.AllDirectories).ToList();
         void Raise(IEnumerable<string> raise) => File.WriteAllText(Path.Combine(scratch.Path, "all", "company", "checks.targets"), $"<Project>{string.Concat(raise.Select(c => Check("Company" + c, "Warning", "NWB" + c, "'$(NoSuchName)'!=''")))}</Project>");
         HashSet<string> Targets(string text) => Regex.Matches(text, @"<Target\b[^>]*?\bName=""([^""]+)""").Select(m => m.Groups[1].Value).ToHashSet();
         var all = Targets(string.Concat(sources.Select(f => Inventory.StripComments(File.ReadAllText(f)))));

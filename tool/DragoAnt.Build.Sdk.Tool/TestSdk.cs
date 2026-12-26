@@ -32,7 +32,7 @@ internal static class TestSdk
         }
 
         var log = new StringWriter();
-        Say(new Outcome(Generator.Run(new GenerateOptions(configPath, kit, Check: true, Force: false), log, log) == 0, $"{config.GeneratedFolder}/ is what {Path.GetFileName(config.File)} generates", log.ToString()));
+        Say(new Outcome(Generator.Run(new GenerateOptions(configPath, kit, Check: true, Force: false), log, log) == 0, $"{GeneratedFolder.Name}/ is what {Path.GetFileName(config.File)} generates", log.ToString()));
         if (!File.Exists(Path.Combine(config.GeneratedPath, "Sdk.props"))) return Result();
 
         var scratch = Path.Combine(Path.GetTempPath(), "da-sdk-test-" + Guid.NewGuid().ToString("N")[..12]);
@@ -63,7 +63,7 @@ internal static class TestSdk
             [
                 () => Content(config, unpacked, nuspec, id),
                 () => [Listed("every check has the one shape", Shape.Problems(config))],
-                () => [Listed("every code has its docs section", Undocumented(kit, config))],
+                () => [Listed("every code has its docs section", Undocumented(config))],
                 consumer.Modules, consumer.Teams, consumer.LegacyFolder, consumer.Readme,
                 .. tests.Select(t => (Func<IEnumerable<Outcome>>)(() => [CompanyTests(config, t, package, packageVersion)])),
             ];
@@ -85,15 +85,14 @@ internal static class TestSdk
         var want = Layout.PackageFiles(config).ToDictionary(f => f.PackagePath, f => f.File);
         var got = new[] { "Sdk", "company" }.Select(d => Path.Combine(unpacked, d)).Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)).ToDictionary(f => Config.Normal(Path.GetRelativePath(unpacked, f)));
         var differ = want.Keys.Union(got.Keys).Order(StringComparer.Ordinal).Where(p => !want.TryGetValue(p, out var a) || !got.TryGetValue(p, out var b) || !File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b))).ToList();
-        yield return Listed($"it holds {config.GeneratedFolder}/ and the company's files, byte for byte", differ);
+        yield return Listed($"it holds {GeneratedFolder.Name}/ and the company's files, byte for byte", differ);
     }
 
-    static List<string> Undocumented(Kit kit, Config config)
+    static List<string> Undocumented(Config config)
     {
-        var page = new DocsWriter(kit, config).Codes();
+        var page = File.ReadAllText(Path.Combine(config.GeneratedPath, "docs", "codes.md"));
         var problems = Layout.PackageFiles(config).Where(f => Path.GetExtension(f.File) is ".props" or ".targets" or ".ps1").SelectMany(f => Regex.Matches(Inventory.StripComments(File.ReadAllText(f.File)), $@"(?:Code=""|['""]){Regex.Escape(config.CodePrefix)}[A-Z]+[0-9]{{3}}(?=['"":])"))
             .Select(m => m.Value[m.Value.IndexOf(config.CodePrefix, StringComparison.Ordinal)..]).Distinct().Where(c => !page.Contains($"\n### {c}\n", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList();
-        if (!kit.IsOwn(config)) problems.AddRange(kit.OwnNames().Where(n => (page + new DocsWriter(kit, config).Properties()).Contains(n, StringComparison.OrdinalIgnoreCase)).Select(n => $"the docs name the kit ('{n}')"));
         return problems;
     }
 
@@ -142,13 +141,17 @@ internal static class TestSdk
         public IEnumerable<Outcome> Modules()
         {
             var repo = Repo("modules");
-            var switched = selection.Kept.Where(m => selection.Modules[m.Name] != "required").ToList();
-            var r = Build(repo, [.. switched.Select(m => $"-getProperty:_{pp}Module_{m.Name}"), "-getProperty:MSBuildProjectName"]);
+            var switched = selection.Kept.Where(m => m.Kind != "required").Select(m => m.Name).ToList();
+            var r = Build(repo, [.. switched.Select(m => $"-getProperty:_{pp}Module_{m}"), "-getProperty:MSBuildProjectName"]);
             var start = r.Output.IndexOf('{');
             JsonNode? json = null;
             try { json = start < 0 ? null : JsonNode.Parse(r.Output[start..]); } catch (System.Text.Json.JsonException) { }
-            var wrong = switched.Where(m => json?["Properties"]?[$"_{pp}Module_{m.Name}"]?.ToString() != (selection.Modules[m.Name] == "on" ? "true" : "false")).Select(m => m.Name).ToList();
-            yield return new(r.Code == 0 && (switched.Count == 0 || json != null && wrong.Count == 0), "a repository restores it and gets each module's default", wrong.Count > 0 && r.Code == 0 ? "not: " + string.Join(", ", wrong) : r.Output);
+            var off = switched.Where(m => json?["Properties"]?[$"_{pp}Module_{m}"]?.ToString() != "true").ToList();
+            // Only a value of the company's stands between a module of the copy and a repository.
+            var values = File.Exists(config.Values) ? Inventory.StripComments(File.ReadAllText(config.Values)) : "";
+            var wrong = off.Where(m => !values.Contains($"<{Generator.CopyName(config, "Module_" + m)}", StringComparison.Ordinal)).ToList();
+            yield return new(r.Code == 0 && (switched.Count == 0 || json != null && wrong.Count == 0), "a repository restores it; its modules run by default" + (off.Count > 0 ? $", but for {string.Join(", ", off)}, which company/init.props switches off" : ""),
+                wrong.Count > 0 && r.Code == 0 ? "not: " + string.Join(", ", wrong) : r.Output);
             var hooks = Layout.HookFiles.Where(h => File.Exists(Path.Combine(config.CompanyFolder, h))).ToList();
             if (hooks.Count == 0 || r.Code != 0) yield break;
             var whole = Path.Combine(repo, "whole.xml");

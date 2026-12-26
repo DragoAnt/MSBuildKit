@@ -9,7 +9,7 @@ internal sealed class ConfigException(string message) : Exception(message);
 internal sealed class Config
 {
     static readonly string[] SingleKeys =
-        ["sdk", "prefix", "property-prefix", "code-prefix", "help-url", "docs-url", "readme", "notice", "generated-folder", "local-folder", "tests-csproj-switch", "team"];
+        ["sdk", "prefix", "property-prefix", "code-prefix", "help-url", "docs-url", "readme", "notice", "local-folder", "tests-csproj-switch", "team"];
 
     static readonly string[] ListKeys = ["ci", "module", "feature", "rename"];
 
@@ -23,20 +23,16 @@ internal sealed class Config
     public string? Readme { get; init; }
     public bool KeepNotice { get; init; } = true;
     public required IReadOnlyList<string> Ci { get; init; }
-    public required IReadOnlyDictionary<string, string> Modules { get; init; }
-    public required IReadOnlyDictionary<string, string> Features { get; init; }
+    public required IReadOnlyDictionary<string, bool> Modules { get; init; }
+    public required IReadOnlyDictionary<string, bool> Features { get; init; }
     public required IReadOnlyList<(string Name, string NewName)> Renames { get; init; }
     /// <summary>Every line of the configuration: its key, its value and where it stands.</summary>
     public required IReadOnlyList<(string Key, string Value, int Line)> Lines { get; init; }
-    /// <summary>The folder beside the configuration the copy is generated into (generated-folder).</summary>
-    public string GeneratedFolder { get; init; } = Tool.GeneratedFolder.Default;
-    public string GeneratedPath => System.IO.Path.Combine(Directory, GeneratedFolder);
+    public string GeneratedPath => System.IO.Path.Combine(Directory, GeneratedFolder.Name);
     /// <summary>The folder at a consumer repository's root that holds what the repository customizes (.local/, .init/).</summary>
     public string LocalFolder { get; init; } = ".msbuild";
     /// <summary>docs-url: the root of the SDK's docs site; help-url defaults to its codes.html.</summary>
     public string DocsRoot { get; init; } = "";
-    /// <summary>help-url is the codes.html of docs-url, so the copy writes the address once.</summary>
-    public bool HelpFromDocs { get; init; }
     /// <summary>A csproj's own &lt;IsTestsProject&gt;: read in the props phase (read), or refused with TEST013 (refuse).</summary>
     public string TestsCsprojSwitch { get; init; } = "read";
     /// <summary>The team the SDK's own package is one of.</summary>
@@ -107,8 +103,7 @@ internal sealed class Config
         var cp = Required("code-prefix");
         var docsRoot = Get("docs-url").TrimEnd('/');
         var helpUrl = Get("help-url");
-        var helpFromDocs = helpUrl.Length == 0 && docsRoot.Length > 0;
-        if (helpFromDocs) helpUrl = docsRoot + "/codes.html";
+        if (helpUrl.Length == 0 && docsRoot.Length > 0) helpUrl = docsRoot + "/codes.html";
         var notice = Get("notice");
 
         if (prefix.Length > 0 && !Regex.IsMatch(prefix, @"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$"))
@@ -133,21 +128,18 @@ internal sealed class Config
         var readme = Get("readme");
         CheckInside(readme, "readme", errors);
 
-        var modules = new Dictionary<string, string>();
-        foreach (var (v, line) in lists["module"])
+        Dictionary<string, bool> Switches(string key)
         {
-            var p = v.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (p.Length != 2 || p[1] is not ("on" or "off" or "out")) { errors.Add($"line {line}: module <name> on|off|out"); continue; }
-            if (!modules.TryAdd(p[0], p[1])) errors.Add($"line {line}: module {p[0]} is listed twice");
+            var result = new Dictionary<string, bool>();
+            foreach (var (v, line) in lists[key])
+            {
+                var (name, state) = v.Split(' ', 2) is [var n, var s] ? (n, s.Trim()) : (v, "");
+                if (state is not ("on" or "off")) errors.Add($"line {line}: {key} {name}: {(state == "out" ? "'out' is 'off' now, which generates nothing of it" : "on, or off: then nothing of it is generated")}");
+                else if (!result.TryAdd(name, state == "on")) errors.Add($"line {line}: {key} {name} is listed twice");
+            }
+            return result;
         }
-
-        var features = new Dictionary<string, string>();
-        foreach (var (v, line) in lists["feature"])
-        {
-            var p = v.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (p.Length != 2 || p[1] is not ("in" or "out")) { errors.Add($"line {line}: feature <Module>.<Feature> in|out"); continue; }
-            if (!features.TryAdd(p[0], p[1])) errors.Add($"line {line}: feature {p[0]} is listed twice");
-        }
+        var (modules, features) = (Switches("module"), Switches("feature"));
 
         var renames = new List<(string, string)>();
         foreach (var (v, line) in lists["rename"])
@@ -170,18 +162,14 @@ internal sealed class Config
         var team = Get("team");
         if (!Regex.IsMatch(team, "^[A-Za-z0-9._-]*$")) errors.Add($"team '{team}': letters, digits and . _ - only");
 
-        var generatedFolder = Get("generated-folder");
-        if (generatedFolder.Length == 0) generatedFolder = Tool.GeneratedFolder.Default;
-        if (Tool.GeneratedFolder.Problem(generatedFolder, [Normal(readme).Split('/')[0], System.IO.Path.GetFileName(full), System.IO.Path.GetFileName(LockFile.PathOf(full))], localFolder) is { } problem) errors.Add(problem);
-
         if (errors.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errors));
 
         var config = new Config
         {
             File = full, Directory = dir, Prefix = prefix,
-            PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, HelpFromDocs = helpFromDocs, Readme = readme.Length > 0 ? readme : null,
+            PropertyPrefix = pp, CodePrefix = cp, HelpUrl = helpUrl, Readme = readme.Length > 0 ? readme : null,
             KeepNotice = notice != "omit", Ci = vendors, Modules = modules, Features = features,
-            Renames = renames, GeneratedFolder = generatedFolder, LocalFolder = localFolder,
+            Renames = renames, LocalFolder = localFolder,
             DocsRoot = docsRoot, TestsCsprojSwitch = testsSwitch, Team = team,
             Lines = all,
         };

@@ -10,10 +10,10 @@ TestResults/
 /.claude/
 
 # A company copy generated from samples/CompanyCopy/sdk.yml (da-sdk generate)
-/samples/*/gen/
+/samples/*/Sdk/
 
 # The kit SDK package, generated from sdk.yml (tools/pack-sdk.sh)
-/gen/
+/Sdk/
 
 # The documentation site (mkdocs build)
 /site/

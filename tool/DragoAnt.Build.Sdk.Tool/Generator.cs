@@ -9,9 +9,9 @@ internal sealed class CannotException(string message) : Exception(message);
 internal sealed record GenerateOptions(string Config, Kit Kit, bool Check, bool Force);
 
 /// <summary>
-/// da-sdk generate: a copy of the kit's SDK package project in &lt;config folder&gt;/gen (generated-folder), from the kit's template and one
-/// configuration. Exit: 0 written or unchanged, 1 a configuration error or (--check) gen/ differs, 2 a name it cannot
-/// rename, 3 gen/ holds what a run would lose (nothing written).
+/// da-sdk generate: a copy of the kit's SDK package project in &lt;config folder&gt;/Sdk, from the kit's template and one
+/// configuration, with its reference pages in Sdk/docs. Exit: 0 written or unchanged, 1 a configuration error or (--check) Sdk/ differs, 2 a name it cannot
+/// rename, 3 Sdk/ holds what a run would lose (nothing written).
 /// </summary>
 internal static class Generator
 {
@@ -43,7 +43,7 @@ internal static class Generator
         var own = kit.IsOwn(config);
         if (!own) CheckOwnNames(kit, config);
 
-        var folder = config.GeneratedFolder;
+        const string folder = GeneratedFolder.Name;
         var stage = Path.Combine(Path.GetTempPath(), "da-sdk-gen-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -54,14 +54,16 @@ internal static class Generator
             Write(config, selection, stage);
             WritePackage(kit, config, selection, stage);
             Layout.NormalizeLineEnds(stage);
-            GeneratedFolder.Mark(config, stage);
+            GeneratedFolder.Mark(stage);
+            WriteFolderReadme(kit, config, selection, stage);
+            new DocsWriter(kit, config, stage).Write();
             CheckOutput(kit, config, selection, stage, own);
 
             var locked = LockFile.Read(config.File);
             if (File.Exists(config.GeneratedPath)) throw new ConfigException($"{config.GeneratedPath} is a file; the copy needs a folder of that name");
             var now = LockFile.Hashes(config.GeneratedPath);
             var fresh = new LockFile(Kit.ToolVersion, kit.Stamp, LockFile.Hashes(stage));
-            if (GeneratedFolder.Refusal(config, locked, now, fresh.Files, o.Force && !o.Check) is { } refusal)
+            if (GeneratedFolder.Refusal(locked, now, fresh.Files, o.Force && !o.Check) is { } refusal)
             {
                 error.WriteLine("da-sdk generate: nothing was written: " + refusal);
                 return 3;
@@ -110,7 +112,7 @@ internal static class Generator
         bool Holds(string value) => names.Any(n => value.Contains(n, StringComparison.OrdinalIgnoreCase));
         if (Holds(config.PropertyPrefix)) errors.Add($"property-prefix {config.PropertyPrefix} must not contain the kit's names ({string.Join(", ", names)})");
         if (Holds(config.CodePrefix)) errors.Add($"code-prefix {config.CodePrefix} must not contain the kit's names ({string.Join(", ", names)})");
-        foreach (var v in new[] { config.Prefix, config.HelpUrl, config.GeneratedFolder })
+        foreach (var v in new[] { config.Prefix, config.HelpUrl })
             if (Holds(v)) errors.Add($"'{v}' must not contain the kit's names");
         if (errors.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errors));
     }
@@ -123,7 +125,7 @@ internal static class Generator
     {
         var pp = config.PropertyPrefix;
 
-        // The flat import lists: the modules a copy keeps, in kit.modules order. The company's hook files stand in the template.
+        // The flat import lists: the modules a copy has, in kit.modules order. The company's hook files stand in the template.
         string Imports(string ext, Func<ModuleInfo, bool> imports) => string.Concat(selection.Kept.Where(imports).Select(m =>
         {
             var path = $"$(MSBuildThisFileDirectory){config.Prefix}.{m.Name}/{m.Name}.{ext}";
@@ -133,7 +135,7 @@ internal static class Generator
         }));
         var switchable = selection.Kept.Where(m => m.Kind != "required").ToList();
         var switches = string.Concat(switchable.Select(m =>
-            $"    <{pp}Module_{m.Name} Condition=\"'$({pp}Module_{m.Name})'==''\">{(selection.Modules[m.Name] == "on" ? "true" : "false")}</{pp}Module_{m.Name}>\n"))
+            $"    <{pp}Module_{m.Name} Condition=\"'$({pp}Module_{m.Name})'==''\">true</{pp}Module_{m.Name}>\n"))
             + (switchable.Count > 0 ? "\n" : "")
             + string.Concat(switchable.Select(m => $"    <_{pp}Module_{m.Name}>$({pp}Module_{m.Name})</_{pp}Module_{m.Name}>\n"));
 
@@ -182,6 +184,16 @@ internal static class Generator
 </Project>
 
 """;
+
+    /// <summary>The README a repository's own folder gets: company/folder-readme.md, or the kit's text, finished here, so a build only copies it. Without a docs site its line goes.</summary>
+    static void WriteFolderReadme(Kit kit, Config config, Selection selection, string stage)
+    {
+        var to = Path.Combine(stage, $"{config.Prefix}.Core", "res", "folder-readme.md");
+        if (!selection.FeaturesIn.Contains("Core.LocalFolderReadme")) return;
+        var own = Path.Combine(config.CompanyFolder, "folder-readme.md");
+        var lines = File.ReadAllLines(File.Exists(own) ? own : Path.Combine(kit.Source, $"{Kit.N}.Core", "res", "folder-readme.md")).Where(l => config.DocsUrl.Length > 0 || !l.Contains("{docs-url}", StringComparison.Ordinal));
+        File.WriteAllText(to, Checks.Names(string.Join("\n", lines).TrimEnd() + "\n", kit, config).Replace("{docs-url}", config.DocsUrl).Replace("{package}", config.PackageId).Replace("{folder}", config.LocalFolder));
+    }
 
     static List<string> MsBuildFilePaths(string stage) =>
         Directory.EnumerateFiles(stage, "*", SearchOption.AllDirectories)
@@ -319,7 +331,7 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
         if (config.KeepNotice) File.Copy(Path.Combine(kit.Root, "LICENSE"), Path.Combine(stage, "THIRD-PARTY-NOTICES.txt"));
     }
 
-    static readonly Regex AnyMarker = new(@"__(P|C|c|N|HELP_URL|LOCAL_FOLDER|DOCS_URL)__|<!--\s*generator:|<!--#(if|else|elseif|endif)");
+    static readonly Regex AnyMarker = new(@"__(P|C|c|N|HELP_URL|LOCAL_FOLDER)__|<!--\s*generator:|<!--#(if|else|elseif|endif)");
 
     /// <summary>The output holds no marker, no module left out, no other CI vendor and (a copy) no name of the kit, nor do the company's files in the package.</summary>
     static void CheckOutput(Kit kit, Config config, Selection selection, string stage, bool own)
@@ -329,10 +341,10 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
         foreach (var file in files)
         {
             var rel = Config.Normal(Path.GetRelativePath(stage, file));
-            if (AnyMarker.IsMatch(rel)) problems.Add($"{config.GeneratedFolder}/{rel}: a marker is left in the file name");
+            if (AnyMarker.IsMatch(rel)) problems.Add($"{GeneratedFolder.Name}/{rel}: a marker is left in the file name");
             var lines = File.ReadAllLines(file);
             for (var i = 0; i < lines.Length; i++)
-                if (AnyMarker.IsMatch(lines[i])) problems.Add($"{config.GeneratedFolder}/{rel}:{i + 1}: a marker is left: {lines[i].Trim()}");
+                if (AnyMarker.IsMatch(lines[i])) problems.Add($"{GeneratedFolder.Name}/{rel}:{i + 1}: a marker is left: {lines[i].Trim()}");
         }
         foreach (var m in kit.Modules.Where(m => !selection.Has(m.Name)))
             foreach (var file in files)
@@ -340,7 +352,7 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
                 var rel = Config.Normal(Path.GetRelativePath(stage, file));
                 var text = File.ReadAllText(file);
                 if (text.Contains($"{config.Prefix}.{m.Name}/") || Regex.IsMatch(text, $@"{Regex.Escape(config.PropertyPrefix)}Module_{m.Name}(?![A-Za-z0-9_])"))
-                    problems.Add($"{config.GeneratedFolder}/{rel}: the module {m.Name} is left out, but this file still names it");
+                    problems.Add($"{GeneratedFolder.Name}/{rel}: the module {m.Name} is left out, but this file still names it");
             }
         foreach (var vendor in Selection.Vendors.Where(v => !selection.Has(v)))
             foreach (var file in files)
@@ -352,12 +364,12 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
                 var lines = File.ReadAllLines(file).Select(l => said.Aggregate(l, (x, v) => x.Replace(v, "", StringComparison.Ordinal))).ToArray();
                 for (var i = 0; i < lines.Length; i++)
                     if (lines[i].Contains(vendor, StringComparison.OrdinalIgnoreCase))
-                        problems.Add($"{config.GeneratedFolder}/{rel}:{i + 1}: names {vendor}, a CI vendor this copy leaves out: {lines[i].Trim()}");
+                        problems.Add($"{GeneratedFolder.Name}/{rel}:{i + 1}: names {vendor}, a CI vendor this copy leaves out: {lines[i].Trim()}");
             }
         if (problems.Count > 0) throw new CannotException(string.Join(Environment.NewLine, problems));
         if (!own)
         {
-            var packed = files.Select(f => ($"{config.GeneratedFolder}/" + Config.Normal(Path.GetRelativePath(stage, f)), f))
+            var packed = files.Select(f => ($"{GeneratedFolder.Name}/" + Config.Normal(Path.GetRelativePath(stage, f)), f))
                 .Concat(Layout.PackageFiles(config).Where(f => f.PackagePath.StartsWith("company/", StringComparison.Ordinal) && f.File != config.Icon))
                 .Concat(config.Readme != null ? [(Config.Normal(config.Readme), config.FullPath(config.Readme))] : []);
             var found = Scan.Find(packed, kit.OwnNames(), strict: !config.KeepNotice).ToList();

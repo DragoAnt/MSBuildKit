@@ -5,35 +5,24 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.Build.Sdk.Tool;
 
 /// <summary>
-/// da-sdk docs: codes.md and properties.md of a copy, in its names, for the docs engine of the company (MkDocs, or a
+/// Sdk/docs: codes.md and properties.md of a copy, in its names, for the docs engine of the company (MkDocs, or a
 /// Markdown viewer): every check of the SDK, of company/ and of its scripts, and every public property and item. A check's
 /// heading is its code, so the engine's anchor is the code in lower case, where the HelpLinks of the SDK point.
 /// </summary>
-internal static class Docs
-{
-    public static int Run(string configPath, string? outDir, Kit kit, TextWriter output)
-    {
-        var config = Config.Load(configPath);
-        if (!File.Exists(Path.Combine(config.GeneratedPath, "Sdk.props"))) throw new ConfigException($"{Config.Normal(config.GeneratedPath)}: no generated copy; run da-sdk generate {configPath} first");
-        var to = Path.GetFullPath(outDir ?? Path.Combine(config.Directory, "dist", "docs"));
-        Directory.CreateDirectory(to);
-        var writer = new DocsWriter(kit, config);
-        foreach (var (name, text) in new[] { ("codes.md", writer.Codes()), ("properties.md", writer.Properties()) })
-        {
-            File.WriteAllText(Path.Combine(to, name), text.Replace("\r\n", "\n"));
-            output.WriteLine($"da-sdk docs: {Config.Normal(Path.Combine(to, name))}");
-        }
-        return 0;
-    }
-}
-
-internal sealed class DocsWriter(Kit kit, Config config)
+internal sealed class DocsWriter(Kit kit, Config config, string sdk)
 {
     readonly string pp = config.PropertyPrefix, cp = config.CodePrefix;
     readonly Selection selection = Selection.Of(kit, config);
     readonly bool own = kit.IsOwn(config);
     readonly IReadOnlyDictionary<string, CompanyCheck> company = OwnChecks.Raised(config);
-    readonly IReadOnlyList<(string Where, string Text)> generated = Layout.PackageFiles(config).Where(f => f.PackagePath.StartsWith("Sdk/", StringComparison.Ordinal) && Path.GetExtension(f.File) is ".props" or ".targets").Select(f => (f.PackagePath, File.ReadAllText(f.File))).ToList();
+    readonly IReadOnlyList<(string Where, string Text)> generated = Inventory.MsBuildFiles(sdk, f => Layout.InSdk(config, f)).Select(f => ("Sdk/" + f.Where, f.Text)).ToList();
+
+    public void Write()
+    {
+        var to = Directory.CreateDirectory(Path.Combine(sdk, "docs")).FullName;
+        File.WriteAllText(Path.Combine(to, "codes.md"), Codes().Replace("\r\n", "\n"));
+        File.WriteAllText(Path.Combine(to, "properties.md"), Properties().Replace("\r\n", "\n"));
+    }
 
     public string Codes()
     {
@@ -117,7 +106,7 @@ internal sealed class DocsWriter(Kit kit, Config config)
                 // The company's default comes before the kit's.
                 var ours = Default(values, name);
                 var value = Default(generated.Select(f => f.Text), name);
-                sb.Append($"| <a id=\"{name}\"></a>`{name}` | {row.Kind ?? (value != null ? "set" : item ? "item" : "")} | {(ours != null ? Cell(ours) : row.Default is { Length: > 0 } d ? Links(d) : Cell(value))} | {features.GetValueOrDefault(name, "")} | {Links(row.Meaning ?? "")} |\n");
+                sb.Append($"| <a id=\"{name}\"></a>`{name}` | {row.Kind ?? (value != null ? "set" : item ? "item" : "")} | {(ours != null ? Cell(ours) : name == Generator.CopyName(config, "Module_" + module) ? Cell(value) : row.Default is { Length: > 0 } d ? Links(d) : Cell(value))} | {features.GetValueOrDefault(name, "")} | {Links(row.Meaning ?? "")} |\n");
             }
         }
         foreach (var file in CustomFiles.Files(config))

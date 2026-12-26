@@ -21,7 +21,7 @@ $clean_env dotnet pack "$cm/ext-src/$cm_ext.csproj" -nologo -c Release "-p:Versi
 # The copy: the same layer, renamed to the copy's prefixes, as its custom file.
 mkdir -p "$cm/copy/company"; cp "$cm/layer.props" "$cm/copy/company/init.props"
 sdk_reprefix "$cm/copy/company" "$kit_property_prefix" "$kit_code_prefix" "$cm_pp" "$cm_cp"
-printf 'prefix: Switchco.Build\nproperty-prefix: %s\ncode-prefix: %s\nci: gitlab\n' \
+printf 'prefix: Switchco.Build\nproperty-prefix: %s\ncode-prefix: %s\nci: gitlab\nmodule:\n  EF: on\n' \
   "$cm_pp" "$cm_cp" > "$cm/copy/sdk.yml"
 if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$cm/copy/sdk.yml")" > "$cm/copy.log" 2>&1; then
   sh "$here/tools/da-sdk.sh" pack "$(sdk_native "$cm/copy/sdk.yml")" "$sdk_version" --out "$(sdk_native "$sdk_feed")" > "$cm/copy-pack.log" 2>&1 || bad "company modes: the copy did not pack (see $cm/copy-pack.log)"

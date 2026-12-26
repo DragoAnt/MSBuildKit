@@ -126,10 +126,8 @@ public sealed class ContentTests : IDisposable
     {
         var version = Publish(NewVersion(), "99.1", kit => File.WriteAllText(Path.Combine(kit, "template", "kit.modules"), "a form of tomorrow\n"));
         var c = Repo("c", version, "key-of-tomorrow x");
-        File.WriteAllText(Beside(c, "migration.yml"), "key-of-tomorrow: x\n");
-        TestKit.Git(Path.GetDirectoryName(c)!, "init", "-q");
         var before = Snapshot(Path.GetDirectoryName(c)!);
-        foreach (var args in new string[][] { ["generate", c], ["generate", c, "--check"], ["generate", c, "--force"], ["test", c], ["docs", c], ["update", c, version], ["migrate", Path.GetDirectoryName(c)!, "--config", c] })
+        foreach (var args in new string[][] { ["generate", c], ["generate", c, "--check"], ["generate", c, "--force"], ["test", c], ["update", c, version] })
         {
             var r = Cli(args);
             Assert.Equal((args[0], 1), (args[0], r.Code));
@@ -229,6 +227,5 @@ public sealed class ContentTests : IDisposable
         TestKit.Edit(b, "sdk: '", $"sdk: '{version}' # '");
         Ok(Cli("generate", b));
         Assert.Equal(Snapshot(TestKit.Gen(a)), Snapshot(TestKit.Gen(b)));
-        Ok(Cli("docs", b));
     }
 }

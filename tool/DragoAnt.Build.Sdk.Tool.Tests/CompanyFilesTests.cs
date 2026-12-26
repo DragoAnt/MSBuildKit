@@ -70,19 +70,18 @@ public sealed class CompanyFilesTests : IDisposable
         static string Tags(string tags, string up = "") => $"<Project>\n{(tags.Length > 0 ? $"  <PropertyGroup>\n    <PackageTags>$(PackageTags);{tags}</PackageTags>\n  </PropertyGroup>\n" : "")}{(up.Length > 0 ? $"  <Import Project=\"$(MSBuildThisFileDirectory)../{up}\" />\n" : "")}</Project>\n";
         var c = Copy("c", ("init.props", Tags("nw").Replace("<PackageTags>", "<IsPackable>true</IsPackable>\n    <PackageTags>")),
             ("chapters/shop.props", Tags("shop")), ("chapters/shop.money.props", Tags("team:money", "chapters/shop.props")),
-            ("teams/plain.props", Tags("")), ("teams/own.props", Tags("own;api")), ("teams/web.props", Tags("", "chapters/shop.props")),
-            ("teams/pay.props", Tags("", "chapters/shop.money.props")), ("teams/pay-api.props", Tags("payments-api;shop", "chapters/shop.money.props")));
+            ("teams/plain.props", Tags("team:plain")), ("teams/own.props", Tags("own;api")), ("teams/web.props", Tags("team:web", "chapters/shop.props")),
+            ("teams/pay.props", Tags("team:pay", "chapters/shop.money.props")), ("teams/pay-api.props", Tags("team:pay-api;payments-api;shop", "chapters/shop.money.props")));
         (string Team, string Tags, (string, string)[] Set, string Csproj)[] cases =
         [
             ("", "nw", [], ""),
             ("plain", "nw team:plain", [], ""),
             ("PLAIN", "nw team:plain", [], ""),
-            ("own", "api nw own team:own", [], ""),
+            ("own", "api nw own", [], ""),
             ("web", "nw shop team:web", [], ""),
             ("pay", "nw shop team:money team:pay", [], ""),
             ("pay-api", "nw payments-api shop team:money team:pay-api", [], ""),
             ("web", "nw repository shop team:web", [("PackageTags", "repository;nw;")], ""),
-            ("pay", "nw shop team:money", [("NWB_TeamNameTag", "false")], ""),
             ("pay", "x y", [], "    <PackageTags>x;y</PackageTags>\n"),
             ("web", "nw shop team:web x", [], "    <PackageTags>$(PackageTags);x</PackageTags>\n"),
         ];
@@ -101,7 +100,7 @@ public sealed class CompanyFilesTests : IDisposable
     public void The_SDKs_own_package_is_one_of_the_team_the_configuration_names()
     {
         var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "team Platform"]), ("chapters/shop.props", "<Project>\n  <PropertyGroup>\n    <PackageTags>$(PackageTags);shop</PackageTags>\n  </PropertyGroup>\n</Project>\n"),
-            ("teams/platform.props", TestKit.Values(("Description", "The team's.")).Replace("</Project>", "  <Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.props\" />\n</Project>")));
+            ("teams/platform.props", TestKit.Values(("Description", "The team's.")).Replace("</Project>", "  <PropertyGroup>\n    <PackageTags>$(PackageTags);team:platform</PackageTags>\n  </PropertyGroup>\n  <Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.props\" />\n</Project>")));
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         Assert.DoesNotContain("team:", TestKit.Read(c, "Northwind.Build.Sdk.csproj"));
         Assert.Contains("<NWB_Team>Platform</NWB_Team>", TestKit.Read(c, "Directory.Build.props"));
@@ -110,7 +109,7 @@ public sealed class CompanyFilesTests : IDisposable
         using var zip = System.IO.Compression.ZipFile.OpenRead(packed.Output.Trim());
         using var nuspec = new StreamReader(zip.GetEntry("Northwind.Build.Sdk.nuspec")!.Open());
         var text = nuspec.ReadToEnd();
-        Assert.Contains("<tags>shop team:platform msbuild sdk</tags>", text);
+        Assert.Contains("<tags>team:platform shop msbuild sdk</tags>", text);
         Assert.Contains("<description>The team's.</description>", text);
         var wrong = TestKit.DaSdk("generate", TestKit.Config(scratch, "wrong", [.. TestKit.Minimal, "team a/b"]));
         Assert.Equal(1, wrong.Code);

@@ -51,7 +51,8 @@ for du_m in $(sed -n 's/^| `DASDK_Module_\([A-Za-z]*\)` | `\(true\|false\)` .*/\
   du_with "<DASDK_Module_${du_m%=*}>$du_v</DASDK_Module_${du_m%=*}>"
   du_run dotnet build src/Tiny/Tiny.csproj -nologo -v q > "$du_out/module-${du_m%=*}.log" 2>&1 || du_bad="$du_bad ${du_m%=*}=$du_v"
 done
-du_have=$(sed -n 's/.*<DASDK_Module_\([A-Za-z]*\) Condition=.*>\(true\|false\)<.*/\1=\2/p' "$kit/Sdk.props" | sort | tr '\n' ' ')
+# The first that sets a switch wins, and company/init.props comes before Sdk.props.
+du_have=$(sed -n 's/.*<DASDK_Module_\([A-Za-z]*\) Condition=.*>\(true\|false\)<.*/\1=\2/p' "$kit/../company/init.props" "$kit/Sdk.props" | awk -F= '!seen[$1]++' | sort | tr '\n' ' ')
 du_page=$(sed -n 's/^| `DASDK_Module_\([A-Za-z]*\)` | `\(true\|false\)` .*/\1=\2/p' "$here/docs/how-tos/direct-use.md" | sort | tr '\n' ' ')
 [ -z "$du_bad" ] && pass "direct use: the library builds with each module switched alone ($(echo "$du_page" | wc -w | tr -d ' '))" || bad "direct use: does not build with:$du_bad (see $du_out/module-*.log)"
 [ "$du_page" = "$du_have" ] && pass "direct use: the page lists every module switch with its default" || bad "direct use: the page says '$du_page', the package has '$du_have'"

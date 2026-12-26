@@ -56,7 +56,7 @@ public sealed class SelfPackTests : IDisposable
     [Fact]
     public void The_package_has_the_layout_of_the_repository()
     {
-        var c = Generated("c");
+        var c = Generated("c", "module EF on");
         var entries = Entries(Pack(c));
         var gen = TestKit.Files(TestKit.Gen(c)).Where(f => f.StartsWith("Northwind.Build.", StringComparison.Ordinal) && f.Contains('/') || f is "Sdk.props" or "Sdk.targets").ToList();
         Assert.Contains("Northwind.Build.EF/res/init.ps1", gen);
@@ -80,10 +80,10 @@ public sealed class SelfPackTests : IDisposable
     /// <summary>What the SDK's modules give the package is there too when the copy leaves them out.</summary>
     [Theory]
     [InlineData]
-    [InlineData("module Packaging out")]
-    [InlineData("module CiMetadata out")]
-    [InlineData("module Packaging out", "module CiMetadata out")]
-    [InlineData("feature Packaging.Icon out", "feature Packaging.Readme out", "feature CiMetadata.Branch out", "feature CiMetadata.Commit out")]
+    [InlineData("module Packaging off")]
+    [InlineData("module CiMetadata off")]
+    [InlineData("module Packaging off", "module CiMetadata off")]
+    [InlineData("feature Packaging.Icon off", "feature Packaging.Readme off", "feature CiMetadata.Branch off", "feature CiMetadata.Commit off")]
     public void A_copy_without_a_module_packs_the_same_metadata(params string[] without)
     {
         var c = Generated("c", without);
@@ -110,12 +110,12 @@ public sealed class SelfPackTests : IDisposable
         var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "docs-url https://sdk.nwnd.example"]), ("init.props", TestKit.Values(values)));
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
-        var generated = string.Concat(TestKit.Files(TestKit.Gen(c)).Select(f => TestKit.Read(c, f)));
+        var generated = string.Concat(TestKit.Files(TestKit.Gen(c)).Where(f => !f.StartsWith("docs/", StringComparison.Ordinal)).Select(f => TestKit.Read(c, f)));
         var all = File.ReadAllText(c) + File.ReadAllText(Dir(c, "company/init.props")) + generated;
         // The strategy names are the version engine's own.
         foreach (var (name, value) in values.Where(v => v.Name != "NWB_VersionStrategy")) Assert.Equal((name, 0, 1), (name, generated.Split(value).Length - 1, all.Split(value).Length - 1));
-        // The address of the docs is a key: the EF scripts print it, and they read no property.
-        var scripts = TestKit.Files(TestKit.Gen(c)).Where(f => f.EndsWith(".ps1", StringComparison.Ordinal)).ToList();
+        // The address of the docs is a key: the EF scripts print it, and they read no property; the folder README is a finished text.
+        var scripts = TestKit.Files(TestKit.Gen(c)).Where(f => f.EndsWith(".ps1", StringComparison.Ordinal) || f.EndsWith("folder-readme.md", StringComparison.Ordinal) || f.StartsWith("docs/", StringComparison.Ordinal)).ToList();
         Assert.Equal(1, string.Concat(TestKit.Files(TestKit.Gen(c)).Except(scripts).Select(f => TestKit.Read(c, f))).Split("https://sdk.nwnd.example").Length - 1);
 
         var nuspec = System.Text.Encoding.UTF8.GetString(Entries(Pack(c))["Northwind.Build.Sdk.nuspec"]);
@@ -180,7 +180,7 @@ public sealed class SelfPackTests : IDisposable
     /// <summary>What a company sets for its repositories is no trouble for the one package that is no library.</summary>
     [Theory]
     [InlineData]
-    [InlineData("feature Core.TfmRoutine out", "module Packaging out")]
+    [InlineData("feature Core.TfmRoutine off", "module Packaging off")]
     public void A_company_default_does_not_disturb_the_package(params string[] without)
     {
         var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, .. without]), ("init.props", TestKit.Values(("ManufacturerName", "Northwind"),

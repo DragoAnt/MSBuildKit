@@ -30,7 +30,7 @@ public sealed class LockTests : IDisposable
         {
             var r = TestKit.DaSdk(args);
             Assert.True(r.Code == 0, r.All);
-            Assert.Contains("no change in gen/", r.Output);
+            Assert.Contains("no change in Sdk/", r.Output);
         }
         Assert.Equal(text, TestKit.Lock(c));
     }
@@ -39,16 +39,16 @@ public sealed class LockTests : IDisposable
     public void A_changed_configuration_lists_the_files_and_check_writes_nothing()
     {
         var c = Generated("c", "module EF on");
-        TestKit.Edit(c, "EF on", "EF out");
+        TestKit.Edit(c, "EF on", "EF off");
         var before = TestKit.Lock(c);
         var check = TestKit.DaSdk("generate", c, "--check");
         Assert.Equal(1, check.Code);
-        Assert.Contains("  changed  gen/Sdk.props", check.Output);
-        Assert.Contains("  removed  gen/Northwind.Build.EF/EF.props", check.Output);
+        Assert.Contains("  changed  Sdk/Sdk.props", check.Output);
+        Assert.Contains("  removed  Sdk/Northwind.Build.EF/EF.props", check.Output);
         Assert.Equal(before, TestKit.Lock(c));
-        Assert.True(File.Exists(Dir(c, "gen/Northwind.Build.EF/EF.props")));
+        Assert.True(File.Exists(Dir(c, "Sdk/Northwind.Build.EF/EF.props")));
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        Assert.False(Directory.Exists(Dir(c, "gen/Northwind.Build.EF")));
+        Assert.False(Directory.Exists(Dir(c, "Sdk/Northwind.Build.EF")));
         Assert.Equal(0, TestKit.DaSdk("generate", c, "--check").Code);
     }
 
@@ -68,13 +68,13 @@ public sealed class LockTests : IDisposable
     public void A_file_changed_by_hand_stops_the_run_until_force()
     {
         var c = Generated("c");
-        var props = Dir(c, "gen/Sdk.props");
+        var props = Dir(c, "Sdk/Sdk.props");
         File.AppendAllText(props, "<!-- local edit -->\n");
         foreach (var extra in new string[][] { [], ["--check"], ["--check", "--force"] })
         {
             var r = TestKit.DaSdk(["generate", c, .. extra]);
             Assert.Equal(3, r.Code);
-            Assert.Contains("nothing was written: gen/ was changed by hand (Sdk.props)", r.Error);
+            Assert.Contains("nothing was written: Sdk/ was changed by hand (Sdk.props)", r.Error);
             Assert.Contains("local edit", File.ReadAllText(props));
         }
         Assert.Equal(0, TestKit.DaSdk("generate", c, "--force").Code);
@@ -85,16 +85,16 @@ public sealed class LockTests : IDisposable
     public void A_file_the_generator_did_not_write_is_never_deleted()
     {
         var c = Generated("c");
-        File.WriteAllText(Dir(c, "gen/Mine.cs"), "// mine\n");
+        File.WriteAllText(Dir(c, "Sdk/Mine.cs"), "// mine\n");
         var none = TestKit.Config(scratch, "none", TestKit.Minimal);
-        Directory.CreateDirectory(Dir(none, "gen"));
-        File.WriteAllText(Dir(none, "gen/Mine.cs"), "// mine\n");
+        Directory.CreateDirectory(Dir(none, "Sdk"));
+        File.WriteAllText(Dir(none, "Sdk/Mine.cs"), "// mine\n");
         foreach (var args in new string[][] { [c], [c, "--force"], [none], [none, "--force"] })
         {
             var r = TestKit.DaSdk(["generate", .. args]);
             Assert.Equal(3, r.Code);
-            Assert.Contains("gen/ holds files the generator did not write (Mine.cs)", r.Error);
-            Assert.True(File.Exists(Dir(args[0], "gen/Mine.cs")));
+            Assert.Contains("Sdk/ holds files the generator did not write (Mine.cs)", r.Error);
+            Assert.True(File.Exists(Dir(args[0], "Sdk/Mine.cs")));
         }
         Assert.False(File.Exists(LockOf(none)));
     }
@@ -103,16 +103,16 @@ public sealed class LockTests : IDisposable
     public void A_missing_or_read_only_file_and_a_run_that_stopped_halfway_are_written_again()
     {
         var c = Generated("c");
-        var whole = TestKit.Files(TestKit.Gen(c)).ToDictionary(f => f, f => File.ReadAllText(Dir(c, "gen/" + f)));
+        var whole = TestKit.Files(TestKit.Gen(c)).ToDictionary(f => f, f => File.ReadAllText(Dir(c, "Sdk/" + f)));
         TestKit.Edit(c, "code-prefix: 'NWB'", "code-prefix: 'NWC'");
-        File.Delete(Dir(c, "gen/Sdk.targets"));
-        File.SetAttributes(Dir(c, "gen/Sdk.props"), FileAttributes.ReadOnly);
+        File.Delete(Dir(c, "Sdk/Sdk.targets"));
+        File.SetAttributes(Dir(c, "Sdk/Sdk.props"), FileAttributes.ReadOnly);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         TestKit.Edit(c, "code-prefix: 'NWC'", "code-prefix: 'NWB'");
         // Half of the new files are there, and the lock is still the old one.
-        File.WriteAllText(Dir(c, "gen/Sdk.props"), whole["Sdk.props"]);
+        File.WriteAllText(Dir(c, "Sdk/Sdk.props"), whole["Sdk.props"]);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        Assert.Equal(whole, TestKit.Files(TestKit.Gen(c)).ToDictionary(f => f, f => File.ReadAllText(Dir(c, "gen/" + f))));
+        Assert.Equal(whole, TestKit.Files(TestKit.Gen(c)).ToDictionary(f => f, f => File.ReadAllText(Dir(c, "Sdk/" + f))));
     }
 
     [Theory]
@@ -132,14 +132,14 @@ public sealed class LockTests : IDisposable
             Assert.Contains("sdk.lock is not a lock this tool wrote", r.Error);
         }
         Assert.Equal("mine\n", File.ReadAllText(Dir(c, "../victim/README.md")));
-        Assert.True(File.Exists(Dir(c, "gen/Sdk.props")));
+        Assert.True(File.Exists(Dir(c, "Sdk/Sdk.props")));
     }
 
     [Fact]
     public void A_CRLF_checkout_is_no_hand_edit()
     {
         var c = Generated("c");
-        foreach (var f in TestKit.Files(TestKit.Gen(c)).Select(f => Dir(c, "gen/" + f)).Append(LockOf(c)))
+        foreach (var f in TestKit.Files(TestKit.Gen(c)).Select(f => Dir(c, "Sdk/" + f)).Append(LockOf(c)))
             File.WriteAllText(f, File.ReadAllText(f).Replace("\n", "\r\n"));
         var r = TestKit.DaSdk("generate", c, "--check");
         Assert.True(r.Code == 0, r.All);

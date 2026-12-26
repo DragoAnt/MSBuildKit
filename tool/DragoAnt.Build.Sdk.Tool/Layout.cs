@@ -8,8 +8,8 @@ internal static class Layout
 {
     public static readonly string[] HookFiles = ["init.props", "init.targets"];
 
-    /// <summary>Whether the package carries a file of the generated folder in Sdk/; the rest is the package project.</summary>
-    static bool InSdk(Config config, string path) =>
+    /// <summary>Whether the package carries a file of the generated folder in Sdk/; the rest is the package project and the reference pages.</summary>
+    public static bool InSdk(Config config, string path) =>
         path is "Sdk.props" or "Sdk.targets" || path.Contains('/') && path.StartsWith(config.Prefix + ".", StringComparison.Ordinal);
 
     static IEnumerable<string> Files(string dir) => !Directory.Exists(dir) ? []
@@ -20,7 +20,7 @@ internal static class Layout
         Files(config.GeneratedPath).Where(f => InSdk(config, f)).Select(f => ("Sdk/" + f, Path.Combine(config.GeneratedPath, f)))
             .Concat(Files(config.CompanyFolder).Select(f => ("company/" + f, Path.Combine(config.CompanyFolder, f))));
 
-    /// <summary>Every text file of the staged copy with LF line ends, so gen/ is the same on every OS (a kit checked out with CRLF included).</summary>
+    /// <summary>Every text file of the staged copy with LF line ends, so Sdk/ is the same on every OS (a kit checked out with CRLF included).</summary>
     public static void NormalizeLineEnds(string stage)
     {
         foreach (var file in Directory.EnumerateFiles(stage, "*", SearchOption.AllDirectories))

@@ -41,4 +41,4 @@ What each script runs:
 
 Each script first sources the init scripts, builds the context project (`--no-restore`), and updates `dotnet-ef` in the repository's tool manifest (`.config/dotnet-tools.json`, created when missing) at the major of `$efToolMajorVersion` of an init script, else of the first `netN.0` target framework of a `Directory.Build.props` above, else of the `sdk.version` of the nearest `global.json`. A relative `$dbContextProj` is a path from the repository root. An init script may set any variable; the repository root the scripts found stays theirs. `-initFile <path>` uses that one script instead (absolute, or relative to the folder you run the script in). Every error names the file or value and exits with `1`, a failed `dotnet ef` with its own exit code, under a code of the [code reference](../reference/codes.md#entity-framework).
 
-A copy can leave either new script out (`feature EF.ApplySpecific out`, `feature EF.SqlScript out`).
+A copy can leave either new script out (`EF.ApplySpecific: off`, `EF.SqlScript: off` under `feature`).

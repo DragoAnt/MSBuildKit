@@ -23,7 +23,7 @@ if [ "$id" = DragoAnt.Build.Sdk.Tool ]; then
 else
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT INT TERM
-  # In a folder of its own, so gen/ is written there and not into the checkout.
+  # In a folder of its own, so Sdk/ is written there and not into the checkout.
   mkdir -p "$work/docs/reference"
   cp -R "$here/company" "$here/template" "$here/sdk.yml" "$here/migration.yml" "$here/LICENSE" "$work/"
   cp "$here/docs/reference/properties.md" "$work/docs/reference/"

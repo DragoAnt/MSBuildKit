@@ -19,7 +19,7 @@ cp_check "this tool generates what the released content holds" 0 "this tool gene
 cat > "$cp_out/bin/dotnet" <<EOF
 #!/bin/sh
 "$(command -v dotnet)" "\$@" || exit
-case "\$*" in *"\$CP_OTHER"*) for a; do case "\$a" in *.yml) echo '<!-- other -->' >> "\${a%/*}/gen/Sdk.props" ;; esac; done ;; esac
+case "\$*" in *"\$CP_OTHER"*) for a; do case "\$a" in *.yml) echo '<!-- other -->' >> "\${a%/*}/Sdk/Sdk.props" ;; esac; done ;; esac
 EOF
 chmod +x "$cp_out/bin/dotnet"
 cp_path=$PATH; PATH="$cp_out/bin:$PATH"

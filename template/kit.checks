@@ -121,7 +121,7 @@ silence = none
 severity = error
 family = Versioning
 title = A CI packs the developer machine's version
-when = a pack with `CI=true` whose version is `9999.x`: a CI neither the GitHub nor the GitLab module knows, a tag `v9999.0.0`, or a `-p:Version`; published, it would sort above every release
+when = a pack with `CI=true` whose version is `9999.x`: a CI no module knows, a tag `v9999.0.0`, or a `-p:Version`; published, it would sort above every release
 text = '$(MSBuildProjectName)' is packed on a CI (CI=true) as $(PackageVersion), the version of a developer machine, which is never published.
 fix = pass the version to the pack step: dotnet pack -c Release -p:Version=1.4.0
 or = give the SDK your CI's run: set <__P__IsDevEnv>False</__P__IsDevEnv> and <__P__BuildNumber> from the CI's variables in Directory.Build.props above the SDK import
@@ -144,7 +144,7 @@ title = The repository pins a package the SDK gives a version
 when = the repository declares a `PackageVersion`, in `Directory.Packages.props` or a file it imports, of a package the SDK gives a version too; the repository's version wins, and the message names both files
 text = %(___P__Duplicate.RepositoryFile) pins @(___P__Duplicate->'%(Identity) %(Version) (%(VersionProperty))', ', '), and its versions win over those of %(___P__Duplicate.SdkFile) in the SDK.%(___P__Duplicate.Remark)
 fix = delete the <PackageVersion Include="..." Version="..." /> line of each to take the SDK's versions
-or = pin the family by the property in brackets, e.g. <__P__MicrosoftPackagesVersion>10.0.1</__P__MicrosoftPackagesVersion> in Directory.Packages.props
+or = pin the family by the property in brackets, in Directory.Packages.props
 or = turn the SDK's versions off: <__P__ImplicitPackageVersions>False</__P__ImplicitPackageVersions>
 silence = nowarn
 

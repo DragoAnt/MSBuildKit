@@ -95,7 +95,7 @@ case "$mode" in
       seen="$seen $v"
       copy "$work/$v" "$work/copy-$v"
       sh "$here/tools/da-sdk.sh" generate "$(native "$work/copy-$v/sdk.yml")" --kit "$(native "$work/$v")" > "$work/log" 2>&1 || { cat "$work/log"; bad=1; continue; }
-      mkdir "$work/sdk-$v"; cp -R "$work/copy-$v"/gen/Sdk.* "$work/copy-$v"/gen/*/ "$work/sdk-$v/"
+      mkdir "$work/sdk-$v"; cp -R "$work/copy-$v"/Sdk/Sdk.* "$work/copy-$v"/Sdk/*/ "$work/sdk-$v/"; rm -r "$work/sdk-$v/docs"
       diff -r "$work/$v/Sdk" "$work/sdk-$v" || bad=1
     done
     [ -n "$seen" ] || { echo "compat content: no content with a template/tool-version is released yet"; exit 0; }

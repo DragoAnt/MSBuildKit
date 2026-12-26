@@ -139,7 +139,7 @@ public sealed class RepositoryWinsTests : IDisposable
         var c = Copy("c");
         string Docs(string name, string shared, string set) => ConsumerWinsTests.Evaluate(Repo(c, name, "App.csproj", Net10 + shared, "", set), null, ["GenerateDocumentationFile"], "App.csproj")["GenerateDocumentationFile"].ToLowerInvariant();
         Assert.Equal(["false", "true", "true", "false"], [Docs("app", "", ""), Docs("packed", "<IsPackable>True</IsPackable>", ""), Docs("csproj", "", "<IsPackable>true</IsPackable>"), Docs("own", "<IsPackable>True</IsPackable><GenerateDocumentationFile>false</GenerateDocumentationFile>", "")]);
-        Assert.Equal("false", ConsumerWinsTests.Evaluate(Repo(Copy("d", "feature Packaging.CsprojDocumentation out"), "csproj", "App.csproj", Net10, "", "<IsPackable>true</IsPackable>"), null, ["GenerateDocumentationFile"], "App.csproj")["GenerateDocumentationFile"].ToLowerInvariant());
+        Assert.Equal("false", ConsumerWinsTests.Evaluate(Repo(Copy("d", "feature Packaging.CsprojDocumentation off"), "csproj", "App.csproj", Net10, "", "<IsPackable>true</IsPackable>"), null, ["GenerateDocumentationFile"], "App.csproj")["GenerateDocumentationFile"].ToLowerInvariant());
 
         foreach (var scaffold in new[] { "", "True" })
         {

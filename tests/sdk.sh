@@ -90,14 +90,14 @@ cp "$here/sdk.yml" "$here/README.md" "$sdk_kitconf/"; cp -R "$here/company" "$sd
 if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$sdk_kitconf/sdk.yml")" > "$sdk_out/da-sdk.log" 2>&1; then
   pass "sdk: da-sdk generate writes the kit's own SDK from sdk.yml"
 else bad "sdk: da-sdk generate sdk.yml (see $sdk_out/da-sdk.log)"; tail -n 20 "$sdk_out/da-sdk.log"; fi
-# The generated copy, which the package holds file for file: gen/ is its Sdk/, company/ stands beside it.
-kit="$sdk_kitconf/gen"
+# The generated copy, which the package holds file for file: Sdk/ without its reference pages, and company/.
+kit="$sdk_kitconf/Sdk"
 if sh "$here/tools/pack-sdk.sh" "$sdk_version" "$sdk_feed" > "$sdk_out/pack-sdk.log" 2>&1; then pass "sdk: tools/pack-sdk.sh packs DragoAnt.Build.Sdk $sdk_version"
 else bad "sdk: tools/pack-sdk.sh (see $sdk_out/pack-sdk.log)"; tail -n 20 "$sdk_out/pack-sdk.log"; fi
 sdk_nupkg="$sdk_feed/DragoAnt.Build.Sdk.$sdk_version.nupkg"
 if [ -f "$sdk_nupkg" ]; then
   zip_list "$sdk_nupkg" | sort > "$sdk_out/sdk.files"
-  (cd "$sdk_kitconf" && find gen/Sdk.* gen/*/ company -type f | sed 's#^gen/#Sdk/#; s#//#/#' | sort) > "$sdk_out/sdk.expected"
+  (cd "$sdk_kitconf" && find Sdk/Sdk.* Sdk/*/ company -type f | sed 's#//#/#' | grep -v '^Sdk/docs/' | sort) > "$sdk_out/sdk.expected"
   grep -E '^(Sdk|company)/' "$sdk_out/sdk.files" | cmp -s - "$sdk_out/sdk.expected" \
     && pass "sdk: the package holds the generated Sdk/ and company/ file for file" \
     || bad "sdk: the package's Sdk/ differs from the generated copy (diff $sdk_out/sdk.files $sdk_out/sdk.expected)"

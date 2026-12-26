@@ -4,7 +4,7 @@ namespace DragoAnt.Build.Sdk.Tool;
 internal sealed record SwitchRule(string Action, string Text);
 
 /// <summary>
-/// migration.yml beside a configuration: what a repository changes when it moves to the SDK. The kit's own, in its
+/// A migration.yml: what a repository changes when it moves to the SDK. The kit's own, in its
 /// content, has the names of its releases before 11.0.0.
 /// </summary>
 internal sealed class Migration
@@ -32,7 +32,7 @@ internal sealed class Migration
 
     public static Migration Load(string file)
     {
-        if (!File.Exists(file)) throw new ConfigException($"no {FileName} beside the configuration ({Config.Normal(file)}): it lists what a repository changes");
+        if (!File.Exists(file)) throw new ConfigException($"no file '{Config.Normal(file)}': it lists what a repository changes");
         var errors = new List<string>();
         var lines = YamlLines.Read(file).ToList();
         foreach (var l in lines.Where(l => !Keys.Contains(l.Key))) errors.Add($"line {l.Line}: unknown key '{l.Key}'; the keys are: {string.Join(" ", Keys)}");

@@ -42,9 +42,9 @@ if [ -n "$gn_nupkg" ]; then
   [ -z "$gn_missing" ] && [ "$(grep -c '\.png$' "$gn_out/nupkg.files")" = 2 ] && [ "$(grep -c 'company/init\.props$' "$gn_out/nupkg.files")" = 1 ] \
     && pass "company copy: the package holds Sdk/ with the modules, each company file, the readme and licence notice once, and the icon in company/ and as the package icon" \
     || bad "company copy: the package lacks, or holds twice:$gn_missing (see $gn_out/nupkg.files)"
-  gn_top=$(cd "$gn_a/gen" && ls -A | tr '\n' ' ')
-  case " $gn_top" in *" Sdk "*|*" company "*|*".png "*) bad "company copy: gen/ is not flat or holds a company file: $gn_top" ;;
-    *) pass "company copy: gen/ is flat (Sdk.props, Sdk.targets, a folder per module) and holds no company file, icon or readme" ;; esac
+  gn_top=$(cd "$gn_a/Sdk" && ls -A | tr '\n' ' ')
+  case " $gn_top" in *" Sdk "*|*" company "*|*".png "*) bad "company copy: Sdk/ is not flat or holds a company file: $gn_top" ;;
+    *) pass "company copy: Sdk/ is flat (Sdk.props, Sdk.targets, a folder per module, the reference pages) and holds no company file, icon or readme" ;; esac
   grep -q '<packageType name="MSBuildSdk"' "$gn_out/nuspec" && grep -q '<authors>Contoso</authors>' "$gn_out/nuspec" \
     && grep -q 'url="https://gitlab.example.com/group/project"' "$gn_out/nuspec" \
     && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|da-sdk' "$gn_out/nuspec" "$gn_out/nupkg.files" \
@@ -118,7 +118,7 @@ if [ -n "$gn_nupkg" ]; then
   if sh "$here/tools/da-sdk.sh" test "$(sdk_native "$gn_a/sdk.yml")" --package "$(sdk_native "$gn_nupkg")" > "$gn_out/test-copy.log" 2>&1; then
     pass "company copy: da-sdk test passes every check on the package ($(grep -c '^ok:' "$gn_out/test-copy.log"))"
   else bad "company copy: da-sdk test (see $gn_out/test-copy.log)"; grep -A2 '^FAIL' "$gn_out/test-copy.log" | sed -n '1,12p'; fi
-  # A company file edited: gen/ does not change, and the next package carries the edit.
+  # A company file edited: Sdk/ does not change, and the next package carries the edit.
   printf '<!-- edited by the company -->\n' >> "$gn_a/company/init.targets"
   gn_edit="$gn_out/edited"; mkdir -p "$gn_edit"
   if sh "$here/tools/da-sdk.sh" generate "$(sdk_native "$gn_a/sdk.yml")" --check > "$gn_out/check-edit.log" 2>&1 && grep -q 'no change' "$gn_out/check-edit.log" \
@@ -127,8 +127,7 @@ if [ -n "$gn_nupkg" ]; then
     pass "company copy: an edited company file needs no generate (--check: no change), and the next package carries the edit"
   else bad "company copy: an edited company file (see $gn_out/check-edit.log, $gn_out/pack-edit.log)"; fi
 fi
-if sh "$here/tools/da-sdk.sh" docs "$(sdk_native "$gn_a/sdk.yml")" --out "$(sdk_native "$gn_out/docs")" > "$gn_out/docs.log" 2>&1 \
-    && grep -qx '### CTSDKREN001' "$gn_out/docs/codes.md" && grep -q 'id="CTSDK_StableBranchRegex"' "$gn_out/docs/properties.md" \
-    && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|dasdk' "$gn_out/docs"/*.md; then
-  pass "company copy: da-sdk docs writes codes.md and properties.md, the company's included, with no name of the kit"
-else bad "company copy: da-sdk docs (see $gn_out/docs.log)"; tail -n 5 "$gn_out/docs.log"; fi
+if grep -qx '### CTSDKREN001' "$gn_a/Sdk/docs/codes.md" && grep -q 'id="CTSDK_StableBranchRegex"' "$gn_a/Sdk/docs/properties.md" \
+    && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|dasdk|github' "$gn_a/Sdk/docs"/*.md; then
+  pass "company copy: generate writes codes.md and properties.md, the company's included, with no name of the kit or of the other CI"
+else bad "company copy: the reference pages (see $gn_a/Sdk/docs)"; fi

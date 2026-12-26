@@ -56,9 +56,7 @@ public sealed class LocalFolderTests : IDisposable
         var (code, output) = MsBuild(Probe(c), "-getProperty:NWB_Templates");
         Assert.True(code == 0, output);
         Assert.EndsWith(".northwind/.local/", output.Trim());
-        var site = Path.Combine(Path.GetDirectoryName(c)!, "out");
-        Assert.Equal(0, TestKit.DaSdk("docs", c, "--out", site).Code);
-        var props = File.ReadAllText(Path.Combine(site, "properties.md"));
+        var props = TestKit.Read(c, "docs/properties.md");
         Assert.Contains(".northwind/.local/", props);
         Assert.DoesNotContain(".msbuild/", props);
         Assert.NotEqual(0, TestKit.DaSdk("generate", TestKit.Config(scratch, "bad", [.. TestKit.Minimal, "local-folder a/b"])).Code);

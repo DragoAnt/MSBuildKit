@@ -190,7 +190,7 @@ public sealed class Round8Tests : IDisposable
         Assert.Equal(1, broken.Code);
         Assert.Contains($"NWBEF002: The EF init file {Path.Combine(init, "b.ps1")} failed: broken", broken.Output);
 
-        var d = Copy("d", "module EF on", "feature EF.SqlScript out", "feature EF.ApplySpecific out");
+        var d = Copy("d", "module EF on", "feature EF.SqlScript off", "feature EF.ApplySpecific off");
         var resD = Path.Combine(TestKit.Gen(d), "Northwind.Build.EF", "res");
         Assert.False(File.Exists(Path.Combine(resD, "apply-specific-migration.ps1")));
         Assert.False(File.Exists(Path.Combine(resD, "generate-migrations-sql-script.ps1")));

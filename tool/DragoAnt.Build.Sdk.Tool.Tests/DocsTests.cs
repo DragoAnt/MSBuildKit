@@ -1,23 +1,20 @@
 namespace DragoAnt.Build.Sdk.Tool.Tests;
 
-/// <summary>da-sdk docs: codes.md and properties.md, of the kit's checks and of the company's own.</summary>
+/// <summary>Sdk/docs: codes.md and properties.md, of the kit's checks and of the company's own.</summary>
 public sealed class DocsTests : IDisposable
 {
     readonly Scratch scratch = new();
 
     public void Dispose() => scratch.Dispose();
 
-    static readonly string[] Copy = [.. TestKit.Minimal, "help-url https://docs.northwind.example/sdk/codes.html", "module EF out", "rename IsStableBranchRegex NWB_StableBranches"];
+    static readonly string[] Copy = [.. TestKit.Minimal, "help-url https://docs.northwind.example/sdk/codes.html", "module EF off", "rename IsStableBranchRegex NWB_StableBranches"];
 
     /// <summary>The two pages of a copy with company files, by name.</summary>
     (string Codes, string Properties) Pages(params (string File, string Text)[] company)
     {
         var c = TestKit.Company(TestKit.Config(scratch, "c", Copy), company);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        var r = TestKit.DaSdk("docs", c, "--out", Path.Combine(scratch.Path, "out"));
-        Assert.True(r.Code == 0, r.All);
-        Assert.Equal(["codes.md", "properties.md"], TestKit.Files(Path.Combine(scratch.Path, "out")));
-        return (File.ReadAllText(Path.Combine(scratch.Path, "out", "codes.md")), File.ReadAllText(Path.Combine(scratch.Path, "out", "properties.md")));
+        return (TestKit.Read(c, "docs/codes.md"), TestKit.Read(c, "docs/properties.md"));
     }
 
     [Fact]
@@ -64,11 +61,10 @@ public sealed class DocsTests : IDisposable
     }
 
     [Fact]
-    public void The_code_reference_of_the_kit_is_the_one_the_command_writes()
+    public void The_code_reference_of_the_kit_is_the_one_a_run_writes()
     {
         var c = TestKit.OwnCopy(scratch);
-        Assert.Equal(0, TestKit.DaSdk("docs", c, "--out", Path.Combine(scratch.Path, "out")).Code);
-        Assert.True(File.ReadAllText(Path.Combine(TestKit.Root, "docs", "reference", "codes.md")).Replace("\r\n", "\n") == File.ReadAllText(Path.Combine(scratch.Path, "out", "codes.md")),
-            "docs/reference/codes.md is not what the kit writes: generate sdk.yml, run da-sdk docs sdk.yml and copy dist/docs/codes.md there");
+        Assert.True(File.ReadAllText(Path.Combine(TestKit.Root, "docs", "reference", "codes.md")).Replace("\r\n", "\n") == TestKit.Read(c, "docs/codes.md"),
+            "docs/reference/codes.md is not what the kit writes: sh tools/da-sdk.sh generate sdk.yml, and copy Sdk/docs/codes.md there");
     }
 }

@@ -35,7 +35,7 @@ Set them in `Directory.Build.props` **above** the `Sdk.props` import: the kit de
 - **A `-p:` value is final.** `-p:DASDK_Module_EF=true` on the command line beats any value in a file.
 - **The switches are read per project.** A folder whose own `Directory.Build.props` sets a switch and then imports the root one gets its own selection.
 
-`DASDK_Module_<Module>` is also what a [company SDK](../how-tos/company-sdk.md) sets to give its repositories other defaults. A [generated copy](../how-tos/generate-sdk.md) can leave a module out entirely, and leave out single **features** of a module: each page names the features of its module, such as `Core.TfmRoutine`.
+`DASDK_Module_<Module>` is also what a [company SDK](../how-tos/company-sdk.md) sets to give its repositories other defaults. A [generated copy](../how-tos/generate-sdk.md) switches modules and single **features** of a module `on` or `off`, and holds nothing of what is `off`: each page names the features of its module, such as `Core.TfmRoutine`.
 
 ## From parts to modules
 

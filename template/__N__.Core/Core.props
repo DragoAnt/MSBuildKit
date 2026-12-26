@@ -4,9 +4,6 @@
        Loads after the CI modules, which map the CI environment onto the properties read here. -->
 
   <PropertyGroup>
-    <!--#if (HasDocsUrl) -->
-    <___P__DocsUrl>__DOCS_URL__</___P__DocsUrl>
-    <!--#endif -->
     <__P__CodesHelpBaseUrl Condition="'$(__P__CodesHelpBaseUrl)'==''">__HELP_URL__</__P__CodesHelpBaseUrl>
     <!-- True on a developer machine; a CI module flips it to False on its CI. -->
     <__P__IsDevEnv Condition="'$(__P__IsDevEnv)'=='' AND '$(__P__DeferredVersion)'=='true'">False</__P__IsDevEnv>

@@ -1,5 +1,13 @@
 <Project>
 
+  <!-- In the package, and off until a repository switches them on. -->
+  <PropertyGroup>
+    <DASDK_Module_Roslyn Condition="'$(DASDK_Module_Roslyn)'==''">false</DASDK_Module_Roslyn>
+    <DASDK_Module_EF Condition="'$(DASDK_Module_EF)'==''">false</DASDK_Module_EF>
+    <DASDK_Module_Microsoft Condition="'$(DASDK_Module_Microsoft)'==''">false</DASDK_Module_Microsoft>
+    <DASDK_Module_Parity Condition="'$(DASDK_Module_Parity)'==''">false</DASDK_Module_Parity>
+  </PropertyGroup>
+
   <!-- The published package is neutral: what is built with it carries no name, licence or icon of this owner and gets no rule of
        his. The package itself does, and so do his repositories, which set DASDK_OwnerDefaults to true above the Sdk.props import. -->
   <PropertyGroup Condition="'$(DASDK_OwnerDefaults)'=='true' OR '$(MSBuildProjectName)'=='DragoAnt.Build.Sdk'">

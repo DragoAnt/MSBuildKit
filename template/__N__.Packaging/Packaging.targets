@@ -6,10 +6,13 @@
     <___P__PackagingOn>$(IsPackable)</___P__PackagingOn>
   </PropertyGroup>
 
-  <!-- Tags add up in PackageTags. A project that leaves it as the props phase did gets the Roslyn kind's and the ticket of a feature branch too. -->
+  <!-- Tags add up in PackageTags. A project that leaves it as the props phase did gets its kind's and the ticket of a feature branch too. -->
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageTags)'=='$(___P__PropsPackageTags)'">
     <__P__TicketPackageTag Condition="'$(__P__TicketPackageTag)'=='' AND '$(___P__BranchTicketMatch)'!='' AND '$(__P__DeferredVersion)'!='true' AND '$(__P__IsStableBranch)'!='true' AND '$(__P__IsReleaseTag)'!='True'">ticket:$(___P__BranchTicketMatch)</__P__TicketPackageTag>
-    <PackageTags Condition="'$(__P__RoslynPackageTags)$(__P__TicketPackageTag)'!=''">$(PackageTags);$(__P__RoslynPackageTags);$(__P__TicketPackageTag)</PackageTags>
+    <!--#if (Module_Roslyn) -->
+    <PackageTags Condition="'$(__P__RoslynPackageTags)'!=''">$(PackageTags);$(__P__RoslynPackageTags)</PackageTags>
+    <!--#endif -->
+    <PackageTags Condition="'$(__P__TicketPackageTag)'!=''">$(PackageTags);$(__P__TicketPackageTag)</PackageTags>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">

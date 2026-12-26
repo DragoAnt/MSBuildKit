@@ -141,7 +141,7 @@ jobs:
           path: dist/selftest
 
   determinism:
-    name: The same gen/ on Linux and Windows
+    name: The same Sdk/ on Linux and Windows
     needs: self-test
     runs-on: ubuntu-latest
     steps:

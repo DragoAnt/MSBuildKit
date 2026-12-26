@@ -19,7 +19,7 @@
   <!-- After every module and the company added their PackageVersion items. An item a file beside this one or in company/ defines
        is the SDK's and gets that file as SdkFile; any other gets its file as RepositoryFile. The one place that tells them apart:
        MSBuild gives a copied item the copying file, so a check reads these two. For a package both give a version the
-       repository's wins (__C__DUP001 names both files). -->
+       repository's wins. -->
   <PropertyGroup>
     <___P__CompanyDirectory>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../company/'))</___P__CompanyDirectory>
   </PropertyGroup>

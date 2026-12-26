@@ -72,9 +72,9 @@ metadata:
 
     string Conf()
     {
-        var c = TestKit.Config(scratch, "conf", TestKit.Minimal);
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(c)!, "migration.yml"), Data);
-        return c;
+        var file = Path.Combine(scratch.Dir("conf"), "migration.yml");
+        File.WriteAllText(file, Data);
+        return file;
     }
 
     static string Read(string repo, string file) => File.ReadAllText(Path.Combine(repo, file));
@@ -87,14 +87,14 @@ metadata:
     {
         var c = Conf();
         var before = Tree(repo);
-        var dry = TestKit.DaSdk("migrate", repo, "--config", c, "--dry-run");
+        var dry = TestKit.DaSdk("migrate", repo, "--migration", c, "--dry-run");
         Assert.True(dry.Code == code, dry.All);
         Assert.Equal(before, Tree(repo));
-        var run = TestKit.DaSdk("migrate", repo, "--config", c, "--force");
+        var run = TestKit.DaSdk("migrate", repo, "--migration", c, "--force");
         Assert.True(run.Code == code, run.All);
         var after = Tree(repo);
         TestKit.Git(repo, "add", "-A");
-        var again = TestKit.DaSdk("migrate", repo, "--config", c, "--force");
+        var again = TestKit.DaSdk("migrate", repo, "--migration", c, "--force");
         Assert.Contains(" 0 change(s) in 0 file(s)", again.Output);
         Assert.DoesNotMatch("(?m)^(move|drop|link):", again.Output);
         Assert.Equal(after, Tree(repo));
@@ -229,7 +229,7 @@ metadata:
         File.WriteAllText(Path.Combine(outside, "far.json"), "far\n");
         var repo = Repo("r", ("a.txt", "a\n"), (".gitignore", ".tool/.local\n.nw/\n"), (".tool/.init/a.ps1", "a\n"), (".trial/.local/b.json", "b\n"));
         Directory.CreateSymbolicLink(Path.Combine(repo, ".tool", ".local"), outside);
-        var r = TestKit.DaSdk("migrate", repo, "--config", Conf());
+        var r = TestKit.DaSdk("migrate", repo, "--migration", Conf());
         Assert.True(r.Code == 4, r.All);
         Assert.Equal(outside, new DirectoryInfo(Path.Combine(repo, ".nw", ".local")).LinkTarget);
         Assert.Equal(["far.json"], TestKit.Files(outside));
@@ -246,7 +246,7 @@ metadata:
         File.WriteAllText(Path.Combine(outside, "far.json"), "far\n");
         var repo = Repo("r", (".tool/.local/keep.json", "k\n"));
         using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", Path.Combine(repo, ".tool", ".local", "far"), outside]) { RedirectStandardOutput = true, CreateNoWindow = true })!) p.WaitForExit();
-        var r = TestKit.DaSdk("migrate", repo, "--config", Conf());
+        var r = TestKit.DaSdk("migrate", repo, "--migration", Conf());
         Assert.True(r.Code == 0, r.All);
         Assert.Equal(["far.json"], TestKit.Files(outside));
         Assert.Equal(outside, new DirectoryInfo(Path.Combine(repo, ".nw", ".local", "far")).LinkTarget);
@@ -370,18 +370,17 @@ metadata:
         var repo = Repo("r", ("a.props", "Old_Branch\n"));
         var c = Conf();
         File.AppendAllText(Path.Combine(repo, "a.props"), "x\n");
-        Assert.Contains("has uncommitted changes", TestKit.DaSdk("migrate", repo, "--config", c).Error);
-        Assert.Equal(1, TestKit.DaSdk("migrate", Path.Combine(repo, "none"), "--config", c).Code);
-        var data = Path.Combine(Path.GetDirectoryName(c)!, "migration.yml");
+        Assert.Contains("has uncommitted changes", TestKit.DaSdk("migrate", repo, "--migration", c).Error);
+        Assert.Equal(1, TestKit.DaSdk("migrate", Path.Combine(repo, "none"), "--migration", c).Code);
         foreach (var (text, error) in new[] { ("colour:\n  a: b\n", "unknown key 'colour'"), ("names:\n  A: B\n  B: C\n", "A becomes B, which is an old name too"), ("switches:\n  A:\n    'true': maybe\n", "'nowarn <codes>'"),
                      ("folders:\n  a: ../b\n", "two paths inside the repository"), ("folders:\n  a/*: b\n", "one '*' on both sides"), ("folders:\n  a/B: A/b\n", "only the case differs") })
         {
-            File.WriteAllText(data, text);
-            var r = TestKit.DaSdk("migrate", repo, "--config", c, "--force");
+            File.WriteAllText(c, text);
+            var r = TestKit.DaSdk("migrate", repo, "--migration", c, "--force");
             Assert.True(r.Code == 1 && r.Error.Contains(error), $"{text}: {r.All}");
         }
-        File.Delete(data);
-        Assert.Contains("no migration.yml beside the configuration", TestKit.DaSdk("migrate", repo, "--config", c).Error);
+        File.Delete(c);
+        Assert.Contains("/conf/migration.yml': it lists what a repository changes", TestKit.DaSdk("migrate", repo, "--migration", c).Error);
     }
 
     [Fact]

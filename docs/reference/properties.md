@@ -13,24 +13,24 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
-| `DASDK_Module_GitHub`, `DASDK_Module_GitLab`, `DASDK_Module_CiMetadata`, `DASDK_Module_Locals`, `DASDK_Module_Packaging`, `DASDK_Module_Testing` | set | `true` | `false` switches a default module off. Set above the `Sdk.props` import ([Choosing modules](./modules.md#choosing-modules)) |
-| `DASDK_Module_Roslyn`, `DASDK_Module_EF`, `DASDK_Module_Microsoft`, `DASDK_Module_Parity` | set | `false` | `true` switches an optional module on |
+| `DASDK_Module_GitHub`, `DASDK_Module_GitLab`, `DASDK_Module_CiMetadata`, `DASDK_Module_Locals`, `DASDK_Module_Packaging`, `DASDK_Module_Testing` | set | `true` | `false` switches the module off. Set above the `Sdk.props` import ([Choosing modules](./modules.md#choosing-modules)) |
+| `DASDK_Module_Roslyn`, `DASDK_Module_EF`, `DASDK_Module_Microsoft`, `DASDK_Module_Parity` | set | `false` | `true` switches the module on, `false` off |
 
 ## Machine, CI and paths
 
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
-| `DASDK_IsDevEnv` | set | `True`; `False` when `GITHUB_RUN_ID`, `CI_PIPELINE_ID` (GitLab module) or `DASDK_DeferredVersion=true` is set | Developer machine or CI ([Build](./build.md#developer-machine-or-ci)) |
+| `DASDK_IsDevEnv` | set | `True`; `False` on a CI and in a deferred build | Developer machine or CI ([Build](./build.md#developer-machine-or-ci)) |
 | `DASDK_IsGitHubCI` | out | | `True` on GitHub Actions |
-| `DASDK_IsGitLabCI` | out | | `True` on GitLab CI (GitLab module) |
-| `DASDK_CIRepositoryUrl` | set | `GITHUB_SERVER_URL/GITHUB_REPOSITORY` or `CI_PROJECT_URL` | The repository URL the CI gives; `CiMetadata` makes it the `RepositoryUrl` ([CI](./ci.md#cimetadata)) |
+| `DASDK_IsGitLabCI` | out | | `True` on GitLab CI |
+| `DASDK_CIRepositoryUrl` | set | from [the CI](./ci.md) | The repository URL the CI gives; `CiMetadata` makes it the `RepositoryUrl` ([CI](./ci.md#cimetadata)) |
 | `DASDK_GitLabHost` | set | `CI_SERVER_HOST`, else the host of `CI_PROJECT_URL` | The GitLab host: release-notes links, and a `SourceLinkGitLabHost` item when it is not `gitlab.com` ([GitLab](./ci.md#gitlab)) |
 | `DASDK_DeferredVersion` | set | | `true`: a CI build whose run number arrives later; a pack without one fails with `DASDKVER008` ([Deferred versions](./versioning.md#deferred-versions)) |
 | `DASDK_DeferredVersionMode` | set | empty | `version-prefix`: a deferred build packs `VersionPrefix`, for a later job to version ([Deferred versions](./versioning.md#deferred-versions)) |
-| `DASDK_CIPipelineId` | set | `GITHUB_RUN_ID` or `CI_PIPELINE_ID`, else `0` | `{pipelineId}` |
-| `DASDK_BuildNumber` | set | `GITHUB_RUN_NUMBER` or `CI_PIPELINE_IID`, else `0` | `{buildNumber}` |
-| `DASDK_CommitSha` | set | `GITHUB_SHA` on CI, else empty | `{commitShaShort}`, and the commit a generated readme pins links to when Source Link has none |
-| `DASDK_Branch` | set | from GitHub Actions or `.git/HEAD`, else `unknown-branch` | [Roots, branch and commit](./build.md#roots-branch-and-commit) |
+| `DASDK_CIPipelineId` | set | the id of [the CI](./ci.md)'s run, else `0` | `{pipelineId}` |
+| `DASDK_BuildNumber` | set | the number of [the CI](./ci.md)'s run, else `0` | `{buildNumber}` |
+| `DASDK_CommitSha` | set | from [the CI](./ci.md), else empty | `{commitShaShort}`, and the commit a generated readme pins links to when Source Link has none |
+| `DASDK_Branch` | set | from [the CI](./ci.md) or `.git/HEAD`, else `unknown-branch` | [Roots, branch and commit](./build.md#roots-branch-and-commit) |
 | `DASDK_IsStableBranchRegex` | set | `^main$` | Branches that use `DASDK_StableVersionTemplate` and the prerelease check |
 | `DASDK_IsStableBranch` | out | | `true` when `DASDK_Branch` matches |
 | `DASDK_GitRoot` | set | the nearest folder with `.git` | |
@@ -51,11 +51,11 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_ReleaseVersionTemplate`, `DASDK_PullRequestVersionTemplate` | set | `ReleaseTag`: `{releaseTag}`, `{prefix}-pr.{prNumber}.{buildNumber}` | Tag-build and pull-request templates |
 | `DASDK_ExplicitVersion` | out | `Version` as it was before the kit loaded | When not empty the engine renders nothing |
 | `DASDK_DeclaredVersionPrefix` | out | | `VersionPrefix` as declared, before a strategy default |
-| `DASDK_IsReleaseTag` | set | `True` when `GITHUB_REF_TYPE=tag` | A tag build |
-| `DASDK_ReleaseTagRaw`, `DASDK_ReleaseTag` | set | `GITHUB_REF_NAME`; the same without a leading `v` | |
+| `DASDK_IsReleaseTag` | set | `True` when [the CI](./ci.md) builds a tag | A tag build |
+| `DASDK_ReleaseTagRaw`, `DASDK_ReleaseTag` | set | the tag; the same without a leading `v` | |
 | `DASDK_ReleaseTagRegex` | set | SemVer 2.0 | What a valid tag looks like |
 | `DASDK_IsReleaseTagValid` | out | | |
-| `DASDK_PullRequestNumber` | set | from `GITHUB_REF` / `GITHUB_REF_NAME` | `{prNumber}` |
+| `DASDK_PullRequestNumber` | set | from [the CI](./ci.md) | `{prNumber}` |
 | `DASDK_BuildDateTimeUtc` | set | the environment variable of that name, else each project's own clock | One date for a whole build |
 
 ## Target frameworks
@@ -101,9 +101,8 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `IsPackable` | set | `false`; `False` for test projects and code fixes | A test project or code fix is packed only by a line of its own csproj, with [`DASDKOVR002`](./codes.md#dasdkovr002) / [`DASDKOVR003`](./codes.md#dasdkovr003) |
-| `PackageTags` | set | empty | The tags the repository, its team, the levels above it and the company each add with `$(PackageTags);<tag>`, and `team:<team>` ([Teams](../how-tos/customizing.md#teams)); a project whose csproj does not set them gets the Roslyn kind's tags and `DASDK_TicketPackageTag` too |
+| `PackageTags` | set | empty | The tags the repository, its team, the levels above it and the company each add with `$(PackageTags);<tag>` ([Teams](../how-tos/customizing.md#teams)); a project whose csproj does not set them gets the Roslyn kind's tags and `DASDK_TicketPackageTag` too |
 | `DASDK_ScaffoldPackageFiles` | set | empty (off) | `True` writes the missing readme and changes stubs of a packed project on a developer build ([Packaging](./packaging.md#features)) |
-| `DASDK_TeamNameTag` | set | `true` | `false` leaves out the tag `team:<team>` that the packages of a team get ([Teams](../how-tos/customizing.md#teams)) |
 | `DASDK_TicketPackageTag` | set | `ticket:ABC-123` on a branch whose name holds a ticket: no stable branch, no release tag, no deferred build | Added to the tags of a project whose csproj sets none |
 | `PackageIconPath` | set | none | The icon (PNG or JPEG), packed as `icon<extension, lowercased>` |
 | `DASDK_DefaultPackageIconUrl` | set | empty (off) | A URL of the same icon, written as `PackageIconUrl` next to the kit's embedded icon for older clients; ignored when the project sets `PackageIcon` or `PackageIconUrl` ([Packaging](./packaging.md#package-metadata)) |
@@ -162,7 +161,8 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `DASDK_EFScriptsDir` | out | | The EF scripts folder, in the package with the SDK ([EF](../how-tos/ef.md)) |
-| `DASDK_EFApplySpecificMigrationScript`, `DASDK_EFSqlScriptScript` | out | | `apply-specific-migration.ps1` and `generate-migrations-sql-script.ps1` in it (the features `EF.ApplySpecific`, `EF.SqlScript`) |
+| `DASDK_EFApplySpecificMigrationScript` | out | | `apply-specific-migration.ps1` in it (the feature `EF.ApplySpecific`) |
+| `DASDK_EFSqlScriptScript` | out | | `generate-migrations-sql-script.ps1` in it (the feature `EF.SqlScript`) |
 
 ## Implicit packages
 

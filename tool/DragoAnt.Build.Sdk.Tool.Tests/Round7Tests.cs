@@ -47,7 +47,7 @@ public sealed class Round7Tests : IDisposable
     public void M8_a_packed_analyzer_carries_the_projects_tags_and_the_kinds_as_separate_tags()
     {
         var c = Copy("c", "module Roslyn on");
-        var repo = ConsumerWinsTests.Repo(c, "repo", [("PackageTags", "portal"), ("ManagePackageVersionsCentrally", "true")]);
+        var repo = ConsumerWinsTests.Repo(c, "repo", [("PackageTags", "shop"), ("ManagePackageVersionsCentrally", "true")]);
         File.WriteAllText(Path.Combine(repo, "Directory.Packages.props"),
             "<Project>\n  <ItemGroup>\n    <PackageVersion Include=\"Microsoft.CodeAnalysis.Common\" Version=\"4.14.0\" />\n    <PackageVersion Include=\"Microsoft.CodeAnalysis.CSharp\" Version=\"4.14.0\" />\n  </ItemGroup>\n</Project>\n");
         File.WriteAllText(Path.Combine(repo, "My.Analyzers.csproj"),
@@ -56,7 +56,7 @@ public sealed class Round7Tests : IDisposable
         var r = ConsumerWinsTests.Run(repo, null, "pack", "My.Analyzers.csproj", "-nologo", "-p:Version=1.0.0", "-o", Path.Combine(repo, "out"));
         Assert.True(r.Code == 0, r.Output);
         var nuspec = Nuspec(Path.Combine(repo, "out", "My.Analyzers.1.0.0.nupkg"));
-        Assert.Contains("<tags>portal roslyn code-analysis analyzer</tags>", nuspec);
+        Assert.Contains("<tags>shop roslyn code-analysis analyzer</tags>", nuspec);
     }
 
     [Fact]

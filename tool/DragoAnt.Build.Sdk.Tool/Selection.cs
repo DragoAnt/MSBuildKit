@@ -1,45 +1,37 @@
 namespace DragoAnt.Build.Sdk.Tool;
 
-/// <summary>Which modules a copy keeps, and their defaults, and which features of them.</summary>
+/// <summary>Which modules a copy has, and which features of them; the rest is not generated.</summary>
 internal sealed class Selection
 {
     public static readonly string[] Vendors = ["GitHub", "GitLab"];
 
-    /// <summary>Module name to required, on (shipped, on by default), off (shipped, off by default) or out.</summary>
-    public required IReadOnlyDictionary<string, string> Modules { get; init; }
+    public required IReadOnlySet<string> Modules { get; init; }
     public required IReadOnlySet<string> FeaturesIn { get; init; }
     public required IReadOnlyList<ModuleInfo> Order { get; init; }
 
-    public bool Has(string module) => Modules[module] != "out";
+    public bool Has(string module) => Modules.Contains(module);
     public IEnumerable<ModuleInfo> Kept => Order.Where(m => Has(m.Name));
 
     public static Selection Of(Kit kit, Config config)
     {
         var errors = new List<string>();
-        var states = new Dictionary<string, string>();
-        foreach (var m in kit.Modules)
-            states[m.Name] = m.Kind switch { "required" => "required", "default" => "on", _ => "off" };
-        foreach (var (name, state) in config.Modules)
+        // An optional module is in a copy that asks for it.
+        var modules = kit.Modules.Where(m => m.Kind != "optional").Select(m => m.Name).ToHashSet();
+        foreach (var (name, on) in config.Modules)
         {
-            if (!states.ContainsKey(name)) errors.Add($"module {name}: no such module; modules: {string.Join(" ", kit.Modules.Select(m => m.Name))}");
-            else if (states[name] == "required") errors.Add($"module {name}: the SDK cannot work without it");
+            if (kit.Modules.FirstOrDefault(m => m.Name == name) is not { } module) errors.Add($"module {name}: no such module; modules: {string.Join(" ", kit.Modules.Select(m => m.Name))}");
+            else if (module.Kind == "required") errors.Add($"module {name}: the SDK cannot work without it");
             else if (Vendors.Contains(name)) errors.Add($"module {name}: choose the CI vendor with 'ci', not with 'module'");
-            else states[name] = state;
+            else if (on) modules.Add(name);
+            else modules.Remove(name);
         }
-        var chosen = config.Ci.Select(v => v == "github" ? "GitHub" : "GitLab").ToList();
-        foreach (var v in Vendors.Where(states.ContainsKey))
-            states[v] = chosen.Contains(v) ? "on" : "out";
+        modules.RemoveWhere(m => Vendors.Contains(m) && !config.Ci.Contains(m.ToLowerInvariant()));
 
-        var featuresIn = new HashSet<string>();
         foreach (var (name, _) in config.Features)
             if (kit.Features.All(f => f.Name != name))
                 errors.Add($"feature {name}: no such feature; features: {string.Join(" ", kit.Features.Select(f => f.Name))}");
-        foreach (var f in kit.Features)
-        {
-            var wanted = config.Features.GetValueOrDefault(f.Name, "in") == "in";
-            if (wanted && states.GetValueOrDefault(f.Module, "out") != "out") featuresIn.Add(f.Name);
-        }
+        var features = kit.Features.Where(f => modules.Contains(f.Module) && config.Features.GetValueOrDefault(f.Name, true)).Select(f => f.Name).ToHashSet();
         if (errors.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, errors));
-        return new Selection { Modules = states, FeaturesIn = featuresIn, Order = kit.Modules };
+        return new Selection { Modules = modules, FeaturesIn = features, Order = kit.Modules };
     }
 }

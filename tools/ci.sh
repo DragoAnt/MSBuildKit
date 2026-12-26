@@ -98,7 +98,7 @@ case "$step" in
     mkdir -p "$(dirname "$out")"; sed -n '/^files:/,$p' "$work/sdk.lock" > "$out"
     ! grep -q "$(printf '\r')" "$out" || fail "the sample manifest has CR line ends" ;;
   same-manifests)
-    cmp "$1" "$2" > /dev/null || { diff "$1" "$2" || :; fail "gen/ of the sample differs between the OSes"; } ;;
+    cmp "$1" "$2" > /dev/null || { diff "$1" "$2" || :; fail "Sdk/ of the sample differs between the OSes"; } ;;
   release-version)
     tag=$1; pre=$2
     case "$tag" in tool-v*) id=DragoAnt.Build.Sdk.Tool; version=${tag#tool-v} ;; *) id=DragoAnt.Build.Sdk; version=${tag#[vV]} ;; esac

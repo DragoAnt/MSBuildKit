@@ -31,7 +31,7 @@ public sealed class TestCommandTests : IDisposable
         var r = TestKit.DaSdk("test", c);
         Assert.True(r.Code == 0, r.All);
         Assert.DoesNotContain("FAIL", r.Output);
-        foreach (var line in new[] { "gen/ is what sdk.yml generates", "it packs", "every check has the one shape", "every code has its docs section", "a repository restores it and gets each module's default",
+        foreach (var line in new[] { "Sdk/ is what sdk.yml generates", "it packs", "every check has the one shape", "every code has its docs section", "a repository restores it; its modules run by default",
                      "it imports company/init.props, company/init.targets", "stops with NWBCORE003", "tests/Own/Own.csproj passes" })
             Assert.Matches($"(?m)^ok:   .*{System.Text.RegularExpressions.Regex.Escape(line)}", r.Output);
         Assert.False(Directory.Exists(Path.Combine(Path.GetDirectoryName(c)!, "dist")));
@@ -52,8 +52,8 @@ public sealed class TestCommandTests : IDisposable
         File.AppendAllText(Path.Combine(TestKit.Gen(c), "Sdk.props"), "<!-- edit -->\n");
         var r = TestKit.DaSdk("test", c, "--package", package);
         Assert.Equal(1, r.Code);
-        Assert.Contains("FAIL: gen/ is what sdk.yml generates", r.Output);
-        Assert.Contains("FAIL: it holds gen/ and the company's files, byte for byte", r.Output);
+        Assert.Contains("FAIL: Sdk/ is what sdk.yml generates", r.Output);
+        Assert.Contains("FAIL: it holds Sdk/ and the company's files, byte for byte", r.Output);
         Assert.Contains("company/init.targets", r.Output);
         Assert.DoesNotContain("it packs", r.Output);
         Assert.Equal(1, TestKit.DaSdk("test", c, "--package", "none.nupkg").Code);

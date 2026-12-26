@@ -34,11 +34,9 @@ internal static class TemplateRunner
                 ["CodePrefix"] = config.CodePrefix,
                 ["CodePrefixLower"] = config.CodePrefix.ToLowerInvariant(),
                 ["Prefix"] = config.Prefix,
-                ["HelpUrl"] = config.HelpFromDocs ? $"$(_{config.PropertyPrefix}DocsUrl)/codes.html" : config.HelpUrl,
+                ["HelpUrl"] = config.HelpUrl,
                 ["LocalFolder"] = config.LocalFolder,
                 ["TestsCsprojRefused"] = config.TestsCsprojSwitch == "refuse" ? "true" : "false",
-                ["DocsUrl"] = System.Security.SecurityElement.Escape(config.DocsUrl),
-                ["HasDocsUrl"] = config.DocsUrl.Length > 0 ? "true" : "false",
             };
             foreach (var m in kit.Modules) parameters["Module_" + m.Name] = selection.Has(m.Name) ? "true" : "false";
             foreach (var f in kit.Features) parameters[f.Symbol] = selection.FeaturesIn.Contains(f.Name) ? "true" : "false";
@@ -92,8 +90,6 @@ internal static class TemplateRunner
             ["HelpUrl"] = Text("__HELP_URL__"),
             ["LocalFolder"] = Text("__LOCAL_FOLDER__"),
             ["TestsCsprojRefused"] = Bool(),
-            ["DocsUrl"] = Text("__DOCS_URL__"),
-            ["HasDocsUrl"] = Bool(),
         };
         var modifiers = new JsonArray();
         foreach (var m in kit.Modules)

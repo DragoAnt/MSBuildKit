@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace DragoAnt.Build.Sdk.Tool.Tests;
 
-/// <summary>Round 9: a flat gen/ with no copies, the company folder, LF.</summary>
+/// <summary>Round 9: a flat Sdk/ with no copies, the company folder, LF.</summary>
 public sealed class Round9Tests : IDisposable
 {
     readonly Scratch scratch = new();
@@ -25,9 +25,9 @@ public sealed class Round9Tests : IDisposable
         Assert.True(r.Code == 0, r.All);
         var gen = TestKit.Gen(c);
         var top = Directory.EnumerateFileSystemEntries(gen).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
-        Assert.Equal(["Contoso.Build.CiMetadata", "Contoso.Build.Core", "Contoso.Build.EF", "Contoso.Build.GitLab",
+        Assert.Equal(["Contoso.Build.CiMetadata", "Contoso.Build.Core", "Contoso.Build.GitLab",
             "Contoso.Build.Locals", "Contoso.Build.Microsoft", "Contoso.Build.Packaging", "Contoso.Build.Parity", "Contoso.Build.Roslyn", "Contoso.Build.Sdk.csproj", "Contoso.Build.Testing",
-            "Directory.Build.props", "Directory.Build.targets", "README.md", "Sdk.props", "Sdk.targets", "THIRD-PARTY-NOTICES.txt"], top);
+            "Directory.Build.props", "Directory.Build.targets", "README.md", "Sdk.props", "Sdk.targets", "THIRD-PARTY-NOTICES.txt", "docs"], top);
     }
 
     [Fact]

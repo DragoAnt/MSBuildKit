@@ -27,7 +27,7 @@ feature Core.LocalVersionCheck docs/reference/versioning.md
 feature Core.ImplicitVersionsAudit docs/reference/build.md
 feature Core.TwaeAudit docs/reference/build.md
 feature Core.LegacyLocalFolders docs/reference/local-files.md
-feature Core.LocalFolderReadme docs/reference/local-files.md
+feature Core.LocalFolderReadme docs/reference/local-files.md res/folder-readme.md
 feature Core.InitHooks docs/how-tos/customizing.md
 feature GitLab.SourceLinkHost docs/reference/ci.md
 feature GitLab.DeferredBuild docs/reference/ci.md

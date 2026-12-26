@@ -96,7 +96,7 @@ public sealed class Round5Tests : IDisposable
     [Fact]
     public void Nothing_the_consumer_does_not_read_is_written_or_shipped()
     {
-        var c = TestKit.Config(scratch, "c", ["prefix Northwind.Build", "property-prefix NWB_", "code-prefix NWB", "ci github", "ci gitlab", "feature CiMetadata.Branch out", "feature CiMetadata.Commit out", "module Microsoft on"]);
+        var c = TestKit.Config(scratch, "c", ["prefix Northwind.Build", "property-prefix NWB_", "code-prefix NWB", "ci github", "ci gitlab", "feature CiMetadata.Branch off", "feature CiMetadata.Commit off", "module Microsoft on"]);
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         var gen = TestKit.Gen(c);

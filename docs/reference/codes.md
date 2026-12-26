@@ -124,7 +124,7 @@ It cannot be switched off.
 
 **A CI packs the developer machine's version**
 
-`DASDKVER009` (error) — a pack with `CI=true` whose version is `9999.x`: a CI neither the GitHub nor the GitLab module knows, a tag `v9999.0.0`, or a `-p:Version`; published, it would sort above every release.
+`DASDKVER009` (error) — a pack with `CI=true` whose version is `9999.x`: a CI no module knows, a tag `v9999.0.0`, or a `-p:Version`; published, it would sort above every release.
 
 **Message:** '&lt;project&gt;' is packed on a CI (CI=true) as &lt;value&gt;, the version of a developer machine, which is never published.
 
@@ -162,7 +162,7 @@ Background: [reference checks](./build.md#reference-checks), [central package ve
 
 **Fix:** Delete the `<PackageVersion Include="..." Version="..." />` line of each to take the SDK's versions.
 
-**Or:** Pin the family by the property in brackets, e.g. `<DASDK_MicrosoftPackagesVersion>10.0.1</DASDK_MicrosoftPackagesVersion>` in Directory.Packages.props.
+**Or:** Pin the family by the property in brackets, in Directory.Packages.props.
 
 **Or:** Turn the SDK's versions off: `<DASDK_ImplicitPackageVersions>False</DASDK_ImplicitPackageVersions>`
 

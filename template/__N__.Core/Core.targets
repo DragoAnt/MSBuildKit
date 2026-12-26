@@ -45,25 +45,14 @@
 
   <!--#if (Feature_Core_LocalFolderReadme) -->
   <!-- The repository's own folder gets a README naming what it is, written once on a developer machine when the folder
-       is there and the file is not; it is never overwritten. Its text is company/folder-readme.md when the company has one.
+       is there and the file is not; it is never overwritten. Its text is company/folder-readme.md, or the SDK's own.
        __P__LocalFolderReadme=false writes nothing. -->
   <PropertyGroup>
     <__P__LocalFolderReadme Condition="'$(__P__LocalFolderReadme)'==''">true</__P__LocalFolderReadme>
   </PropertyGroup>
   <Target Name="___P__WriteLocalFolderReadme"
           Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__LocalFolderReadme)'=='true' AND '$(__P__IsDevEnv)'=='True' AND Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__') AND !Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md')">
-    <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)../../company/folder-readme.md')">
-      <___P__LocalFolderReadmeText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../company/folder-readme.md').TrimEnd().Replace('{docs-url}', '$(___P__DocsUrl)').Replace('{package}', '__N__.Sdk').Replace('{folder}', '__LOCAL_FOLDER__'))</___P__LocalFolderReadmeText>
-    </PropertyGroup>
-    <ItemGroup Condition="'$(___P__LocalFolderReadmeText)'==''">
-      <___P__LocalFolderReadmeLine Include="# __LOCAL_FOLDER__" />
-      <___P__LocalFolderReadmeLine Include="This folder holds what this repository customizes for the __N__.Sdk build SDK: local-file templates in .local/ and init files in .init/." />
-      <___P__LocalFolderReadmeLine Include="The SDK wrote this file because it was missing and never changes it; set __P__LocalFolderReadme=false to stop it." />
-      <!--#if (HasDocsUrl) -->
-      <___P__LocalFolderReadmeLine Include="Documentation: $(___P__DocsUrl)" />
-      <!--#endif -->
-    </ItemGroup>
-    <WriteLinesToFile File="$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md" Lines="$(___P__LocalFolderReadmeText);@(___P__LocalFolderReadmeLine)" Overwrite="true" ContinueOnError="true" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)res/folder-readme.md" DestinationFiles="$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md" ContinueOnError="true" />
   </Target>
   <!--#endif -->
 
@@ -378,28 +367,32 @@
     <PropertyGroup>
       <___P__TF_ProjNodeCount>@(___P__TF_NodeCheckXmlResult-&gt;Count())</___P__TF_ProjNodeCount>
       <___P__TFs_ProjNodeCount>@(___P__TFs_NodeCheckXmlResult-&gt;Count())</___P__TFs_ProjNodeCount>
+      <___P__ComparesFrameworks>true</___P__ComparesFrameworks>
+      <!--#if (Module_Roslyn) -->
+      <___P__ComparesFrameworks Condition="'$(___P__RoslynKind)'=='True'">false</___P__ComparesFrameworks>
+      <!--#endif -->
     </PropertyGroup>
 
-    <Warning Condition="'$(___P__RoslynKind)'!='True'
+    <Warning Condition="'$(___P__ComparesFrameworks)'=='true'
                         AND '$(__P__TargetFramework_Proj)'!=''
                       AND '$(__P__TargetFramework_Shared)'!=''
                       AND '$(__P__TargetFramework_Proj)'=='$(__P__TargetFramework_Shared)'" Code="__C__SHARED006" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared006"
            File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 
-    <Warning Condition="'$(___P__RoslynKind)'!='True'
+    <Warning Condition="'$(___P__ComparesFrameworks)'=='true'
                         AND '$(__P__TargetFrameworks_Proj)'!=''
                       AND '$(__P__TargetFrameworks_Shared)'!=''
                       AND '$(__P__TargetFrameworks_Proj)'=='$(__P__TargetFrameworks_Shared)'" Code="__C__SHARED007" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared007"
            File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 
-    <Warning Condition="'$(___P__RoslynKind)'!='True'
+    <Warning Condition="'$(___P__ComparesFrameworks)'=='true'
                         AND '$(__P__TargetFramework_Proj)'!=''
                         AND '$(__P__TargetFramework_Shared)'!=''
                         AND '$(__P__TargetFramework_Proj)'!='$(__P__TargetFramework_Shared)'
                         AND '$(__P__TargetFrameworks_Proj)'==''" Code="__C__SHARED008" HelpLink="$(__P__CodesHelpBaseUrl)#__c__shared008"
              File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
 
-    <Warning Condition="'$(___P__RoslynKind)'!='True'
+    <Warning Condition="'$(___P__ComparesFrameworks)'=='true'
                         AND '$(__P__TargetFrameworks_Proj)'!=''
                         AND '$(__P__TargetFrameworks_Shared)'!=''
                         AND '$(__P__TargetFrameworks_Proj)'!='$(__P__TargetFrameworks_Shared)'

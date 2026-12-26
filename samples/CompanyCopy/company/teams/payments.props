@@ -3,7 +3,7 @@
   <!-- The team payments, for a repository with <CTSDK_Team>payments</CTSDK_Team> above its Sdk.props import. What it leaves
        unset, the company's init.props sets. -->
   <PropertyGroup>
-    <PackageTags>$(PackageTags);money</PackageTags>
+    <PackageTags>$(PackageTags);money;team:payments</PackageTags>
     <PackageProjectUrl Condition="'$(PackageProjectUrl)'==''">https://contoso.example/payments</PackageProjectUrl>
   </PropertyGroup>
 

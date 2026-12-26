@@ -1,5 +1,5 @@
 # The kit's own SDK package, DragoAnt.Build.Sdk, generated from the kit like any other copy: the kit is the
-# first user of its generator. tools/pack-sdk.sh runs `da-sdk generate sdk.yml` and packs gen/. Keys: docs/how-tos/generate-sdk.md.
+# first user of its generator. tools/pack-sdk.sh runs `da-sdk generate sdk.yml` and packs Sdk/. Keys: docs/how-tos/generate-sdk.md.
 # company/ holds the values (init.props), the icon and the guard of the names before 11.0.0; migration.yml has those names for `migrate`.
 
 prefix: DragoAnt.Build
@@ -8,6 +8,13 @@ code-prefix: DASDK
 help-url: https://github.com/DragoAnt/MSBuildKit/blob/main/docs/reference/codes.md
 readme: README.md
 notice: omit
+
+# Everything is in the package. Which modules run in a repository that says nothing: company/init.props.
+module:
+  Roslyn: on
+  EF: on
+  Microsoft: on
+  Parity: on
 
 # Both CI vendors, each on by default: a module reads only its own CI.
 ci:

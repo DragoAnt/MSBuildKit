@@ -7,11 +7,12 @@
     <Deterministic Condition="'$(Deterministic)'==''">true</Deterministic>
     <!-- For a packed project alone, and before the .NET SDK, which defaults it to false; unset, a package's build files can
          still turn it on. -->
+    <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)'=='' AND '$(IsPackable)'=='True'">True</GenerateDocumentationFile>
     <!--#if (Feature_Packaging_CsprojDocumentation) -->
     <!-- The csproj's body, still to come, packs the project. -->
     <___P__CsprojPacks Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '(?i)&lt;IsPackable(\s[^&gt;]*)?&gt;\s*true\s*&lt;/'))">True</___P__CsprojPacks>
+    <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)'=='' AND '$(___P__CsprojPacks)'=='True'">True</GenerateDocumentationFile>
     <!--#endif -->
-    <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)'=='' AND ('$(IsPackable)'=='True' OR '$(___P__CsprojPacks)'=='True')">True</GenerateDocumentationFile>
     <!-- Normalizes the source paths in PDBs; only on CI, so local debugging keeps real paths. The two defaults are
          written 'TRUE': Sdk.targets takes them back, spelled so, from a project that is not packed. -->
     <___P__CiBuildDefault Condition="'$(ContinuousIntegrationBuild)'=='' AND '$(__P__IsDevEnv)'!='True'">true</___P__CiBuildDefault>
@@ -30,11 +31,6 @@
          set it empty in the csproj (or -p:__P__ReleasesUrl=) to leave the link out. -->
     <__P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'==''">auto</__P__ReleasesUrl>
     <!--#endif -->
-  </PropertyGroup>
-
-  <!-- A package of a team has the tag team:<team>, written as a company file writes its own: added to those before it. -->
-  <PropertyGroup Condition="'$(___P__LoadedTeam)'!='' AND '$(__P__TeamNameTag)'!='false'">
-    <PackageTags>$(PackageTags);team:$(___P__LoadedTeam.ToLowerInvariant())</PackageTags>
   </PropertyGroup>
 
 </Project>

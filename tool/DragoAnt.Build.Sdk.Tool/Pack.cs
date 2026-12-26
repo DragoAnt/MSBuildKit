@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.Build.Sdk.Tool;
 
 /// <summary>
-/// da-sdk pack: packs gen/&lt;id&gt;.csproj into &lt;out&gt;/&lt;id&gt;.&lt;version&gt;.nupkg (default
+/// da-sdk pack: packs Sdk/&lt;id&gt;.csproj into &lt;out&gt;/&lt;id&gt;.&lt;version&gt;.nupkg (default
 /// out: dist/ beside the configuration), build output in a scratch folder; the version is the argument, else the
 /// VersionPrefix of Directory.Version.props beside the configuration. Prints the package path.
 /// </summary>
