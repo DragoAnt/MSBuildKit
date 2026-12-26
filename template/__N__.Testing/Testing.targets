@@ -33,12 +33,9 @@
   </PropertyGroup>
   <!--#endif -->
 
-  <PropertyGroup Condition="'$(___P__IsTestsOrLib)'=='True' And '$(ExcludeFromCodeCoverage)'==''">
-    <ExcludeFromCodeCoverage>True</ExcludeFromCodeCoverage>
-  </PropertyGroup>
-
-  <!-- Microsoft.Testing.Platform: testconfig.json next to the project is copied to the output. -->
   <PropertyGroup Condition="'$(___P__IsTestsOrLib)'=='True'">
+    <ExcludeFromCodeCoverage Condition="'$(ExcludeFromCodeCoverage)'==''">True</ExcludeFromCodeCoverage>
+    <!-- Microsoft.Testing.Platform: testconfig.json next to the project is copied to the output. -->
     <MTPTestConfigFileName Condition="'$(MTPTestConfigFileName)'==''">testconfig.json</MTPTestConfigFileName>
   </PropertyGroup>
 
@@ -67,40 +64,31 @@
   <Choose>
     <When Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsProject)'=='True' AND '$(EnableMicrosoftTestingPlatform)'=='True'">
       <ItemGroup Condition="'$(___P__BringsTestStack)'=='True'">
-        <PackageReference Include="xunit.v3.mtp-v2" Exclude="@(PackageReference)" Allowed="True" />
-        <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Exclude="@(PackageReference)" Allowed="True" />
-        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Exclude="@(PackageReference)" Allowed="True" />
+        <PackageReference Include="xunit.v3.mtp-v2;Microsoft.Testing.Extensions.CodeCoverage;Microsoft.Testing.Extensions.TrxReport" Exclude="@(PackageReference)" Allowed="True" />
       </ItemGroup>
     </When>
     <When Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsProject)'=='True'">
       <ItemGroup>
         <PackageReference Include="Microsoft.NET.Test.Sdk" Exclude="@(PackageReference)" Allowed="True" />
-        <PackageReference Include="xunit.runner.visualstudio" Exclude="@(PackageReference)" Allowed="True">
-          <PrivateAssets>all</PrivateAssets>
-          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
+        <PackageReference Include="xunit.runner.visualstudio" Exclude="@(PackageReference)" Allowed="True" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
         <PackageReference Include="xunit.v3" Exclude="@(PackageReference)" Allowed="True" Condition="'$(___P__BringsTestStack)'=='True'" />
       </ItemGroup>
     </When>
   </Choose>
 
   <ItemGroup Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsLibProject)'=='True' AND '$(___P__BringsTestStack)'=='True'">
-    <PackageReference Include="xunit.v3.assert" Exclude="@(PackageReference)" Allowed="True" />
-    <PackageReference Include="xunit.v3.extensibility.core" Exclude="@(PackageReference)" Allowed="True" />
+    <PackageReference Include="xunit.v3.assert;xunit.v3.extensibility.core" Exclude="@(PackageReference)" Allowed="True" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(___P__UsesXUnitV3)'=='True'">
     <Using Include="Xunit" />
+    <Content Include="$(XunitRunnerConfigFileName)" CopyToOutputDirectory="PreserveNewest"
+             Condition="'$(IsTestsProject)'=='True' AND Exists('$(XunitRunnerConfigFileName)')" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsProject)'=='True'">
     <XunitRunnerConfigFileName Condition="'$(XunitRunnerConfigFileName)'==''">xunit.runner.json</XunitRunnerConfigFileName>
   </PropertyGroup>
-
-  <ItemGroup Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsProject)'=='True'">
-    <Content Include="$(XunitRunnerConfigFileName)" CopyToOutputDirectory="PreserveNewest"
-             Condition="Exists('$(XunitRunnerConfigFileName)')" />
-  </ItemGroup>
 
   <!--#if (Feature_Testing_Scaffold) -->
   <!-- Opt-in scaffold: __P__ScaffoldTestConfig=True writes a starter xunit.runner.json on a local build. -->
@@ -127,10 +115,8 @@
     <PackageReference Include="AwesomeAssertions" Exclude="@(PackageReference)" Allowed="True" Condition="'$(__P__TestsAssertions)'=='AwesomeAssertions'" />
 
     <PackageReference Include="NSubstitute" Exclude="@(PackageReference)" Allowed="True" Condition="'$(__P__TestsMocking)'=='NSubstitute'" />
-    <PackageReference Include="NSubstitute.Analyzers.CSharp" Exclude="@(PackageReference)" Allowed="True" Condition="'$(__P__TestsMocking)'=='NSubstitute'">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
+    <PackageReference Include="NSubstitute.Analyzers.CSharp" Exclude="@(PackageReference)" Allowed="True" Condition="'$(__P__TestsMocking)'=='NSubstitute'"
+                      PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
   </ItemGroup>
   <ItemGroup Condition="'$(___P__IsTestsOrLib)'=='True' AND '$(__P__TestsImplicitReferences)'!='False'">
     <Using Include="FluentAssertions" Condition="'$(__P__TestsAssertions)'=='FluentAssertions'" />
@@ -149,9 +135,7 @@
   <PropertyGroup Condition="'$(InternalsVisibleToAllTestsProjects)'=='True'">
     <__P__TestsDir Condition="'$(__P__TestsDir)'==''">$(__P__SlnFileDirectory)</__P__TestsDir>
     <__P__TestsDir Condition="'$(__P__TestsDir)'=='' AND '$(__P__GitRoot)'!=''">$(__P__GitRoot)/</__P__TestsDir>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(InternalsVisibleToAllTestsProjects)'=='True' AND '$(__P__TestsDir)'!='' AND !$(__P__TestsDir.EndsWith('/')) AND !$(__P__TestsDir.EndsWith('\'))">
-    <__P__TestsDir>$(__P__TestsDir)/</__P__TestsDir>
+    <__P__TestsDir Condition="'$(__P__TestsDir)'!='' AND !$(__P__TestsDir.EndsWith('/')) AND !$(__P__TestsDir.EndsWith('\'))">$(__P__TestsDir)/</__P__TestsDir>
   </PropertyGroup>
 
   <!-- In a target: a search of the whole repository is paid by a project that compiles, not by every evaluation. -->
@@ -163,8 +147,7 @@
       <InternalVisibleToProj Include="@(_AllCsprojsUnderTestsDir)"
                              Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(___P__TestsProjectNameRegex_Shared)'))
                                         OR $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(___P__TestsLibProjectNameRegex_Shared)'))" />
-      <InternalsVisibleTo Include="@(InternalVisibleToProj->'%(Filename)')" />
-      <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+      <InternalsVisibleTo Include="@(InternalVisibleToProj->'%(Filename)');DynamicProxyGenAssembly2" />
     </ItemGroup>
   </Target>
   <!--#endif -->

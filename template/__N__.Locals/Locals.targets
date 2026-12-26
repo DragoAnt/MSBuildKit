@@ -36,8 +36,6 @@
 
   <Target Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__IsDevEnv)'=='True' AND '$(LocalSecretsTemplate)'!='' AND !Exists('$(LocalSecretsTemplate)')"
           Name="CreateLocalSecretsTemplate">
-    <MakeDir Directories="$(LocalSecretsTemplateDir)" Condition="!Exists('$(LocalSecretsTemplateDir)')" />
-
     <WriteLinesToFile
       File="$(LocalSecretsTemplate)"
       Overwrite="true"
@@ -48,8 +46,6 @@
 
   <Target Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__IsDevEnv)'=='True' AND '$(LocalSecrets)'!='' AND !Exists('$(LocalSecrets)')"
           Name="CreateLocalSecrets" AfterTargets="CreateLocalSecretsTemplate">
-    <MakeDir Directories="$(LocalSecretsDir)" Condition="!Exists('$(LocalSecretsDir)')" />
-
     <Copy Condition="Exists('$(LocalSecretsTemplate)')" SourceFiles="$(LocalSecretsTemplate)" DestinationFiles="$(LocalSecrets)" />
 
     <WriteLinesToFile
@@ -70,7 +66,6 @@
     <!-- A .gitignore without a final newline gets one first, so the line is a line of its own. -->
     <PropertyGroup>
       <___P__GitIgnoreText Condition="Exists('$(MSBuildProjectDirectory)/.gitignore')">$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/.gitignore'))</___P__GitIgnoreText>
-      <___P__GitIgnoreLead></___P__GitIgnoreLead>
       <___P__GitIgnoreLead Condition="'$(___P__GitIgnoreText)'!='' AND !$(___P__GitIgnoreText.EndsWith('%0A'))">%0A</___P__GitIgnoreLead>
     </PropertyGroup>
     <WriteLinesToFile File="$(MSBuildProjectDirectory)/.gitignore" Overwrite="false" Lines="$(___P__GitIgnoreLead)$(CopySecretsToProjectFileName)"
@@ -86,26 +81,14 @@
     <_LocalCompileNamespace Condition="'$(_LocalCompileNamespace)'==''">$(MSBuildProjectName)</_LocalCompileNamespace>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(UserSecretsId)' != ''">
-    <LocalCompileFile Include="@(LocalCompile->'$(LocalSecretsDir)/%(Filename)%(Extension)')"
+  <ItemGroup>
+    <LocalCompileFile Include="@(LocalCompile->'$(LocalSecretsDir)/%(Filename)%(Extension)')" Condition="'$(UserSecretsId)' != ''"
                       Template="$(LocalCompileTemplateDir)%(Filename)%(Extension)" />
-  </ItemGroup>
-
-  <ItemGroup>
     <LocalCompileFile Update="@(LocalCompileFile)" Visible="False" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Include="@(LocalCompileFile)">
-      <Link>%(Filename)</Link>
-    </Compile>
+    <Compile Include="@(LocalCompileFile)" Link="%(Filename)" />
   </ItemGroup>
 
   <Target Condition="'$(DesignTimeBuild)'!='true' AND '@(LocalCompileFile)'!=''" Name="CreateLocalCompileFiles">
-    <MakeDir Directories="$(LocalSecretsDir)" Condition="!Exists('$(LocalSecretsDir)')" />
-
-    <MakeDir Directories="$(LocalCompileTemplateDir)" Condition="!Exists('$(LocalCompileTemplateDir)')" />
-
     <WriteLinesToFile
       File="%(LocalCompileFile.Template)"
       Condition="!Exists('%(LocalCompileFile.Template)')"

@@ -43,14 +43,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.Common" Allowed="True">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>all</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Allowed="True">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>all</IncludeAssets>
-    </PackageReference>
+    <PackageReference Include="Microsoft.CodeAnalysis.Common;Microsoft.CodeAnalysis.CSharp" Allowed="True" PrivateAssets="all" IncludeAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" Allowed="True" PrivateAssets="all" IncludeAssets="all" Condition="'$(IsCodeFixer)'=='True'" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Allowed="True" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive"
+                      Condition="'$(IsSourceGenerator)'=='true'" />
   </ItemGroup>
 
   <!-- Analyzer: the assembly NEVER references Microsoft.CodeAnalysis.Workspaces.Common - that lives in the
@@ -68,10 +64,7 @@
     <__P__CodeFixer Condition="'$(__P__HasCodeFixer)'=='True' AND '$(__P__CodeFixer)'=='' AND '$(___P__AutoCodeFixerName)'!='$(MSBuildProjectName)'">$(MSBuildProjectDirectory)/../$(___P__AutoCodeFixerName)/$(___P__AutoCodeFixerName).csproj</__P__CodeFixer>
 
     <___P__HasCodeFixesProject Condition="'$(__P__HasCodeFixer)'=='True' AND '$(__P__CodeFixer)'!='' AND Exists('$(__P__CodeFixer)')">True</___P__HasCodeFixesProject>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(___P__HasCodeFixesProject)'=='True'">
-    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);___P__AddCodeFixesToAnalyzerPackage</TargetsForTfmSpecificContentInPackage>
+    <TargetsForTfmSpecificContentInPackage Condition="'$(___P__HasCodeFixesProject)'=='True'">$(TargetsForTfmSpecificContentInPackage);___P__AddCodeFixesToAnalyzerPackage</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
 
   <!-- Code-fix provider: ships inside the sibling analyzer's package, never on its own. -->
@@ -81,22 +74,8 @@
     <Description Condition="'$(Description)'==''">Code fix providers</Description>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(IsCodeFixer)'=='True'">
-    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" Allowed="True">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>all</IncludeAssets>
-    </PackageReference>
-  </ItemGroup>
-
   <PropertyGroup Condition="'$(IsSourceGenerator)'=='true'">
     <CopyLocalLockFileAssemblies Condition="'$(CopyLocalLockFileAssemblies)'==''">true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
-
-  <ItemGroup Condition="'$(IsSourceGenerator)'=='true'">
-    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Allowed="True">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-  </ItemGroup>
 
 </Project>

@@ -24,6 +24,8 @@
     <RepositoryType Condition="'$(RepositoryType)'==''">git</RepositoryType>
     <PackageProjectUrl Condition="'$(PackageProjectUrl)'=='' AND '$(RepositoryUrl)'!=''">$(RepositoryUrl)</PackageProjectUrl>
 
+    <___P__ResolvePackageUrlsDependsOn Condition="'$(SourceControlInformationFeatureSupported)'=='true'">InitializeSourceControlInformation</___P__ResolvePackageUrlsDependsOn>
+
     <!-- Symbols go to nuget.org as a .snupkg next to the .nupkg; skipped when there is no
          separate PDB to ship. -->
     <IncludeSymbols Condition="'$(IncludeSymbols)'=='' And '$(IncludeBuildOutput)'!='false' And '$(DebugType)'!='embedded' And '$(DebugType)'!='none'">true</IncludeSymbols>
@@ -72,7 +74,6 @@
        that predate embedded icons. -->
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(___P__PacksIcon)'=='True' AND '$(PackageIconUrl)'=='' AND '$(__P__DefaultPackageIconUrl)'!=''">
     <PackageIconUrl>$(__P__DefaultPackageIconUrl)</PackageIconUrl>
-    <___P__SetsIconUrl>True</___P__SetsIconUrl>
   </PropertyGroup>
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
     <__P__PackageIconSourcePath Condition="'$(__P__PackageIconSourcePath)'=='' AND '$(___P__PacksIcon)'=='True'">$(PackageIconPath)</__P__PackageIconSourcePath>
@@ -108,9 +109,6 @@
 
   <!-- The tags as one clean list. Repository and project URLs are only final after Source Link has read the git remote,
        so the defaults that depend on them are resolved in a target. -->
-  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
-    <___P__ResolvePackageUrlsDependsOn Condition="'$(SourceControlInformationFeatureSupported)'=='true'">InitializeSourceControlInformation</___P__ResolvePackageUrlsDependsOn>
-  </PropertyGroup>
   <Target Name="__P__ResolvePackageUrls" Condition="'$(___P__PackagingOn)'=='True'"
           BeforeTargets="GenerateNuspec"
           DependsOnTargets="$(___P__ResolvePackageUrlsDependsOn)">
