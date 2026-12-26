@@ -24,7 +24,7 @@ EOF
 chmod +x "$cp_out/bin/dotnet"
 cp_path=$PATH; PATH="$cp_out/bin:$PATH"
 CP_OTHER=tool-1.0.0/; export CP_OTHER
-cp_check "an oldest released tool that generates other files stops a change that does not raise tool-version" 1 "generate other files from this content (1.0.0: own, 1.0.0: sample)" "$here" "$cp_out/feed" tool
+cp_check "an oldest released tool that generates other files stops a change that does not raise tool-version" 1 "generate other files from this content (1.0.0: own, 1.0.0: sample, 1.0.0: large)" "$here" "$cp_out/feed" tool
 CP_OTHER=copy-11.0.0
 cp_check "a tool that reads a released content differently is stopped" 1 "it has to read every older content" "$here" "$cp_out/feed" content
 PATH=$cp_path; unset CP_OTHER
