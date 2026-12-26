@@ -91,6 +91,8 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
         var features = Features();
         string[] values = File.Exists(config.Values) && !own ? [File.ReadAllText(config.Values)] : [];
         var inventory = Inventory.Of(generated, pp, cp);
+        // The kit's page has the defaults of its own package.
+        var switches = selection.Kept.Select(m => Generator.CopyName(config, "Module_" + m.Name)).ToHashSet();
         var sb = new StringBuilder();
         sb.Append($"# Properties and items\n\nEvery public property and item of {config.PackageId}, written by the SDK generator. **set**: a value a repository may set, above the `Sdk.props` import unless the row says otherwise. **out**: a value the SDK computes, to read. A module's feature is named where the property belongs to one.\n");
         var all = inventory.Properties.Select(p => (Name: p.Key, Where: p.Value, Item: false)).Concat(inventory.Items.Select(p => (Name: p.Key, Where: p.Value, Item: true)))
@@ -106,7 +108,7 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
                 // The company's default comes before the kit's.
                 var ours = Default(values, name);
                 var value = Default(generated.Select(f => f.Text), name);
-                sb.Append($"| <a id=\"{name}\"></a>`{name}` | {row.Kind ?? (value != null ? "set" : item ? "item" : "")} | {(ours != null ? Cell(ours) : name == Generator.CopyName(config, "Module_" + module) ? Cell(value) : row.Default is { Length: > 0 } d ? Links(d) : Cell(value))} | {features.GetValueOrDefault(name, "")} | {Links(row.Meaning ?? "")} |\n");
+                sb.Append($"| <a id=\"{name}\"></a>`{name}` | {row.Kind ?? (value != null ? "set" : item ? "item" : "")} | {(ours != null ? Cell(ours) : switches.Contains(name) ? Cell(value) : row.Default is { Length: > 0 } d ? Links(d) : Cell(value))} | {features.GetValueOrDefault(name, "")} | {Links(row.Meaning ?? "")} |\n");
             }
         }
         foreach (var file in CustomFiles.Files(config))

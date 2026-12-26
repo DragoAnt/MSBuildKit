@@ -76,8 +76,11 @@ public sealed class LayoutTests : IDisposable
         var on = Copy("on", "module EF on");
         Assert.Contains("<NWB_Module_EF Condition=\"'$(NWB_Module_EF)'==''\">true</NWB_Module_EF>", TestKit.Read(on, "Sdk.props"));
 
+        Assert.Contains("`NWB_Module_EF` | set | `true` |", TestKit.Read(on, "docs/properties.md"));
+
         var c = TestKit.Company(TestKit.Config(scratch, "quiet", [.. TestKit.Minimal, "module EF on"]), ("init.props", TestKit.Values(("NWB_Module_EF", "false"))));
         Ok(TestKit.DaSdk("generate", c));
+        Assert.Contains("`NWB_Module_EF` | set | `false` |", TestKit.Read(c, "docs/properties.md"));
         string Ef(string name, params (string, string)[] set) => ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(c, name, set), null, ["NWB_EFScriptsDir"])["NWB_EFScriptsDir"];
         Assert.Equal("", Ef("quiet-repo"));
         Assert.NotEqual("", Ef("loud-repo", ("NWB_Module_EF", "true")));
