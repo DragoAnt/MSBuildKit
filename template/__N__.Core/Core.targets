@@ -231,16 +231,10 @@
        one csproj are an error (SHARED010). A Roslyn kind owns its target framework (ROSLYN002). -->
   <Target Name="SharedPropertiesProjectAudit" BeforeTargets="Restore;CoreCompile">
 
-    <PropertyGroup>
-      <___P__SPC_CsprojText>$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)'))</___P__SPC_CsprojText>
-      <___P__HasTargetFramework Condition="$(___P__SPC_CsprojText.Contains('&lt;TargetFramework&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFramework '))">True</___P__HasTargetFramework>
-      <___P__HasTargetFrameworks Condition="$(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__SPC_CsprojText.Contains('&lt;TargetFrameworks '))">True</___P__HasTargetFrameworks>
-    </PropertyGroup>
-
-    <XmlPeek Condition="'$(___P__HasTargetFramework)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition)]">
+    <XmlPeek Condition="$(___P__CsprojCode.Contains('&lt;TargetFramework'))" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition)]">
       <Output TaskParameter="Result" ItemName="___P__TF_NodeCheckXmlResult" />
     </XmlPeek>
-    <XmlPeek Condition="'$(___P__HasTargetFrameworks)'=='True'" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup[not(@Condition)]/TargetFrameworks[not(@Condition)]">
+    <XmlPeek Condition="$(___P__CsprojCode.Contains('&lt;TargetFramework'))" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup[not(@Condition)]/TargetFrameworks[not(@Condition)]">
       <Output TaskParameter="Result" ItemName="___P__TFs_NodeCheckXmlResult" />
     </XmlPeek>
     <PropertyGroup>

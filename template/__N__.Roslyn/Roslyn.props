@@ -9,9 +9,9 @@
        All four name this file; the kind comes from the property the csproj imports it through, or from
        IsCodeAnalyzer / IsCodeFixer / IsSourceGenerator set above the import. -->
   <PropertyGroup>
-    <IsCodeAnalyzer Condition="'$(IsCodeAnalyzer)'=='' AND $(___P__CsprojText.Contains('CodeAnalyzerCommonPropsPath'))">True</IsCodeAnalyzer>
-    <IsCodeFixer Condition="'$(IsCodeFixer)'=='' AND $(___P__CsprojText.Contains('CodeFixerCommonPropsPath'))">True</IsCodeFixer>
-    <IsSourceGenerator Condition="'$(IsSourceGenerator)'=='' AND $(___P__CsprojText.Contains('SourceGeneratorCommonPropsPath'))">true</IsSourceGenerator>
+    <IsCodeAnalyzer Condition="'$(IsCodeAnalyzer)'=='' AND $(___P__CsprojCode.Contains('CodeAnalyzerCommonPropsPath'))">True</IsCodeAnalyzer>
+    <IsCodeFixer Condition="'$(IsCodeFixer)'=='' AND $(___P__CsprojCode.Contains('CodeFixerCommonPropsPath'))">True</IsCodeFixer>
+    <IsSourceGenerator Condition="'$(IsSourceGenerator)'=='' AND $(___P__CsprojCode.Contains('SourceGeneratorCommonPropsPath'))">true</IsSourceGenerator>
   </PropertyGroup>
 
   <PropertyGroup>
