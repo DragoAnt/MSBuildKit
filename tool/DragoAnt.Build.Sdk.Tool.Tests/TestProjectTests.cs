@@ -53,7 +53,7 @@ public sealed class TestProjectTests : IDisposable
         Directory.CreateDirectory(Path.Combine(dir, "obj"));
         File.WriteAllText(Path.Combine(dir, "obj", "App.Tests.csproj.nuget.g.props"), "<Project><PropertyGroup><IsTestingPlatformApplication Condition=\"'$(IsTestingPlatformApplication)'==''\">True</IsTestingPlatformApplication></PropertyGroup></Project>");
         File.WriteAllText(Path.Combine(dir, "obj", "App.Tests.csproj.nuget.g.targets"), $"<Project><PropertyGroup>{targets}</PropertyGroup></Project>");
-        Assert.Equal(code, RepositoryWinsTests.Codes(dir, "App.Tests.csproj", "ValidateTestApplication"));
+        Assert.Equal(code, RepositoryWinsTests.Codes(dir, "App.Tests.csproj", "_NWB_CheckBuild"));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class TestProjectTests : IDisposable
         var c = Copy();
         const string Suite = "<NWB_TestsSuitePackage>Acme.Suite</NWB_TestsSuitePackage>";
         var many = RepositoryWinsTests.Repo(c, "many", "App.Tests.csproj", "<TargetFrameworks>net10.0;net9.0</TargetFrameworks>" + Suite, "", "");
-        Assert.Equal(("", "error NWBTEST042"), (RepositoryWinsTests.Codes(many, "App.Tests.csproj", "ValidateTestApplication"), RepositoryWinsTests.Codes(many, "App.Tests.csproj", "ValidateTestApplication", "-p:TargetFramework=net10.0")));
+        Assert.Equal(("", "error NWBTEST042"), (RepositoryWinsTests.Codes(many, "App.Tests.csproj", "_NWB_CheckBuild"), RepositoryWinsTests.Codes(many, "App.Tests.csproj", "_NWB_CheckBuild", "-p:TargetFramework=net10.0")));
         var one = RepositoryWinsTests.Repo(c, "one", "App.Tests.csproj", Net10 + Suite + "<NWB_TestsImplicitReferences>False</NWB_TestsImplicitReferences>", "", "");
         Assert.Equal(("", "error NWBTEST042"), (RepositoryWinsTests.Codes(one, "App.Tests.csproj", "Restore"), RepositoryWinsTests.Codes(one, "App.Tests.csproj", "Build")));
     }
@@ -72,11 +72,11 @@ public sealed class TestProjectTests : IDisposable
     {
         var c = Copy();
         Assert.Equal("Exe", ConsumerWinsTests.Evaluate(RepositoryWinsTests.Repo(c, "lib", "App.Fixtures.csproj", Net10, "", "<OutputType>Exe</OutputType>"), null, ["OutputType"], "App.Fixtures.csproj")["OutputType"]);
-        Assert.Equal("warning NWBOVR002", RepositoryWinsTests.Codes(RepositoryWinsTests.Repo(c, "packed", "App.Tests.csproj", Net10, "", "<IsPackable Condition=\"'1'=='1'\">true</IsPackable>"), "App.Tests.csproj", "_NWB_ProtectedValues"));
+        Assert.Equal("warning NWBOVR002", RepositoryWinsTests.Codes(RepositoryWinsTests.Repo(c, "packed", "App.Tests.csproj", Net10, "", "<IsPackable Condition=\"'1'=='1'\">true</IsPackable>"), "App.Tests.csproj", "_NWB_CheckProject"));
         var refuse = TestKit.Config(scratch, "r", [.. TestKit.Minimal, "tests-csproj-switch refuse"]);
         Assert.Equal(0, TestKit.DaSdk("generate", refuse).Code);
         const string Declared = "<IsTestsProject>True</IsTestsProject>";
-        Assert.Equal(("", "error NWBTEST013"), (RepositoryWinsTests.Codes(RepositoryWinsTests.Repo(refuse, "named", "App.Tests.csproj", Net10, "", Declared), "App.Tests.csproj", "ValidateIsTestsProjectKnownInProps"),
-            RepositoryWinsTests.Codes(RepositoryWinsTests.Repo(refuse, "other", "App.csproj", Net10, "", Declared), "App.csproj", "ValidateIsTestsProjectKnownInProps")));
+        Assert.Equal(("", "error NWBTEST013"), (RepositoryWinsTests.Codes(RepositoryWinsTests.Repo(refuse, "named", "App.Tests.csproj", Net10, "", Declared), "App.Tests.csproj", "_NWB_CheckBuild", "-p:IsTestingPlatformApplication=true"),
+            RepositoryWinsTests.Codes(RepositoryWinsTests.Repo(refuse, "other", "App.csproj", Net10, "", Declared), "App.csproj", "_NWB_CheckBuild", "-p:IsTestingPlatformApplication=true")));
     }
 }

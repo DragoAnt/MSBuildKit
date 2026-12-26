@@ -163,7 +163,7 @@
 
   <!-- Version engine (off with __P__VersionStrategy=Manual). Each strategy ships default templates;
        override any template in Directory.Build.props or a csproj. The placeholder set is closed and
-       validated by ValidateVersionTemplate (Core.targets). The template is chosen in this order:
+       validated by __C__VER002 (Core.targets). The template is chosen in this order:
          1. a release-tag build with __P__ReleaseVersionTemplate set
          2. a pull-request build with __P__PullRequestVersionTemplate set
          3. a stable branch (__P__IsStableBranch) -> __P__StableVersionTemplate
@@ -241,7 +241,7 @@
     <___P__Ph_versionTag>$(VersionTag)</___P__Ph_versionTag>
     <___P__Ph_releaseTag Condition="'$(__P__IsReleaseTagValid)'=='true'">$(__P__ReleaseTag)</___P__Ph_releaseTag>
     <!-- An invalid tag renders a valid placeholder so restore does not fail first with an opaque
-         error; ValidateReleaseTag then stops the build with __C__VER006. -->
+         error; __C__VER006 then stops the build. -->
     <___P__Ph_releaseTag Condition="'$(__P__IsReleaseTagValid)'!='true'">0.0.0-invalid-release-tag</___P__Ph_releaseTag>
     <___P__Ph_prNumber>$(__P__PullRequestNumber)</___P__Ph_prNumber>
     <___P__Ph_buildNumber>$(__P__BuildNumber)</___P__Ph_buildNumber>
@@ -288,7 +288,7 @@
       .Replace('{buildDateUtcDash}', '$(___P__Ph_buildDateUtcDash)').Replace('{buildDateUtcDot}', '$(___P__Ph_buildDateUtcDot)')
       .Replace('{versionTag}', '$(___P__Ph_versionTag)').Replace('{releaseTag}', '$(___P__Ph_releaseTag)')
       .Replace('{prNumber}', '$(___P__Ph_prNumber)').Replace('{commitShaShort}', '$(___P__Ph_commitShaShort)'))</___P__Rendered>
-    <!-- Detectable by -getProperty callers; a real build stops earlier on ValidateVersionTemplate. -->
+    <!-- Detectable by -getProperty callers; a real build stops earlier with __C__VER002. -->
     <___P__Rendered Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(___P__Rendered)', '\{[A-Za-z][A-Za-z0-9]*\}'))">unknown placeholder: $(___P__Rendered)</___P__Rendered>
     <Version Condition="'$(___P__CsprojSetsVersion)'!='True'">$(___P__Rendered)</Version>
   </PropertyGroup>

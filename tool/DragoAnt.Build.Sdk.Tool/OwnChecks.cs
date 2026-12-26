@@ -9,32 +9,33 @@ internal sealed record CompanyCheck(string Kind, string File, string Text, strin
 /// <summary>
 /// A check a company file raises: an Error or Warning with a code of the kit replaces the kit's check of that code, with
 /// the company's own text, severity and condition, when a build can reach it: a hook file leads to its file, and nothing
-/// around it is switched off with a condition of false. The kit's Error or Warning leaves the copy, and so does a target that
+/// around it is switched off with a condition of false. The kit's Error, Warning or check item leaves the copy, and so does a target that
 /// holds nothing but such checks, so a company file may define a target of that name.
 /// </summary>
 internal static class OwnChecks
 {
-    static readonly Regex Element = new(@"[ \t]*<(?<k>Error|Warning)\b(?<a>(?:[^""/>]|""[^""]*"")*)/>[ \t]*\r?\n?", RegexOptions.Singleline);
+    static Regex Element(Config config) => new(@"[ \t]*" + Checks.Element(config) + @"(?<a>(?:[^""/>]|""[^""]*"")*)/>[ \t]*\r?\n?", RegexOptions.Singleline);
     static readonly Regex Target = new(@"(?:[ \t]*<!--(?:(?!-->).)*-->[ \t]*\r?\n)?[ \t]*<Target\b(?<a>(?:[^"">]|""[^""]*"")*)(?<!/)>(?<body>.*?)</Target>[ \t]*\r?\n?", RegexOptions.Singleline);
 
     /// <summary>Takes the replaced checks out of the staged copy. Returns a line per code, and per check or import that replaces none.</summary>
     public static List<string> Apply(Kit kit, Config config, string sdk)
     {
         var cp = config.CodePrefix;
+        var element = Element(config);
         var raised = Raised(config, out var said);
         var taken = raised.Where(c => c.Value.Stays == null).Select(c => c.Key).ToHashSet(StringComparer.Ordinal);
         var lines = new SortedSet<string>(StringComparer.Ordinal);
 
-        string? CodeOf(Match m) => Regex.Match(m.Groups["a"].Value, @"\bCode=""" + Regex.Escape(cp) + @"(?<c>[A-Z]+[0-9]{3})""") is { Success: true } c ? c.Groups["c"].Value : null;
+        string? CodeOf(Match m) => Regex.Match(m.Groups["a"].Value, Checks.CodeAttribute + Regex.Escape(cp) + @"(?<c>[A-Z]+[0-9]{3})""") is { Success: true } c ? c.Groups["c"].Value : null;
         bool Own(Match m) => CodeOf(m) is { } c && taken.Contains(cp + c);
         var files = Directory.EnumerateFiles(sdk, "*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f) is ".props" or ".targets").ToDictionary(f => f, File.ReadAllText);
         foreach (var file in files.Keys.ToList())
         {
             var text = files[file];
-            foreach (var code in Element.Matches(Inventory.StripComments(text)).Select(CodeOf).OfType<string>().Select(c => cp + c).Where(raised.ContainsKey))
+            foreach (var code in element.Matches(Inventory.StripComments(text)).Select(CodeOf).OfType<string>().Select(c => cp + c).Where(raised.ContainsKey))
                 lines.Add(raised[code] is { Stays: { } why } c ? $"{code}: {c.File} raises it too, but {why}: the SDK's check stays" : $"{code}: {raised[code].File} raises it in place of the SDK");
-            var now = Target.Replace(text, t => Element.Matches(t.Value) is { Count: > 0 } checks && checks.All(Own) && OnlyChecks(t, files.Values) ? "" : t.Value);
-            now = Element.Replace(now, m => Own(m) ? "" : m.Value);
+            var now = Target.Replace(text, t => element.Matches(t.Value) is { Count: > 0 } checks && checks.All(Own) && OnlyChecks(t, files.Values) ? "" : t.Value);
+            now = element.Replace(now, m => Own(m) ? "" : m.Value);
             if (now == text) continue;
             File.WriteAllText(file, files[file] = now);
         }
@@ -110,14 +111,15 @@ internal static class OwnChecks
     {
         var reached = Reached(config, CustomFiles.Loaded(config), imports: false, said = []);
         var result = new SortedDictionary<string, CompanyCheck>(StringComparer.Ordinal);
+        var element = Element(config);
         foreach (var file in CustomFiles.Files(config))
         {
             var text = File.ReadAllText(config.FullPath(file));
             var live = Live(text);
-            foreach (Match m in Element.Matches(Inventory.StripComments(text)))
+            foreach (Match m in element.Matches(Inventory.StripComments(text)))
             {
                 var stays = !reached.Contains(file) ? file.StartsWith("company/teams/", StringComparison.Ordinal) ? "only one team loads that file" : "no hook file imports that file" : live[m.Index + m.Value.IndexOf('<')] == ' ' ? "its condition is false" : null;
-                var code = Regex.Match(m.Groups["a"].Value, @"\bCode=""([^""]+)""");
+                var code = Regex.Match(m.Groups["a"].Value, Checks.CodeAttribute + @"([^""]+)""");
                 if (!code.Success) continue;
                 var message = WebUtility.HtmlDecode(Regex.Match(m.Groups["a"].Value, @"\bText=""([^""]*)""").Groups[1].Value);
                 // StripComments keeps every position, so the comment above is in the file's own text.

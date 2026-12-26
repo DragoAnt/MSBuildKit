@@ -84,6 +84,8 @@ done
       print "W", at, attr(el, "Code"), attr(el, "HelpLink")
       print "T	" at "	" tag "	" attr(el, "Code") "	" attr(el, "Text")
     }
+    # A check item: the report that raises it gives it its HelpLink.
+    if ((tag == "_" pp "Warning" || tag == "_" pp "Error") && attr(el, "Include") != "-") print "W", at, attr(el, "Include"), "$(" pp "CodesHelpBaseUrl)#" tolower(attr(el, "Include"))
   }
   function closed(s,   at, q, e) {
     at = 0

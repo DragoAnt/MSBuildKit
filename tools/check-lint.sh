@@ -1,5 +1,7 @@
 #!/bin/sh
-# The check lint: every check of the kit has the one shape (template/kit.checks). An <Error> or <Warning> of the kit's
+# The check lint: every check of the kit has the one shape (template/kit.checks). A check is an item
+# <___P__Error or ___P__Warning Include="__C__<AREA><nnn>" [Condition=".."] Text="__CHECK[:<variant>]__" />, which a report
+# (an <Error> or <Warning> with the code %(___P__<Kind>.Identity)) raises. Any other <Error> or <Warning> of the kit's
 # MSBuild files is <Kind [Condition=".."] Code="__C__<AREA><nnn>" HelpLink="$(__P__CodesHelpBaseUrl)#__c__<code>"
 # File="$(MSBuildProjectFullPath)" (ParityFile where Parity reports, or the file at fault, %(___P__<item>.<..>File)) [ContinueOnError=".."] Text="__CHECK[:<variant>]__" />, its code (and variant) a
 # block of template/kit.checks of that severity; a script error is Write-Error/WriteErrorLine of "__CHECK:<code>__"; every
@@ -32,20 +34,30 @@ trap 'rm -f "$cl_out"' EXIT INT TERM
   }
   {
     line = $0
-    if (inel) { if (line ~ /^<!--#/) next; el = el " " line } else if (match(line, /<(Error|Warning)[ \t]/)) { el = substr(line, RSTART); elAt = FILENAME ":" FNR; inel = 1 } else next
+    if (inel) { if (line ~ /^<!--#/) next; el = el " " line } else if (match(line, /<(___P__)?(Error|Warning)[ \t]/)) { el = substr(line, RSTART); elAt = FILENAME ":" FNR; inel = 1 } else next
     if (el !~ /\/>/) next
     inel = 0
     gsub(/[ \t]+/, " ", el); sub(/ \/>.*/, " />", el)
-    kind = (el ~ /^<Error/) ? "error" : "warning"
+    kind = (el ~ /^<(___P__)?Error/) ? "error" : "warning"
+    if (el ~ /^<___P__/) {
+      if (el ~ /^<___P__(Error|Warning) Remove="/) next
+      if (el !~ /^<___P__(Error|Warning) Include="__C__[A-Z]+[0-9][0-9][0-9]"( Condition="[^"]*")? Text="__CHECK(:[a-z-]+)?__" \/>$/) { print elAt ": a check item not in the one shape (Include, Condition, Text=\"__CHECK__\"): " substr(el, 1, 160); next }
+      match(el, /Include="__C__[A-Z]+[0-9][0-9][0-9]"/); c = substr(el, RSTART + 14, RLENGTH - 15)
+      use(c, el, kind, elAt); next
+    }
+    if (el ~ /Code="%\(___P__(Error|Warning)\.Identity\)"/) next
     shape = "^<(Error|Warning)( Condition=\"[^\"]*\")? Code=\"__C__[A-Z]+[0-9][0-9][0-9]\" HelpLink=\"\\$\\(__P__CodesHelpBaseUrl\\)#__c__[a-z]+[0-9][0-9][0-9]\" File=\"(\\$\\((MSBuildProjectFullPath|ParityFile)\\)|%\\(___P__[A-Za-z.]+File\\))\"( ContinueOnError=\"[^\"]*\")? Text=\"__CHECK(:[a-z-]+)?__\" />$"
     if (el !~ shape) { print elAt ": a check not in the one shape (Condition, Code, HelpLink, File, ContinueOnError, Text=\"__CHECK__\"): " substr(el, 1, 160); next }
     match(el, /Code="__C__[A-Z]+[0-9][0-9][0-9]"/); c = substr(el, RSTART + 11, RLENGTH - 12)
     match(el, /#__c__[a-z]+[0-9][0-9][0-9]/); a = substr(el, RSTART + 6, RLENGTH - 6)
     if (a != tolower(c)) print elAt ": " c " has the HelpLink anchor of " a
+    use(c, el, kind, elAt)
+  }
+  function use(c, el, kind, at,   v, key) {
     v = ""; if (match(el, /__CHECK:[a-z-]+__/)) v = substr(el, RSTART + 8, RLENGTH - 10)
     key = c "|" v; used[key] = 1
-    if (!(key in known)) print elAt ": " c (v != "" ? " " v : "") " is no block of template/kit.checks"
-    else if (sev[key] != kind) print elAt ": " c " is a " kind ", but template/kit.checks gives it severity " sev[key]
+    if (!(key in known)) print at ": " c (v != "" ? " " v : "") " is no block of template/kit.checks"
+    else if (sev[key] != kind) print at ": " c " is a " kind ", but template/kit.checks gives it severity " sev[key]
   }
   END {
     for (key in known) {

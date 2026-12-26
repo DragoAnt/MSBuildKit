@@ -42,21 +42,21 @@ public sealed class RepositoryWinsTests : IDisposable
         const string Jwt = "<PackageVersion Include=\"Microsoft.AspNetCore.Authentication.JwtBearer\" Version=\"9.0.0\" />";
         (string Code, string Project, string Shared, string Import, string Set, string Central, string Target)[] cases =
         [
-            ("SHARED007", "App.csproj", Both, "", Both, "", "SharedPropertiesProjectAudit"),
-            ("SHARED020", "App.csproj", Net10, "", "<TreatWarningsAsErrors>False</TreatWarningsAsErrors>", "", "SharedTreatWarningsAsErrorsAudit"),
-            ("OVR002", "App.Tests.csproj", Net10, "", "<IsPackable>true</IsPackable>", "", "_NWB_ProtectedValues"),
-            ("OVR003", "App.CodeFixes.csproj", "", CodeFixer, "<IsPackable>true</IsPackable>", "", "_NWB_ProtectedValues"),
-            ("ROSLYN002", "App.Analyzers.csproj", "", Analyzer, Net10, "", "ValidateRoslynKindOverrides"),
-            ("ROSLYN003", "App.Analyzers.csproj", "", Analyzer, "<IncludeBuildOutput>True</IncludeBuildOutput>", "", "ValidateRoslynKindOverrides"),
-            ("TEST014", "App.Tests.csproj", Net10, "<Import Project=\"$(TestsLibProjectCommonPropsPath)\" />", "", "", "ValidateAutoDetectVsLibConflict"),
-            ("TEST041", "App.Tests.csproj", Net10, "", "<OutputType>Library</OutputType>", "", "ValidateTestProjectOverrides"),
+            ("SHARED007", "App.csproj", Both, "", Both, "", "_NWB_CheckProject"),
+            ("SHARED020", "App.csproj", Net10, "", "<TreatWarningsAsErrors>False</TreatWarningsAsErrors>", "", "_NWB_CheckProject"),
+            ("OVR002", "App.Tests.csproj", Net10, "", "<IsPackable>true</IsPackable>", "", "_NWB_CheckProject"),
+            ("OVR003", "App.CodeFixes.csproj", "", CodeFixer, "<IsPackable>true</IsPackable>", "", "_NWB_CheckProject"),
+            ("ROSLYN002", "App.Analyzers.csproj", "", Analyzer, Net10, "", "_NWB_CheckBuild"),
+            ("ROSLYN003", "App.Analyzers.csproj", "", Analyzer, "<IncludeBuildOutput>True</IncludeBuildOutput>", "", "_NWB_CheckBuild"),
+            ("TEST014", "App.Tests.csproj", Net10, "<Import Project=\"$(TestsLibProjectCommonPropsPath)\" />", "", "", "_NWB_CheckBuild"),
+            ("TEST041", "App.Tests.csproj", Net10, "", "<OutputType>Library</OutputType>", "", "_NWB_CheckBuild"),
             ("DUP001", "App.csproj", Net10 + Microsoft, "", "", Jwt, "NWB_CheckImplicitPackageDuplicates"),
         ];
         foreach (var (code, project, shared, import, set, central, target) in cases)
         {
-            Assert.Equal((code, $"warning NWB{code}"), (code, Codes(Repo(c, code, project, shared, import, set, "", central), project, target, "-p:NWB_IsDevEnv=True")));
-            Assert.Equal((code, ""), (code, Codes(Repo(c, code + "-quiet", project, shared, import, $"{set}<NoWarn>$(NoWarn);NWB{code}</NoWarn>", "", central), project, target, "-p:NWB_IsDevEnv=True")));
-            Assert.Equal((code, $"error NWB{code}"), (code, Codes(Repo(c, code + "-strict", project, shared, import, $"{set}<WarningsAsErrors>NWB{code}</WarningsAsErrors>", "", central), project, target, "-p:NWB_IsDevEnv=True")));
+            Assert.Equal((code, $"warning NWB{code}"), (code, Codes(Repo(c, code, project, shared, import, set, "", central), project, target, "-p:NWB_IsDevEnv=True", "-p:IsTestingPlatformApplication=true")));
+            Assert.Equal((code, ""), (code, Codes(Repo(c, code + "-quiet", project, shared, import, $"{set}<NoWarn>$(NoWarn);NWB{code}</NoWarn>", "", central), project, target, "-p:NWB_IsDevEnv=True", "-p:IsTestingPlatformApplication=true")));
+            Assert.Equal((code, $"error NWB{code}"), (code, Codes(Repo(c, code + "-strict", project, shared, import, $"{set}<WarningsAsErrors>NWB{code}</WarningsAsErrors>", "", central), project, target, "-p:NWB_IsDevEnv=True", "-p:IsTestingPlatformApplication=true")));
         }
     }
 
@@ -68,7 +68,7 @@ public sealed class RepositoryWinsTests : IDisposable
         {
             var dir = Repo(c, project, project, Net10 + "<IsPackable>True</IsPackable>", import, "");
             Assert.Equal("false", ConsumerWinsTests.Evaluate(dir, null, ["IsPackable"], project)["IsPackable"].ToLowerInvariant());
-            Assert.Equal("", Codes(dir, project, "_NWB_ProtectedValues"));
+            Assert.Equal("", Codes(dir, project, "_NWB_CheckProject"));
         }
         var pinned = Repo(c, "pinned", "App.csproj", Net10 + Microsoft, "", "", "", "<PackageVersion Include=\"Microsoft.AspNetCore.Authentication.JwtBearer\" Version=\"9.0.7\" />");
         var versions = ConsumerWinsTests.Run(pinned, null, "msbuild", "App.csproj", "-nologo", "-getItem:PackageVersion").Output;
@@ -81,7 +81,7 @@ public sealed class RepositoryWinsTests : IDisposable
     {
         var c = Copy("c");
         const string Rules = "<NWB_RestrictPackageReference Include=\"Bad\" Type=\"Error\" Message=\"Use Good.\" /><NWB_RestrictPackageReference Include=\"Old\" Type=\"Warning\" Message=\"Use New.\" />";
-        string Of(string name, string properties, string items) => Codes(Repo(c, name, "App.csproj", Net10, "", properties, Rules + items), "App.csproj", "RestrictPackageReferenceAudit");
+        string Of(string name, string properties, string items) => Codes(Repo(c, name, "App.csproj", Net10, "", properties, Rules + items), "App.csproj", "_NWB_CheckProject");
         const string Bad = "<PackageReference Include=\"Bad\" Version=\"1.0.0\" />", Old = "<PackageReference Include=\"Old\" Version=\"1.0.0\" />";
 
         Assert.Equal("error NWBRES001", Of("banned", "", Bad));
@@ -101,11 +101,11 @@ public sealed class RepositoryWinsTests : IDisposable
         Assert.Contains("xunit.v3.mtp-v2", References(Repo(c, "kit", "App.Tests.csproj", Net10, "", "")));
         var dir = Repo(c, "suite", "App.Tests.csproj", Suite, "", "");
         Assert.DoesNotMatch("xunit\\.v3|NSubstitute|AwesomeAssertions", References(dir));
-        var refused = ConsumerWinsTests.Run(dir, null, "msbuild", "App.Tests.csproj", "-nologo", "-t:ValidateTestApplication").Output;
+        var refused = ConsumerWinsTests.Run(dir, null, "msbuild", "App.Tests.csproj", "-nologo", "-t:_NWB_CheckBuild").Output;
         Assert.Contains("error NWBTEST042", refused);
         Assert.Contains("<PackageReference Include=\"Acme.Suite\" />", refused);
-        Assert.Equal("", Codes(dir, "App.Tests.csproj", "ValidateTestApplication", "-p:DesignTimeBuild=true"));
-        Assert.Equal("", Codes(dir, "App.Tests.csproj", "ValidateTestApplication", "-p:IsTestingPlatformApplication=true"));
+        Assert.Equal("", Codes(dir, "App.Tests.csproj", "_NWB_CheckBuild", "-p:DesignTimeBuild=true"));
+        Assert.Equal("", Codes(dir, "App.Tests.csproj", "_NWB_CheckBuild", "-p:IsTestingPlatformApplication=true"));
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed class RepositoryWinsTests : IDisposable
             string[] args = [$"-p:NWB_IsDevEnv={dev}", "-p:NWB_IsStableBranch=true", "-p:NWB_CIPipelineId=7"];
             var got = System.Text.Json.Nodes.JsonNode.Parse(ConsumerWinsTests.Run(dir, null, ["msbuild", "App.csproj", "-nologo", "-getProperty:PackageVersion", "-getProperty:Version", .. args]).Output is { } o ? o[o.IndexOf('{')..(o.LastIndexOf('}') + 1)] : "")!["Properties"]!;
             Assert.Equal((name, want), (name, $"{got["PackageVersion"]} {got["Version"]}"));
-            Assert.Equal((name, code), (name, Codes(dir, "App.csproj", "RestrictManualVersion", args)));
+            Assert.Equal((name, code), (name, Codes(dir, "App.csproj", "_NWB_CheckProject", args)));
         }
     }
 
@@ -149,7 +149,7 @@ public sealed class RepositoryWinsTests : IDisposable
         {
             var dir = Repo(c, "stubs" + scaffold, "App.csproj", Net10 + $"<IsPackable>True</IsPackable><PackageChangesFileEnabled>true</PackageChangesFileEnabled><NWB_ScaffoldPackageFiles>{scaffold}</NWB_ScaffoldPackageFiles>", "", "");
             foreach (var readme in Directory.GetFiles(dir, "README.md")) File.Delete(readme);
-            ConsumerWinsTests.Run(dir, null, "msbuild", "App.csproj", "-nologo", "-t:RestrictManualVersion", "-p:NWB_IsDevEnv=True");
+            ConsumerWinsTests.Run(dir, null, "msbuild", "App.csproj", "-nologo", "-t:_NWB_CheckProject", "-p:NWB_IsDevEnv=True");
             Assert.Equal((scaffold == "True", scaffold == "True"), (File.Exists(Path.Combine(dir, "package.readme.md")), File.Exists(Path.Combine(dir, "package.CHANGES.md"))));
         }
     }

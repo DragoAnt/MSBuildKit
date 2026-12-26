@@ -223,8 +223,9 @@ public sealed class GenerateTests : IDisposable
         var c = TestKit.Sample(scratch, "c");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var core = TestKit.Read(c, "Contoso.Build.Core/Core.targets");
-        Assert.Contains("Code=\"CTSDKVER006\" HelpLink=\"$(CTSDK_CodesHelpBaseUrl)#ctsdkver006\"", core);
-        Assert.Contains("<Target Name=\"_CTSDK_ValidateLocalFilesFolder\"", core);
+        Assert.Contains("Code=\"CTSDKVER004\" HelpLink=\"$(CTSDK_CodesHelpBaseUrl)#ctsdkver004\"", core);
+        Assert.Contains("<_CTSDK_Error Include=\"CTSDKVER006\"", core);
+        Assert.Contains("<Target Name=\"_CTSDK_CheckProject\"", core);
         Assert.Contains("<CTSDK_CodesHelpBaseUrl Condition=\"'$(CTSDK_CodesHelpBaseUrl)'==''\">https://contoso.example/build/codes.html</CTSDK_CodesHelpBaseUrl>",
             TestKit.Read(c, "Contoso.Build.Core/Core.props"));
     }

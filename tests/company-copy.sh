@@ -110,7 +110,7 @@ gn_guard() {
 }
 gn_guard "the company's old CT_PackageGitLabel" ContosoRetiredNames "error CTSDKREN001: CT_PackageGitLabel is set and ignored" -p:CT_PackageGitLabel=x
 mkdir -p "$gn_sample/.mskit/.local"
-gn_guard "a repository with only .mskit/.local/" _CTSDK_ValidateLocalFilesFolder "error CTSDKCORE003: Local-file templates are in"
+gn_guard "a repository with only .mskit/.local/" _CTSDK_CheckProject "error CTSDKCORE003: Local-file templates are in"
 rm -rf "$gn_sample/.mskit"
 
 # The copy and its package, checked by the tool; the reference pages of the copy.

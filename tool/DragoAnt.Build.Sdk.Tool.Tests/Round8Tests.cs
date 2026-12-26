@@ -28,10 +28,11 @@ public sealed class Round8Tests : IDisposable
     {
         var c = Copy("c", "module Roslyn on", "module EF on");
         var sdk = TestKit.Gen(c);
-        var count = 0;
+        var (count, reports) = (0, 0);
         foreach (var f in Directory.EnumerateFiles(sdk, "*", SearchOption.AllDirectories).Where(f => f.EndsWith(".props") || f.EndsWith(".targets")))
             foreach (Match m in Regex.Matches(File.ReadAllText(f), @"<(?<k>Error|Warning)\b(?<a>(?:[^""/>]|""[^""]*"")*)/>", RegexOptions.Singleline))
             {
+                if (m.Value.Contains("Code=\"%(")) { reports++; continue; }
                 count++;
                 var code = Regex.Match(m.Value, @"Code=""(NWB[A-Z]+[0-9]{3})""").Groups[1].Value;
                 var text = Regex.Match(m.Value, @"Text=""([^""]*)""").Groups[1].Value;
@@ -41,10 +42,40 @@ public sealed class Round8Tests : IDisposable
                 if (m.Groups["k"].Value == "Warning") Assert.Contains($"Silence: &lt;NoWarn&gt;%24(NoWarn);{code}&lt;/NoWarn&gt;", text);
                 else Assert.True(text.Contains("Cannot be switched off.") || text.Contains("Skip: &lt;NWB_SkipErrors&gt;%24(NWB_SkipErrors);"), $"{code}: {text}");
             }
+        foreach (var f in Directory.EnumerateFiles(sdk, "*.targets", SearchOption.AllDirectories))
+            foreach (Match m in Regex.Matches(File.ReadAllText(f), @"<_NWB_(?<k>Error|Warning) Include=""(?<c>[^""]*)""( Condition=""[^""]*"")? Text=""(?<t>[^""]*)"" />"))
+            {
+                count++;
+                Assert.Matches("^NWB[A-Z]+[0-9]{3}$", m.Groups["c"].Value);
+                Assert.Contains(" Fix: ", m.Groups["t"].Value);
+                Assert.DoesNotMatch("&lt;| Docs: ", m.Groups["t"].Value);
+                Assert.Equal(m.Groups["k"].Value == "Error", Regex.IsMatch(m.Groups["t"].Value, @" Cannot be switched off\.$| Skip: %3CNWB_SkipErrors&gt;%24\(NWB_SkipErrors\);"));
+            }
+        Assert.Equal(6, reports);
         Assert.True(count >= 30, $"{count} checks");
         foreach (var f in Directory.EnumerateFiles(Path.Combine(sdk, "Northwind.Build.EF", "res"), "*.ps1"))
             foreach (var line in File.ReadLines(f).Where(l => l.Contains("WriteErrorLine", StringComparison.Ordinal)))
                 Assert.Matches(@"WriteErrorLine\(""NWBEF[0-9]{3}: .* Fix: .* Docs: https://docs\.northwind\.example/sdk/codes\.html#nwbef[0-9]{3}""\)", line);
+    }
+
+    /// <summary>A report takes the warnings it raised away, so the next one does not say them again.</summary>
+    [Fact]
+    public void Every_warning_shows_once_then_the_first_error_and_a_text_keeps_lists_and_markup()
+    {
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.props", "<Project>\n  <PropertyGroup>\n    <ManufacturerName>Northwind</ManufacturerName>\n    <NWB_One>1</NWB_One>\n    <NWB_Two>2</NWB_Two>\n  </PropertyGroup>\n</Project>\n"));
+        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+        const string Two = "<Version>3.2.1</Version><TreatWarningsAsErrors>false</TreatWarningsAsErrors>";
+        string Of(string name, string set) => Run(RepositoryWinsTests.Repo(c, name, "App.csproj", "<TargetFramework>net10.0</TargetFramework><NWB_VersionStrategy>SemVer</NWB_VersionStrategy><TreatWarningsAsErrors>true</TreatWarningsAsErrors>", "", set), "msbuild", "App.csproj", "-nologo", "-t:_NWB_CheckBuild;_NWB_CheckPackage", "-p:NWB_IsDevEnv=True").Output;
+        string Codes(string output) => string.Join(" ", Regex.Matches(output, "(?<=(error|warning) NWB)[A-Z]+[0-9]{3}").Select(m => m.Value).Order());
+
+        var warned = Of("warned", Two);
+        Assert.Equal("SHARED020 VER001", Codes(warned));
+        Assert.Contains("App.csproj sets <Version>3.2.1</Version>, which wins", warned);
+        var stopped = Of("stopped", Two + "<NWB_One>x</NWB_One><NWB_Two>y</NWB_Two><TargetFrameworks>net10.0</TargetFrameworks><TargetFramework>net10.0</TargetFramework>");
+        Assert.Equal("SHARED010 SHARED020 VER001", Codes(stopped).Replace("SHARED006 ", ""));
+        var changed = Of("changed", "<NWB_One>x</NWB_One><NWB_Two>y</NWB_Two>");
+        Assert.Contains("error NWBFIX001: App sets NWB_One, NWB_Two, which company/init.props", changed);
+        Assert.Contains("<Name Condition=\"'$(Name)'==''\">value</Name>", changed);
     }
 
     [Fact]
@@ -52,11 +83,11 @@ public sealed class Round8Tests : IDisposable
     {
         var c = Copy("c");
         var dir = ConsumerWinsTests.Repo(c, "repo", [("NWB_TestsDir", "/no/such/folder")]);
-        var loud = Run(dir, "msbuild", "Probe.csproj", "-nologo", "-t:NWB_ValidateTestsDirExists");
+        var loud = Run(dir, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_CheckBuild");
         Assert.Contains("warning NWBTEST031:", loud.Output);
         Assert.Contains("Silence: <NoWarn>$(NoWarn);NWBTEST031</NoWarn> in the csproj or Directory.Build.props.", loud.Output);
         var quiet = ConsumerWinsTests.Repo(c, "quiet", [("NWB_TestsDir", "/no/such/folder"), ("NoWarn", "$(NoWarn);NWBTEST031")]);
-        Assert.DoesNotContain("warning NWBTEST031", Run(quiet, "msbuild", "Probe.csproj", "-nologo", "-t:NWB_ValidateTestsDirExists").Output);
+        Assert.DoesNotContain("warning NWBTEST031", Run(quiet, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_CheckBuild").Output);
     }
 
     static string Nuspec(string dir, string id)
@@ -105,7 +136,7 @@ public sealed class Round8Tests : IDisposable
                 var dir = ConsumerWinsTests.Repo(c, code + silenced, silenced ? [.. set, ("NoWarn", $"$(NoWarn);{code}")] : set);
                 File.WriteAllText(Path.Combine(dir, project), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
                 Assert.Equal(want, ConsumerWinsTests.Evaluate(dir, null, [property], project)[property]);
-                var r = Run(dir, "msbuild", project, "-nologo", "-t:_NWB_ProtectedValues", $"-p:NWB_IsDevEnv={dev}");
+                var r = Run(dir, "msbuild", project, "-nologo", "-t:_NWB_CheckProject", $"-p:NWB_IsDevEnv={dev}");
                 if (silenced) Assert.DoesNotContain($"warning {code}", r.Output);
                 else Assert.Contains($"warning {code}:", r.Output);
             }

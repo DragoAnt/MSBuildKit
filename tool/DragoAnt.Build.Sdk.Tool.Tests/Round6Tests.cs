@@ -105,7 +105,7 @@ public sealed class Round6Tests : IDisposable
         File.WriteAllText(Path.Combine(repo, endpoint), "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <Import Project=\"$(TestsProjectCommonPropsPath)\" />\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
         var e = Eval(repo, endpoint, "IsTestsProject", "OutputType", "UseMicrosoftTestingPlatformRunner");
         Assert.Equal(["True", "Exe", "true"], [e["IsTestsProject"], e["OutputType"], e["UseMicrosoftTestingPlatformRunner"]]);
-        var t = ConsumerWinsTests.Run(repo, null, "msbuild", endpoint, "-nologo", "-t:ValidateIsTestsProjectKnownInProps");
+        var t = ConsumerWinsTests.Run(repo, null, "msbuild", endpoint, "-nologo", "-t:_NWB_CheckBuild", "-p:IsTestingPlatformApplication=true");
         Assert.True(t.Code == 0, t.Output);
 
         var r = TestKit.Config(scratch, "refuse", [.. TestKit.Minimal, "tests-csproj-switch refuse"]);
@@ -113,11 +113,11 @@ public sealed class Round6Tests : IDisposable
         var rr = ConsumerWinsTests.Repo(r, "repo", []);
         var repeat = Project(rr, "Repeat.Tests.csproj", "    <IsTestsProject>True</IsTestsProject>\n");
         var direct = Project(rr, "Direct.csproj", "    <IsTestsProject>True</IsTestsProject>\n");
-        var ok = ConsumerWinsTests.Run(rr, null, "msbuild", repeat, "-nologo", "-t:ValidateIsTestsProjectKnownInProps");
+        var ok = ConsumerWinsTests.Run(rr, null, "msbuild", repeat, "-nologo", "-t:_NWB_CheckBuild", "-p:IsTestingPlatformApplication=true");
         Assert.True(ok.Code == 0, ok.Output);
-        var bad = ConsumerWinsTests.Run(rr, null, "msbuild", direct, "-nologo", "-t:ValidateIsTestsProjectKnownInProps");
+        var bad = ConsumerWinsTests.Run(rr, null, "msbuild", direct, "-nologo", "-t:_NWB_CheckBuild", "-p:IsTestingPlatformApplication=true");
         Assert.Contains("error NWBTEST013: 'Direct' sets <IsTestsProject>, which this SDK reads too late", bad.Output);
-        var read = ConsumerWinsTests.Run(repo, null, "msbuild", Project(repo, "Direct.csproj", "    <IsTestsProject>True</IsTestsProject>\n"), "-nologo", "-t:ValidateIsTestsProjectKnownInProps");
+        var read = ConsumerWinsTests.Run(repo, null, "msbuild", Project(repo, "Direct.csproj", "    <IsTestsProject>True</IsTestsProject>\n"), "-nologo", "-t:_NWB_CheckBuild", "-p:IsTestingPlatformApplication=true");
         Assert.True(read.Code == 0, read.Output);
     }
 
@@ -129,7 +129,7 @@ public sealed class Round6Tests : IDisposable
         var env = new Dictionary<string, string> { ["NWB_DeferredVersion"] = "true", ["GITLAB_CI"] = "true", ["CI_PIPELINE_IID"] = "5" };
         var got = ConsumerWinsTests.Evaluate(repo, env, ["NWB_DeferredVersion", "Version", "NWB_IsDevEnv"]);
         Assert.Equal(["true", "3.2.1", "False"], [got["NWB_DeferredVersion"], got["Version"], got["NWB_IsDevEnv"]]);
-        var bad = ConsumerWinsTests.Run(repo, env, "msbuild", "Probe.csproj", "-nologo", "-t:ValidateDeferredVersion", "-p:Version=9.9.9");
+        var bad = ConsumerWinsTests.Run(repo, env, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_CheckPackage", "-p:Version=9.9.9");
         Assert.Contains("error NWBVER010: A deferred build packs VersionPrefix '3.2.1' for a later job to version, but 'Probe' packs Version '9.9.9'.", bad.Output);
     }
 

@@ -8,11 +8,11 @@ lf_lib="$lf_dir/src/DragoAnt.Samples.MinimalLibrary/DragoAnt.Samples.MinimalLibr
 lf_templates=$(sdk_prop "$lf_lib" DASDK_Templates)
 case "$lf_templates" in */sdk/local-files/.msbuild/.local/) pass "local files: templates live under <root>/.msbuild/.local/" ;; *) bad "local files: DASDK_Templates='$lf_templates'" ;; esac
 
-# lf_check <name> <fail|ok> [-p:...]: runs only the folder check, which InitialTargets would run first anyway.
+# lf_check <name> <fail|ok> [-p:...]: runs only the checks of the project, which InitialTargets would run first anyway.
 lf_check() {
   lc_name="$1"; lc_expect="$2"; shift 2
   lc_log="$sdk_out/local-files-$(printf '%s' "$lc_name" | tr -c 'A-Za-z0-9' '-').log"
-  if $clean_env dotnet msbuild "$lf_lib" -nologo -t:_DASDK_ValidateLocalFilesFolder "$@" > "$lc_log" 2>&1; then
+  if $clean_env dotnet msbuild "$lf_lib" -nologo -t:_DASDK_CheckProject "$@" > "$lc_log" 2>&1; then
     [ "$lc_expect" = ok ] && pass "local files: $lc_name passes" || bad "local files: $lc_name: expected DASDKCORE003, the check passed"
   elif grep -q "error DASDKCORE003" "$lc_log"; then
     [ "$lc_expect" = fail ] && pass "local files: $lc_name fails with DASDKCORE003" || bad "local files: $lc_name: false DASDKCORE003 (see $lc_log)"

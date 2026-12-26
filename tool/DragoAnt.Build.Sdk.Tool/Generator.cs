@@ -168,10 +168,11 @@ internal static class Generator
             ["fixed-items"] = string.Concat(fixedNames.Select(n => $"      <_{pp}FixedValue Include=\"{n}\" Given=\"$(_{pp}Given_{n})\" Company=\"$(_{pp}Company_{n})\" Now=\"$({n})\" Environment=\"$([System.Environment]::GetEnvironmentVariable('{n}'))\" />\n")),
         });
 
-        // What both phases of Core need: MSBuild imports a file once, so the copy holds the text twice.
+        // What both phases of Core need, as MSBuild imports a file once, and what each report of checks holds: the copy repeats the text.
         var parts = new Dictionary<string, string>();
         var core = Path.Combine(stage, $"{config.Prefix}.Core", "Core.");
-        Rewrite(core + "props", text => Regex.Replace(text, @"^ *<!-- generator:part (\S+) -->\n(.*?)^ *<!-- generator:end -->\n", m => parts[m.Groups[1].Value] = m.Groups[2].Value, RegexOptions.Multiline | RegexOptions.Singleline));
+        foreach (var ext in new[] { "props", "targets" })
+            Rewrite(core + ext, text => Regex.Replace(text, @"^ *<!-- generator:part (\S+) -->\n(.*?)^ *<!-- generator:end -->\n", m => parts[m.Groups[1].Value] = m.Groups[2].Value, RegexOptions.Multiline | RegexOptions.Singleline));
         Placeholders(core + "targets", parts);
 
         var files = MsBuildFilePaths(stage);
@@ -243,14 +244,14 @@ internal static class Generator
         if (!ReferenceEquals(text, changed) && text != changed) File.WriteAllText(file, changed);
     }
 
-    /// <summary>A placeholder line "  &lt;!-- generator:&lt;name&gt; --&gt;" becomes its text (empty: the line goes).</summary>
+    /// <summary>A placeholder line "  &lt;!-- generator:&lt;name&gt; --&gt;" becomes its text wherever it stands (empty: the line goes).</summary>
     static void Placeholders(string file, Dictionary<string, string> values) => Rewrite(file, text =>
     {
         foreach (var (name, value) in values)
         {
-            var m = Regex.Match(text, $@"^[ \t]*<!-- generator:{Regex.Escape(name)} -->\r?\n", RegexOptions.Multiline);
-            if (!m.Success) throw new CannotException($"{Path.GetFileName(file)}: no <!-- generator:{name} --> line for the generator");
-            text = text[..m.Index] + value + text[(m.Index + m.Length)..];
+            var line = new Regex($@"^[ \t]*<!-- generator:{Regex.Escape(name)} -->\r?\n", RegexOptions.Multiline);
+            if (!line.IsMatch(text)) throw new CannotException($"{Path.GetFileName(file)}: no <!-- generator:{name} --> line for the generator");
+            text = line.Replace(text, _ => value);
         }
         return text;
     });

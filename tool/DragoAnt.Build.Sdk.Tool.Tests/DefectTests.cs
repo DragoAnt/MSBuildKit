@@ -67,10 +67,10 @@ public sealed class DefectTests : IDisposable
     {
         var c = TestKit.Sample(scratch, "c");
         var file = Path.Combine(Path.GetDirectoryName(c)!, "company", "init.targets");
-        File.WriteAllText(file, "<Project>\n  <Target Condition=\"true\" Name=\"CheckPrereleasePackages\" />\n  <Target Name=\"validatereleasetag\" />\n</Project>\n");
+        File.WriteAllText(file, "<Project>\n  <Target Condition=\"true\" Name=\"CheckPrereleasePackages\" />\n  <Target Name=\"validaterenderedversionforversiontag\" />\n</Project>\n");
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(1, r.Code);
-        Assert.Contains("company/init.targets:3: redefines the SDK's target ValidateReleaseTag", r.Error);
+        Assert.Contains("company/init.targets:3: redefines the SDK's target ValidateRenderedVersionForVersionTag", r.Error);
         Assert.DoesNotContain("CheckPrereleasePackages", r.Error);
     }
 

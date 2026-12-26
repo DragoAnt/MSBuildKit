@@ -45,10 +45,10 @@ public sealed class Round5Tests : IDisposable
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var shared = "  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n";
         var commented = Probe(c, string.Format(Sdk10, "    <!-- <TargetFramework>net10.0</TargetFramework> -->\n    <OutputType>Library</OutputType>\n"), shared);
-        var (_, quiet) = MsBuild(commented, "-t:SharedPropertiesProjectAudit");
+        var (_, quiet) = MsBuild(commented, "-t:_NWB_CheckProject");
         Assert.DoesNotContain("NWBSHARED006", quiet);
         var set = Probe(c, string.Format(Sdk10, "    <TargetFramework>net10.0</TargetFramework>\n"), shared);
-        var (code, loud) = MsBuild(set, "-t:SharedPropertiesProjectAudit");
+        var (code, loud) = MsBuild(set, "-t:_NWB_CheckProject");
         Assert.Equal(0, code);
         Assert.Contains("warning NWBSHARED006", loud);
     }

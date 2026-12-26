@@ -57,7 +57,7 @@ public sealed class CsprojTextTests : IDisposable
 
         const string both = "    <TargetFramework>net10.0</TargetFramework>\n    {0}<TargetFrameworks>net8.0;net10.0</TargetFrameworks>{1}\n";
         string Audit(string name, string open, string close) => ConsumerWinsTests.Run(repo, null, "msbuild",
-            Project(repo, name, "  <PropertyGroup>\n" + string.Format(both, open, close) + "  </PropertyGroup>"), "-nologo", "-t:SharedPropertiesProjectAudit").Output;
+            Project(repo, name, "  <PropertyGroup>\n" + string.Format(both, open, close) + "  </PropertyGroup>"), "-nologo", "-t:_NWB_CheckProject").Output;
         Assert.Contains("error NWBSHARED010", Audit("Both.csproj", "", ""));
         Assert.DoesNotContain("SHARED010", Audit("Commented.csproj", "<!-- ", " -->"));
     }

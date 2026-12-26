@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace DragoAnt.Build.Sdk.Tool;
@@ -17,7 +16,7 @@ internal sealed record CheckFamily(string Name, string Module, string Intro);
 
 /// <summary>
 /// template/kit.checks: every check of the SDK in one shape, the one source of its message (the generator writes it into
-/// each Error, Warning and script error that names the code) and of its docs section.
+/// each Error, Warning, check item and script error that names the code) and of its docs section.
 /// </summary>
 internal sealed class Checks
 {
@@ -87,20 +86,40 @@ internal sealed class Checks
     /// The one-line message, in the kit's names: what is wrong, Fix:, Or:, how to silence it, the docs URL. The docs
     /// URL is the copy's help-url (in MSBuild text through the one property __P__CodesHelpBaseUrl).
     /// </summary>
-    public static string Message(Check check, bool hasHelpUrl, string? docsUrl = null)
+    public static string Message(Check check, bool hasHelpUrl, string docsUrl = HelpBase) =>
+        Said(check) + Silence(check.Silence, "__C__" + check.Code) + (hasHelpUrl ? Docs("__c__" + check.Code.ToLowerInvariant(), docsUrl) : "");
+
+    const string HelpBase = "$(__P__CodesHelpBaseUrl)";
+
+    static string Said(Check check) =>
+        check.Text.TrimEnd() + " Fix: " + Sentence(check.Fix) + (check.Or.Count > 0 ? " Or: " + string.Join("; or ", check.Or.Select(o => o.TrimEnd('.'))) + "." : "");
+
+    static string Silence(string silence, string code) => silence switch
     {
-        var sb = new StringBuilder(check.Text.TrimEnd());
-        sb.Append(" Fix: ").Append(Sentence(check.Fix));
-        if (check.Or.Count > 0) sb.Append(" Or: ").Append(string.Join("; or ", check.Or.Select(o => o.TrimEnd('.')))).Append('.');
-        sb.Append(' ').Append(check.Silence switch
-        {
-            "nowarn" => $"Silence: <NoWarn>%24(NoWarn);__C__{check.Code}</NoWarn> in the csproj or Directory.Build.props.",
-            "none" => "Cannot be switched off.",
-            _ => $"Skip: <__P__SkipErrors>%24(__P__SkipErrors);__C__{check.Code}</__P__SkipErrors> in the csproj or Directory.Build.props.",
-        });
-        if (hasHelpUrl) sb.Append(" Docs: ").Append(docsUrl ?? "$(__P__CodesHelpBaseUrl)").Append("#__c__").Append(check.Code.ToLowerInvariant());
-        return sb.ToString();
-    }
+        "nowarn" => $" Silence: <NoWarn>%24(NoWarn);{code}</NoWarn> in the csproj or Directory.Build.props.",
+        "none" => " Cannot be switched off.",
+        _ => $" Skip: <__P__SkipErrors>%24(__P__SkipErrors);{code}</__P__SkipErrors> in the csproj or Directory.Build.props.",
+    };
+
+    static string Docs(string anchor, string docsUrl) => $" Docs: {docsUrl}#{anchor}";
+
+    /// <summary>
+    /// The text of a check item: all but what the report adds, which is the same for every warning, or for every check. MSBuild
+    /// reads metadata that is well-formed markup as XML and gives its other &gt; and &amp; back escaped, so a &lt; is %3C.
+    /// </summary>
+    static string ItemText(Check check) => (Said(check) + (check.IsWarning ? "" : Silence(check.Silence, "__C__" + check.Code))).Replace("<", "%3C");
+
+    /// <summary>The text of the Error or Warning that reports the items named.</summary>
+    static string ReportText(string item, bool hasHelpUrl) =>
+        $"%({item}.Text)" + (item.EndsWith("Warning", StringComparison.Ordinal) ? Silence("nowarn", $"%({item}.Identity)") : "")
+        + (hasHelpUrl ? Docs($"$([System.String]::Copy('%({item}.Identity)').ToLowerInvariant())", HelpBase) : "");
+
+    /// <summary>
+    /// The start of a check up to its attributes, k its kind: an Error or Warning task, or an item _&lt;prefix&gt;Error or
+    /// _&lt;prefix&gt;Warning that a report raises. Its code is the task's Code or the item's Include.
+    /// </summary>
+    public static string Element(Config config) => $"<(?:_{Regex.Escape(config.PropertyPrefix)})?(?<k>Error|Warning)\\b";
+    public const string CodeAttribute = @"\b(?:Code|Include)=""";
 
     static string Sentence(string s)
     {
@@ -113,7 +132,7 @@ internal sealed class Checks
         message.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
 
     /// <summary>
-    /// Fills Text="__CHECK__" (and Text="__CHECK:&lt;variant&gt;__") of every Error and Warning, and "__CHECK:&lt;code&gt;__"
+    /// Fills Text="__CHECK__" (and Text="__CHECK:&lt;variant&gt;__") of every Error, Warning and check item, and "__CHECK:&lt;code&gt;__"
     /// in a script, with the check's message in the copy's names. A check the data does not have stops the run.
     /// </summary>
     public static void Fill(Checks checks, Kit kit, Config config, Selection selection, string sdk)
@@ -133,13 +152,15 @@ internal sealed class Checks
                     return Names(cp + check.Code + ": " + Message(check, config.HelpUrl.Length > 0, config.HelpUrl), kit, config).Replace("\"", "`\"");
                 });
             else
-                result = Regex.Replace(text, @"<(?<k>Error|Warning)\b(?<a>(?:[^""/>]|""[^""]*"")*?)\sText=""__CHECK(?::(?<v>[a-z-]+))?__""", m =>
+                result = Regex.Replace(text, "(?<e>" + Element(config) + @")(?<a>(?:[^""/>]|""[^""]*"")*?)\sText=""__CHECK(?::(?<v>[a-z-]+))?__""", m =>
                 {
-                    var code = Regex.Match(m.Groups["a"].Value, @"Code=""" + Regex.Escape(cp) + @"(?<c>[A-Z]+[0-9]{3})""");
+                    string With(string message) => $"{m.Groups["e"].Value}{m.Groups["a"].Value} Text=\"{Xml(Names(message, kit, config))}\"";
+                    if (Regex.Match(m.Groups["a"].Value, @"\bCode=""%\((?<i>\w+)\.Identity\)""") is { Success: true } report) return With(ReportText(report.Groups["i"].Value, config.HelpUrl.Length > 0));
+                    var code = Regex.Match(m.Groups["a"].Value, CodeAttribute + Regex.Escape(cp) + @"(?<c>[A-Z]+[0-9]{3})""");
                     if (!code.Success) throw new CannotException($"{Path.GetFileName(file)}: a check without a code of {cp}");
                     var variant = m.Groups["v"].Success ? m.Groups["v"].Value : null;
                     var check = checks.Find(code.Groups["c"].Value, variant) ?? throw new CannotException($"{Path.GetFileName(file)}: no check {code.Groups["c"].Value} {variant} in kit.checks");
-                    return $"<{m.Groups["k"].Value}{m.Groups["a"].Value} Text=\"{Xml(Names(Message(check, config.HelpUrl.Length > 0), kit, config))}\"";
+                    return With(m.Groups["e"].Value.StartsWith("<_", StringComparison.Ordinal) ? ItemText(check) : Message(check, config.HelpUrl.Length > 0));
                 });
             File.WriteAllText(file, result);
         }

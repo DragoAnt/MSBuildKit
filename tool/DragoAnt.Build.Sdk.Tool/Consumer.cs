@@ -74,7 +74,7 @@ internal sealed class Consumer(Kit kit, Config config, string scratch, string pa
         {
             // The framework is the project's, and a developer machine has a version strategy of its own.
             var wants = CompanyContent.Literals(config, team.Length > 0 ? $"teams/{team}.props" : "init.props").Where(w => !w.Name.StartsWith("TargetFramework", StringComparison.Ordinal)).ToList();
-            var r = Build(repo, [$"-t:_{pp}ValidateTeam", $"-p:{pp}IsDevEnv=False", .. team.Length > 0 ? [$"-p:{pp}Team={team}"] : Array.Empty<string>(), .. wants.Select(w => w.Name).Append("MSBuildProjectName").Append("MSBuildProjectFile").Distinct().Select(n => "-getProperty:" + n)]);
+            var r = Build(repo, [$"-t:_{pp}CheckProject", $"-p:{pp}IsDevEnv=False", .. team.Length > 0 ? [$"-p:{pp}Team={team}"] : Array.Empty<string>(), .. wants.Select(w => w.Name).Append("MSBuildProjectName").Append("MSBuildProjectFile").Distinct().Select(n => "-getProperty:" + n)]);
             if (r.Code != 0 || Json(r.Output)?["Properties"] is not { } has) return [$"{team} {r.Output.Trim()}"];
             string Has(string name) => has[name]?.ToString() ?? "";
             return wants.Where(w => w.InList ? !Has(w.Name).Split(';').Contains(w.Value) : Has(w.Name) != w.Value).Select(w => $"{w.Name} is '{Has(w.Name)}', without the '{w.Value}' of {w.File}").ToList();
@@ -123,7 +123,7 @@ internal sealed class Consumer(Kit kit, Config config, string scratch, string pa
         var problems = rules.AsParallel().AsOrdered().WithDegreeOfParallelism(4).Select((rule, i) =>
         {
             File.WriteAllText(Path.Combine(repo, $"Banned{i}.csproj"), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"{rule.Id}\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>\n");
-            var r = BuildProject(repo, $"Banned{i}.csproj", "-t:RestrictPackageReferenceAudit");
+            var r = BuildProject(repo, $"Banned{i}.csproj", $"-t:_{pp}CheckProject");
             var want = rule.Error ? $"error {config.CodePrefix}RES001" : $"warning {config.CodePrefix}RES002";
             return Regex.IsMatch(r.Output, Regex.Escape(want) + $": .*'{Regex.Escape(rule.Id)}'") ? null : $"{rule.Id}: no {want}: {r.Output.Trim()}";
         }).OfType<string>().ToList();
@@ -135,7 +135,7 @@ internal sealed class Consumer(Kit kit, Config config, string scratch, string pa
         if (!selection.FeaturesIn.Contains("Core.LegacyLocalFolders") || !selection.Has("Locals")) yield break;
         var repo = Repo("legacy");
         Directory.CreateDirectory(Path.Combine(repo, ".toolkit", ".local"));
-        var r = Build(repo, $"-t:_{pp}ValidateLocalFilesFolder");
+        var r = Build(repo, $"-t:_{pp}CheckProject");
         yield return new(r.Code != 0 && r.Output.Contains($"error {config.CodePrefix}CORE003", StringComparison.Ordinal), $"a repository with the old local-file folder stops with {config.CodePrefix}CORE003", r.Output);
     }
 

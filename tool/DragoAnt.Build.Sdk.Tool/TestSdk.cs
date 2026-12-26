@@ -94,7 +94,7 @@ internal static class TestSdk
     static List<string> Undocumented(Config config)
     {
         var page = File.ReadAllText(Path.Combine(config.GeneratedPath, "docs", "codes.md"));
-        var problems = Layout.PackageFiles(config).Where(f => Path.GetExtension(f.File) is ".props" or ".targets" or ".ps1").SelectMany(f => Regex.Matches(Inventory.StripComments(File.ReadAllText(f.File)), $@"(?:Code=""|['""]){Regex.Escape(config.CodePrefix)}[A-Z]+[0-9]{{3}}(?=['"":])"))
+        var problems = Layout.PackageFiles(config).Where(f => Path.GetExtension(f.File) is ".props" or ".targets" or ".ps1").SelectMany(f => Regex.Matches(Inventory.StripComments(File.ReadAllText(f.File)), $@"(?:(?:Code|Include)=""|['""]){Regex.Escape(config.CodePrefix)}[A-Z]+[0-9]{{3}}(?=['"":])"))
             .Select(m => m.Value[m.Value.IndexOf(config.CodePrefix, StringComparison.Ordinal)..]).Distinct().Where(c => !page.Contains($"\n### {c}\n", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList();
         return problems;
     }

@@ -21,7 +21,7 @@ public sealed class CompanyFilesTests : IDisposable
 
     static string Eval(string repo, string name, string project = "Probe.csproj") => ConsumerWinsTests.Evaluate(repo, null, [name], project)[name];
 
-    static string Validate(string repo, params string[] args) => ConsumerWinsTests.Run(repo, null, ["msbuild", "Probe.csproj", "-nologo", "-t:_NWB_ValidateTeam", .. args]).Output;
+    static string Validate(string repo, params string[] args) => ConsumerWinsTests.Run(repo, null, ["msbuild", "Probe.csproj", "-nologo", "-t:_NWB_CheckProject", .. args]).Output;
 
     [Fact]
     public void Each_file_is_imported_the_teams_before_the_companys()
@@ -203,7 +203,7 @@ public sealed class CompanyFilesTests : IDisposable
     [InlineData("teams/pay ments.targets", "<Project />\n", "company/teams/pay ments.targets: name it with letters, digits and . _ - only")]
     [InlineData("teams/payments.globalconfig", "is_global = true\nglobal_level = 1\n", "company/teams/payments.globalconfig: its global_level 1 does not win over company/init.globalconfig; write 'global_level = 2'")]
     [InlineData("teams/payments.globalconfig", "global_level = 2\n", "company/teams/payments.globalconfig: no line 'is_global = true'")]
-    [InlineData("teams/payments.targets", "<Project>\n  <Target Name=\"ValidateReleaseTag\" />\n</Project>\n", "redefines the SDK's target ValidateReleaseTag")]
+    [InlineData("teams/payments.targets", "<Project>\n  <Target Name=\"ValidateRenderedVersionForVersionTag\" />\n</Project>\n", "redefines the SDK's target ValidateRenderedVersionForVersionTag")]
     public void Generate_refuses_a_team_file_that_would_not_work(string file, string text, string reason)
     {
         var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.globalconfig", "is_global = true\nglobal_level = 1\n"), (file, text));

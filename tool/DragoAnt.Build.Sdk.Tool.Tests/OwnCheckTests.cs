@@ -25,42 +25,30 @@ public sealed class OwnCheckTests : IDisposable
     [Fact]
     public void The_kits_check_and_its_target_leave_and_the_company_defines_both()
     {
-        var r = Generate("c", Check("RestrictManualVersion", "Warning", "NWBVER001"));
+        var r = Generate("c", Check("ValidateRenderedVersionForVersionTag", "Warning", "NWBVER004"));
         Assert.True(r.Code == 0, r.All);
         var core = Gen("c", "Northwind.Build.Core/Core.targets");
-        Assert.DoesNotContain("NWBVER001", core);
-        Assert.DoesNotContain("RestrictManualVersion", core);
-        Assert.Contains("Code=\"NWBVER002\"", core);
+        Assert.DoesNotContain("NWBVER004", core);
+        Assert.DoesNotContain("ValidateRenderedVersionForVersionTag", core);
+        Assert.Contains("Include=\"NWBVER002\"", core);
 
         var c = Path.Combine(scratch.Path, "c", "sdk.yml");
         var repo = ConsumerWinsTests.Repo(c, "repo", []);
-        var got = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:RestrictManualVersion");
+        var got = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:ValidateRenderedVersionForVersionTag");
         Assert.True(got.Code == 0, got.Output);
-        Assert.Contains("warning NWBVER001: company text", got.Output);
-        Assert.Single(Regex.Matches(got.Output, "NWBVER001"));
+        Assert.Contains("warning NWBVER004: company text", got.Output);
+        Assert.Single(Regex.Matches(got.Output, "NWBVER004"));
     }
 
     [Fact]
-    public void A_target_with_another_check_keeps_the_rest()
+    public void A_check_item_leaves_and_its_target_keeps_the_rest()
     {
         var r = Generate("c", Check("CompanyTag", "Warning", "NWBVER007"));
         Assert.True(r.Code == 0, r.All);
         var core = Gen("c", "Northwind.Build.Core/Core.targets");
-        Assert.Contains("Name=\"ValidateReleaseTag\"", core);
-        Assert.Contains("Code=\"NWBVER006\"", core);
-        Assert.DoesNotContain("Code=\"NWBVER007\"", core);
-    }
-
-    [Fact]
-    public void InitialTargets_loses_a_target_that_left()
-    {
-        var before = Generate("before", "");
-        Assert.True(before.Code == 0, before.All);
-        Assert.Matches("InitialTargets=\"[^\"]*_NWB_ProtectedValues", Gen("before", "Northwind.Build.Core/Core.targets"));
-        string[] codes = ["NWBOVR001", "NWBOVR002", "NWBOVR003", "NWBOVR004"];
-        var r = Generate("c", string.Concat(codes.Select(c => Check("Company" + c, "Warning", c))));
-        Assert.True(r.Code == 0, r.All);
-        Assert.DoesNotContain("_NWB_ProtectedValues", Gen("c", "Northwind.Build.Core/Core.targets"));
+        Assert.Contains("Name=\"_NWB_CheckProject\"", core);
+        Assert.Contains("Include=\"NWBVER006\"", core);
+        Assert.DoesNotContain("NWBVER007", core);
     }
 
     [Theory]
@@ -104,7 +92,7 @@ public sealed class OwnCheckTests : IDisposable
         Assert.True(r.Code == 0, r.All);
         if (said != null) Assert.Contains(said, r.Output);
         else Assert.DoesNotContain("in place of", r.Output);
-        Assert.Contains("Code=\"NWBVER001\"", Gen("c", "Northwind.Build.Core/Core.targets"));
+        Assert.Contains("Include=\"NWBVER001\"", Gen("c", "Northwind.Build.Core/Core.targets"));
         Assert.Single(Regex.Matches(TestKit.Read(c, "docs/codes.md"), "(?m)^### NWBVER001"));
     }
 
@@ -113,8 +101,8 @@ public sealed class OwnCheckTests : IDisposable
     {
         var r = Generate("c", "<Target Name=\"Off\" Condition=\" 'false' \"><Warning Code=\"NWBVER001\" Text=\"x\" /></Target>" + Check("Live", "Warning", "NWBVER002"));
         Assert.True(r.Code == 0, r.All);
-        Assert.Contains("Code=\"NWBVER001\"", Gen("c", "Northwind.Build.Core/Core.targets"));
-        Assert.DoesNotContain("Code=\"NWBVER002\"", Gen("c", "Northwind.Build.Core/Core.targets"));
+        Assert.Contains("Include=\"NWBVER001\"", Gen("c", "Northwind.Build.Core/Core.targets"));
+        Assert.DoesNotContain("Include=\"NWBVER002\"", Gen("c", "Northwind.Build.Core/Core.targets"));
     }
 
     [Fact]
@@ -155,7 +143,7 @@ public sealed class OwnCheckTests : IDisposable
             foreach (var f in sources) File.Copy(f, Path.Combine(dir, Path.GetFileName(Path.GetDirectoryName(f)) + "." + Path.GetFileName(f)));
             OwnChecks.Apply(TestKit.Kit, global::DragoAnt.Build.Sdk.Tool.Config.Load(conf), dir);
             var text = string.Concat(Directory.EnumerateFiles(dir).Select(f => { System.Xml.Linq.XDocument.Load(f); return Inventory.StripComments(File.ReadAllText(f)); }));
-            Assert.DoesNotContain($"Code=\"NWB{code}\"", text);
+            Assert.DoesNotMatch($"(Code|Include)=\"NWB{code}\"", text);
             var defined = Targets(text);
             foreach (Match m in Regex.Matches(text, @"\bDependsOnTargets=""([^""$]*)"""))
                 foreach (var t in m.Groups[1].Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))

@@ -23,7 +23,7 @@ internal sealed class Inventory
         var sets = new Dictionary<string, string>();
         var tag = new Regex(@"<(/?)([A-Za-z_][A-Za-z0-9_.]*)");
         var read = new Regex(@"([$@])\((" + Regex.Escape(pp) + @"[A-Za-z0-9_]+)");
-        var code = new Regex("Code=\"(" + Regex.Escape(cp) + @"[A-Z]+[0-9]{3})""");
+        var code = new Regex(Checks.CodeAttribute + "(" + Regex.Escape(cp) + @"[A-Z]+[0-9]{3})""");
         var target = new Regex(@"<Target\b[^>]*?\bName=""([^""]+)""", RegexOptions.Singleline);
         foreach (var (where, raw) in files)
         {

@@ -10,7 +10,7 @@ tfm_expect() {
 }
 tfm_validate() {
   name="$1"; expect="$2"; shift 2
-  if $clean_env dotnet msbuild "$tfm_fixture/$name/$name.csproj" -nologo -t:ValidateXUnitV3TFM "$@" > "$out/tfm-$name.log" 2>&1; then
+  if $clean_env dotnet msbuild "$tfm_fixture/$name/$name.csproj" -nologo -t:_DASDK_CheckBuild "$@" > "$out/tfm-$name.log" 2>&1; then
     [ "$expect" = ok ] && pass "tfm $name passes DASDKTEST005" || bad "tfm $name: expected DASDKTEST005, the check passed"
   elif grep -q "DASDKTEST005" "$out/tfm-$name.log"; then
     [ "$expect" = fail ] && pass "tfm $name fails with DASDKTEST005" || bad "tfm $name: false DASDKTEST005 (see $out/tfm-$name.log)"

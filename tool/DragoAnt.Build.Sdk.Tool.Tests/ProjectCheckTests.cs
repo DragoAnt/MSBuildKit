@@ -22,7 +22,7 @@ public sealed class ProjectCheckTests : IDisposable
     [InlineData("<TargetFramework>net10.0</TargetFramework><TargetFrameworks>net10.0;net9.0</TargetFrameworks>", "error NWBSHARED010")]
     [InlineData("<TargetFramework Condition=\"'x'=='x'\">net10.0</TargetFramework><TargetFrameworks Condition=\"'x'=='y'\">net10.0;net9.0</TargetFrameworks>", "")]
     public void Two_framework_lines_need_a_condition_each(string frameworks, string code) =>
-        Assert.Equal(code, RepositoryWinsTests.Codes(RepositoryWinsTests.Repo(Copy(), "repo", "App.csproj", "", "", frameworks), "App.csproj", "SharedPropertiesProjectAudit"));
+        Assert.Equal(code, RepositoryWinsTests.Codes(RepositoryWinsTests.Repo(Copy(), "repo", "App.csproj", "", "", frameworks), "App.csproj", "_NWB_CheckProject"));
 
     [Theory]
     [InlineData("", "")]
@@ -65,8 +65,8 @@ public sealed class ProjectCheckTests : IDisposable
         var c = Copy();
         string Of(string name, string shared, string set, string target) =>
             string.Join(" ", Regex.Matches(ConsumerWinsTests.Run(RepositoryWinsTests.Repo(c, name, "App.csproj", Net10 + shared, "", set), Tagged, "msbuild", "App.csproj", "-nologo", "-t:" + target).Output, "(error|warning) NWB[A-Z]+[0-9]{3}").Select(m => m.Value).Distinct());
-        Assert.Equal(["error NWBVER006", ""], [Of("tag", "<NWB_VersionStrategy>ReleaseTag</NWB_VersionStrategy>", "", "ValidateReleaseTag"), Of("date", "<NWB_VersionStrategy>DateBased</NWB_VersionStrategy>", "", "ValidateReleaseTag")]);
-        Assert.Equal("", Of("twae", "<NWB_VersionStrategy>SemVer</NWB_VersionStrategy><TreatWarningsAsErrors>true</TreatWarningsAsErrors>", "<TreatWarningsAsErrors>False</TreatWarningsAsErrors>", "SharedTreatWarningsAsErrorsAudit"));
+        Assert.Equal(["error NWBVER006", ""], [Of("tag", "<NWB_VersionStrategy>ReleaseTag</NWB_VersionStrategy>", "", "_NWB_CheckProject"), Of("date", "<NWB_VersionStrategy>DateBased</NWB_VersionStrategy>", "", "_NWB_CheckProject")]);
+        Assert.Equal("", Of("twae", "<NWB_VersionStrategy>SemVer</NWB_VersionStrategy><TreatWarningsAsErrors>true</TreatWarningsAsErrors>", "<TreatWarningsAsErrors>False</TreatWarningsAsErrors>", "_NWB_CheckProject"));
     }
 
     /// <summary>A package may need the documentation file, and its build files come after the SDK's props.</summary>

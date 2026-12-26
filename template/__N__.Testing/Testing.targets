@@ -158,74 +158,32 @@
   </Target>
   <!--#endif -->
 
-  <!-- __C__TEST005: xunit.v3 needs net8.0 or later. -->
-  <Target Name="ValidateXUnitV3TFM"
-          BeforeTargets="Build"
-          Condition="'$(IsTestsProject)'=='True'
-                      AND '$(__P__TestingFramework)'=='xunit.v3'
-                      AND '$(TargetFramework)'!=''
-                      AND '$(IsNET8_OR_GREATER)'!='True'">
-    <Error Code="__C__TEST005" HelpLink="$(__P__CodesHelpBaseUrl)#__c__test005" File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
-  </Target>
-
-  <!-- Runnable-test-project checks. BeforeTargets includes CoreCompile so they fire before generated
-       entry-point code can mask them with compiler errors. -->
-
-  <!-- __C__TEST042: no package makes the test project a Microsoft.Testing.Platform application. It reads what the packages'
-       build files set, so it runs just before the compiler: not in a restore, the outer build of a multi-target project or an
-       IDE's design-time build, which run without those files. -->
   <PropertyGroup>
     <___P__TestsPackageToAdd>$(__P__TestsSuitePackage)</___P__TestsPackageToAdd>
     <___P__TestsPackageToAdd Condition="'$(___P__TestsPackageToAdd)'==''">xunit.v3.mtp-v2</___P__TestsPackageToAdd>
   </PropertyGroup>
-  <Target Name="ValidateTestApplication" BeforeTargets="CoreCompile"
-          Condition="'$(IsTestsProject)'=='True' AND '$(EnableMicrosoftTestingPlatform)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true'">
-    <Error Condition="'$(IsTestingPlatformApplication)'!='true'" Code="__C__TEST042" HelpLink="$(__P__CodesHelpBaseUrl)#__c__test042"
-           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  <Target Name="___P__TestingChecks" BeforeTargets="___P__CheckBuild">
+    <!-- __C__TEST042 reads what the packages' build files set, so it is not for the outer build of a multi-target project
+         or an IDE's design-time build, which run without those files; __C__TEST041: the csproj's values win. -->
+    <ItemGroup Condition="'$(IsTestsProject)'=='True' AND '$(EnableMicrosoftTestingPlatform)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3'">
+      <___P__Error Include="__C__TEST042" Condition="'$(IsTestingPlatformApplication)'!='true' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true'" Text="__CHECK__" />
+      <___P__Warning Include="__C__TEST041" Condition="'$(OutputType)'!='Exe' OR '$(UseMicrosoftTestingPlatformRunner)'!='true'" Text="__CHECK__" />
+    </ItemGroup>
+    <ItemGroup>
+      <!-- IsTestsProject became True after the props phase, which the Microsoft.Testing.Platform wiring needs: set under a
+           condition, in Directory.Build.targets or by another file. -->
+      <!--#if (TestsCsprojRefused) -->
+      <___P__Error Include="__C__TEST013" Condition="'$(IsTestsProject)'=='True' AND '$(___P__TestsProjectKnownInProps)'!='True' AND '$(___P__TestsProjectEndpoint)'!='True'" Text="__CHECK:refuse__" />
+      <!--#else -->
+      <___P__Error Include="__C__TEST013" Condition="'$(IsTestsProject)'=='True' AND '$(___P__TestsProjectKnownInProps)'!='True' AND '$(___P__TestsProjectEndpoint)'!='True'" Text="__CHECK:read__" />
+      <!--#endif -->
+      <___P__Warning Include="__C__TEST014" Condition="'$(__P__IsTestsProjectAutoDetected)'=='True' AND '$(IsTestsLibProject)'=='True' AND '$(__P__IsTestsLibProjectAutoDetected)'!='True'" Text="__CHECK__" />
+      <___P__Error Include="__C__TEST026" Condition="'$(___P__IsTestsOrLib)'=='True' AND '$(__P__TestingFramework)'!='xunit.v3' AND '$(__P__TestingFramework)'!='None'" Text="__CHECK__" />
+      <___P__Error Include="__C__TEST005" Condition="'$(IsTestsProject)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3' AND '$(TargetFramework)'!='' AND '$(IsNET8_OR_GREATER)'!='True' AND '$(DesignTimeBuild)'!='true'" Text="__CHECK__" />
+      <!--#if (Feature_Testing_InternalsVisibleTo) -->
+      <___P__Warning Include="__C__TEST031" Condition="'$(InternalsVisibleToAllTestsProjects)'=='True' AND '$(TargetFramework)'!='' AND '$(__P__TestsDir)'!='' AND !Exists('$(__P__TestsDir)')" Text="__CHECK__" />
+      <!--#endif -->
+    </ItemGroup>
   </Target>
-
-  <!-- __C__TEST041: the csproj changes what runs a test project on Microsoft.Testing.Platform; its values win. -->
-  <Target Name="ValidateTestProjectOverrides" BeforeTargets="CoreCompile;Build"
-          Condition="'$(IsTestsProject)'=='True' AND '$(EnableMicrosoftTestingPlatform)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3'">
-    <Warning Condition="'$(OutputType)'!='Exe' OR '$(UseMicrosoftTestingPlatformRunner)'!='true'" Code="__C__TEST041" HelpLink="$(__P__CodesHelpBaseUrl)#__c__test041"
-             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
-  </Target>
-
-  <!-- __C__TEST013: IsTestsProject became True after the props phase, which the Microsoft.Testing.Platform
-       wiring needs: set under a condition, in Directory.Build.targets or by another file. -->
-  <Target Name="ValidateIsTestsProjectKnownInProps"
-          BeforeTargets="CoreCompile;Build"
-          Condition="'$(IsTestsProject)'=='True' AND '$(___P__TestsProjectKnownInProps)'!='True' AND '$(___P__TestsProjectEndpoint)'!='True'">
-    <!--#if (TestsCsprojRefused) -->
-    <Error Code="__C__TEST013" HelpLink="$(__P__CodesHelpBaseUrl)#__c__test013" File="$(MSBuildProjectFullPath)" Text="__CHECK:refuse__" />
-    <!--#else -->
-    <Error Code="__C__TEST013" HelpLink="$(__P__CodesHelpBaseUrl)#__c__test013" File="$(MSBuildProjectFullPath)" Text="__CHECK:read__" />
-    <!--#endif -->
-  </Target>
-
-  <Target Name="ValidateAutoDetectVsLibConflict"
-          BeforeTargets="CoreCompile;Build"
-          Condition="'$(__P__IsTestsProjectAutoDetected)'=='True'
-                      AND '$(IsTestsLibProject)'=='True'
-                      AND '$(__P__IsTestsLibProjectAutoDetected)'!='True'">
-    <Warning Code="__C__TEST014" HelpLink="$(__P__CodesHelpBaseUrl)#__c__test014" File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
-  </Target>
-
-  <!-- __C__TEST026: __P__TestingFramework names a framework the Testing module does not wire. -->
-  <Target Name="ValidateTestingFramework"
-          BeforeTargets="CoreCompile;Build"
-          Condition="'$(___P__IsTestsOrLib)'=='True'
-                      AND '$(__P__TestingFramework)'!='xunit.v3'
-                      AND '$(__P__TestingFramework)'!='None'">
-    <Error Code="__C__TEST026" HelpLink="$(__P__CodesHelpBaseUrl)#__c__test026" File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
-  </Target>
-
-  <!--#if (Feature_Testing_InternalsVisibleTo) -->
-  <!-- InternalsVisibleTo configuration warnings; only non-test projects emit InternalsVisibleTo. -->
-  <Target Name="__P__ValidateTestsDirExists" BeforeTargets="BeforeCompile" Condition="'$(InternalsVisibleToAllTestsProjects)'=='True'">
-    <Warning Condition="'$(__P__TestsDir)'!='' And !Exists('$(__P__TestsDir)')" Code="__C__TEST031" HelpLink="$(__P__CodesHelpBaseUrl)#__c__test031"
-             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
-  </Target>
-  <!--#endif -->
 
 </Project>

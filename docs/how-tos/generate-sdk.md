@@ -94,13 +94,13 @@ Your own MSBuild goes into `company/`; `Sdk/` is rewritten on every run, and eac
 
 ### A check of your own
 
-Raise a code of the SDK in a company file, and your check replaces the SDK's: its `Error` or `Warning` of that code is not in the copy, so yours decides the text, the severity and the condition. There is nothing to configure: `generate` prints a line for each, `CTSDKVER001: company/checks.targets raises it in place of the SDK`.
+Raise a code of the SDK in a company file, and your check replaces the SDK's: that one is not in the copy, so yours decides the text, the severity and the condition. There is nothing to configure: `generate` prints a line for each, `CTSDKVER001: company/checks.targets raises it in place of the SDK`.
 
 Only a check a build can reach replaces one: `company/init.props` or `init.targets` imports its file, directly or through others, by a path relative to the file or with `$(MSBuildThisFileDirectory)`, or an `MSBuild` task in one of them builds it. A check with `Condition="false"`, one in a file neither leads to, one in a team's file (the others still need the SDK's) and a code in a script leave the SDK's check in place. `generate` names such a check, and an `Import` whose path it cannot work out.
 
 ```xml
 <!-- company/checks.targets, imported by init.targets -->
-<Target Name="RestrictManualVersion" BeforeTargets="CoreCompile">
+<Target Name="_CTSDK_Co_ManualVersion" BeforeTargets="CoreCompile">
   <!-- CTSDKVER001: a project sets its own version, which the release tag gives. -->
   <Warning Condition="'$(ProjectVersion)'!=''" Code="CTSDKVER001" HelpLink="$(CTSDK_CodesHelpBaseUrl)#ctsdkver001" File="$(MSBuildProjectFullPath)"
            Text="$(MSBuildProjectFile) sets a version. Fix: remove &lt;ProjectVersion&gt;. Silence: &lt;NoWarn&gt;%24(NoWarn);CTSDKVER001&lt;/NoWarn&gt;. Docs: $(CTSDK_CodesHelpBaseUrl)#ctsdkver001" />
@@ -108,7 +108,7 @@ Only a check a build can reach replaces one: `company/init.props` or `init.targe
 ```
 
 - **To leave a check out**, switch its feature `off`.
-- **The target goes too** when it holds nothing but such checks and nothing else in the SDK uses it, so your file may define a target of its name. Otherwise it stays, and your target needs another name.
+- **The target stays** where it holds other checks too, as most do, so give yours a name of its own. One that holds nothing but the replaced check goes with it.
 - The [reference pages](#the-reference-pages) list the code with your message and the comment above it. The EF scripts keep their codes.
 - **A name your repositories used before** is a check of your own as well: an `Error` on `'$(CT_OldName)'!=''`, as in the sample's `company/init.targets`. Without one, MSBuild ignores the old name in silence.
 

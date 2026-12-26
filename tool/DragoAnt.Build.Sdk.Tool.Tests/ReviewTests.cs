@@ -73,7 +73,7 @@ public sealed class ReviewTests : IDisposable
         var dir = ConsumerWinsTests.Repo(TestKit.OwnCopy(scratch), "repo", []);
         TestKit.Edit(Path.Combine(dir, "Probe.csproj"), "<TargetFramework>net10.0</TargetFramework>",
             "<TargetFramework Condition=\"'x'=='x'\">net10.0</TargetFramework>\n    <TargetFrameworks Condition=\"'x'=='y'\">net10.0;net9.0</TargetFrameworks>");
-        var r = ConsumerWinsTests.Run(dir, null, "msbuild", "Probe.csproj", "-nologo", "-t:SharedPropertiesProjectAudit");
+        var r = ConsumerWinsTests.Run(dir, null, "msbuild", "Probe.csproj", "-nologo", "-t:_DASDK_CheckProject");
         Assert.True(r.Code == 0, r.Output);
     }
 

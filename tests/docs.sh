@@ -22,7 +22,7 @@ grep -v '^| `DASDK_ReleasesUrl` |' "$here/docs/reference/properties.md" > "$dc_b
 sed "s/^### DASDKVER004\$/### Gone/; s/^### DASDKRES002\$/### DASDK${u}RES002/" "$here/docs/reference/codes.md" > "$dc_bad/docs/reference/codes.md"
 printf '\nSee `DASDK_NoSuchProperty`, `DASDKVER099`, formerly `DASDK%sVER006`, [gone](./no-such-page.md), [anchor](./reference/build.md#no-such-heading) and [bare](build.md).\n' "$u" >> "$dc_bad/docs/troubleshooting.md"
 sed "s/^## \[Unreleased\]\$/&\n\n- The DASDK${u}PKG checks./" "$here/CHANGELOG.md" > "$dc_bad/CHANGELOG.md"
-sed 's/ HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver006"//; s/#__c__ver007"/#__c__ver001"/' "$here/template/__N__.Core/Core.targets" > "$dc_kit/Core.targets"
+sed 's/ HelpLink="$(__P__CodesHelpBaseUrl)#__c__pre001"//; s/#__c__ver004"/#__c__ver001"/' "$here/template/__N__.Core/Core.targets" > "$dc_kit/Core.targets"
 sed "s/Code=\"__C__RES002\"/Code=\"__C__${u}RES002\"/" "$here/template/__N__.Core/Core.props" > "$dc_kit/Core.props"
 printf '<Project>\n  <Target Name="X">\n    <Warning Code="DASDK%sRES002" Text="x" />\n  </Target>\n</Project>\n' "$u" > "$dc_bad/template/__N__.Testing/Testing.targets.probe"
 printf 'Set `%sBranch` and `%sPKG001` as before (`%s` is the bare prefix).\n' "$retired_property_prefix" "$retired_code_prefix" "$retired_property_prefix" >> "$dc_bad/docs/reference/build.md"
@@ -33,7 +33,7 @@ printf 'x=$(printf a | grep -%s a)\ny=$(ls | %s -n 1)\n' q head > "$dc_bad/tools
 sh "$dc_bad/tools/docs-check.sh" > "$out/docs-check-broken.log" 2>&1 && bad "docs: the check passed a broken copy (see $out/docs-check-broken.log)"
 for needle in "property DASDK_ReleasesUrl" "code DASDKVER004" "write the heading as DASDKRES002" "mentions DASDK_NoSuchProperty" \
     "mentions DASDKVER099" "no-such-page.md points at a missing file" "no-such-heading names a heading" "build.md must start with ./" \
-    "DASDKVER006 has no HelpLink" "DASDKVER007 has HelpLink=" "HelpLink anchor #dasdkver004 has no heading" \
+    "DASDKPRE001 has no HelpLink" "DASDKVER004 has HelpLink=" "HelpLink anchor #dasdkver004 has no heading" \
     "docs/troubleshooting.md:|DASDK${u}VER006 is a retired or old spelling" "CHANGELOG.md:|DASDK${u}PKG is a retired or old spelling" \
     "Testing.targets.probe:|a module holds only" "docs/reference/codes.md:|DASDK${u}RES002 is a retired or old spelling" \
     "docs/reference/build.md:|${retired_property_prefix}Branch is a retired or old spelling" "docs/reference/build.md:|${retired_code_prefix}PKG001 is a retired or old spelling" \
