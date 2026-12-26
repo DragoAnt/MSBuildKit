@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- __N__.Sdk props: Directory.Build.props imports it with <Import Project="Sdk.props" Sdk="__N__.Sdk" />.
+  <!-- keep: __N__.Sdk props: Directory.Build.props imports it with <Import Project="Sdk.props" Sdk="__N__.Sdk" />.
        Everything this SDK loads in the props phase is listed below, in load order. The repository root is the
        folder of the nearest global.json above the project unless __P__SlnFileDirectory says otherwise. -->
   <PropertyGroup>
@@ -17,7 +17,7 @@
     <__P__Templates Condition="'$(__P__Templates)'==''">$(__P__SlnFileDirectory)__LOCAL_FOLDER__/.local/</__P__Templates>
   </PropertyGroup>
 
-  <!-- The company's files, each optional. A value goes to the first that sets it: the repository (above the import), its team
+  <!-- keep: The company's files, each optional. A value goes to the first that sets it: the repository (above the import), its team
        (__P__Team), the company, the SDK. A team's files are read by its name in lower case; a name with no file is __C__TEAM001. -->
   <PropertyGroup Condition="'$(__P__Team)'!=''">
     <___P__TeamFile Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Team), '^[A-Za-z0-9._-]+$'))">$(MSBuildThisFileDirectory)../company/teams/$(__P__Team.ToLowerInvariant())</___P__TeamFile>

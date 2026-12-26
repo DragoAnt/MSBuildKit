@@ -9,8 +9,7 @@
   <!-- Analyzers and source generators ship in analyzers/dotnet/cs/, not lib/. -->
   <ItemGroup Condition="'$(IsCodeAnalyzer)'=='True' OR '$(IsSourceGenerator)'=='true'">
     <None Update="lib/**/*" Pack="false" />
-    <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-    <None Include="$(OutputPath)$(AssemblyName).pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="$(OutputPath)$(AssemblyName).dll;$(OutputPath)$(AssemblyName).pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
 
   <!-- Analyzer-rule release notes; a source generator has none. -->
@@ -49,9 +48,7 @@
       <Output TaskParameter="TargetOutputs" ItemName="___P__CodeFixesTargetPath" />
     </MSBuild>
     <ItemGroup>
-      <TfmSpecificPackageFile Include="@(___P__CodeFixesTargetPath)">
-        <PackagePath>analyzers/dotnet/cs/</PackagePath>
-      </TfmSpecificPackageFile>
+      <TfmSpecificPackageFile Include="@(___P__CodeFixesTargetPath)" PackagePath="analyzers/dotnet/cs/" />
     </ItemGroup>
   </Target>
 

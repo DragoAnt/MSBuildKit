@@ -13,7 +13,7 @@
     <___P__CsprojPacks Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '(?i)&lt;IsPackable(\s[^&gt;]*)?&gt;\s*true\s*&lt;/'))">True</___P__CsprojPacks>
     <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)'=='' AND '$(___P__CsprojPacks)'=='True'">True</GenerateDocumentationFile>
     <!--#endif -->
-    <!-- Normalizes the source paths in PDBs; only on CI, so local debugging keeps real paths. The two defaults are
+    <!-- keep: Normalizes the source paths in PDBs; only on CI, so local debugging keeps real paths. The two defaults are
          written 'TRUE': Sdk.targets takes them back, spelled so, from a project that is not packed. -->
     <___P__CiBuildDefault Condition="'$(ContinuousIntegrationBuild)'=='' AND '$(__P__IsDevEnv)'!='True'">true</___P__CiBuildDefault>
     <ContinuousIntegrationBuild Condition="'$(___P__CiBuildDefault)'=='true'">TRUE</ContinuousIntegrationBuild>
