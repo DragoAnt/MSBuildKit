@@ -12,7 +12,7 @@ tfm_validate() { # the target reports every check of its moment; without a resto
   name="$1"; expect="$2"; shift 2; got=ok
   $clean_env dotnet msbuild "$tfm_fixture/$name/$name.csproj" -nologo -t:_DASDK_CheckBuild "$@" > "$out/tfm-$name.log" 2>&1 || true
   grep -q "error DASDKTEST005" "$out/tfm-$name.log" && got=fail
-  if grep "error" "$out/tfm-$name.log" | grep -qvE "DASDKTEST(005|042)"; then got=broken; fi
+  if grep "error" "$out/tfm-$name.log" | grep -vE "DASDKTEST(005|042)" > /dev/null; then got=broken; fi
   [ "$expect" = "$got" ] && pass "tfm $name: DASDKTEST005 $got" || bad "tfm $name: DASDKTEST005 expected $expect, got $got (see $out/tfm-$name.log)"
 }
 
