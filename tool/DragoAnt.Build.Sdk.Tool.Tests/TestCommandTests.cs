@@ -43,6 +43,39 @@ public sealed class TestCommandTests : IDisposable
         Assert.Contains("1 check(s) failed", bad.Output);
     }
 
+    static string Props(string properties, string items = "") => $"<Project>\n  <PropertyGroup>{properties}</PropertyGroup>\n  <ItemGroup>{items}</ItemGroup>\n</Project>\n";
+
+    /// <summary>What a company adds is checked with no test of its own: a good company passes, and each line here that does not arrive is named.</summary>
+    [Fact]
+    public void What_company_holds_is_checked_by_convention()
+    {
+        const string Ban = "<NWB_RestrictPackageReference Include=\"Bad\" Type=\"Error\" Message=\"No.\" /><NWB_RestrictPackageReference Include=\"Old\" Type=\"Warning\" Message=\"No.\" />", Up = "<Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.props\" />\n</Project>";
+        (string, string)[] good =
+        [
+            ("init.props", Props("<ManufacturerName>Northwind</ManufacturerName><LangVersion Condition=\"'$(LangVersion)'==''\">13</LangVersion><NoWarn>AB0001;$(NoWarn)</NoWarn>", Ban)),
+            ("teams/web.props", Props("<PackageTags>$(PackageTags);team:web</PackageTags><LangVersion Condition=\"'$(LangVersion)'==''\">12</LangVersion>").Replace("</Project>", Up)),
+            ("chapters/shop.props", Props("<PackageTags>$(PackageTags);shop</PackageTags><LangVersion Condition=\"'$(LangVersion)'==''\">11</LangVersion>")),
+            ("implicit-packages/platform.targets", Props("", "<PackageVersion Include=\"Northwind.A;Northwind.B\" Version=\"$(PlatformVersion)\" VersionProperty=\"PlatformVersion\" />")),
+        ];
+        var c = Generated("good", good);
+        var r = TestKit.DaSdk("test", c);
+        Assert.True(r.Code == 0, r.All);
+        foreach (var line in new[] { "a repository has the values of company/init.props", "a repository of each team loads it, with the values its files write (web)", "every chapter belongs to a team", "each package list is on with its version and off without (PlatformVersion)",
+                     "a reference to each banned package is reported (Bad, Old)", "no package is in two lists", "no value of company/init.props is written in Sdk/", "a pipeline's package names its owner, repository, branch and commit" })
+            Assert.Contains("ok:   " + line, r.Output);
+
+        var bad = Generated("bad", [.. good, ("chapters/lost.props", "<Project />\n"), ("implicit-packages/more.targets", Props("", "<PackageVersion Include=\"northwind.a\" Version=\"$(MoreVersion)\" VersionProperty=\"MoreVersion\" /><PackageVersion Include=\"Northwind.C\" Version=\"3.0.0\" VersionProperty=\"MoreVersion\" />")),
+            ("init.targets", Props("<LangVersion>10</LangVersion><PackageTags>$(PackageTags.Replace('shop', ''))</PackageTags><Authors>Someone</Authors><RepositoryCommit>0</RepositoryCommit><NWB_SkipErrors>NWBRES001</NWB_SkipErrors>"))]);
+        File.AppendAllText(Path.Combine(TestKit.Gen(bad), "Sdk.targets"), "<!-- AB0001 of Northwind -->\n");
+        r = TestKit.DaSdk("test", bad);
+        Assert.Equal(1, r.Code);
+        foreach (var line in new[] { "LangVersion is '10', without the '13' of company/init.props", "LangVersion is '10', without the '12' of company/teams/web.props", "without the 'shop' of company/chapters/shop.props", "company/chapters/lost.props: no team's file imports it",
+                     "Northwind.A: company/implicit-packages/more.targets and company/implicit-packages/platform.targets", "Northwind.C has a version with MoreVersion=off", "Bad: no error NWBRES001",
+                     "no <authors>Northwind</authors> in the nuspec", "Sdk/Sdk.targets: 'Northwind', the ManufacturerName of company/init.props" })
+            Assert.Contains(line, r.Output, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Old: no warning", r.Output);
+    }
+
     [Fact]
     public void A_package_of_another_state_and_an_edited_copy_fail()
     {

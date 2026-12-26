@@ -54,14 +54,15 @@ internal static class TestKit
         return Yaml(Path.Combine(dir, "sdk.yml"), [.. YamlLines.Read(Path.Combine(Root, "samples", "CompanyCopy", "sdk.yml")).Select(l => $"{l.Key} {l.Value}"), .. extra]);
     }
 
-    /// <summary>Company files beside a configuration, by path under company/.</summary>
+    /// <summary>Company files beside a configuration, by path under company/. An init.props that names no owner, which generate refuses, gets one.</summary>
     public static string Company(string config, params (string File, string Text)[] files)
     {
         foreach (var (file, text) in files)
         {
             var path = Path.Combine(Path.GetDirectoryName(config)!, "company", file);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, text);
+            File.WriteAllText(path, file != "init.props" || text.Contains("<ManufacturerName", StringComparison.Ordinal) ? text
+                : text.Replace("</Project>", "  <PropertyGroup>\n    <ManufacturerName Condition=\"'$(ManufacturerName)'==''\">Northwind</ManufacturerName>\n  </PropertyGroup>\n</Project>"));
         }
         return config;
     }

@@ -5,12 +5,11 @@ Three modules read the CI a build runs on: `GitHub` and `GitLab` map their CI's 
 
 ## GitHub
 
-The `GitHub` module (on by default) maps the [GitHub Actions variables](https://docs.github.com/actions/reference/variables-reference#default-environment-variables) onto the kit's properties. Each one except `DASDK_IsDevEnv` and `DASDK_IsGitHubCI` yields to a value you set, which is how another CI system can drive the engine: set `DASDK_IsDevEnv=False` and the properties below from its own variables.
+The `GitHub` module (on by default) maps the [GitHub Actions variables](https://docs.github.com/actions/reference/variables-reference#default-environment-variables) onto the kit's properties. Each one except `DASDK_IsDevEnv` yields to a value you set, which is how another CI system can drive the engine: set `DASDK_IsDevEnv=False` and the properties below from its own variables.
 
 | Property | From |
 | --- | --- |
 | `DASDK_IsDevEnv` | `False` when `GITHUB_RUN_ID` is set |
-| `DASDK_IsGitHubCI` | `True` when `GITHUB_ACTIONS=true` or `GITHUB_RUN_ID` is set |
 | `DASDK_CIPipelineId` | `GITHUB_RUN_ID` |
 | `DASDK_BuildNumber` | `GITHUB_RUN_NUMBER` (the run id would overflow a version part) |
 | `DASDK_CommitSha` | `GITHUB_SHA` |
@@ -26,7 +25,6 @@ The `GitLab` module (on by default) maps the [GitLab CI predefined variables](ht
 | Property | From |
 | --- | --- |
 | `DASDK_IsDevEnv` | `False` when `CI_PIPELINE_ID` is set |
-| `DASDK_IsGitLabCI` | `True` when `GITLAB_CI=true` or `CI_PIPELINE_ID` is set |
 | `DASDK_CIPipelineId` | `CI_PIPELINE_ID` |
 | `DASDK_BuildNumber` | `CI_PIPELINE_IID`, the project's own pipeline counter; `CI_PIPELINE_ID` counts across the whole GitLab instance and outgrows a version part, as `GITHUB_RUN_ID` would |
 | `DASDK_CommitSha` | `CI_COMMIT_SHA` |

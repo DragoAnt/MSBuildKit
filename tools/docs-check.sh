@@ -132,7 +132,7 @@ touch "$work/elements"
 # Modules (template/kit.modules): "<name> <required|default|optional> <doc page>".
 [ -f template/kit.modules ] && tr -d '\r' < template/kit.modules | sed 's/#.*//' | awk 'NF && $1 != "feature" { print $1 "\t" $2 "\t" $3 "\t" $4 }' > "$work/modules"
 # Features: "feature <Module>.<Feature> <doc page>" lines of template/kit.modules.
-[ -f template/kit.modules ] && tr -d '\r' < template/kit.modules | sed 's/#.*//' | awk '$1 == "feature" { print $2 "\t" $3 }' > "$work/features"
+[ -f template/kit.modules ] && tr -d '\r' < template/kit.modules | sed 's/#.*//' | awk '$1 == "feature" { print $2 "\t" $3 "\t" $4 }' > "$work/features"
 for k in properties items codes diagnostics modules features; do touch "$work/$k"; sort -o "$work/$k" "$work/$k"; done
 
 if [ -n "$list" ]; then cat "$work/$list"; exit 0; fi
@@ -249,9 +249,9 @@ while IFS="$(printf '\t')" read -r fr_kind fr_where fr_name; do
          || sdk_problem "$fr_where: a region of feature $fr_name, which template/kit.modules does not declare" ;;
   esac
 done < "$work/regions"
-while IFS="$(printf '\t')" read -r fd_name fd_doc; do
+while IFS="$(printf '\t')" read -r fd_name fd_doc fd_file; do
   awk -v m="${fd_name%%.*}" -F'\t' '$1 == m { found = 1 } END { exit !found }' "$work/modules" || sdk_problem "template/kit.modules: feature $fd_name names no module"
-  grep -q "	Feature_$(printf '%s' "$fd_name" | tr . _)\$" "$work/regions" || sdk_problem "template/kit.modules: feature $fd_name has no region in the kit's files"
+  if [ -z "$fd_file" ]; then grep -q "	Feature_$(printf '%s' "$fd_name" | tr . _)\$" "$work/regions" || sdk_problem "template/kit.modules: feature $fd_name has no region in the kit's files and names no file"; fi
   if [ -z "$fd_doc" ] || [ ! -f "$fd_doc" ]; then sdk_problem "template/kit.modules: feature $fd_name has no doc page ('$fd_doc')"
   elif ! grep -qF "\`$fd_name\`" "$fd_doc"; then sdk_problem "$fd_doc: does not name feature \`$fd_name\`"; fi
 done < "$work/features"
@@ -318,7 +318,7 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
       if (!(d in exists)) { problem("template/kit.modules: module " m " has no folder " d); continue }
       if (!((d "/" m ".props") in exists) && !((d "/" m ".targets") in exists)) problem(d ": module " m " has neither " m ".props nor " m ".targets")
       if (mstate[i] !~ /^(required|default|optional)$/) problem("template/kit.modules: module " m " is \047" mstate[i] "\047; use required, default or optional")
-      if (mimports[i] !~ /^(props|targets|props\+targets)$/) problem("template/kit.modules: module " m " imports \047" mimports[i] "\047; use props, targets or props+targets")
+      if (mimports[i] !~ /^(props|targets|props\+targets|last)$/) problem("template/kit.modules: module " m " imports \047" mimports[i] "\047; use props, targets, props+targets or last")
       if (mimports[i] ~ /props/ && !((d "/" m ".props") in exists)) problem("template/kit.modules: module " m " imports props, but " d " has no " m ".props")
       if (mimports[i] ~ /targets/ && !((d "/" m ".targets") in exists)) problem("template/kit.modules: module " m " imports targets, but " d " has no " m ".targets")
       if (mdoc[i] == "" || !(mdoc[i] in exists)) problem("template/kit.modules: module " m " has no doc page (\047" mdoc[i] "\047)")
@@ -328,7 +328,7 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
     for (k in exists) if (k ~ ("^template/" nsre "\\.[^/]+/")) {
       split(substr(k, length("template/") + 1), seg, "/"); m = substr(seg[1], length(ns) + 2)
       if (!(m in listed)) { if (!(seg[1] in reported)) problem("template/" seg[1] ": a module folder template/kit.modules does not list"); reported[seg[1]] = 1; continue }
-      if (seg[2] == "res" || (seg[3] == "" && (seg[2] == m ".props" || seg[2] == m ".targets"))) continue
+      if (seg[2] == "res" || (m == "ImplicitPackages" && seg[2] == "families" && (seg[3] == "" || seg[3] ~ /\.targets$/)) || (seg[3] == "" && (seg[2] == m ".props" || seg[2] == m ".targets"))) continue
       if (seg[3] == "" && !(k in isdir)) problem(k ": a module holds only " m ".props, " m ".targets and res/")
     }
     for (k in exists) if (k ~ "^template/[^/]+$" && k !~ /^template\/(Sdk\.props|Sdk\.targets|kit\.modules|kit\.checks|kit-names|tool-version)$/ && !(k in isdir)) problem(k ": template/ holds Sdk.props, Sdk.targets, kit.modules, kit.checks, kit-names, tool-version and the module folders only")

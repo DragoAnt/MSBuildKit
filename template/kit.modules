@@ -1,9 +1,10 @@
 # The modules: <name> <required|default|optional> <doc page> <imports>. The lines are in load order: the generator
 # writes the imports of Sdk/Sdk.props (a module's <name>.props) and Sdk/Sdk.targets (its <name>.targets) in this
 # order, for the modules a copy keeps; <imports> says which of the two the SDK imports (props, targets,
-# props+targets). The folder of a module is __N__.<name>; it holds at most <name>.props,
-# <name>.targets and a res/ folder, and its doc page describes it (tools/docs-check.sh). GitHub and GitLab are
-# the CI vendors: the configuration's ci key keeps one of them, or neither.
+# props+targets), or last: Sdk.targets has the import itself, after every other file. The folder of a module is
+# __N__.<name>; it holds at most <name>.props, <name>.targets, a res/ folder and, in ImplicitPackages, families/ (one file per
+# package family), and its doc page describes it (tools/docs-check.sh). GitHub and GitLab are the CI vendors: the
+# configuration's ci key keeps one of them, or neither.
 GitHub default docs/reference/ci.md props
 GitLab default docs/reference/ci.md props
 Core required docs/reference/build.md props+targets
@@ -13,8 +14,8 @@ Roslyn optional docs/how-tos/roslyn.md targets
 Packaging default docs/reference/packaging.md props+targets
 Testing default docs/reference/testing.md props+targets
 EF optional docs/how-tos/ef.md props
-Microsoft optional docs/reference/implicit-packages.md targets
 Parity optional docs/reference/parity.md targets
+ImplicitPackages required docs/reference/implicit-packages.md last
 
 # Features: feature <Module>.<Feature> <doc page>. A feature is the text between <!--#if (Feature_<Module>_<Feature>) -->
 # and its <!--#endif --> in the kit's files; a generated copy can leave it out, and then nothing of it is left.
@@ -24,7 +25,6 @@ feature Core.BuildOnlyPackages docs/reference/build.md
 feature Core.ReferenceAudits docs/reference/build.md
 feature Core.PrereleaseCheck docs/reference/build.md
 feature Core.LocalVersionCheck docs/reference/versioning.md
-feature Core.ImplicitVersionsAudit docs/reference/build.md
 feature Core.TwaeAudit docs/reference/build.md
 feature Core.LegacyLocalFolders docs/reference/local-files.md
 feature Core.LocalFolderReadme docs/reference/local-files.md res/folder-readme.md
@@ -42,9 +42,14 @@ feature Packaging.CsprojDocumentation docs/reference/packaging.md
 feature Packaging.Changes docs/reference/packaging.md
 feature Packaging.Scaffold docs/reference/packaging.md
 feature Packaging.NuGetAudit docs/reference/packaging.md
+feature Testing.Stack docs/reference/testing.md __N__.ImplicitPackages/families/testing.targets
 feature Testing.Assertions docs/reference/testing.md
 feature Testing.InternalsVisibleTo docs/reference/testing.md
 feature Testing.Scaffold docs/reference/testing.md
+feature Packaging.LicenseCheck docs/reference/packaging.md
+feature Packaging.DescriptionCheck docs/reference/packaging.md
 feature Roslyn.GeneratedFiles docs/how-tos/roslyn.md
 feature EF.ApplySpecific docs/how-tos/ef.md res/apply-specific-migration.ps1
 feature EF.SqlScript docs/how-tos/ef.md res/generate-migrations-sql-script.ps1
+feature ImplicitPackages.Microsoft docs/reference/implicit-packages.md families/microsoft.targets
+feature ImplicitPackages.MicrosoftVersions docs/reference/implicit-packages.md

@@ -7,7 +7,7 @@
 
 md_ungated=$(cat "$kit/Sdk.props" "$kit/Sdk.targets" | grep 'MSBuildThisFileDirectory)DragoAnt\.Build\.[^/]*/' | awk '
   { d = $0; sub(/.*MSBuildThisFileDirectory\)DragoAnt\.Build\./, "", d); sub(/\/.*/, "", d)
-    if (d != "Core" && index($0, "'"'"'$(_DASDK_Module_" d ")'"'"'=='"'"'true'"'"'") == 0) print d }' | sort -u | tr '\n' ' ')
+    if (d != "Core" && d != "ImplicitPackages" && index($0, "'"'"'$(_DASDK_Module_" d ")'"'"'=='"'"'true'"'"'") == 0) print d }' | sort -u | tr '\n' ' ')
 [ -z "$md_ungated" ] && pass "modules: every module import in Sdk.props / Sdk.targets is gated by its switch" \
   || bad "modules: imports without their module's switch: $md_ungated"
 md_core=$(grep -c 'DragoAnt.Build.Core/Core\.\(props\|targets\)" />' "$kit/Sdk.props" "$kit/Sdk.targets" | awk -F: '{ s += $2 } END { print s }')

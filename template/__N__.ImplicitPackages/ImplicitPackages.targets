@@ -1,0 +1,73 @@
+<Project>
+
+  <!-- Implicit package versions: all of the logic, read last, when every file has declared its items. A family of packages is
+       data, one file each, families/<family>.targets here and implicit-packages/<family>.targets in company/:
+         <PackageVersion Include="Contoso.A;Contoso.B" Version="$(ContosoVersion)" VersionProperty="ContosoVersion" />
+       An item a file of this SDK or of company/ defines is the SDK's and gets that file as SdkFile, any other its file as
+       RepositoryFile: MSBuild gives a copied item the copying file, so a check reads these two. The SDK's items without a version,
+       or with the version off, go before NuGet sees them; for a package both give a version the repository's wins. -->
+  <PropertyGroup>
+    <__P__ImplicitPackageVersions Condition="'$(__P__ImplicitPackageVersions)'==''">True</__P__ImplicitPackageVersions>
+    <___P__SdkDirectory>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../'))</___P__SdkDirectory>
+    <___P__CompanyDirectory>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../company/'))</___P__CompanyDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Update="@(PackageVersion)">
+      <SdkFile Condition="$([System.String]::Copy('%(DefiningProjectFullPath)').StartsWith('$(___P__SdkDirectory)', StringComparison.OrdinalIgnoreCase)) OR $([System.String]::Copy('%(DefiningProjectFullPath)').StartsWith('$(___P__CompanyDirectory)', StringComparison.OrdinalIgnoreCase))">%(DefiningProjectFullPath)</SdkFile>
+      <RepositoryFile Condition="'%(SdkFile)'==''">%(DefiningProjectFullPath)</RepositoryFile>
+    </PackageVersion>
+    <___P__SdkPackageVersion Include="@(PackageVersion->HasMetadata('SdkFile'))" />
+    <___P__RepositoryPackageVersion Include="@(PackageVersion->HasMetadata('RepositoryFile'))" />
+    <___P__RepositoryOnlyPackageVersion Include="@(___P__RepositoryPackageVersion)" Exclude="@(___P__SdkPackageVersion)" />
+    <___P__RepositoryPin Include="@(___P__RepositoryPackageVersion)" Exclude="@(___P__RepositoryOnlyPackageVersion)" />
+    <___P__UnsetPackageVersion Include="@(___P__SdkPackageVersion)" Exclude="@(___P__SdkPackageVersion->HasMetadata('Version'))" />
+    <___P__UnsetPackageVersion Include="@(___P__SdkPackageVersion->WithMetadataValue('Version', 'off'))" />
+    <___P__UnsetPackageVersion Condition="'$(__P__ImplicitPackageVersions)'!='True'" Include="@(___P__SdkPackageVersion)" Exclude="@(___P__UnsetPackageVersion)" />
+    <___P__SdkPackageVersion Remove="@(___P__UnsetPackageVersion)" />
+    <PackageVersion Remove="@(___P__UnsetPackageVersion);@(___P__RepositoryPin)" />
+    <PackageVersion Include="@(___P__RepositoryPin)" />
+    <___P__DuplicateReport Include="@(___P__RepositoryPin)" Exclude="@(___P__UnsetPackageVersion)" />
+  </ItemGroup>
+
+  <!-- Without Central Package Management the SDK's version goes straight onto a reference that has none. -->
+  <ItemGroup Condition="'$(ManagePackageVersionsCentrally)'!='true'">
+    <PackageReference Update="@(___P__SdkPackageVersion)">
+      <Version Condition="'%(PackageReference.Version)'==''">%(___P__SdkPackageVersion.Version)</Version>
+    </PackageReference>
+    <PackageVersion Remove="@(___P__SdkPackageVersion)" />
+  </ItemGroup>
+
+  <!-- __C__DUP001: the repository pins a package the SDK gives a version; the repository's version wins. One
+       warning per file of the repository and file of the SDK; the batch per id pairs the two items. An item names the file that
+       includes it, so a version that file does not write beside the id gets a remark, and a warning of its own. -->
+  <Target Name="__P__CheckImplicitPackageDuplicates" BeforeTargets="CollectPackageReferences;Restore;Build"
+          Condition="'$(ManagePackageVersionsCentrally)'=='true' AND '@(___P__DuplicateReport)'!=''">
+    <ItemGroup>
+      <___P__Duplicate Include="@(___P__DuplicateReport)" Condition="'@(___P__DuplicateReport)'!='' AND '@(___P__SdkPackageVersion)'!='' AND '%(Identity)'!=''"
+                        SdkFile="@(___P__SdkPackageVersion->'%(SdkFile)')" VersionProperty="@(___P__SdkPackageVersion->'%(VersionProperty)')" />
+      <___P__Duplicate Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(RepositoryFile)')), $([System.String]::Concat('(?i)Include\s*=\s*.', $([System.Text.RegularExpressions.Regex]::Escape('%(Identity)')), '.[^&gt;]*\sVersion\s*=\s*.\s*', $([System.Text.RegularExpressions.Regex]::Escape('%(Version)')), '\s*[^\w.-]'))))">
+        <Remark> The first file includes the packages but does not write these versions: a property or a &lt;PackageVersion Update=&quot;...&quot; /&gt; in another file sets them, search for it.</Remark>
+      </___P__Duplicate>
+    </ItemGroup>
+    <Warning Condition="'%(___P__Duplicate.RepositoryFile)'!='' AND '%(___P__Duplicate.SdkFile)'!=''" Code="__C__DUP001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__dup001"
+             File="%(___P__Duplicate.RepositoryFile)" Text="__CHECK__" />
+  </Target>
+
+  <!-- __C__FAM001: before NuGet reads the references. A design-time build goes on with a warning, or the IDE gets no package at all. -->
+  <Target Name="__P__CheckPackageFamilies" BeforeTargets="CollectPackageReferences;Build"
+          Condition="'@(___P__UnsetPackageVersion)'!='' AND '$(TargetFramework)'!=''">
+    <PropertyGroup>
+      <___P__GoesOn>false</___P__GoesOn>
+      <___P__GoesOn Condition="'$(DesignTimeBuild)'=='true'">true</___P__GoesOn>
+    </PropertyGroup>
+    <ItemGroup>
+      <___P__ReferenceWithoutVersion Include="@(PackageReference)" Condition="'%(PackageReference.Version)%(PackageReference.VersionOverride)'==''" />
+      <___P__ReferenceWithoutVersion Remove="@(PackageVersion)" />
+      <___P__UnsetNotReferenced Include="@(___P__UnsetPackageVersion)" Exclude="@(___P__ReferenceWithoutVersion)" />
+      <___P__UnsetReferenced Include="@(___P__UnsetPackageVersion)" Exclude="@(___P__UnsetNotReferenced)" />
+    </ItemGroup>
+    <Error Condition="'@(___P__UnsetReferenced)'!=''" Code="__C__FAM001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__fam001"
+           File="$(MSBuildProjectFullPath)" ContinueOnError="$(___P__GoesOn)" Text="__CHECK__" />
+  </Target>
+
+</Project>

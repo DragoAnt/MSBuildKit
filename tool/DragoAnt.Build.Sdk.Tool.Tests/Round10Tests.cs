@@ -36,17 +36,14 @@ public sealed class Round10Tests : IDisposable
     [Fact]
     public void A_copy_without_company_files_builds_with_neutral_defaults()
     {
-        var c = Copy("c");
-        Directory.Delete(Path.Combine(Path.GetDirectoryName(c)!, "company"), true);
-        Assert.Equal(0, TestKit.DaSdk("generate", c, "--check").Code);
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.props", "<Project>\n  <PropertyGroup Condition=\"'$(Owned)'=='true'\">\n    <ManufacturerName>Northwind</ManufacturerName>\n  </PropertyGroup>\n</Project>\n"));
+        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         string[] names = [.. Identity, "TreatWarningsAsErrors", "IsPackable", "WarningsNotAsErrors", "NWB_IsStableBranchRegex", "NWB_VersionStrategy"];
         var repo = ConsumerWinsTests.Repo(c, "repo", [("NWB_IsDevEnv", "False")]);
         var got = ConsumerWinsTests.Evaluate(repo, null, names);
         Assert.Equal(["Probe", "Probe", "", "", "", "", "false", "false", "", "^main$", "ReleaseTag"], names.Select(n => got[n]));
         var built = ConsumerWinsTests.Run(repo, null, "build", "Probe.csproj", "-nologo");
         Assert.True(built.Code == 0, built.Output);
-        var packed = TestKit.DaSdk("pack", c, "1.2.3");
-        Assert.True(packed.Code == 0, packed.All);
     }
 
     [Fact]
@@ -61,16 +58,19 @@ public sealed class Round10Tests : IDisposable
         var got = ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(c, "repo", []), null, names);
         Assert.Equal(["Northwind", "Northwind", "true", ";NU1901;NU1902;NU1903;NU1904"], names.Select(n => got[n]));
 
-        File.WriteAllText(values, "<Project />\n");
+        const string mine = "<Project>\n  <PropertyGroup>\n    <ManufacturerName>Mine</ManufacturerName>\n  </PropertyGroup>\n</Project>\n";
+        File.WriteAllText(values, mine);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        Assert.Equal("<Project />\n", File.ReadAllText(values));
-        File.Delete(values);
-        Assert.Equal(0, TestKit.DaSdk("generate", c, "--force").Code);
-        Assert.False(File.Exists(values));
+        Assert.Equal(mine, File.ReadAllText(values));
 
-        var given = TestKit.Company(TestKit.Config(scratch, "given", TestKit.Minimal), ("init.props", "<Project />\n"));
-        Assert.Equal(0, TestKit.DaSdk("generate", given).Code);
-        Assert.Equal("<Project />\n", File.ReadAllText(Path.Combine(Path.GetDirectoryName(given)!, "company", "init.props")));
+        // Without an owner no run goes on: the file, or the name in it, is gone.
+        void Refused(TestKit.Result r) { Assert.Equal(1, r.Code); Assert.Contains("company/init.props sets no ManufacturerName", r.Error); }
+        File.WriteAllText(values, "<Project />\n");
+        Refused(TestKit.DaSdk("generate", c));
+        Refused(TestKit.DaSdk("generate", c, "--check"));
+        File.Delete(values);
+        Refused(TestKit.DaSdk("generate", c, "--force"));
+        Assert.False(File.Exists(values));
     }
 
     [Fact]

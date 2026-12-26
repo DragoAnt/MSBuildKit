@@ -15,11 +15,10 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="$(___P__CsprojText.Contains('IsTests'))">
-    <___P__TestsCsprojText>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojText), '&lt;!--[\s\S]*?--&gt;', ''))</___P__TestsCsprojText>
     <!--#if (!TestsCsprojRefused) -->
-    <___P__DeclaresTestsProject Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__TestsCsprojText), '&lt;IsTestsProject\s*&gt;\s*true\s*&lt;/IsTestsProject\s*&gt;', RegexOptions.IgnoreCase))">True</___P__DeclaresTestsProject>
+    <___P__DeclaresTestsProject Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;IsTestsProject\s*&gt;\s*true\s*&lt;/IsTestsProject\s*&gt;', RegexOptions.IgnoreCase))">True</___P__DeclaresTestsProject>
     <!--#endif -->
-    <___P__DeclaresTestsLibProject Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__TestsCsprojText), '&lt;IsTestsLibProject\s*&gt;\s*true\s*&lt;/IsTestsLibProject\s*&gt;', RegexOptions.IgnoreCase))">True</___P__DeclaresTestsLibProject>
+    <___P__DeclaresTestsLibProject Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;IsTestsLibProject\s*&gt;\s*true\s*&lt;/IsTestsLibProject\s*&gt;', RegexOptions.IgnoreCase))">True</___P__DeclaresTestsLibProject>
     <IsTestsProject Condition="'$(IsTestsProject)'=='' AND '$(___P__DeclaresTestsProject)'=='True'">True</IsTestsProject>
     <IsTestsLibProject Condition="'$(IsTestsLibProject)'=='' AND '$(___P__DeclaresTestsLibProject)'=='True'">True</IsTestsLibProject>
   </PropertyGroup>

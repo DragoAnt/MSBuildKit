@@ -13,7 +13,6 @@ notice: omit
 module:
   Roslyn: on
   EF: on
-  Microsoft: on
   Parity: on
 
 # Both CI vendors, each on by default: a module reads only its own CI.

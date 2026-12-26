@@ -76,7 +76,7 @@ gn_items=$($clean_env $sdk_env dotnet msbuild "$gn_lib" -nologo -p:TargetFramewo
 # One item per line, its metadata in any order (the order differs between SDK lines).
 gn_item() { printf '%s' "$gn_items" | tr '{' '\n' | grep -F "\"Identity\":\"$1\"" | grep -F "$2" | grep -F "$3" > /dev/null; }
 gn_item Microsoft.AspNetCore.Authentication.JwtBearer '"Version":"8.0.' '"Identity"' \
-  && pass "company copy: the Microsoft module gives net8.0 the 8.0 line" || bad "company copy: the Microsoft package versions"
+  && pass "company copy: the Microsoft family gives net8.0 the 8.0 line" || bad "company copy: the Microsoft package versions"
 
 $clean_env $sdk_env dotnet build "$gn_sample/MinimalLibrary.slnx" -c Release -nologo > "$gn_out/build.log" 2>&1 \
   && pass "company copy: the sample builds on $gn_id" || { bad "company copy: build (see $gn_out/build.log)"; grep -m 3 "error" "$gn_out/build.log"; }

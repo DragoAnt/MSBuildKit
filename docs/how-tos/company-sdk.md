@@ -121,4 +121,4 @@ A value a repository sets in its `Directory.Build.props` is overwritten by yours
 
 ## Testing your SDK
 
-Pack it to a local folder and build one of your repositories against it, with a version you have not used before and `NUGET_PACKAGES` pointing at a folder of its own, as in [Testing a local build](./install-and-update.md#testing-a-local-build). Check the result with `dotnet msbuild <project> -getProperty:Authors -getProperty:PackageIconPath -getProperty:DASDK_ToolkitDir`.
+Pack it to a local folder and build one of your repositories against it, with a version you have not used before and `NUGET_PACKAGES` pointing at a folder of its own, as in [Testing a local build](./install-and-update.md#testing-a-local-build). Check the result with `dotnet msbuild <project> -getProperty:Authors -getProperty:PackageIconPath -getProperty:TestsProjectCommonPropsPath`.

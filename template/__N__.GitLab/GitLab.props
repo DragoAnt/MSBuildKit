@@ -2,10 +2,6 @@
 
   <!-- Maps GitLab CI's predefined variables onto the kit's CI properties. GitLab sets
        CI_PIPELINE_ID for every job, so its presence is what marks a CI build. -->
-  <PropertyGroup>
-    <__P__IsGitLabCI Condition="'$(__P__IsGitLabCI)'=='' AND ('$(GITLAB_CI)'=='true' OR '$(CI_PIPELINE_ID)'!='')">True</__P__IsGitLabCI>
-  </PropertyGroup>
-
   <PropertyGroup Condition="'$(CI_PIPELINE_ID)'!=''">
     <__P__IsDevEnv Condition="'$(__P__IsDevEnv)'==''">False</__P__IsDevEnv>
 

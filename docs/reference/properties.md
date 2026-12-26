@@ -14,15 +14,13 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `DASDK_Module_GitHub`, `DASDK_Module_GitLab`, `DASDK_Module_CiMetadata`, `DASDK_Module_Locals`, `DASDK_Module_Packaging`, `DASDK_Module_Testing` | set | `true` | `false` switches the module off. Set above the `Sdk.props` import ([Choosing modules](./modules.md#choosing-modules)) |
-| `DASDK_Module_Roslyn`, `DASDK_Module_EF`, `DASDK_Module_Microsoft`, `DASDK_Module_Parity` | set | `false` | `true` switches the module on, `false` off |
+| `DASDK_Module_Roslyn`, `DASDK_Module_EF`, `DASDK_Module_Parity` | set | `false` | `true` switches the module on, `false` off |
 
 ## Machine, CI and paths
 
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `DASDK_IsDevEnv` | set | `True`; `False` on a CI and in a deferred build | Developer machine or CI ([Build](./build.md#developer-machine-or-ci)) |
-| `DASDK_IsGitHubCI` | out | | `True` on GitHub Actions |
-| `DASDK_IsGitLabCI` | out | | `True` on GitLab CI |
 | `DASDK_CIRepositoryUrl` | set | from [the CI](./ci.md) | The repository URL the CI gives; `CiMetadata` makes it the `RepositoryUrl` ([CI](./ci.md#cimetadata)) |
 | `DASDK_GitLabHost` | set | `CI_SERVER_HOST`, else the host of `CI_PROJECT_URL` | The GitLab host: release-notes links, and a `SourceLinkGitLabHost` item when it is not `gitlab.com` ([GitLab](./ci.md#gitlab)) |
 | `DASDK_DeferredVersion` | set | | `true`: a CI build whose run number arrives later; a pack without one fails with `DASDKVER008` ([Deferred versions](./versioning.md#deferred-versions)) |
@@ -35,11 +33,10 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_IsStableBranch` | out | | `true` when `DASDK_Branch` matches |
 | `DASDK_GitRoot` | set | the nearest folder with `.git` | |
 | `DASDK_SlnFileDirectory` | set | the nearest `global.json` folder, else the nearest `Directory.Build.props` folder | The repository root, where the extension files are looked up; set it before the kit import to override ([The repository root](../concepts/sdk.md#the-repository-root)) |
-| `DASDK_SlnFileName` | set | the `.slnx` name | |
-| `DASDK_ToolkitDir`, `DASDK_ToolkitMSBuildDir` | out | | The SDK package's `Sdk/`, the folder of the modules; absolute |
 | `DASDK_ProjectObjDir` | out | | The project's `obj` folder, absolute |
 | `DASDK_LocalFolderReadme` | set | `true` | `false`: the SDK writes no `README.md` into the repository's `.msbuild/` folder ([Local files](./local-files.md)) |
 | `DASDK_Templates` | set | `<root>/.msbuild/.local/` | Templates for local files ([Local files](./local-files.md)); while it has this default, a leftover `.toolkit/.local/` or `.mskit/.local/` fails the build with `DASDKCORE003` |
+| `DASDK_TeamRequired` | set | empty | `true`, written by a company in its `company/init.props`: a package names its [team](../how-tos/customizing.md#teams), or its pack on a CI fails with `DASDKPACK001` |
 | `DASDK_CodesHelpBaseUrl` | set | `https://github.com/DragoAnt/MSBuildKit/blob/main/docs/reference/codes.md` | The page every warning and error links to (`HelpLink`); the link adds `#` and the code in lower case ([code reference](./codes.md)). Point it at your own copy of the page |
 
 ## Versioning
@@ -70,7 +67,6 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `IsTfmConstantsImported` | out | | The constants file is loaded |
 | `DASDK_TargetFramework_Shared`, `DASDK_TargetFrameworks_Shared` | out | | The value declared in `Directory.Build.props` ([declared once](./build.md#target-frameworks-declared-once)) |
 | `DASDK_TargetFramework_Proj`, `DASDK_TargetFrameworks_Proj` | out | | The value declared in the csproj |
-| `DASDK_GuardXmlPeekRoutine` | set | empty (on) | `False` skips the text pre-check before parsing the csproj |
 
 ## Build defaults and reference checks
 
@@ -79,7 +75,6 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_IncludeCodeAnalysisGlobalUsings` | set | `True` | The kit's [global usings](./build.md#global-usings) |
 | `ExcludeFromCodeCoverage` | set | `True` for test projects | Adds `[ExcludeFromCodeCoverage]` to the assembly |
 | `DASDK_TreatWarningsAsErrors_Shared` | out | | `TreatWarningsAsErrors` before the csproj body |
-| `DASDK_ImplicitPackageVersions` | set | `True` | The kit's [package versions](./build.md#central-package-versions) |
 | `DASDK_SkipErrors` | set | empty | Codes of errors to skip, `;`-separated, as a property or on one `PackageReference`; only an error whose message says `Skip:` can be skipped (`DASDKRES001`) |
 | `DASDK_RestrictPackageReference` | item | none | A banned (`Type="Error"`) or discouraged (`Type="Warning"`) package, with a `Message` ([reference checks](./build.md#reference-checks)) |
 | `DASDK_PackageReferenceNotAllowed`, `DASDK_ProjectReferenceNotAllowed` | item | | The checks' findings; read-only |
@@ -168,10 +163,12 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
-| `DASDK_MicrosoftPackagesVersion_Net8`, `DASDK_MicrosoftPackagesVersion_Net9`, `DASDK_MicrosoftPackagesVersion_Net10`, `DASDK_MicrosoftPackagesVersion_Net11` | set | `8.0.34`, `9.0.23`, `10.0.16`, `11.0.1` | The Microsoft module's release line per target framework ([Implicit packages](./implicit-packages.md#microsoft)) |
-| `DASDK_MicrosoftPackagesVersion` | set | empty | One version of the framework-bound Microsoft packages (ASP.NET Core, EF Core) for every target; a `_NetN` property still wins for its target |
+| `DASDK_ImplicitPackageVersions` | set | `True` | `False` turns every [package family](./implicit-packages.md) off |
+| `DASDK_MicrosoftPackagesVersion` | set | empty | One version of the framework-bound Microsoft packages (ASP.NET Core, EF Core) for every target; unset or `off`, the [family](./implicit-packages.md#microsoft) is off |
+| `DASDK_MicrosoftPackagesVersion_Net8`, `DASDK_MicrosoftPackagesVersion_Net9`, `DASDK_MicrosoftPackagesVersion_Net10`, `DASDK_MicrosoftPackagesVersion_Net11` | set | `DASDK_MicrosoftPackagesVersion` | The same for one target framework |
 | `DASDK_MicrosoftRuntimePackagesVersion` | set | `DASDK_MicrosoftPackagesVersion` | One version of the runtime packages (`Microsoft.Extensions.*`, `System.*`, `Microsoft.Bcl.*`) for every target |
-| `DASDK_MicrosoftRuntimePackagesVersion_Net8`, `DASDK_MicrosoftRuntimePackagesVersion_Net9`, `DASDK_MicrosoftRuntimePackagesVersion_Net10`, `DASDK_MicrosoftRuntimePackagesVersion_Net11` | set | `10.0.16`, `9.0.23`, `10.0.16`, `11.0.1` | The runtime packages' version per target framework |
+| `DASDK_MicrosoftRuntimePackagesVersion_Net8`, `DASDK_MicrosoftRuntimePackagesVersion_Net9`, `DASDK_MicrosoftRuntimePackagesVersion_Net10`, `DASDK_MicrosoftRuntimePackagesVersion_Net11` | set | `DASDK_MicrosoftRuntimePackagesVersion` | The same for one target framework |
+| `DASDK_MicrosoftTestedVersions` | set | empty | `true`: what is unset above takes the [versions this SDK is tested with](./implicit-packages.md#the-tested-versions) |
 
 ## Package parity
 

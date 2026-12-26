@@ -19,21 +19,27 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 
 | File | Loaded | Holds |
 | --- | --- | --- |
-| `company/init.props` | in every repository, before the SDK's props | the company's values: owner, licence, version strategy, warnings, `NoWarn`, banned packages |
-| `company/init.targets` | in every repository, before the SDK's targets | what needs the csproj: package versions, checks |
+| `company/init.props` | in every repository, before the SDK's props | the company's values: owner, licence, version strategy, warnings, `NoWarn`, banned packages. It names at least `ManufacturerName` |
+| `company/init.targets` | in every repository, before the SDK's targets | what needs the csproj: checks, properties that follow from it |
+| `company/implicit-packages/<family>.targets` | in every repository, after `init.targets` | the ids and the version property of one [package family](../reference/implicit-packages.md#a-family-of-your-own) |
 | `company/init.globalconfig` | in every C# project | rule severities |
 | `company/teams/<team>.props`, `.targets`, `.globalconfig` | the same three, in a repository of that team | the team's values |
 | `company/package.icon.png` | | the icon of the SDK package, and the default one of the packages built on it |
 | `company/folder-readme.md` | | the text of `<local-folder>/README.md` instead of the kit's; `da-sdk generate` writes the finished text into `Sdk/`, with `{docs-url}`, `{package}` and `{folder}` filled in from `sdk.yml` (without a docs site, no line that names `{docs-url}`), and a build only copies it |
 
-**A value goes to the first that sets it: the repository, its team, the company, the SDK.** So write each one in the form of `ManufacturerName` below, with the condition; a line without it takes the choice away from the repository. In a `.targets` file the csproj has already spoken: there a property without the condition wins over the csproj, and the company's, read last, over the team's. **Lists add up**: `NoWarn`, `WarningsNotAsErrors` and items such as `DASDK_RestrictPackageReference` keep what the levels before put in.
+**A value is fixed or a default**, by the way `company/init.props` writes it:
+
+- **Without a condition it is fixed**, the same in every repository: the owner's name, the GitLab host, the stable branches. A repository, a csproj or a `-p:` that sets it stops with [`DASDKFIX001`](../reference/codes.md#dasdkfix001); a variable of the environment with that name is ignored. `generate` refuses a team, a chapter or another company file that sets it. It reads the names from `init.props` itself, not from a file that one imports, so generate after a change there.
+- **With the condition `'$(X)'==''` it is a default**, and goes to the first that sets it: the repository, its team, the company, the SDK.
+
+In a `.targets` file the csproj has already spoken: there a property without the condition wins over the csproj, and the company's, read last, over the team's. **Lists add up**: `NoWarn`, `WarningsNotAsErrors` and items such as `DASDK_RestrictPackageReference` keep what the levels before put in.
 
 ```xml
 <!-- company/init.props -->
 <Project>
   <PropertyGroup>
-    <ManufacturerName Condition="'$(ManufacturerName)'==''">Acme</ManufacturerName>
-    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">Acme Ltd</FullManufacturerName>
+    <ManufacturerName>Acme</ManufacturerName>
+    <FullManufacturerName>Acme Ltd</FullManufacturerName>
     <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">MIT</PackageLicenseExpression>
     <TreatWarningsAsErrors Condition="'$(TreatWarningsAsErrors)'==''">true</TreatWarningsAsErrors>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
@@ -41,7 +47,7 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 </Project>
 ```
 
-Write a value once. `Authors` and `LegalTrademarks` follow `ManufacturerName`, `Company` and `Copyright` follow `FullManufacturerName`, and that is `ManufacturerName` when nothing else sets it; each can still be set by itself. A setting of the SDK package alone, its `Description` or `PackageTags`, goes under `Condition="'$(MSBuildProjectName)'=='Acme.Build.Sdk'"`. Without `company/init.props` a copy is as neutral as the kit's own package.
+Write a value once. `Authors` and `LegalTrademarks` follow `ManufacturerName`, `Company` and `Copyright` follow `FullManufacturerName`, and that is `ManufacturerName` when nothing else sets it; each can still be set by itself. A setting of the SDK package alone, its `Description` or `PackageTags`, goes under `Condition="'$(MSBuildProjectName)'=='Acme.Build.Sdk'"`.
 
 ### Teams
 
@@ -66,7 +72,7 @@ A repository names its team above the `Sdk.props` import, in any case; the files
 
 **Tags** add up in `PackageTags`, as every list in MSBuild: a repository, a team, a [level](#levels-between-team-and-company) and the company each write `<PackageTags>$(PackageTags);money</PackageTags>`, without a condition; the SDK adds none for a team. A csproj adds in the same form, and one that writes `<PackageTags>api</PackageTags>` has that tag alone. No tag is packed twice.
 
-A name without a file, or one set too late, stops the build with [`DASDKTEAM001`](../reference/codes.md#dasdkteam001), which lists the teams. A repository without a team gets the company's defaults.
+A name without a file, or one set too late, stops the build with [`DASDKTEAM001`](../reference/codes.md#dasdkteam001), which lists the teams. A repository without a team gets the company's defaults; `<DASDK_TeamRequired>true</DASDK_TeamRequired>` in `company/init.props` asks every package that is packed on a CI for one ([Packaging](../reference/packaging.md#what-a-package-needs)).
 
 ### Levels between team and company
 

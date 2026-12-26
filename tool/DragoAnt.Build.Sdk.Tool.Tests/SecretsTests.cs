@@ -29,7 +29,7 @@ public sealed class SecretsTests : IDisposable
     {
         var c = TestKit.Config(scratch, "c", TestKit.Minimal);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        var repo = ConsumerWinsTests.Repo(c, "repo", [("IsPackable", "true"), ("NWB_VersionStrategy", "Manual")]);
+        var repo = ConsumerWinsTests.Repo(c, "repo", [("IsPackable", "true"), ("NWB_VersionStrategy", "Manual"), .. variable == "GITLAB_CI" ? [("RepositoryUrl", "https://git.example/repo")] : Array.Empty<(string, string)>()]);
         var id = "kept-" + Guid.NewGuid().ToString("N")[..8];
         AddUserSecretsId(repo, id);
         var env = new Dictionary<string, string> { [variable] = "true" };

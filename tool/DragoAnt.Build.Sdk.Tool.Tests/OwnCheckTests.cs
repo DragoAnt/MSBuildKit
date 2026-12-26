@@ -127,7 +127,7 @@ public sealed class OwnCheckTests : IDisposable
     [Fact]
     public void The_versions_without_central_package_management()
     {
-        var r = Generate("c", "", "module Microsoft on");
+        var r = Generate("c", "");
         Assert.True(r.Code == 0, r.All);
         var repo = ConsumerWinsTests.Repo(Path.Combine(scratch.Path, "c", "sdk.yml"), "repo", []);
         var got = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-getItem:PackageVersion");
@@ -152,7 +152,7 @@ public sealed class OwnCheckTests : IDisposable
         {
             Raise([code]);
             var dir = scratch.Dir("one-" + code);
-            foreach (var f in sources) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)));
+            foreach (var f in sources) File.Copy(f, Path.Combine(dir, Path.GetFileName(Path.GetDirectoryName(f)) + "." + Path.GetFileName(f)));
             OwnChecks.Apply(TestKit.Kit, global::DragoAnt.Build.Sdk.Tool.Config.Load(conf), dir);
             var text = string.Concat(Directory.EnumerateFiles(dir).Select(f => { System.Xml.Linq.XDocument.Load(f); return Inventory.StripComments(File.ReadAllText(f)); }));
             Assert.DoesNotContain($"Code=\"NWB{code}\"", text);

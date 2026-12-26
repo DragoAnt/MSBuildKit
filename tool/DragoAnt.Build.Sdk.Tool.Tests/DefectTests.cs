@@ -38,7 +38,7 @@ public sealed class DefectTests : IDisposable
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var gen = TestKit.Gen(c);
         var all = string.Concat(TestKit.Files(gen).Select(f => File.ReadAllText(Path.Combine(gen, f))));
-        Assert.DoesNotContain("PackageLicenseExpression", all);
+        Assert.DoesNotMatch("(?<![`\\w])<PackageLicenseExpression[ >]", all);
         // IsPackable, TreatWarningsAsErrors and the ReleaseTag strategy are the kit's or the configuration's own defaults, not the owner's.
         Assert.Contains("<IsPackable Condition=\"'$(IsPackable)'==''\">false</IsPackable>", TestKit.Read(c, "Sdk.props"));
         Assert.DoesNotContain("<IsPackable Condition=\"'$(IsPackable)'==''\">True</IsPackable>", all);

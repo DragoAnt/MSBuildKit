@@ -68,6 +68,9 @@
     <PackageIcon>icon$([System.IO.Path]::GetExtension('$(PackageIconPath)').ToLowerInvariant())</PackageIcon>
     <___P__PacksIcon>True</___P__PacksIcon>
   </PropertyGroup>
+  <Target Name="___P__CheckPackageIcon" BeforeTargets="GenerateNuspec" Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageIcon)'=='' AND '$(PackageIconPath)'!=''">
+    <Error Code="__C__PACK003" HelpLink="$(__P__CodesHelpBaseUrl)#__c__pack003" File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+  </Target>
   <!-- __P__DefaultPackageIconUrl: written as iconUrl next to the kit's embedded icon, for clients
        that predate embedded icons. -->
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(___P__PacksIcon)'=='True' AND '$(PackageIconUrl)'=='' AND '$(__P__DefaultPackageIconUrl)'!=''">
@@ -140,6 +143,33 @@
       <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND '$(__P__DefaultReleaseNotes)'!='False' AND '$(___P__ReleasesUrl)'!=''">$(___P__ReleasesUrl)</PackageReleaseNotes>
       <!--#endif -->
     </PropertyGroup>
+  </Target>
+
+  <!-- What a published package needs, read after Source Link gave the addresses. A developer machine's packages are not published. -->
+  <Target Name="___P__CheckPackageMetadata" Condition="'$(___P__PackagingOn)'=='True' AND '$(__P__IsDevEnv)'!='True' AND '$(NuspecFile)'==''" BeforeTargets="GenerateNuspec" DependsOnTargets="__P__ResolvePackageUrls">
+    <ItemGroup Condition="'$(__P__TeamRequired)'=='true' AND '$(___P__LoadedTeam)'==''">
+      <___P__TeamFiles Include="$(MSBuildThisFileDirectory)../../company/teams/*.props;$(MSBuildThisFileDirectory)../../company/teams/*.targets;$(MSBuildThisFileDirectory)../../company/teams/*.globalconfig" />
+    </ItemGroup>
+    <PropertyGroup Condition="'$(__P__TeamRequired)'=='true' AND '$(___P__LoadedTeam)'==''">
+      <___P__MissingTeam>a team (__P__Team, one of: @(___P__TeamFiles->'%(Filename)'->Distinct(), ', '))</___P__MissingTeam>
+    </PropertyGroup>
+    <ItemGroup>
+      <___P__Missing Include="an owner (ManufacturerName or Authors)" Condition="'$(ManufacturerName)'=='' AND ('$(Authors)'=='' OR '$(Authors)'=='$(MSBuildProjectName)' OR '$(Authors)'=='$(AssemblyName)')" />
+      <___P__Missing Include="a repository or project URL (RepositoryUrl or PackageProjectUrl)" Condition="'$(___P__RepoUrl)$(PackageProjectUrl)'=='' AND '$(__P__DeferredVersion)'!='true'" />
+      <___P__Missing Include="$(___P__MissingTeam)" />
+      <!--#if (Feature_Packaging_LicenseCheck) -->
+      <___P__Recommended Include="a licence (PackageLicenseExpression or PackageLicenseFile)" Condition="'$(PackageLicenseExpression)$(PackageLicenseFile)'==''" />
+      <!--#endif -->
+      <!--#if (Feature_Packaging_DescriptionCheck) -->
+      <___P__Recommended Include="a description of its own (Description)" Condition="'$(Description)'=='$(MSBuildProjectName)' OR '$(Description)'=='Package Description'" />
+      <!--#endif -->
+    </ItemGroup>
+    <Error Condition="'@(___P__Missing)'!=''" Code="__C__PACK001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__pack001"
+           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+    <!--#if (Feature_Packaging_LicenseCheck || Feature_Packaging_DescriptionCheck) -->
+    <Warning Condition="'@(___P__Recommended)'!=''" Code="__C__PACK002" HelpLink="$(__P__CodesHelpBaseUrl)#__c__pack002"
+             File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+    <!--#endif -->
   </Target>
 
 </Project>

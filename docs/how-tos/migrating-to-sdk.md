@@ -93,7 +93,7 @@ Search the repository, its scripts and its CI workflows for `<kit>/`, `kit.json`
 | `<kit>/` lines in `.gitignore` and `.github/dependabot.yml`, which `update.sh` wrote | delete them |
 | `pwsh <kit>/msbuild/DragoAnt.MSBuildKit.EF/scripts/<script>.ps1` | the same script in the package: `DASDK_EFScriptsDir` holds its folder; run from inside the repository it finds `ef-scripts-init.ps1` in the root as before ([EF](./ef.md)) |
 | a CI step that runs `update.sh` or checks `kit.json` | nothing; the version is in `global.json` |
-| `$(DASDK_ToolkitMSBuildDir)`, `$(MSKit_KitDirName)` or `<kit>/msbuild/` in your own MSBuild files | the kit's path properties ([property reference](../reference/properties.md#machine-ci-and-paths)), which point into the package; `MSKit_KitDirName` is gone |
+| `$(DASDK_ToolkitMSBuildDir)`, `$(MSKit_KitDirName)` or `<kit>/msbuild/` in your own MSBuild files | nothing: import by `Sdk="DragoAnt.Build.Sdk"`; the properties are gone |
 | `MSKit_Delivery` in a condition | nothing: the SDK is the only delivery, and the property is gone |
 | extension files (`Directory.Version.props`, `Directory.GlobalUsings.props`, …) next to the `.slnx` but not next to `global.json` | move them, or `global.json`, so they sit in the root |
 

@@ -4,38 +4,19 @@
        Everything this SDK loads in the targets phase is listed below, in load order. -->
   <Import Project="$(___P__TeamFile).targets" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).targets')" />
   <Import Project="$(MSBuildThisFileDirectory)../company/init.targets" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.targets')" />
+  <!-- generator:company-families -->
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__BeforeInitTargets)" Condition="'$(__P__BeforeInitTargets)' != '' and Exists('$(__P__BeforeInitTargets)')" />
   <!--#endif -->
   <!-- generator:module-targets -->
-  <!-- Last of the SDK's own files, so it can update the references every module added. -->
+  <!-- generator:families -->
+  <!-- After the modules, so it can update the references every module added. -->
   <Import Condition="Exists('$(__P__SlnFileDirectory)Directory.Packages.Metadata.targets')"
           Project="$(__P__SlnFileDirectory)Directory.Packages.Metadata.targets" />
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__AfterInitTargets)" Condition="'$(__P__AfterInitTargets)' != '' and Exists('$(__P__AfterInitTargets)')" />
   <!--#endif -->
-  <!--#if (Feature_Core_ImplicitVersionsAudit || Module_Parity) -->
-
-  <!-- After every module and the company added their PackageVersion items. An item a file beside this one or in company/ defines
-       is the SDK's and gets that file as SdkFile; any other gets its file as RepositoryFile. The one place that tells them apart:
-       MSBuild gives a copied item the copying file, so a check reads these two. For a package both give a version the
-       repository's wins. -->
-  <PropertyGroup>
-    <___P__CompanyDirectory>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../company/'))</___P__CompanyDirectory>
-  </PropertyGroup>
-  <ItemGroup Condition="'$(ManagePackageVersionsCentrally)'=='true'">
-    <PackageVersion Update="@(PackageVersion)">
-      <SdkFile Condition="$([System.String]::Copy('%(DefiningProjectFullPath)').StartsWith('$(MSBuildThisFileDirectory)', StringComparison.OrdinalIgnoreCase)) OR $([System.String]::Copy('%(DefiningProjectFullPath)').StartsWith('$(___P__CompanyDirectory)', StringComparison.OrdinalIgnoreCase))">%(DefiningProjectFullPath)</SdkFile>
-      <RepositoryFile Condition="'%(SdkFile)'==''">%(DefiningProjectFullPath)</RepositoryFile>
-    </PackageVersion>
-    <___P__SdkPackageVersion Include="@(PackageVersion->HasMetadata('SdkFile'))" />
-    <___P__RepositoryPackageVersion Include="@(PackageVersion->HasMetadata('RepositoryFile'))" />
-    <___P__RepositoryOnlyPackageVersion Include="@(___P__RepositoryPackageVersion)" Exclude="@(___P__SdkPackageVersion)" />
-    <___P__DuplicateReport Include="@(___P__RepositoryPackageVersion)" Exclude="@(___P__RepositoryOnlyPackageVersion)" />
-    <PackageVersion Remove="@(___P__DuplicateReport)" />
-    <PackageVersion Include="@(___P__DuplicateReport)" />
-  </ItemGroup>
-  <!--#endif -->
+  <Import Project="$(MSBuildThisFileDirectory)__N__.ImplicitPackages/ImplicitPackages.targets" />
   <!--#if (Module_Packaging) -->
 
   <!-- Last, when IsPackable is final. A project that is not packed keeps real source paths on a CI: with /_/ paths in

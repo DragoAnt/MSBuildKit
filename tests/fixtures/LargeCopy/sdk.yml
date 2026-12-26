@@ -15,7 +15,6 @@ ci:
   - github
 module:
   Roslyn: on
-  Microsoft: on
   Parity: on
   EF: on
 feature:

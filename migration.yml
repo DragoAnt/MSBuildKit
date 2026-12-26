@@ -41,12 +41,10 @@ names:
   MSKit_EFScriptsDir: DASDK_EFScriptsDir
   MSKit_ExplicitVersion: DASDK_ExplicitVersion
   MSKit_GitRoot: DASDK_GitRoot
-  MSKit_GuardXmlPeekRoutine: DASDK_GuardXmlPeekRoutine
   MSKit_HasCodeFixer: DASDK_HasCodeFixer
   MSKit_ImplicitPackageVersions: DASDK_ImplicitPackageVersions
   MSKit_IncludeCodeAnalysisGlobalUsings: DASDK_IncludeCodeAnalysisGlobalUsings
   MSKit_IsDevEnv: DASDK_IsDevEnv
-  MSKit_IsGitHubCI: DASDK_IsGitHubCI
   MSKit_IsReleaseTag: DASDK_IsReleaseTag
   MSKit_IsReleaseTagValid: DASDK_IsReleaseTagValid
   MSKit_IsStableBranch: DASDK_IsStableBranch
@@ -86,7 +84,6 @@ names:
   MSKit_RestrictReferences: DASDK_RestrictReferences
   MSKit_ScaffoldTestConfig: DASDK_ScaffoldTestConfig
   MSKit_SlnFileDirectory: DASDK_SlnFileDirectory
-  MSKit_SlnFileName: DASDK_SlnFileName
   MSKit_StableVersionTemplate: DASDK_StableVersionTemplate
   MSKit_TargetFramework_Proj: DASDK_TargetFramework_Proj
   MSKit_TargetFramework_Shared: DASDK_TargetFramework_Shared
@@ -100,8 +97,6 @@ names:
   MSKit_TestsLibProjectNameRegex: DASDK_TestsLibProjectNameRegex
   MSKit_TestsMocking: DASDK_TestsMocking
   MSKit_TestsProjectNameRegex: DASDK_TestsProjectNameRegex
-  MSKit_ToolkitDir: DASDK_ToolkitDir
-  MSKit_ToolkitMSBuildDir: DASDK_ToolkitMSBuildDir
   MSKit_TreatWarningsAsErrors_Shared: DASDK_TreatWarningsAsErrors_Shared
   MSKit_VersionStrategy: DASDK_VersionStrategy
   MSKit_VersionTemplate: DASDK_VersionTemplate
@@ -169,6 +164,11 @@ removed:
   MSKit_IsCodeFixerAutoDetected: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/how-tos/roslyn.md)'
   MSKit_IsSourceGeneratorAutoDetected: 'no project gets a Roslyn kind by its name any more: import the kind''s props in the csproj (docs/how-tos/roslyn.md)'
   MSKit_GuardXmlPeekAudit: 'nothing replaces it: delete it'
+  MSKit_GuardXmlPeekRoutine: 'nothing replaces it: delete it'
+  MSKit_IsGitHubCI: 'nothing replaces it: delete it'
+  MSKit_SlnFileName: 'nothing replaces it: delete it'
+  MSKit_ToolkitDir: 'nothing replaces it: delete it'
+  MSKit_ToolkitMSBuildDir: 'nothing replaces it: delete it'
   MSKit_IssuesUrl: 'the package readme generator was removed: pack a package.readme.md of the project'
   MSKit_KitDirName: 'nothing replaces it: delete it'
   MSKit_PackageAssets: 'the package checks were removed: delete it'

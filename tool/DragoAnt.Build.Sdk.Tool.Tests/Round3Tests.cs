@@ -38,13 +38,13 @@ public sealed class Round3Tests : IDisposable
     [Fact]
     public void H4_one_version_for_every_target_keeps_the_net10_line_for_the_packages_without_an_11_release()
     {
-        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "module Microsoft on"]);
+        var c = TestKit.Config(scratch, "c", TestKit.Minimal);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        var one = Evaluate(TestKit.Gen(c), "net11.0", "NWB_MicrosoftPackagesVersion=11.0.1");
+        var one = Evaluate(TestKit.Gen(c), "net11.0", "NWB_MicrosoftPackagesVersion=11.0.1;NWB_MicrosoftTestedVersions=true");
         Assert.Equal("11.0.1", VersionOf(one, "Microsoft.AspNetCore.Authentication.JwtBearer"));
         Assert.Equal("10.0.16", VersionOf(one, "Microsoft.AspNetCore.ConcurrencyLimiter"));
         Assert.Equal("10.0.16", VersionOf(one, "Microsoft.Extensions.ApiDescription.Client"));
-        var perTarget = Evaluate(TestKit.Gen(c), "net11.0");
+        var perTarget = Evaluate(TestKit.Gen(c), "net11.0", "NWB_MicrosoftTestedVersions=true");
         Assert.Equal("10.0.16", VersionOf(perTarget, "Microsoft.AspNetCore.ConcurrencyLimiter"));
         Assert.Equal("11.0.1", VersionOf(perTarget, "Microsoft.Extensions.Caching.Memory"));
     }

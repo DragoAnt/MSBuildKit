@@ -15,13 +15,6 @@
     <!-- With __P__DeferredVersionMode=version-prefix a deferred build renders no version: it packs VersionPrefix for a later job to version. -->
     <__P__ExplicitVersion Condition="'$(__P__ExplicitVersion)'=='' AND '$(__P__DeferredVersion)'=='true' AND '$(__P__DeferredVersionMode)'=='version-prefix'">deferred</__P__ExplicitVersion>
 
-    <__P__ImplicitPackageVersions Condition="'$(__P__ImplicitPackageVersions)'==''">True</__P__ImplicitPackageVersions>
-
-    <__P__SlnFileName Condition="'$(__P__SlnFileName)'=='' AND '$(SlnxFilePath)'!=''">$([System.IO.Path]::GetFileNameWithoutExtension('$(SlnxFilePath)'))</__P__SlnFileName>
-
-    <__P__ToolkitMSBuildDir Condition="'$(__P__ToolkitMSBuildDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../').Replace('\', '/').TrimEnd('/'))/</__P__ToolkitMSBuildDir>
-    <__P__ToolkitDir Condition="'$(__P__ToolkitDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../').Replace('\', '/').TrimEnd('/'))/</__P__ToolkitDir>
-
     <_ProjectObjDir>$(BaseIntermediateOutputPath)</_ProjectObjDir>
     <_ProjectObjDir Condition="'$(_ProjectObjDir)'==''">obj</_ProjectObjDir>
     <__P__ProjectObjDir Condition="'$(__P__ProjectObjDir)'=='' AND $([System.IO.Path]::IsPathRooted('$(_ProjectObjDir)'))">$(_ProjectObjDir)</__P__ProjectObjDir>
@@ -74,19 +67,10 @@
     <__P__TargetFrameworks_Shared Condition="'$(___P__DbpHasTargetFrameworks)' == 'True'">$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpText), '&lt;TargetFrameworks[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFrameworks&gt;').Groups[1].Value)</__P__TargetFrameworks_Shared>
   </PropertyGroup>
 
-  <!-- A text precheck keeps the regexes off projects that declare nothing they look for.
-       __P__GuardXmlPeekRoutine=False disables the precheck. -->
+  <!-- A text precheck keeps the regexes off projects that declare nothing they look for. -->
   <PropertyGroup>
-    <___P__GuardXmlPeekRoutine Condition="'$(__P__GuardXmlPeekRoutine)'!='False'">True</___P__GuardXmlPeekRoutine>
-    <___P__RoutineHasTargetFramework Condition="'$(___P__GuardXmlPeekRoutine)'!='True'">True</___P__RoutineHasTargetFramework>
-    <___P__RoutineHasTargetFramework Condition="'$(___P__GuardXmlPeekRoutine)'=='True' AND ($(___P__CsprojCode.Contains('&lt;TargetFramework&gt;')) OR $(___P__CsprojCode.Contains('&lt;TargetFramework ')))">True</___P__RoutineHasTargetFramework>
-    <___P__RoutineHasTargetFrameworks Condition="'$(___P__GuardXmlPeekRoutine)'!='True'">True</___P__RoutineHasTargetFrameworks>
-    <___P__RoutineHasTargetFrameworks Condition="'$(___P__GuardXmlPeekRoutine)'=='True' AND ($(___P__CsprojCode.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__CsprojCode.Contains('&lt;TargetFrameworks ')))">True</___P__RoutineHasTargetFrameworks>
-  </PropertyGroup>
-
-  <PropertyGroup>
-    <__P__TargetFramework_Proj Condition="'$(___P__RoutineHasTargetFramework)'=='True'">$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojCode), '&lt;TargetFramework[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFramework&gt;').Groups[1].Value)</__P__TargetFramework_Proj>
-    <__P__TargetFrameworks_Proj Condition="'$(___P__RoutineHasTargetFrameworks)'=='True'">$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojCode), '&lt;TargetFrameworks[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFrameworks&gt;').Groups[1].Value)</__P__TargetFrameworks_Proj>
+    <__P__TargetFramework_Proj Condition="$(___P__CsprojCode.Contains('&lt;TargetFramework&gt;')) OR $(___P__CsprojCode.Contains('&lt;TargetFramework '))">$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojCode), '&lt;TargetFramework[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFramework&gt;').Groups[1].Value)</__P__TargetFramework_Proj>
+    <__P__TargetFrameworks_Proj Condition="$(___P__CsprojCode.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__CsprojCode.Contains('&lt;TargetFrameworks '))">$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojCode), '&lt;TargetFrameworks[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFrameworks&gt;').Groups[1].Value)</__P__TargetFrameworks_Proj>
   </PropertyGroup>
 
   <!-- The csproj declares only one shape: clear the shared value of the other shape. -->
@@ -205,6 +189,9 @@
     <___P__HasRunNumber Condition="'$(__P__BuildNumber)'!='' OR '$(__P__CIPipelineId)'!=''">true</___P__HasRunNumber>
     <__P__BuildNumber Condition="'$(__P__BuildNumber)'==''">0</__P__BuildNumber>
     <__P__CIPipelineId Condition="'$(__P__CIPipelineId)'==''">0</__P__CIPipelineId>
+  </PropertyGroup>
+  <PropertyGroup>
+    <___P__SetVersionStrategy>$(__P__VersionStrategy)</___P__SetVersionStrategy>
   </PropertyGroup>
   <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual'">
     <__P__DeclaredVersionPrefix>$(VersionPrefix)</__P__DeclaredVersionPrefix>

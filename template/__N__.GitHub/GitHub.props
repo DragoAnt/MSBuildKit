@@ -3,7 +3,6 @@
   <!-- Maps the GitHub Actions environment onto the kit's CI properties. Actions sets
        GITHUB_RUN_ID for every job, so its presence is what marks a CI build. -->
   <PropertyGroup>
-    <__P__IsGitHubCI Condition="'$(__P__IsGitHubCI)'=='' AND ('$(GITHUB_ACTIONS)'=='true' OR '$(GITHUB_RUN_ID)'!='')">True</__P__IsGitHubCI>
     <__P__IsDevEnv Condition="'$(__P__IsDevEnv)'=='' AND '$(GITHUB_RUN_ID)'!=''">False</__P__IsDevEnv>
 
     <!-- Actions checks out tags and pull requests detached, so .git/HEAD holds a SHA there: the

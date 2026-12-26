@@ -24,10 +24,10 @@ Which version fits your .NET SDK: [Kit versions and .NET SDK versions](../concep
 To see which version a project loaded and from where:
 
 ```sh
-dotnet msbuild src/MyLibrary/MyLibrary.csproj -getProperty:DASDK_ToolkitDir
+dotnet msbuild src/MyLibrary/MyLibrary.csproj -getProperty:TestsProjectCommonPropsPath
 ```
 
-`DASDK_ToolkitDir` is the package's `Sdk/` folder in the NuGet packages folder, for example `~/.nuget/packages/dragoant.build.sdk/<version>/Sdk/`; the version is part of the path.
+The answer is a file of the package in the NuGet packages folder, `~/.nuget/packages/dragoant.build.sdk/<version>/Sdk/…`; the version is part of the path. `dotnet msbuild <csproj> -preprocess:all.xml` writes every imported file with its path.
 
 ## Testing a local build
 

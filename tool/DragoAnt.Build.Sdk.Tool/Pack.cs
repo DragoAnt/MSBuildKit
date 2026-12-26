@@ -10,7 +10,7 @@ namespace DragoAnt.Build.Sdk.Tool;
 /// </summary>
 internal static class Pack
 {
-    public static int Run(string configPath, string? version, string? outDir, TextWriter output, TextWriter error)
+    public static int Run(string configPath, string? version, string? outDir, TextWriter output, TextWriter error, IReadOnlyDictionary<string, string>? pipeline = null)
     {
         var config = Config.Load(configPath, checkFiles: false);
         var project = Path.Combine(config.GeneratedPath, config.PackageId + ".csproj");
@@ -31,8 +31,16 @@ internal static class Pack
             foreach (var a in new[] { "pack", project, "-nologo", "-c", "Release", "-p:Version=" + version, "-o", dist,
                          // Nothing of the SDK's own writes into the repository.
                          $"-p:{Generator.CopyName(config, "ScaffoldPackageFiles")}=false", $"-p:{Generator.CopyName(config, "LocalFolderReadme")}=false",
+                         // Whatever the company sets for its libraries: no symbols, API or documentation here, and no lock file between the generated ones.
+                         "-p:IncludeSymbols=false", "-p:IncludeSource=false", "-p:EnablePackageValidation=false", "-p:GenerateDocumentationFile=false", "-p:DocumentationFile=", "-p:RestorePackagesWithLockFile=false",
                          "-p:BaseIntermediateOutputPath=" + Path.Combine(scratch, "obj") + Path.DirectorySeparatorChar, "-p:BaseOutputPath=" + Path.Combine(scratch, "bin") + Path.DirectorySeparatorChar })
                 psi.ArgumentList.Add(a);
+            if (pipeline != null)
+            {
+                CiEnvironment.Clean(psi, config.PropertyPrefix);
+                foreach (var name in new[] { "RepositoryUrl", "RepositoryBranch", "RepositoryCommit" }) psi.Environment.Remove(name);
+                foreach (var (name, value) in pipeline) psi.Environment[name] = value;
+            }
             using var p = Process.Start(psi)!;
             var err = p.StandardError.ReadToEndAsync();
             var log = p.StandardOutput.ReadToEnd();

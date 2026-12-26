@@ -1,5 +1,6 @@
 <Project>
   <PropertyGroup>
-    <ManufacturerName Condition="'$(ManufacturerName)'==''">Fabrikam</ManufacturerName>
+    <ManufacturerName>Fabrikam</ManufacturerName>
+    <FBSDK_TeamRequired>true</FBSDK_TeamRequired>
   </PropertyGroup>
 </Project>
