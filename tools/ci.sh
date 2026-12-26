@@ -20,6 +20,7 @@
 #                                   what a release tag publishes, or an error: v11.0.0 the SDK, tool-v1.0.0 the tool, as step
 #                                   outputs id and version, and the two versions to pack at (sdk, tool); <pre> is the
 #                                   release's pre-release tick, true or false, which must agree with the tag's suffix
+#   release-branch <ref>            fail unless the commit checked out is on it; only a pre-release may be tagged elsewhere
 #   release-ready <id> <version> [<folder of packages>]
 #                                   before anything is packed: the changelog has the release's section, and a tool the content
 #                                   needs is on nuget.org
@@ -123,6 +124,8 @@ case "$step" in
       sdk=0.0.0-ci.$3; tool=$version
     fi
     out "id=$id"; out "version=$version"; out "sdk=$sdk"; out "tool=$tool" ;;
+  release-branch)
+    git merge-base --is-ancestor HEAD "$1" || fail "the commit of the tag is not on ${1#refs/remotes/origin/}; only a pre-release may be tagged elsewhere." ;;
   release-ready)
     changelog_section "$1" "$2" > /dev/null
     case "$1" in *.Tool) ;; *) sh "$here/tools/compat.sh" needs "$2" ${3:+"$3"} || fail "no tool for this content" ;; esac ;;

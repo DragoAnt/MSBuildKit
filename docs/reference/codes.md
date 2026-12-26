@@ -205,11 +205,11 @@ Background: [implicit package versions](./implicit-packages.md).
 
 **A package has no version**
 
-`DASDKFAM001` (error) — a project references a package of a [family](./implicit-packages.md) whose version property is not set, or `off`, and no version comes from anywhere else (a `Version`, a `VersionOverride`, a `PackageVersion` of the repository); one error for all of them, before the restore, a warning in a design-time build.
+`DASDKFAM001` (error) — a project references a package of a [family](./implicit-packages.md) whose version property is not set, or `off`, and no version comes from anywhere else (a `Version`, a `VersionOverride`, a `PackageVersion` of the repository), or `DASDK_ImplicitPackageVersions` switches every family off; one error for all of them, before the restore, a warning in a design-time build.
 
-**Message:** No version for &lt;id&gt;: the SDK takes each from the property in brackets, which is not set, or off (NuGet alone stops with NU1010).
+**Message:** No version for &lt;id&gt;: the SDK takes each from the property in brackets, which is &lt;value&gt; (NuGet alone stops with NU1010).
 
-**Fix:** Set each in Directory.Packages.props to the release you use: &lt;id&gt;&gt;1.2.3&lt;/&lt;id&gt;&gt;'-&gt;Distinct(), ' ')
+**Fix:** Set each in Directory.Packages.props to the release you use: &lt;id&gt;&gt;1.2.3&lt;/&lt;id&gt;&gt;'-&gt;Distinct(), ' ')&lt;value&gt;.
 
 **Or:** Pin a package alone there: `<PackageVersion Include="..." Version="1.2.3" />`
 
@@ -229,7 +229,7 @@ What a package needs before it is published; read when a project is packed. Back
 
 **Message:** &lt;project&gt; is packed without &lt;id&gt;.
 
-**Fix:** Set it above the Sdk.props import in Directory.Build.props, for example `<ManufacturerName>Contoso</ManufacturerName>`, `<RepositoryUrl>https://example.com/repo</RepositoryUrl>` or `<DASDK_Team>name</DASDK_Team>`
+**Fix:** Set above the Sdk.props import in Directory.Build.props: &lt;id&gt;.
 
 It cannot be switched off.
 
@@ -429,11 +429,11 @@ A value the SDK sets for a reason, set by the repository instead: the repository
 
 **The repository sets the version of a developer build**
 
-`DASDKOVR001` (warning) — a developer build whose repository sets `VersionPrefix` above the SDK import: the SDK would use `9999.0.0`, which no published package has.
+`DASDKOVR001` (warning) — a developer build whose repository sets `VersionPrefix` above the SDK import or in the csproj: the SDK would use `9999.0.0`, which no published package has.
 
-**Message:** VersionPrefix '&lt;value&gt;' set above the SDK import wins over 9999.0.0, the version of every developer build, so a local package of the csproj can meet a published one.
+**Message:** VersionPrefix '&lt;value&gt;', set above the SDK import or in the csproj, wins over 9999.0.0, the version of every developer build, so a local package of the csproj can meet a published one.
 
-**Fix:** Move &lt;VersionPrefix&gt; from Directory.Build.props to Directory.Version.props, which versions the CI builds only.
+**Fix:** Move &lt;VersionPrefix&gt; from Directory.Build.props or the csproj to Directory.Version.props, which versions the CI builds only.
 
 **Or:** Pass -p:Version=1.2.0 for one local build.
 
@@ -469,11 +469,11 @@ A value the SDK sets for a reason, set by the repository instead: the repository
 
 **The repository sets `VersionPrefix` of a date-based version**
 
-`DASDKOVR004` (warning) — `DASDK_VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import: the versions render from it, not from the build date.
+`DASDKOVR004` (warning) — `DASDK_VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import or in the csproj: the versions render from it, not from the build date.
 
-**Message:** VersionPrefix '&lt;value&gt;' set above the SDK import wins over the build date DASDK_VersionStrategy=DateBased versions the csproj with.
+**Message:** VersionPrefix '&lt;value&gt;', set above the SDK import or in the csproj, wins over the build date DASDK_VersionStrategy=DateBased versions the csproj with.
 
-**Fix:** Remove &lt;VersionPrefix&gt; from Directory.Build.props, or use another strategy: `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>`
+**Fix:** Remove &lt;VersionPrefix&gt; from Directory.Build.props or the csproj, or use another strategy: `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>`
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKOVR004</NoWarn>` in the csproj or `Directory.Build.props`.
 

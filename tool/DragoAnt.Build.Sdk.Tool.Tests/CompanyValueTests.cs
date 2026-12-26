@@ -36,6 +36,7 @@ public sealed class CompanyValueTests : IDisposable
             ("argument", [], "", ["-p:ManufacturerName=Jane"], null, "ManufacturerName", "Jane"),
             ("environment", [], "", [], "Jane", "", "Northwind"),
             ("both", [("ManufacturerName", "Jim")], "", [], "Jane", "ManufacturerName", "Northwind"),
+            ("environment and argument", [], "", ["-p:ManufacturerName=Jane"], "Jane", "ManufacturerName", "Jane"),
         ];
         foreach (var (name, above, csproj, arguments, variable, named, value) in cases)
         {
@@ -44,6 +45,7 @@ public sealed class CompanyValueTests : IDisposable
             var output = ConsumerWinsTests.Run(repo, env, ["msbuild", "Probe.csproj", "-nologo", "-t:CollectPackageReferences", .. arguments]).Output;
             Assert.Equal((name, named), (name, string.Join("; ", Regex.Matches(output, @"error NWBFIX001: Probe sets (.*?), which company/init\.props of Northwind\.Build\.Sdk fixes").Select(m => m.Groups[1].Value))));
             Assert.Equal((name, value), (name, ConsumerWinsTests.Run(repo, env, ["msbuild", "Probe.csproj", "-nologo", "-getProperty:ManufacturerName", .. arguments]).Output.Trim()));
+            if (name == "environment") Assert.Equal("Northwind", ConsumerWinsTests.Run(repo, env, "msbuild", "Probe.csproj", "-nologo", "-getProperty:FullManufacturerName").Output.Trim());
         }
     }
 
@@ -58,6 +60,38 @@ public sealed class CompanyValueTests : IDisposable
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(1, r.Code);
         Assert.Contains(reason, r.Error);
+    }
+
+    [Theory]
+    [InlineData("NWB_VersionStrategy", "SemVer", false)]
+    [InlineData("IsPackable", "true", false)]
+    [InlineData("VersionPrefix", "2.0.0", false)]
+    [InlineData("NoWarn", "CS1591", true)]
+    [InlineData("PackageTags", "shop", true)]
+    public void Generate_refuses_to_fix_what_the_SDK_changes_later_and_the_form_it_names_builds(string name, string value, bool list)
+    {
+        static string With(string line) => Values.Replace("<_Help>x</_Help>", line).Replace("    <NoWarn>CS1591;$(NoWarn)</NoWarn>\n", "");
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.props", With($"<{name}>{value}</{name}>")));
+        var refused = TestKit.DaSdk("generate", c);
+        var form = list ? $"<{name}>$({name});value</{name}>" : $"<{name} Condition=\"'$({name})'==''\">value</{name}>";
+        Assert.Equal(1, refused.Code);
+        Assert.Matches($@"company/init\.props: sets {name} without a condition, .*\(Sdk/Northwind\.Build\.", refused.Error);
+        Assert.Contains(form, refused.Error);
+
+        TestKit.Company(c, ("init.props", With(form.Replace("value<", value + "<"))));
+        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+        foreach (var project in new[] { "App.csproj", "App.Tests.csproj" })
+            Assert.DoesNotContain("FIX001", ConsumerWinsTests.Run(RepositoryWinsTests.Repo(c, "repo", project, "<TargetFramework>net10.0</TargetFramework>", "", ""), null, "msbuild", project, "-nologo", "-t:_NWB_CheckProject").Output);
+    }
+
+    [Fact]
+    public void A_design_time_build_goes_on_over_every_error_of_the_project_and_says_each_once()
+    {
+        var repo = ConsumerWinsTests.Repo(Copy(), "ide", [("ManufacturerName", "Jane"), ("NWB_Team", "nobody")]);
+        string[] Said(params string[] arguments) => [.. Regex.Matches(ConsumerWinsTests.Run(repo, null, ["msbuild", "Probe.csproj", "-nologo", "-t:_NWB_CheckBuild", .. arguments]).Output, "(error|warning) NWB(TEAM001|FIX001)").Select(m => m.Value).Order()];
+        Assert.Equal(["warning NWBFIX001", "warning NWBTEAM001"], Said("-p:DesignTimeBuild=true"));
+        Assert.Equal(["error NWBTEAM001"], Said().Distinct());
+        Assert.Equal(0, ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:CollectPackageReferences", "-p:DesignTimeBuild=true").Code);
     }
 
     [Fact]

@@ -173,9 +173,9 @@ silence = nowarn
 severity = error
 family = Implicit packages
 title = A package has no version
-when = a project references a package of a [family](./implicit-packages.md) whose version property is not set, or `off`, and no version comes from anywhere else (a `Version`, a `VersionOverride`, a `PackageVersion` of the repository); one error for all of them, before the restore, a warning in a design-time build
-text = No version for @(___P__UnsetReferenced->'%(Identity) (%(VersionProperty))', ', '): the SDK takes each from the property in brackets, which is not set, or off (NuGet alone stops with NU1010).
-fix = set each in Directory.Packages.props to the release you use: @(___P__UnsetReferenced->'<%(VersionProperty)>1.2.3</%(VersionProperty)>'->Distinct(), ' ')
+when = a project references a package of a [family](./implicit-packages.md) whose version property is not set, or `off`, and no version comes from anywhere else (a `Version`, a `VersionOverride`, a `PackageVersion` of the repository), or `__P__ImplicitPackageVersions` switches every family off; one error for all of them, before the restore, a warning in a design-time build
+text = No version for @(___P__UnsetReferenced->'%(Identity) (%(VersionProperty))', ', '): the SDK takes each from the property in brackets, which is $(___P__FamilyState) (NuGet alone stops with NU1010).
+fix = set each in Directory.Packages.props to the release you use: @(___P__UnsetReferenced->'<%(VersionProperty)>1.2.3</%(VersionProperty)>'->Distinct(), ' ')$(___P__FamilySwitchFix)
 or = pin a package alone there: <PackageVersion Include="..." Version="1.2.3" />
 or = remove the reference
 silence = none
@@ -196,7 +196,7 @@ family = Packages
 title = A package without an owner, an address or a team
 when = a project is packed on a CI, or anywhere but on a developer machine, without an owner (`ManufacturerName`, or `Authors` other than the project's name), without a repository or project URL (after Source Link ran; a [deferred build](./versioning.md#deferred-versions) may not know it), or, where the company sets `__P__TeamRequired` to `true`, without a team
 text = $(MSBuildProjectName) is packed without @(___P__Missing, ', ').
-fix = set it above the Sdk.props import in Directory.Build.props, for example <ManufacturerName>Contoso</ManufacturerName>, <RepositoryUrl>https://example.com/repo</RepositoryUrl> or <__P__Team>name</__P__Team>
+fix = set above the Sdk.props import in Directory.Build.props: @(___P__Missing->'%(Line)', ' ')
 silence = none
 
 [PACK002]
@@ -332,9 +332,9 @@ silence = nowarn
 severity = warning
 family = Protected values
 title = The repository sets the version of a developer build
-when = a developer build whose repository sets `VersionPrefix` above the SDK import: the SDK would use `9999.0.0`, which no published package has
-text = VersionPrefix '$(VersionPrefix)' set above the SDK import wins over 9999.0.0, the version of every developer build, so a local package of $(MSBuildProjectFile) can meet a published one.
-fix = move <VersionPrefix> from Directory.Build.props to Directory.Version.props, which versions the CI builds only
+when = a developer build whose repository sets `VersionPrefix` above the SDK import or in the csproj: the SDK would use `9999.0.0`, which no published package has
+text = VersionPrefix '$(VersionPrefix)', set above the SDK import or in the csproj, wins over 9999.0.0, the version of every developer build, so a local package of $(MSBuildProjectFile) can meet a published one.
+fix = move <VersionPrefix> from Directory.Build.props or the csproj to Directory.Version.props, which versions the CI builds only
 or = pass -p:Version=1.2.0 for one local build
 silence = nowarn
 
@@ -361,9 +361,9 @@ silence = nowarn
 severity = warning
 family = Protected values
 title = The repository sets `VersionPrefix` of a date-based version
-when = `__P__VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import: the versions render from it, not from the build date
-text = VersionPrefix '$(VersionPrefix)' set above the SDK import wins over the build date __P__VersionStrategy=DateBased versions $(MSBuildProjectFile) with.
-fix = remove <VersionPrefix> from Directory.Build.props, or use another strategy: <__P__VersionStrategy>SemVer</__P__VersionStrategy>
+when = `__P__VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import or in the csproj: the versions render from it, not from the build date
+text = VersionPrefix '$(VersionPrefix)', set above the SDK import or in the csproj, wins over the build date __P__VersionStrategy=DateBased versions $(MSBuildProjectFile) with.
+fix = remove <VersionPrefix> from Directory.Build.props or the csproj, or use another strategy: <__P__VersionStrategy>SemVer</__P__VersionStrategy>
 silence = nowarn
 
 [family Roslyn]

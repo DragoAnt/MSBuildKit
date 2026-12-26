@@ -21,6 +21,8 @@ public sealed class ProjectCheckTests : IDisposable
     [Theory]
     [InlineData("<TargetFramework>net10.0</TargetFramework><TargetFrameworks>net10.0;net9.0</TargetFrameworks>", "error NWBSHARED010")]
     [InlineData("<TargetFramework Condition=\"'x'=='x'\">net10.0</TargetFramework><TargetFrameworks Condition=\"'x'=='y'\">net10.0;net9.0</TargetFrameworks>", "")]
+    [InlineData("<TargetFramework /><TargetFrameworks>net10.0;net9.0</TargetFrameworks><Description>$(Nothing) @(Compile) %(Foo) a%3Bb</Description>", "error NWBSHARED010")]
+    [InlineData("<TargetFrameworks>net10.0;net9.0</TargetFrameworks></PropertyGroup><Target Name=\"Mine\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Target><PropertyGroup>", "")]
     public void Two_framework_lines_need_a_condition_each(string frameworks, string code) =>
         Assert.Equal(code, RepositoryWinsTests.Codes(RepositoryWinsTests.Repo(Copy(), "repo", "App.csproj", "", "", frameworks), "App.csproj", "_NWB_CheckProject"));
 

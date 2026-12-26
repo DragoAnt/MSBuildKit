@@ -18,6 +18,19 @@ public sealed class DocsTests : IDisposable
     }
 
     [Fact]
+    public void A_renamed_property_has_its_name_in_every_message_and_page()
+    {
+        var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "rename DeferredVersion NWB_VersionLater", "rename Team NWB_Squad"]);
+        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+        var text = string.Concat(TestKit.Files(TestKit.Gen(c)).Where(f => !f.EndsWith("Sdk.props", StringComparison.Ordinal)).Select(f => TestKit.Read(c, f)));
+        Assert.Contains("%3CNWB_VersionLater&gt;false%3C/NWB_VersionLater&gt;", text);
+        Assert.DoesNotMatch(@"NWB_(DeferredVersion|Team)(?![A-Za-z0-9_])", text);
+        Assert.Empty(Shape.Problems(Config.Load(c)));
+        TestKit.Edit(Path.Combine(TestKit.Gen(c), "Northwind.Build.Core", "Core.targets"), "%3CNWB_VersionLater&gt;false", "%3CNWB_DeferredVersion&gt;false");
+        Assert.Contains(Shape.Problems(Config.Load(c)), p => p.Contains("NWBVER008: the text closes <NWB_VersionLater>, which it does not open"));
+    }
+
+    [Fact]
     public void Every_code_and_property_of_a_copy_is_there_in_its_names_and_nothing_it_leaves_out()
     {
         var (codes, properties) = Pages();

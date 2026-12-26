@@ -167,7 +167,8 @@ internal sealed class Checks
     }
 
     /// <summary>The kit's markers in a message, in the copy's names.</summary>
-    public static string Names(string message, Kit kit, Config config) =>
+    public static string Names(string message, Kit kit, Config config) => Generator.RenameWhole(
         message.Replace(Kit.P, config.PropertyPrefix).Replace(Kit.C, config.CodePrefix).Replace(Kit.CLower, config.CodePrefix.ToLowerInvariant())
-            .Replace(Kit.N, config.Prefix).Replace("__LOCAL_FOLDER__", config.LocalFolder);
+            .Replace(Kit.N, config.Prefix).Replace("__LOCAL_FOLDER__", config.LocalFolder),
+        config.Renames.Select(r => (config.PropertyPrefix + r.Name, r.NewName)));
 }

@@ -9,7 +9,13 @@ public sealed class Round10Tests : IDisposable
 
     static readonly string[] Identity = ["Authors", "Company", "Copyright", "LegalTrademarks", "PackageLicenseExpression", "PackageIconPath"];
 
-    string Owned(string name) => TestKit.Company(Copy(name), ("init.props", TestKit.Values(("ManufacturerName", "Northwind"), ("FullManufacturerName", "Northwind Traders Ltd"), ("PackageLicenseExpression", "MIT"))));
+    string Owned(string name)
+    {
+        var c = TestKit.Company(TestKit.Config(scratch, name, TestKit.Minimal), ("init.props", TestKit.Values(("ManufacturerName", "Northwind"), ("FullManufacturerName", "Northwind Traders Ltd"), ("PackageLicenseExpression", "MIT"))));
+        var r = TestKit.DaSdk("generate", c);
+        Assert.True(r.Code == 0, r.All);
+        return c;
+    }
 
     string Copy(string name, params string[] extra)
     {

@@ -74,6 +74,23 @@ public sealed class PackageFamilyTests : IDisposable
     }
 
     [Fact]
+    public void With_every_family_off_the_error_names_the_switch_and_a_pin_helps()
+    {
+        var c = Copy();
+        const string Off = Net10 + "<AVersion>1.0.0</AVersion><NWB_ImplicitPackageVersions>False</NWB_ImplicitPackageVersions>";
+        string Errors(string name, string central)
+        {
+            var repo = RepositoryWinsTests.Repo(c, name, "App.csproj", Off, "", "", "<PackageReference Include=\"Co.A\" />", central);
+            return string.Join("\n", ConsumerWinsTests.Run(repo, null, "msbuild", "App.csproj", "-nologo", "-t:NWB_CheckPackageFamilies").Output.Split('\n').Where(l => l.Contains("NWBFAM001")));
+        }
+        var said = Errors("off", " ");
+        Assert.Contains("which is switched off with every family by <NWB_ImplicitPackageVersions>False</NWB_ImplicitPackageVersions> (NuGet", said);
+        Assert.Contains("<AVersion>1.2.3</AVersion>, and delete the <NWB_ImplicitPackageVersions> line. Or: pin a package alone there", said);
+        Assert.DoesNotContain("not set", said);
+        Assert.Equal("", Errors("pinned", "<PackageVersion Include=\"Co.A\" Version=\"1.0.0\" />"));
+    }
+
+    [Fact]
     public void Each_framework_of_a_project_is_asked_for_and_a_package_without_an_11_release_names_the_property_it_needs()
     {
         var c = Copy();

@@ -37,6 +37,8 @@ internal static class Shape
                 var fix = Regex.Match(message, @" Fix: (.*?)(?= Or: | Silence: | Skip: | Cannot be switched off\.| Docs: |$)");
                 if (!fix.Success) Say("no \" Fix: \"");
                 else if (!Line.IsMatch(fix.Groups[1].Value)) Say("the fix shows no line to write or command to run");
+                foreach (var name in Regex.Matches(message, @"(?:&lt;|%3C)/(\w[\w.]*)").Select(c => c.Groups[1].Value).Where(n => !Regex.IsMatch(message, $@"(?:&lt;|%3C){Regex.Escape(n)}(?![\w.])")).Distinct())
+                    Say($"the text closes <{name}>, which it does not open");
                 if (item && m.Groups["k"].Value == "Warning") continue;
                 if (m.Groups["k"].Value == "Warning")
                 {

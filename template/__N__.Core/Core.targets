@@ -38,6 +38,11 @@
 
   <!--#endif -->
 
+  <!-- An IDE's design-time build goes on over an error, as a warning, or it gets no package and no reference at all. -->
+  <PropertyGroup>
+    <___P__DesignTime>$(DesignTimeBuild.Equals('true', StringComparison.OrdinalIgnoreCase))</___P__DesignTime>
+  </PropertyGroup>
+
   <!-- UserSecretsId is set in the csproj, after every props file, so this lives in targets. -->
   <PropertyGroup Condition="'$(UserSecretsId)'!=''">
     <LocalSecretsDir Condition="'$(LocalSecretsDir)'==''">$(__P__LocalSecretsBaseDirectory)$(UserSecretsId)</LocalSecretsDir>
@@ -66,6 +71,7 @@
   <!-- Again, with the VersionPrefix and the templates the csproj set. -->
   <!-- generator:version -->
   <PropertyGroup>
+    <___P__RepositoryVersionPrefix Condition="'$(VersionPrefix)'!='$(___P__PropsVersionPrefix)'">$(VersionPrefix)</___P__RepositoryVersionPrefix>
     <PackageVersion Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__ExplicitVersion)'=='' AND '$(___P__ExplicitPackageVersion)'==''">$(Version)</PackageVersion>
   </PropertyGroup>
 
@@ -185,14 +191,11 @@
     <!--#if (Feature_Core_TfmRoutine) -->
     <!-- The csproj's TargetFramework(s) against the shared ones, both as Core.props read them. A Roslyn kind owns its target
          framework (__C__ROSLYN002). -->
-    <XmlPeek Condition="$(___P__CsprojCode.Contains('&lt;TargetFramework'))" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition)]">
-      <Output TaskParameter="Result" ItemName="___P__TF_NodeCheckXmlResult" />
-    </XmlPeek>
-    <XmlPeek Condition="$(___P__CsprojCode.Contains('&lt;TargetFramework'))" XmlInputPath="$(MSBuildProjectFullPath)" Query="Project/PropertyGroup[not(@Condition)]/TargetFrameworks[not(@Condition)]">
-      <Output TaskParameter="Result" ItemName="___P__TFs_NodeCheckXmlResult" />
+    <XmlPeek Condition="$(___P__CsprojCode.Contains('&lt;TargetFrameworks'))" XmlContent="$(___P__CsprojCode)" Query="Project[PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition)]]/PropertyGroup[not(@Condition)]/TargetFrameworks[not(@Condition)]">
+      <Output TaskParameter="Result" ItemName="___P__BothFrameworkLines" />
     </XmlPeek>
     <ItemGroup>
-      <___P__Error Include="__C__SHARED010" Condition="'@(___P__TF_NodeCheckXmlResult)'!='' AND '@(___P__TFs_NodeCheckXmlResult)'!=''" Text="__CHECK__" />
+      <___P__Error Include="__C__SHARED010" Condition="'@(___P__BothFrameworkLines)'!=''" Text="__CHECK__" />
     </ItemGroup>
     <!--#if (Module_Roslyn) -->
     <ItemGroup Condition="'$(___P__RoslynKind)'!='True'">
@@ -240,10 +243,10 @@
     </ItemGroup>
 
     <!-- What company/init.props sets without a condition is fixed: Given is the value before that file (a variable of the
-         environment is none), Company the one after it. The SDK's own package is packed with values of its own. -->
+         environment is none, a -p: is one), Company the one after it. The SDK's own package is packed with values of its own. -->
     <ItemGroup Condition="'$(___P__IsSdkPackage)'!='true'">
       <!-- generator:fixed-items -->
-      <___P__ChangedValue Include="@(___P__FixedValue)" Condition="('%(Given)'!='' AND '%(Given)'!='%(Environment)') OR '%(Now)'!='%(Company)'" />
+      <___P__ChangedValue Include="@(___P__FixedValue)" Condition="'%(Given)'!='' OR '%(Now)'!='%(Company)'" />
       <___P__Error Include="__C__FIX001" Condition="'@(___P__ChangedValue)'!=''" Text="__CHECK__" />
     </ItemGroup>
 
@@ -251,9 +254,10 @@
     <Warning Condition="'@(___P__Warning)'!=''" Code="%(___P__Warning.Identity)" HelpLink="$(__P__CodesHelpBaseUrl)#$([System.String]::Copy('%(___P__Warning.Identity)').ToLowerInvariant())"
              File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
     <Error Condition="'@(___P__Error)'!=''" Code="%(___P__Error.Identity)" HelpLink="$(__P__CodesHelpBaseUrl)#$([System.String]::Copy('%(___P__Error.Identity)').ToLowerInvariant())"
-           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+           File="$(MSBuildProjectFullPath)" ContinueOnError="$(___P__DesignTime)" Text="__CHECK__" />
     <ItemGroup>
       <___P__Warning Remove="@(___P__Warning)" />
+      <___P__Error Remove="@(___P__Error)" />
     </ItemGroup>
     <!-- generator:end -->
   </Target>
@@ -289,7 +293,7 @@
           BeforeTargets="GenerateNuspec;CoreCompile;GetAssemblyVersion;_GetProjectVersion"
           Condition="'$(__P__VersionStrategy)'=='VersionTag'">
     <Error Condition="'$(Version)'==''" Code="__C__VER004" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver004"
-           File="$(MSBuildProjectFullPath)" Text="__CHECK__" />
+           File="$(MSBuildProjectFullPath)" ContinueOnError="$(___P__DesignTime)" Text="__CHECK__" />
   </Target>
 
 </Project>

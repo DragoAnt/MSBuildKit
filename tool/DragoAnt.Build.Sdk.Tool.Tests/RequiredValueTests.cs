@@ -54,6 +54,9 @@ public sealed class RequiredValueTests : IDisposable
         ];
         foreach (var (name, set, env, missing) in cases)
             Assert.Equal((name, missing), (name, Pack(ConsumerWinsTests.Repo(c, name, [("IsPackable", "True"), .. set]), env, "PACK001")));
+        // The fix has the lines that are missing, no other.
+        var fix = ConsumerWinsTests.Run(ConsumerWinsTests.Repo(c, "fix", [("IsPackable", "True"), ("Authors", "Jane"), ("NWB_Team", "pay")]), Ci, "pack", "Probe.csproj", "-nologo", "-p:EnablePackageValidation=false").Output;
+        Assert.Contains("Fix: Set above the Sdk.props import in Directory.Build.props: <RepositoryUrl>https://example.com/repo</RepositoryUrl>. Cannot", fix);
         // Nothing is asked of a project that is not packed.
         var app = ConsumerWinsTests.Run(ConsumerWinsTests.Repo(c, "app", []), Ci, "build", "Probe.csproj", "-nologo");
         Assert.True(app.Code == 0, app.Output);

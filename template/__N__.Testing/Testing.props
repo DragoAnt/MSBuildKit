@@ -37,7 +37,9 @@
     <IsTestsLibProject Condition="'$(IsTestsLibProject)'=='' AND '$(__P__IsTestsLibProjectAutoDetected)'=='True'">True</IsTestsLibProject>
 
     <___P__TestsProjectNameRegex_Shared>$(__P__TestsProjectNameRegex)</___P__TestsProjectNameRegex_Shared>
+    <!--#if (Feature_Testing_InternalsVisibleTo) -->
     <___P__TestsLibProjectNameRegex_Shared>$(__P__TestsLibProjectNameRegex)</___P__TestsLibProjectNameRegex_Shared>
+    <!--#endif -->
   </PropertyGroup>
 
   <Import Project="$(MSBuildThisFileDirectory)res/TestsProject.props" Condition="'$(IsTestsProject)'=='True' AND '$(IsTestsLibProject)'!='True'" />

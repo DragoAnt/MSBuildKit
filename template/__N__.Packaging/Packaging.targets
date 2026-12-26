@@ -154,9 +154,9 @@
       <___P__MissingTeam>a team (__P__Team, one of: @(___P__TeamFiles->'%(Filename)'->Distinct(), ', '))</___P__MissingTeam>
     </PropertyGroup>
     <ItemGroup Condition="'$(__P__IsDevEnv)'!='True' AND '$(NuspecFile)'==''">
-      <___P__Missing Include="an owner (ManufacturerName or Authors)" Condition="'$(ManufacturerName)'=='' AND ('$(Authors)'=='' OR '$(Authors)'=='$(MSBuildProjectName)' OR '$(Authors)'=='$(AssemblyName)')" />
-      <___P__Missing Include="a repository or project URL (RepositoryUrl or PackageProjectUrl)" Condition="'$(___P__RepoUrl)$(PackageProjectUrl)'=='' AND '$(__P__DeferredVersion)'!='true'" />
-      <___P__Missing Include="$(___P__MissingTeam)" />
+      <___P__Missing Include="an owner (ManufacturerName or Authors)" Line="%3CManufacturerName>Contoso%3C/ManufacturerName>" Condition="'$(ManufacturerName)'=='' AND ('$(Authors)'=='' OR '$(Authors)'=='$(MSBuildProjectName)' OR '$(Authors)'=='$(AssemblyName)')" />
+      <___P__Missing Include="a repository or project URL (RepositoryUrl or PackageProjectUrl)" Line="%3CRepositoryUrl>https://example.com/repo%3C/RepositoryUrl>" Condition="'$(___P__RepoUrl)$(PackageProjectUrl)'=='' AND '$(__P__DeferredVersion)'!='true'" />
+      <___P__Missing Include="$(___P__MissingTeam)" Line="%3C__P__Team>name%3C/__P__Team>" />
       <!--#if (Feature_Packaging_LicenseCheck) -->
       <___P__Recommended Include="a licence (PackageLicenseExpression or PackageLicenseFile)" Condition="'$(PackageLicenseExpression)$(PackageLicenseFile)'==''" />
       <!--#endif -->

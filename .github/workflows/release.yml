@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Validate the tag
         id: version
@@ -36,8 +38,17 @@ jobs:
           PRERELEASE: ${{ github.event.release.prerelease }}
         run: sh tools/ci.sh release-version "$TAG" "$PRERELEASE" "$GITHUB_RUN_NUMBER"
 
+      - name: A stable release comes from the default branch
+        if: ${{ !github.event.release.prerelease }}
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: sh tools/ci.sh release-branch "refs/remotes/origin/$BRANCH"
+
       - name: The changelog has the release, and the tool a content needs is published
-        run: sh tools/ci.sh release-ready "${{ steps.version.outputs.id }}" "${{ steps.version.outputs.version }}"
+        env:
+          ID: ${{ steps.version.outputs.id }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: sh tools/ci.sh release-ready "$ID" "$VERSION"
 
       - name: Log in to nuget.org, so a missing policy fails before the tests
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
@@ -80,13 +91,22 @@ jobs:
           dotnet-version: ${{ steps.newest.outputs.version }}
 
       - name: Pack the SDK and tool packages
-        run: sh tools/ci.sh pack "${{ needs.preflight.outputs.sdk }}" "${{ needs.preflight.outputs.tool }}" dist/sdk
+        env:
+          SDK_VERSION: ${{ needs.preflight.outputs.sdk }}
+          TOOL_VERSION: ${{ needs.preflight.outputs.tool }}
+        run: sh tools/ci.sh pack "$SDK_VERSION" "$TOOL_VERSION" dist/sdk
 
       - name: Check the packages
-        run: sh tools/ci.sh check-packages "${{ needs.preflight.outputs.sdk }}" "${{ needs.preflight.outputs.tool }}" dist/sdk
+        env:
+          SDK_VERSION: ${{ needs.preflight.outputs.sdk }}
+          TOOL_VERSION: ${{ needs.preflight.outputs.tool }}
+        run: sh tools/ci.sh check-packages "$SDK_VERSION" "$TOOL_VERSION" dist/sdk
 
       - name: The packages at the released version, used as a repository uses it
-        run: sh tools/ci.sh tool-first-user "${{ needs.preflight.outputs.sdk }}" "${{ needs.preflight.outputs.tool }}" dist/sdk
+        env:
+          SDK_VERSION: ${{ needs.preflight.outputs.sdk }}
+          TOOL_VERSION: ${{ needs.preflight.outputs.tool }}
+        run: sh tools/ci.sh tool-first-user "$SDK_VERSION" "$TOOL_VERSION" dist/sdk
 
       - name: Log in to nuget.org
         id: nuget
@@ -97,7 +117,9 @@ jobs:
       - name: Publish the package of the tag to nuget.org
         env:
           NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
-        run: sh tools/ci.sh push-package "${{ needs.preflight.outputs.id }}" "${{ needs.preflight.outputs.version }}" dist/sdk
+          ID: ${{ needs.preflight.outputs.id }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: sh tools/ci.sh push-package "$ID" "$VERSION" dist/sdk
 
       - name: Release notes from the changelog
         env:

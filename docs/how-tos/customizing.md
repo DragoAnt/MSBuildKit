@@ -29,7 +29,7 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 
 **A value is fixed or a default**, by the way `company/init.props` writes it:
 
-- **Without a condition it is fixed**, the same in every repository: the owner's name, the GitLab host, the stable branches. A repository, a csproj or a `-p:` that sets it stops with [`DASDKFIX001`](../reference/codes.md#dasdkfix001); a variable of the environment with that name is ignored. `generate` refuses a team, a chapter or another company file that sets it. It reads the names from `init.props` itself, not from a file that one imports, so generate after a change there.
+- **Without a condition it is fixed**, the same in every repository: the owner's name, the GitLab host, the stable branches. A repository, a csproj or a `-p:` that sets it stops with [`DASDKFIX001`](../reference/codes.md#dasdkfix001); a variable of the environment with that name is ignored. `generate` refuses a team, a chapter or another company file that sets it, and a fixed value that the SDK itself changes later (`DASDK_VersionStrategy`, `IsPackable`, `VersionPrefix`, `NoWarn`, `PackageTags`): write those as a default or a list. It reads the names from `init.props` itself, not from a file that one imports, so generate after a change there.
 - **With the condition `'$(X)'==''` it is a default**, and goes to the first that sets it: the repository, its team, the company, the SDK.
 
 In a `.targets` file the csproj has already spoken: there a property without the condition wins over the csproj, and the company's, read last, over the team's. **Lists add up**: `NoWarn`, `WarningsNotAsErrors` and items such as `DASDK_RestrictPackageReference` keep what the levels before put in.

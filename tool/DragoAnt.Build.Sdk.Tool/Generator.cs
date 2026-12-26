@@ -147,13 +147,15 @@ internal static class Generator
             + string.Concat(switchable.Select(m => $"    <_{pp}Module_{m.Name}>$({pp}Module_{m.Name})</_{pp}Module_{m.Name}>\n"));
 
         var fixedNames = CompanyValues.Fixed(config);
-        string Group(string state) => fixedNames.Count == 0 ? "" : "  <PropertyGroup>\n" + string.Concat(fixedNames.Select(n => $"    <_{pp}{state}_{n}>$({n})</_{pp}{state}_{n}>\n")) + "  </PropertyGroup>\n";
+        string Group(Func<string, string> lines) => fixedNames.Count == 0 ? "" : "  <PropertyGroup>\n" + string.Concat(fixedNames.Select(lines)) + "  </PropertyGroup>\n";
         Placeholders(Path.Combine(stage, "Sdk.props"), new()
         {
             ["module-switches"] = switches,
             ["module-props"] = Imports("props", m => m.ImportsProps),
-            ["fixed-before"] = Group("Given"),
-            ["fixed-after"] = Group("Company"),
+            ["fixed-before"] = Group(n =>
+                // A variable of the environment goes, for every line of company/init.props; what an emptied property still holds is a -p:.
+                $"    <_{pp}Given_{n} Condition=\"'$({n})'!='$([System.Environment]::GetEnvironmentVariable({n}))'\">$({n})</_{pp}Given_{n}>\n    <{n}></{n}>\n    <_{pp}Given_{n}>$(_{pp}Given_{n})$({n})</_{pp}Given_{n}>\n"),
+            ["fixed-after"] = Group(n => $"    <_{pp}Company_{n}>$({n})</_{pp}Company_{n}>\n"),
         });
         var families = Path.Combine($"{config.Prefix}.ImplicitPackages", "families");
         Placeholders(Path.Combine(stage, "Sdk.targets"), new()
@@ -165,7 +167,7 @@ internal static class Generator
         });
         Placeholders(Path.Combine(stage, $"{config.Prefix}.Core", "Core.targets"), new()
         {
-            ["fixed-items"] = string.Concat(fixedNames.Select(n => $"      <_{pp}FixedValue Include=\"{n}\" Given=\"$(_{pp}Given_{n})\" Company=\"$(_{pp}Company_{n})\" Now=\"$({n})\" Environment=\"$([System.Environment]::GetEnvironmentVariable('{n}'))\" />\n")),
+            ["fixed-items"] = string.Concat(fixedNames.Select(n => $"      <_{pp}FixedValue Include=\"{n}\" Given=\"$(_{pp}Given_{n})\" Company=\"$(_{pp}Company_{n})\" Now=\"$({n})\" />\n")),
         });
 
         // What both phases of Core need, as MSBuild imports a file once, and what each report of checks holds: the copy repeats the text.
@@ -184,6 +186,9 @@ internal static class Generator
                 throw new ConfigException($"rename {r.Name}: the copy has no property {copyName}");
         }
 
+        if (CompanyValues.ChangedBySdk(config, files.Select(f => ($"{GeneratedFolder.Name}/{Config.Normal(Path.GetRelativePath(stage, f))}", File.ReadAllText(f))).Where(f => f.Item1 != $"{GeneratedFolder.Name}/Sdk.props")).ToList() is { Count: > 0 } changed)
+            throw new ConfigException(string.Join(Environment.NewLine, changed));
+
         // The copy's own names, before the guard is written, so the guard names what the copy has.
         var inventory = Inventory.Of(files.Select(f => (Config.Normal(Path.GetRelativePath(stage, f)), File.ReadAllText(f))), pp, config.CodePrefix);
         PruneInitialTargets(files);
@@ -197,9 +202,11 @@ internal static class Generator
     static string Starter(Config config) => $"""
 <Project>
 
-  <!-- The company's values. One without a condition is fixed: a repository that sets it stops. One with a condition is a default:
-       a repository (above its Sdk.props import) and a team (teams/<team>.props) win over it. Others to set here:
-       FullManufacturerName, Copyright, PackageLicenseExpression, IsPackable, {config.PropertyPrefix}VersionStrategy, NoWarn. -->
+  <!-- The company's values, in three forms:
+       <X>value</X> is fixed, a repository that sets it stops: ManufacturerName, FullManufacturerName, Copyright.
+       <X Condition="'$(X)'==''">value</X> is a default, a repository (above its Sdk.props import) and a team (teams/<team>.props)
+       win over it: PackageLicenseExpression, IsPackable, {config.PropertyPrefix}VersionStrategy.
+       <X>$(X);value</X> adds to a list: NoWarn, WarningsNotAsErrors, PackageTags. -->
   <PropertyGroup>
     <ManufacturerName>{config.Prefix.Split('.')[0]}</ManufacturerName>
     <TreatWarningsAsErrors Condition="'$(TreatWarningsAsErrors)'==''">true</TreatWarningsAsErrors>
@@ -256,10 +263,11 @@ internal static class Generator
         return text;
     });
 
+    /// <summary>Whole names only; a %3C before one is the &lt; of a tag in the text of a check.</summary>
     internal static string RenameWhole(string text, IEnumerable<(string From, string To)> renames)
     {
         foreach (var (from, to) in renames)
-            text = Regex.Replace(text, $@"(?<![A-Za-z0-9_]){Regex.Escape(from)}(?![A-Za-z0-9_])", to.Replace("$", "$$"));
+            text = Regex.Replace(text, $@"(?:(?<=%3C)|(?<![A-Za-z0-9_])){Regex.Escape(from)}(?![A-Za-z0-9_])", to.Replace("$", "$$"));
         return text;
     }
 

@@ -118,7 +118,9 @@ public sealed class RepositoryWinsTests : IDisposable
             ("own", SemVer, "<Version>3.2.1</Version>", "False", "3.2.1 3.2.1", "warning NWBVER001"),
             ("off", SemVer, "<Version Condition=\"'x'=='y'\">3.2.1</Version>", "False", "1.0.0 1.0.0", ""),
             ("own-local", SemVer, "<Version>3.2.1</Version>", "True", "3.2.1 3.2.1", "warning NWBVER001"),
-            ("csproj-prefix-local", SemVer, "<VersionPrefix>2.0.0</VersionPrefix>", "True", "9999.0.0 9999.0.0", ""),
+            ("csproj-prefix-local", SemVer, "<VersionPrefix>2.0.0</VersionPrefix>", "True", "2.0.0 2.0.0", "warning NWBOVR001"),
+            ("csproj-prefix-date", DateBased, "<VersionPrefix>2.0.0</VersionPrefix>", "False", "2.0.0.7 2.0.0.7", "warning NWBOVR004"),
+            ("local", SemVer, "", "True", "9999.0.0 9999.0.0", ""),
             ("literal", SemVer, "<VersionPrefix>2.0.0</VersionPrefix><PackageVersion>1.0.0</PackageVersion>", "False", "1.0.0 2.0.0", ""),
             ("conditional", SemVer, "<VersionPrefix>2.0.0</VersionPrefix><PackageVersion Condition=\"'$(Configuration)'!='x'\">1.0.0</PackageVersion>", "False", "1.0.0 2.0.0", ""),
             ("choose", SemVer, "<VersionPrefix>2.0.0</VersionPrefix><Version>$(VersionPrefix)</Version></PropertyGroup><Choose><When Condition=\"true\"><PropertyGroup><DefineConstants>X</DefineConstants></PropertyGroup></When></Choose><PropertyGroup>", "False", "2.0.0 2.0.0", "warning NWBVER001"),
@@ -159,7 +161,7 @@ public sealed class RepositoryWinsTests : IDisposable
     {
         var c = Copy("c");
         static string Pin(string id, string version) => $"<PackageVersion Include=\"{id}\" Version=\"{version}\" />";
-        var dir = Repo(c, "pins", "App.csproj", Net10 + Microsoft, "", "", "", Pin("Microsoft.EntityFrameworkCore", "9.0.1") + Pin("Microsoft.Extensions.Hosting", "9.0.2") + Pin("Mine", "1.0.0"));
+        var dir = Repo(c, "pins", "App.csproj", Net10 + Microsoft, "", "", "", Pin("Mine.Too;\n Microsoft.EntityFrameworkCore ;Mine.Last", "9.0.1") + Pin("Microsoft.Extensions.Hosting", "9.0.2") + Pin("Mine", "1.0.0"));
         var central = Path.Combine(dir, "Directory.Packages.props");
         File.WriteAllText(central, File.ReadAllText(central).Replace("</Project>", "  <Import Project=\"build/../build/more.props\" />\n</Project>"));
         var more = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "build")).FullName, "more.props");

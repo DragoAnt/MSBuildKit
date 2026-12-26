@@ -8,7 +8,7 @@ The Core module computes `Version` and `PackageVersion` from a template; the Git
 
 | Build | Version | Template |
 | --- | --- | --- |
-| Developer machine (no `GITHUB_RUN_ID`, no `CI_PIPELINE_ID`, no `DASDK_DeferredVersion`) | `9999.0.0` | always, whatever the strategy (except `Manual`). A `VersionPrefix` set above the import, not in `Directory.Version.props`, replaces it, with [`DASDKOVR001`](./codes.md#dasdkovr001) |
+| Developer machine (no `GITHUB_RUN_ID`, no `CI_PIPELINE_ID`, no `DASDK_DeferredVersion`) | `9999.0.0` | always, whatever the strategy (except `Manual`). A `VersionPrefix` set above the import or in a csproj, not in `Directory.Version.props`, replaces it, with [`DASDKOVR001`](./codes.md#dasdkovr001) |
 | Tag `v2.0.0`, `2.0.0`, `v2.1.0-beta.1` | `2.0.0`, `2.0.0`, `2.1.0-beta.1` | `DASDK_ReleaseVersionTemplate` = `{releaseTag}` |
 | Pull request 15, run 7 | `1.4.0-pr.15.7` | `DASDK_PullRequestVersionTemplate` = `{prefix}-pr.{prNumber}.{buildNumber}` |
 | A stable branch (`main`), run 7 | `1.4.0-ci.7` | `DASDK_StableVersionTemplate` = `{prefix}-ci.{buildNumber}` |
@@ -31,13 +31,13 @@ Set `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>` in `Directory.Build.
 | `ReleaseTag` (the default) | `0.0.0` | `{prefix}-ci.{buildNumber}` | `{prefix}-ci.{buildNumber}` |
 | `SemVer` | `1.0.0` | `{prefix}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}` | `{prefix}` |
 | `SemVer4` | `1.0.0` | `{prefix}.{buildNumber}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}` | `{prefix}.{buildNumber}` |
-| `DateBased` | the build date `yyyy.M.d` | `{buildDateUtcDot}.{buildNumber}-{branchTicket}{branchAspectSuffix}` | `{buildDateUtcDot}.{buildNumber}` |
+| `DateBased` | the build date `yyyy.M.d` | `{prefix}.{buildNumber}-{branchTicket}{branchAspectSuffix}` | `{prefix}.{buildNumber}` |
 | `VersionTag` | | `{versionTag}` | `{versionTag}` |
 | `Manual` | | the engine is off: set `Version` yourself | |
 
 Any other name stops every build, a developer's too, with [`DASDKVER012`](./codes.md#dasdkver012).
 
-Only `ReleaseTag` defines release-tag and pull-request templates; with the others a tag or pull-request build uses the branch templates unless you set them. `DateBased` uses the run id modulo 65535 as `{buildNumber}` (never 0), unless the repository, its team or the company sets `DASDK_BuildNumber`. A `VersionPrefix` one of them sets wins over the date; the repository's, above the import, with [`DASDKOVR004`](./codes.md#dasdkovr004). `VersionTag` needs `-p:VersionTag=1.2.3`, else [`DASDKVER004`](./codes.md#dasdkver004).
+Only `ReleaseTag` defines release-tag and pull-request templates; with the others a tag or pull-request build uses the branch templates unless you set them. `DateBased` uses the run id modulo 65535 as `{buildNumber}` (never 0), unless the repository, its team or the company sets `DASDK_BuildNumber`. A `VersionPrefix` one of them sets wins over the date; the repository's, above the import or in a csproj, with [`DASDKOVR004`](./codes.md#dasdkovr004). `VersionTag` needs `-p:VersionTag=1.2.3`, else [`DASDKVER004`](./codes.md#dasdkver004).
 
 ## Placeholders
 

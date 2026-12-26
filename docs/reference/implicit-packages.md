@@ -9,8 +9,8 @@ Packages come in **families**: a list of ids that share one version property. Ev
 | **On** | the version property has a value |
 | **Off** | it has none, and nothing is said; or it is `off`, which switches a family off whose version comes from elsewhere: a default, a team, another family |
 | **All off** | `<DASDK_ImplicitPackageVersions>False</DASDK_ImplicitPackageVersions>` |
-| **A package without a version** | a project references a package of a family that is off, and no `Version`, `VersionOverride` or `PackageVersion` of yours gives one: [`DASDKFAM001`](./codes.md#dasdkfam001), one error with every such package and its property, in place of NuGet's `NU1010`; in an IDE's design-time build a warning |
-| **A version of your own** | a `PackageVersion` of yours for the same id wins, with the warning [`DASDKDUP001`](./codes.md#dasdkdup001), which names your file, the SDK's file and the property of the family. Your file is the one that includes the item; a version it does not write, set by a `<PackageVersion Update="..." />` elsewhere, gets a remark that says so |
+| **A package without a version** | a project references a package of a family that is off, and no `Version`, `VersionOverride` or `PackageVersion` of yours gives one: [`DASDKFAM001`](./codes.md#dasdkfam001), one error with every such package and its property, in place of NuGet's `NU1010`; in an IDE's design-time build a warning. With all off it names the switch |
+| **A version of your own** | a `PackageVersion` of yours for the same id wins, with the warning [`DASDKDUP001`](./codes.md#dasdkdup001), which names your file, the SDK's file and the property of the family. Your file is the one that includes the item; a version it does not write, set by a `<PackageVersion Update="..." />` elsewhere, gets a remark that says so. An `Update` alone does nothing to a family's package, which is declared after your files: write `Include` |
 
 Set the properties in `Directory.Packages.props` or `Directory.Build.props`. The families of the SDK are the [test packages](./testing.md#package-versions), which have default versions, and Microsoft's.
 

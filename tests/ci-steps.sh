@@ -21,6 +21,14 @@ for cs_t in v1.2 tool-1.0.0 v1.2.3.4 v01.2.3 vv1.2.3 release-1 v1.2.3- v1.2.3-be
 cs_no v1.2.3 '' "true or false"
 [ "$cs_all" -ne 0 ] || pass "release tag: v is dropped, the pre-release tick and the suffix agree, 9999.x, build metadata and a tag that is no version are refused; tool-v is the tool at its project's version, any other tag the SDK on the newest .NET line"
 
+cs_git=$(mktemp -d); cs_g() { git -C "$cs_git" -c user.name=t -c user.email=t@example.test "$@" > /dev/null 2>&1; }
+cs_g init; cs_g commit --allow-empty -m one; cs_g update-ref refs/remotes/origin/main HEAD
+cs_on=$(cd "$cs_git" && sh "$here/tools/ci.sh" release-branch refs/remotes/origin/main 2>&1) && cs_rc=0 || cs_rc=1
+cs_g commit --allow-empty -m two
+cs_off=$(cd "$cs_git" && sh "$here/tools/ci.sh" release-branch refs/remotes/origin/main 2>&1) && cs_rc=$cs_rc/0 || cs_rc=$cs_rc/1
+rm -rf "${cs_git:?}"
+case "$cs_rc/$cs_off" in 0/1/*"is not on main"*) pass "release branch: a stable tag off the default branch stops" ;; *) bad "release branch: $cs_rc, '$cs_on' then '$cs_off'" ;; esac
+
 cs_cells() { GITHUB_OUTPUT='' sh "$here/tools/ci.sh" cells "$1" | grep -o '"os":"[a-z]*-latest","sdk":"[0-9]*","packages":[a-z]*' | sed 's/"os":"\([a-z]*\)-latest","sdk":"\([0-9]*\)","packages":/\1 \2 /'; }
 cs_lines=$(sh "$here/tools/sdk-lines.sh"); cs_new=$(sh "$here/tools/sdk-lines.sh" --newest)
 cs_want() {

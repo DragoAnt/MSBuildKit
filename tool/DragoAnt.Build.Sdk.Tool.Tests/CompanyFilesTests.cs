@@ -68,7 +68,7 @@ public sealed class CompanyFilesTests : IDisposable
     public void Tags_add_up_from_the_company_to_the_team_and_a_project_keeps_its_own()
     {
         static string Tags(string tags, string up = "") => $"<Project>\n{(tags.Length > 0 ? $"  <PropertyGroup>\n    <PackageTags>$(PackageTags);{tags}</PackageTags>\n  </PropertyGroup>\n" : "")}{(up.Length > 0 ? $"  <Import Project=\"$(MSBuildThisFileDirectory)../{up}\" />\n" : "")}</Project>\n";
-        var c = Copy("c", ("init.props", Tags("nw").Replace("<PackageTags>", "<IsPackable>true</IsPackable>\n    <PackageTags>")),
+        var c = Copy("c", ("init.props", Tags("nw").Replace("<PackageTags>", "<IsPackable Condition=\"'$(IsPackable)'==''\">true</IsPackable>\n    <PackageTags>")),
             ("chapters/shop.props", Tags("shop")), ("chapters/shop.money.props", Tags("team:money", "chapters/shop.props")),
             ("teams/plain.props", Tags("team:plain")), ("teams/own.props", Tags("own;api")), ("teams/web.props", Tags("team:web", "chapters/shop.props")),
             ("teams/pay.props", Tags("team:pay", "chapters/shop.money.props")), ("teams/pay-api.props", Tags("team:pay-api;payments-api;shop", "chapters/shop.money.props")));

@@ -25,6 +25,20 @@ internal static class CompanyValues
         .Where(p => !Conditional(p) && !p.Name.LocalName.StartsWith('_') && !p.Value.Contains($"$({p.Name.LocalName})", StringComparison.OrdinalIgnoreCase))
         .Select(p => p.Name.LocalName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+    /// <summary>A fixed name a file of the SDK changes after init.props (a default for an empty one changes nothing): every repository would stop, and be blamed.</summary>
+    public static IEnumerable<string> ChangedBySdk(Config config, IEnumerable<(string Where, string Text)> files)
+    {
+        var names = Fixed(config).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var changes = files.SelectMany(f => XDocument.Parse(f.Text).Descendants("PropertyGroup").Where(g => !g.Ancestors("Target").Any()).Elements().Select(e => (f.Where, Element: e)))
+            .Where(c => names.Contains(c.Element.Name.LocalName) && !c.Element.AncestorsAndSelf().Any(a => a.Attribute("Condition")?.Value.Replace(" ", "").Contains($"'$({c.Element.Name.LocalName})'==''", StringComparison.OrdinalIgnoreCase) == true));
+        foreach (var g in changes.GroupBy(c => c.Element.Name.LocalName, StringComparer.OrdinalIgnoreCase))
+        {
+            var (name, list) = (g.Key, g.Any(c => c.Element.Value.Contains($"$({g.Key})", StringComparison.OrdinalIgnoreCase)));
+            yield return $"company/init.props: sets {name} without a condition, which fixes it, but the SDK changes it too ({string.Join(", ", g.Select(c => c.Where).Distinct())}), so every repository would stop; "
+                + (list ? $"add to the list: <{name}>$({name});value</{name}>" : $"make it a default: <{name} Condition=\"'$({name})'==''\">value</{name}>");
+        }
+    }
+
     /// <summary>A company file every build loads after init.props, or before it for a team, that sets a fixed name: each repository would stop.</summary>
     public static IEnumerable<string> SetAgain(Config config)
     {
