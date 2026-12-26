@@ -8,15 +8,12 @@ tfm_expect() {
   actual=$(tfm_prop "$1" "$2" "${4:-}")
   [ "$actual" = "$3" ] && pass "tfm $1${4:+ $4}: $2='$actual'" || bad "tfm $1${4:+ $4}: $2 expected '$3', got '$actual'"
 }
-tfm_validate() {
-  name="$1"; expect="$2"; shift 2
-  if $clean_env dotnet msbuild "$tfm_fixture/$name/$name.csproj" -nologo -t:_DASDK_CheckBuild "$@" > "$out/tfm-$name.log" 2>&1; then
-    [ "$expect" = ok ] && pass "tfm $name passes DASDKTEST005" || bad "tfm $name: expected DASDKTEST005, the check passed"
-  elif grep -q "DASDKTEST005" "$out/tfm-$name.log"; then
-    [ "$expect" = fail ] && pass "tfm $name fails with DASDKTEST005" || bad "tfm $name: false DASDKTEST005 (see $out/tfm-$name.log)"
-  else
-    bad "tfm $name: the check failed without DASDKTEST005 (see $out/tfm-$name.log)"
-  fi
+tfm_validate() { # the target reports every check of its moment; without a restore TEST042 is right too, unless TEST005 names the cause
+  name="$1"; expect="$2"; shift 2; got=ok
+  $clean_env dotnet msbuild "$tfm_fixture/$name/$name.csproj" -nologo -t:_DASDK_CheckBuild "$@" > "$out/tfm-$name.log" 2>&1 || true
+  grep -q "error DASDKTEST005" "$out/tfm-$name.log" && got=fail
+  if grep "error" "$out/tfm-$name.log" | grep -qvE "DASDKTEST(005|042)"; then got=broken; fi
+  [ "$expect" = "$got" ] && pass "tfm $name: DASDKTEST005 $got" || bad "tfm $name: DASDKTEST005 expected $expect, got $got (see $out/tfm-$name.log)"
 }
 
 tfm_dir="$kit/DragoAnt.Build.Core"

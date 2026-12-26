@@ -163,12 +163,6 @@
     <___P__TestsPackageToAdd Condition="'$(___P__TestsPackageToAdd)'==''">xunit.v3.mtp-v2</___P__TestsPackageToAdd>
   </PropertyGroup>
   <Target Name="___P__TestingChecks" BeforeTargets="___P__CheckBuild">
-    <!-- __C__TEST042 reads what the packages' build files set, so it is not for the outer build of a multi-target project
-         or an IDE's design-time build, which run without those files; __C__TEST041: the csproj's values win. -->
-    <ItemGroup Condition="'$(IsTestsProject)'=='True' AND '$(EnableMicrosoftTestingPlatform)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3'">
-      <___P__Error Include="__C__TEST042" Condition="'$(IsTestingPlatformApplication)'!='true' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true'" Text="__CHECK__" />
-      <___P__Warning Include="__C__TEST041" Condition="'$(OutputType)'!='Exe' OR '$(UseMicrosoftTestingPlatformRunner)'!='true'" Text="__CHECK__" />
-    </ItemGroup>
     <ItemGroup>
       <!-- IsTestsProject became True after the props phase, which the Microsoft.Testing.Platform wiring needs: set under a
            condition, in Directory.Build.targets or by another file. -->
@@ -183,6 +177,13 @@
       <!--#if (Feature_Testing_InternalsVisibleTo) -->
       <___P__Warning Include="__C__TEST031" Condition="'$(InternalsVisibleToAllTestsProjects)'=='True' AND '$(TargetFramework)'!='' AND '$(__P__TestsDir)'!='' AND !Exists('$(__P__TestsDir)')" Text="__CHECK__" />
       <!--#endif -->
+    </ItemGroup>
+    <!-- Last, for the checks above name the cause. -->
+    <!-- __C__TEST042 reads what the packages' build files set, so it is not for the outer build of a multi-target project
+         or an IDE's design-time build, which run without those files; __C__TEST041: the csproj's values win. -->
+    <ItemGroup Condition="'$(IsTestsProject)'=='True' AND '$(EnableMicrosoftTestingPlatform)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3'">
+      <___P__Error Include="__C__TEST042" Condition="'$(IsTestingPlatformApplication)'!='true' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true'" Text="__CHECK__" />
+      <___P__Warning Include="__C__TEST041" Condition="'$(OutputType)'!='Exe' OR '$(UseMicrosoftTestingPlatformRunner)'!='true'" Text="__CHECK__" />
     </ItemGroup>
   </Target>
 
