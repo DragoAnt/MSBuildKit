@@ -69,49 +69,6 @@ jobs:
         shell: bash
         run: sh tests/run.sh --sdk ${{ matrix.sdk }}
 
-      - name: The versions of this run
-        id: versions
-        if: matrix.packages
-        shell: bash
-        run: sh tools/ci.sh versions "$GITHUB_RUN_NUMBER"
-
-      - name: Pack the SDK and tool packages
-        if: matrix.packages
-        shell: bash
-        run: sh tools/ci.sh pack "${{ steps.versions.outputs.sdk }}" "${{ steps.versions.outputs.tool }}" dist/sdk
-
-      - name: Check the packages
-        if: matrix.packages
-        shell: bash
-        run: sh tools/ci.sh check-packages "${{ steps.versions.outputs.sdk }}" "${{ steps.versions.outputs.tool }}" dist/sdk
-
-      - name: The packed tool, used as a repository uses it
-        if: matrix.packages
-        shell: bash
-        run: sh tools/ci.sh tool-first-user "${{ steps.versions.outputs.sdk }}" "${{ steps.versions.outputs.tool }}" dist/sdk
-
-      - name: The released tool on this content
-        if: matrix.packages && runner.os == 'Linux'
-        shell: bash
-        run: sh tools/compat.sh tool
-
-      - name: This tool on the released contents
-        if: matrix.packages && runner.os == 'Linux'
-        shell: bash
-        run: sh tools/compat.sh content
-
-      - name: The sample copy's manifest on this OS
-        if: matrix.packages
-        shell: bash
-        run: sh tools/ci.sh sample-manifest dist/sdk/sample-manifest.txt
-
-      - name: Upload the packages
-        if: matrix.packages
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: sdk-${{ matrix.os }}
-          path: dist/sdk
-
       - name: Test results
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: dorny/test-reporter@a43b3a5f7366b97d083190328d2c652e1a8b6aa2 # v3.0.0
@@ -140,9 +97,81 @@ jobs:
           name: self-test-${{ matrix.os }}-sdk${{ matrix.sdk }}
           path: dist/selftest
 
+  # Beside the self-test, not after it: a mistake in the packages shows after a few minutes.
+  packages:
+    name: Packages (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Newest supported SDK line
+        id: newest
+        shell: bash
+        run: echo "version=$(sh tools/sdk-lines.sh --newest).0.x" >> "$GITHUB_OUTPUT"
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: ${{ steps.newest.outputs.version }}
+
+      - name: The versions of this run
+        id: versions
+        shell: bash
+        run: sh tools/ci.sh versions "$GITHUB_RUN_NUMBER"
+
+      - name: Pack the SDK and tool packages
+        shell: bash
+        env:
+          SDK_VERSION: ${{ steps.versions.outputs.sdk }}
+          TOOL_VERSION: ${{ steps.versions.outputs.tool }}
+        run: sh tools/ci.sh pack "$SDK_VERSION" "$TOOL_VERSION" dist/sdk
+
+      - name: Check the packages
+        shell: bash
+        env:
+          SDK_VERSION: ${{ steps.versions.outputs.sdk }}
+          TOOL_VERSION: ${{ steps.versions.outputs.tool }}
+        run: sh tools/ci.sh check-packages "$SDK_VERSION" "$TOOL_VERSION" dist/sdk
+
+      - name: The packed tool, used as a repository uses it
+        shell: bash
+        env:
+          SDK_VERSION: ${{ steps.versions.outputs.sdk }}
+          TOOL_VERSION: ${{ steps.versions.outputs.tool }}
+        run: sh tools/ci.sh tool-first-user "$SDK_VERSION" "$TOOL_VERSION" dist/sdk
+
+      - name: The released tool on this content
+        if: runner.os == 'Linux'
+        shell: bash
+        run: sh tools/compat.sh tool
+
+      - name: This tool on the released contents
+        if: runner.os == 'Linux'
+        shell: bash
+        run: sh tools/compat.sh content
+
+      - name: The sample copy's manifest on this OS
+        shell: bash
+        run: sh tools/ci.sh sample-manifest dist/sdk/sample-manifest.txt
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sdk-${{ matrix.os }}
+          path: dist/sdk
+
   determinism:
     name: The same Sdk/ on Linux and Windows
-    needs: self-test
+    needs: packages
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

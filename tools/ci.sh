@@ -4,7 +4,7 @@
 # Usage: sh tools/ci.sh <step> [args...]
 #   cells <event>                   the self-test cells for a GitHub event, as a JSON array (cells): a push or pull
 #                                   request runs every SDK line on Linux and the newest on Windows, any other event
-#                                   (a release, a manual run) every line on both; "packages" marks the newest line
+#                                   (a release, a manual run) every line on both
 #   sdk-install <major>             the SDK versions of a line, as a multi-line step output (versions)
 #   shell-syntax                    sh -n on every script of tools/ and tests/
 #   step-summary <major>            the self-test totals and the coverage summary into the step summary
@@ -21,6 +21,8 @@
 #                                   outputs id and version, and the two versions to pack at (sdk, tool); <pre> is the
 #                                   release's pre-release tick, true or false, which must agree with the tag's suffix
 #   release-branch <ref>            fail unless the commit checked out is on it; only a pre-release may be tagged elsewhere
+#   tested <commit> <default branch>
+#                                   step output tested=true when CI has passed on exactly this commit
 #   release-ready <id> <version> [<folder of packages>]
 #                                   before anything is packed: the changelog has the release's section, and a tool the content
 #                                   needs is on nuget.org
@@ -53,8 +55,7 @@ case "$step" in
     for os in ubuntu-latest windows-latest; do
       for l in $lines; do
         case "$1/$os" in push/windows-*|pull_request/windows-*) [ "$l" = "$newest" ] || continue ;; esac
-        packages=false; [ "$l" != "$newest" ] || packages=true
-        json="$json${json:+,}{\"os\":\"$os\",\"sdk\":\"$l\",\"packages\":$packages}"
+        json="$json${json:+,}{\"os\":\"$os\",\"sdk\":\"$l\"}"
       done
     done
     out "cells=[$json]" ;;
@@ -126,6 +127,13 @@ case "$step" in
     out "id=$id"; out "version=$version"; out "sdk=$sdk"; out "tool=$tool" ;;
   release-branch)
     git merge-base --is-ancestor HEAD "$1" || fail "the commit of the tag is not on ${1#refs/remotes/origin/}; only a pre-release may be tagged elsewhere." ;;
+  tested)
+    # A pull request's run tests its merge with the default branch: the same files only while that branch is behind the commit.
+    runs=0
+    if git merge-base --is-ancestor "$2" "$1"; then
+      runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$1&status=success&per_page=1" --jq .total_count)
+    fi
+    if [ "$runs" -gt 0 ]; then echo "CI passed on $1"; out "tested=true"; else echo "no finished CI run of $1: the self-test runs"; out "tested=false"; fi ;;
   release-ready)
     changelog_section "$1" "$2" > /dev/null
     case "$1" in *.Tool) ;; *) sh "$here/tools/compat.sh" needs "$2" ${3:+"$3"} || fail "no tool for this content" ;; esac ;;
