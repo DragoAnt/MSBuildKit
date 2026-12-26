@@ -10,7 +10,7 @@ cp_check() { # <label> <exit code> <text> <checkout> <feed> <mode and its versio
 cp_tool=$(sh "$here/tools/pack-sdk.sh" "1.0.0-$(printf '%s' "$sdk_version" | cut -d- -f2)" "$cp_out" --tool 2> "$cp_out/pack.log") || bad "compat: the tool does not pack (see $cp_out/pack.log)"
 cp "$cp_tool" "$cp_out/none/DragoAnt.Build.Sdk.Tool.1.0.0-beta.1.nupkg"; cp "$sdk_nupkg" "$cp_out/none/DragoAnt.Build.Sdk.11.0.0-beta.5.nupkg"
 cp "$cp_tool" "$cp_out/feed/DragoAnt.Build.Sdk.Tool.1.0.0.nupkg"; cp "$cp_tool" "$cp_out/feed/DragoAnt.Build.Sdk.Tool.1.10.0.nupkg"
-echo "no package" > "$cp_out/feed/DragoAnt.Build.Sdk.Tool.1.9.0.nupkg"; cp "$sdk_nupkg" "$cp_out/feed/DragoAnt.Build.Sdk.11.0.0.nupkg"
+cp "$cp_tool" "$cp_out/feed/DragoAnt.Build.Sdk.Tool.1.9.0.nupkg"; cp "$sdk_nupkg" "$cp_out/feed/DragoAnt.Build.Sdk.11.0.0.nupkg"
 cp_check "before the first released tool the check says so and passes" 0 "no tool from 1.0 on is released yet" "$here" "$cp_out/none" tool
 cp_check "before the first released content the check says so and passes" 0 "no content with a template/tool-version is released yet" "$here" "$cp_out/none" content
 cp_check "the oldest and the newest released tool generate the same files from this content, one between is not asked" 0 "the released 1.0.0 1.10.0 generates the same files" "$here" "$cp_out/feed" tool

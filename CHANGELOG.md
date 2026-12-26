@@ -76,6 +76,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- The search for the test projects that `InternalsVisibleTo` names runs when a project compiles, no longer at every evaluation of every project.
 - The documentation is arranged by what a reader needs: a [quickstart](./docs/quickstart.md), how-tos, concepts, reference and troubleshooting, with a site built from the same pages (`mkdocs.yml`). Pages moved into `docs/how-tos/`, `docs/concepts/` and `docs/reference/`; the [code reference](./docs/reference/codes.md) that the help links open stays where it was.
 - Every warning and error says what to change: the property or file, and where to set it. `DASDKDUP001` names the property that pins each duplicated version.
 

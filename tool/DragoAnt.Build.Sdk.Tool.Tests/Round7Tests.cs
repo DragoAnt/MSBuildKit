@@ -26,6 +26,24 @@ public sealed class Round7Tests : IDisposable
     }
 
     [Fact]
+    public void The_test_projects_are_looked_for_when_a_project_compiles_not_at_every_evaluation()
+    {
+        var repo = ConsumerWinsTests.Repo(Copy("c"), "repo", []);
+        foreach (var file in new[] { "tests/Probe.Tests/Probe.Tests.csproj", "tests/Probe.Fixtures/Probe.Fixtures.csproj", "src/Other/Other.csproj", "tests/bin/Built.Tests.csproj" })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(repo, file))!);
+            File.WriteAllText(Path.Combine(repo, file), "<Project />\n");
+        }
+        var evaluated = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-getItem:_AllCsprojsUnderTestsDir");
+        Assert.True(evaluated.Code == 0, evaluated.Output);
+        Assert.DoesNotContain("Probe.Tests", evaluated.Output);
+        var built = ConsumerWinsTests.Run(repo, null, "build", "Probe.csproj", "-nologo");
+        Assert.True(built.Code == 0, built.Output);
+        var info = File.ReadAllText(Directory.EnumerateFiles(Path.Combine(repo, "obj"), "Probe.AssemblyInfo.cs", SearchOption.AllDirectories).Single());
+        Assert.Equal(["DynamicProxyGenAssembly2", "Probe.Fixtures", "Probe.Tests"], System.Text.RegularExpressions.Regex.Matches(info, "InternalsVisibleTo(?:Attribute)?\\(\"([^\"]+)\"\\)").Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void M8_a_packed_analyzer_carries_the_projects_tags_and_the_kinds_as_separate_tags()
     {
         var c = Copy("c", "module Roslyn on");

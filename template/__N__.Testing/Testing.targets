@@ -154,15 +154,12 @@
     <__P__TestsDir>$(__P__TestsDir)/</__P__TestsDir>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(InternalsVisibleToAllTestsProjects)'=='True' AND '$(__P__TestsDir)'!='' And Exists('$(__P__TestsDir)')">
-    <_AllCsprojsUnderTestsDir Include="$(__P__TestsDir)**/*.csproj" Exclude="$(__P__TestsDir)**/bin/**;$(__P__TestsDir)**/obj/**;$(__P__TestsDir)**/node_modules/**" />
-  </ItemGroup>
-
-  <!-- Metadata batching over %(Filename) only filters per item inside a target. -->
+  <!-- In a target: a search of the whole repository is paid by a project that compiles, not by every evaluation. -->
   <Target Name="___P__PopulateInternalsVisibleTo"
           BeforeTargets="BeforeCompile"
           Condition="'$(InternalsVisibleToAllTestsProjects)'=='True' AND '$(__P__TestsDir)'!='' And Exists('$(__P__TestsDir)')">
     <ItemGroup>
+      <_AllCsprojsUnderTestsDir Include="$(__P__TestsDir)**/*.csproj" Exclude="$(__P__TestsDir)**/bin/**;$(__P__TestsDir)**/obj/**;$(__P__TestsDir)**/node_modules/**" />
       <InternalVisibleToProj Include="@(_AllCsprojsUnderTestsDir)"
                              Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(___P__TestsProjectNameRegex_Shared)'))
                                         OR $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(___P__TestsLibProjectNameRegex_Shared)'))" />
