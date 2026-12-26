@@ -35,7 +35,7 @@ public sealed class Round6Tests : IDisposable
         var dir = Path.GetDirectoryName(c)!;
         Directory.CreateDirectory(Path.Combine(dir, "company"));
         File.WriteAllText(Path.Combine(dir, "company", "init.props"),
-            "<Project>\n  <PropertyGroup>\n    <IsPackable Condition=\"'$(IsPackable)'==''\">False</IsPackable>\n  </PropertyGroup>\n</Project>\n");
+            "<Project>\n  <PropertyGroup>\n    <ManufacturerName>Northwind</ManufacturerName>\n    <IsPackable Condition=\"'$(IsPackable)'==''\">False</IsPackable>\n  </PropertyGroup>\n</Project>\n");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         (string, string)[] set = [("IncludeSymbols", "True"), ("NoPackageAnalysis", "False"), ("EnforceExtendedAnalyzerRules", "False"),
             ("DisableSharedGlobalUsings", "False"), ("IncludeBuildOutput", "True"), ("DevelopmentDependency", "False"), ("CopyLocalLockFileAssemblies", "false")];

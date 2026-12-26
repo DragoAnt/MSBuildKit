@@ -17,7 +17,6 @@ ci: gitlab
 # <CTSDK_Module_EF Condition="'$(CTSDK_Module_EF)'==''">false</CTSDK_Module_EF>, for the repositories to switch on.
 module:
   Roslyn: on
-  Microsoft: on
   Parity: on
   EF: off
 

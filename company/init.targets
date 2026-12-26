@@ -27,12 +27,12 @@
       <_DASDK_RetiredName Include="MSKit_ExplicitVersion" Now="set DASDK_ExplicitVersion" Condition="'$(MSKit_ExplicitVersion)'!=''" />
       <_DASDK_RetiredName Include="MSKit_GitRoot" Now="set DASDK_GitRoot" Condition="'$(MSKit_GitRoot)'!=''" />
       <_DASDK_RetiredName Include="MSKit_GuardXmlPeekAudit" Now="nothing replaces it: delete it" Condition="'$(MSKit_GuardXmlPeekAudit)'!=''" />
-      <_DASDK_RetiredName Include="MSKit_GuardXmlPeekRoutine" Now="set DASDK_GuardXmlPeekRoutine" Condition="'$(MSKit_GuardXmlPeekRoutine)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_GuardXmlPeekRoutine" Now="nothing replaces it: delete it" Condition="'$(MSKit_GuardXmlPeekRoutine)'!=''" />
       <_DASDK_RetiredName Include="MSKit_HasCodeFixer" Now="set DASDK_HasCodeFixer" Condition="'$(MSKit_HasCodeFixer)'!=''" />
       <_DASDK_RetiredName Include="MSKit_ImplicitPackageVersions" Now="set DASDK_ImplicitPackageVersions" Condition="'$(MSKit_ImplicitPackageVersions)'!=''" />
       <_DASDK_RetiredName Include="MSKit_IncludeCodeAnalysisGlobalUsings" Now="set DASDK_IncludeCodeAnalysisGlobalUsings" Condition="'$(MSKit_IncludeCodeAnalysisGlobalUsings)'!=''" />
       <_DASDK_RetiredName Include="MSKit_IsDevEnv" Now="set DASDK_IsDevEnv" Condition="'$(MSKit_IsDevEnv)'!=''" />
-      <_DASDK_RetiredName Include="MSKit_IsGitHubCI" Now="set DASDK_IsGitHubCI" Condition="'$(MSKit_IsGitHubCI)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_IsGitHubCI" Now="nothing replaces it: delete it" Condition="'$(MSKit_IsGitHubCI)'!=''" />
       <_DASDK_RetiredName Include="MSKit_IsReleaseTag" Now="set DASDK_IsReleaseTag" Condition="'$(MSKit_IsReleaseTag)'!=''" />
       <_DASDK_RetiredName Include="MSKit_IsReleaseTagValid" Now="set DASDK_IsReleaseTagValid" Condition="'$(MSKit_IsReleaseTagValid)'!=''" />
       <_DASDK_RetiredName Include="MSKit_IsStableBranch" Now="set DASDK_IsStableBranch" Condition="'$(MSKit_IsStableBranch)'!=''" />
@@ -74,7 +74,7 @@
       <_DASDK_RetiredName Include="MSKit_SkipAudit_ImplicitPackageDuplicates" Now="silence DASDKDUP001 with &lt;NoWarn&gt;%24(NoWarn);DASDKDUP001&lt;/NoWarn&gt;" Condition="'$(MSKit_SkipAudit_ImplicitPackageDuplicates)'!=''" />
       <_DASDK_RetiredName Include="MSKit_SkipAudit_TreatWarningsAsErrors" Now="silence DASDKSHARED020 with &lt;NoWarn&gt;%24(NoWarn);DASDKSHARED020&lt;/NoWarn&gt;" Condition="'$(MSKit_SkipAudit_TreatWarningsAsErrors)'!=''" />
       <_DASDK_RetiredName Include="MSKit_SlnFileDirectory" Now="set DASDK_SlnFileDirectory" Condition="'$(MSKit_SlnFileDirectory)'!=''" />
-      <_DASDK_RetiredName Include="MSKit_SlnFileName" Now="set DASDK_SlnFileName" Condition="'$(MSKit_SlnFileName)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_SlnFileName" Now="nothing replaces it: delete it" Condition="'$(MSKit_SlnFileName)'!=''" />
       <_DASDK_RetiredName Include="MSKit_StableVersionTemplate" Now="set DASDK_StableVersionTemplate" Condition="'$(MSKit_StableVersionTemplate)'!=''" />
       <_DASDK_RetiredName Include="MSKit_TargetFramework_Proj" Now="set DASDK_TargetFramework_Proj" Condition="'$(MSKit_TargetFramework_Proj)'!=''" />
       <_DASDK_RetiredName Include="MSKit_TargetFramework_Shared" Now="set DASDK_TargetFramework_Shared" Condition="'$(MSKit_TargetFramework_Shared)'!=''" />
@@ -88,8 +88,8 @@
       <_DASDK_RetiredName Include="MSKit_TestsLibProjectNameRegex" Now="set DASDK_TestsLibProjectNameRegex" Condition="'$(MSKit_TestsLibProjectNameRegex)'!=''" />
       <_DASDK_RetiredName Include="MSKit_TestsMocking" Now="set DASDK_TestsMocking" Condition="'$(MSKit_TestsMocking)'!=''" />
       <_DASDK_RetiredName Include="MSKit_TestsProjectNameRegex" Now="set DASDK_TestsProjectNameRegex" Condition="'$(MSKit_TestsProjectNameRegex)'!=''" />
-      <_DASDK_RetiredName Include="MSKit_ToolkitDir" Now="set DASDK_ToolkitDir" Condition="'$(MSKit_ToolkitDir)'!=''" />
-      <_DASDK_RetiredName Include="MSKit_ToolkitMSBuildDir" Now="set DASDK_ToolkitMSBuildDir" Condition="'$(MSKit_ToolkitMSBuildDir)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ToolkitDir" Now="nothing replaces it: delete it" Condition="'$(MSKit_ToolkitDir)'!=''" />
+      <_DASDK_RetiredName Include="MSKit_ToolkitMSBuildDir" Now="nothing replaces it: delete it" Condition="'$(MSKit_ToolkitMSBuildDir)'!=''" />
       <_DASDK_RetiredName Include="MSKit_TreatWarningsAsErrors_Shared" Now="set DASDK_TreatWarningsAsErrors_Shared" Condition="'$(MSKit_TreatWarningsAsErrors_Shared)'!=''" />
       <_DASDK_RetiredName Include="MSKit_VersionStrategy" Now="set DASDK_VersionStrategy" Condition="'$(MSKit_VersionStrategy)'!=''" />
       <_DASDK_RetiredName Include="MSKit_VersionTemplate" Now="set DASDK_VersionTemplate" Condition="'$(MSKit_VersionTemplate)'!=''" />

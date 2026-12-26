@@ -42,6 +42,15 @@ internal static class Generator
         var selection = Selection.Of(kit, config);
         var own = kit.IsOwn(config);
         if (!own) CheckOwnNames(kit, config);
+        // The first run for a company writes the file of its values, before the copy is made: its fixed values are in the copy.
+        var starts = !o.Check && !File.Exists(config.Values) && !File.Exists(LockFile.PathOf(config.File));
+        if (starts)
+        {
+            Directory.CreateDirectory(config.CompanyFolder);
+            File.WriteAllText(config.Values, Starter(config).Replace("\r\n", "\n"));
+        }
+        if ((File.Exists(config.Values) || File.Exists(LockFile.PathOf(config.File))) && CompanyValues.Of(config, "ManufacturerName") == null)
+            throw new ConfigException("company/init.props sets no ManufacturerName, the owner of every package: <ManufacturerName>Contoso</ManufacturerName>");
 
         const string folder = GeneratedFolder.Name;
         var stage = Path.Combine(Path.GetTempPath(), "da-sdk-gen-" + Guid.NewGuid().ToString("N"));
@@ -89,18 +98,15 @@ internal static class Generator
                     throw new ConfigException($"{folder}/ is written in part: {e.Message} Close what holds the file open, then generate again");
                 }
                 File.WriteAllText(LockFile.PathOf(config.File), lockText);
-                if (locked == null && !File.Exists(config.Values))
-                {
-                    Directory.CreateDirectory(config.CompanyFolder);
-                    File.WriteAllText(config.Values, Starter(config).Replace("\r\n", "\n"));
-                    output.WriteLine("  added    company/init.props, the company's values: fill it in");
-                }
+                if (starts) output.WriteLine("  added    company/init.props, the company's values: fill it in");
+                starts = false;
             }
             output.WriteLine(changes.Count == 0 ? $"da-sdk generate: no change in {folder}/" : $"da-sdk generate: wrote {folder}/ ({fresh.Files.Count} files, {changes.Count} changed)");
             return 0;
         }
         finally
         {
+            if (starts) File.Delete(config.Values);
             if (Directory.Exists(stage)) Directory.Delete(stage, recursive: true);
         }
     }
@@ -140,14 +146,26 @@ internal static class Generator
             + (switchable.Count > 0 ? "\n" : "")
             + string.Concat(switchable.Select(m => $"    <_{pp}Module_{m.Name}>$({pp}Module_{m.Name})</_{pp}Module_{m.Name}>\n"));
 
+        var fixedNames = CompanyValues.Fixed(config);
+        string Group(string state) => fixedNames.Count == 0 ? "" : "  <PropertyGroup>\n" + string.Concat(fixedNames.Select(n => $"    <_{pp}{state}_{n}>$({n})</_{pp}{state}_{n}>\n")) + "  </PropertyGroup>\n";
         Placeholders(Path.Combine(stage, "Sdk.props"), new()
         {
             ["module-switches"] = switches,
             ["module-props"] = Imports("props", m => m.ImportsProps),
+            ["fixed-before"] = Group("Given"),
+            ["fixed-after"] = Group("Company"),
         });
+        var families = Path.Combine($"{config.Prefix}.ImplicitPackages", "families");
         Placeholders(Path.Combine(stage, "Sdk.targets"), new()
         {
             ["module-targets"] = Imports("targets", m => m.ImportsTargets),
+            ["company-families"] = string.Concat(CustomFiles.Families(config).Select(f => $"  <Import Project=\"$(MSBuildThisFileDirectory)../{f}\" />\n")),
+            ["families"] = !Directory.Exists(Path.Combine(stage, families)) ? "" : string.Concat(Directory.EnumerateFiles(Path.Combine(stage, families)).Order(StringComparer.Ordinal)
+                .Select(f => $"  <Import Project=\"$(MSBuildThisFileDirectory){Config.Normal(families)}/{Path.GetFileName(f)}\" />\n")),
+        });
+        Placeholders(Path.Combine(stage, $"{config.Prefix}.Core", "Core.targets"), new()
+        {
+            ["fixed-items"] = string.Concat(fixedNames.Select(n => $"      <_{pp}FixedValue Include=\"{n}\" Given=\"$(_{pp}Given_{n})\" Company=\"$(_{pp}Company_{n})\" Now=\"$({n})\" Environment=\"$([System.Environment]::GetEnvironmentVariable('{n}'))\" />\n")),
         });
 
         // What both phases of Core need: MSBuild imports a file once, so the copy holds the text twice.
@@ -178,11 +196,11 @@ internal static class Generator
     static string Starter(Config config) => $"""
 <Project>
 
-  <!-- The company's values: the defaults of every repository on this SDK, and the owner of its packages. Each has the form
-       below, so a repository (above its Sdk.props import) and a team (teams/<team>.props) win over it. Others to set here:
+  <!-- The company's values. One without a condition is fixed: a repository that sets it stops. One with a condition is a default:
+       a repository (above its Sdk.props import) and a team (teams/<team>.props) win over it. Others to set here:
        FullManufacturerName, Copyright, PackageLicenseExpression, IsPackable, {config.PropertyPrefix}VersionStrategy, NoWarn. -->
   <PropertyGroup>
-    <ManufacturerName Condition="'$(ManufacturerName)'==''">{config.Prefix.Split('.')[0]}</ManufacturerName>
+    <ManufacturerName>{config.Prefix.Split('.')[0]}</ManufacturerName>
     <TreatWarningsAsErrors Condition="'$(TreatWarningsAsErrors)'==''">true</TreatWarningsAsErrors>
     <!-- A vulnerability published overnight stays a warning, so it does not stop every repository at once. -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
@@ -281,15 +299,8 @@ internal static class Generator
             (true, "IsPackable", "true"),
             (true, "IncludeBuildOutput", "false"),
             (true, "SuppressDependenciesWhenPacking", "true"),
-            // A company default that suits a library: no symbols, API or documentation here, and a lock file would stand between the generated ones.
-            (true, "IncludeSymbols", "false"),
-            (true, "IncludeSource", "false"),
-            (true, "EnablePackageValidation", "false"),
-            (true, "DocumentationFile", ""),
-            (true, "RestorePackagesWithLockFile", "false"),
-            (true, "EnableDefaultItems", "false"),
             (true, "NoDefaultExcludes", "true"),
-            (true, "NoWarn", "$(NoWarn);NU5128;NU5107;NU5110;NU5111"),
+            (true, "NoWarn", "$(NoWarn);NU5107;NU5110;NU5111"),
         ];
         void Write(string file, string text) => File.WriteAllText(Path.Combine(stage, file), text.Replace("\r\n", "\n"));
         Write(id + ".csproj", $"""
@@ -311,7 +322,8 @@ internal static class Generator
 <Project>
   <PropertyGroup>
     <{strategy}>SemVer</{strategy}>
-{(config.Team.Length > 0 ? $"    <{pp}Team>{config.Team}</{pp}Team>\n" : "")}  </PropertyGroup>
+{(config.Team.Length > 0 ? $"    <{pp}Team>{config.Team}</{pp}Team>\n" : "")}    <_{pp}IsSdkPackage>true</_{pp}IsSdkPackage>
+  </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)Sdk.props" />
 </Project>
 

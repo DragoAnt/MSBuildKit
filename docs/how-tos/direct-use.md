@@ -292,7 +292,6 @@ Every package, assembly and dependency between your projects gets that version. 
 | `DASDK_Module_Testing` | `true` | a project named `*.Tests` is an xUnit v3 test project with its packages; off, a test project brings its own |
 | `DASDK_Module_Roslyn` | `false` | analyzers, code fixes, source generators |
 | `DASDK_Module_EF` | `false` | Entity Framework migration scripts |
-| `DASDK_Module_Microsoft` | `false` | central versions of the Microsoft packages |
 | `DASDK_Module_Parity` | `false` | compares your own package versions with the ones your platform packages and Microsoft's ask for |
 
 Each is described in [Modules](../reference/modules.md). When several repositories need the same values, put them into [a company SDK](./company-sdk.md) instead of repeating them.

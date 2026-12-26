@@ -4,7 +4,6 @@
   <PropertyGroup>
     <DASDK_Module_Roslyn Condition="'$(DASDK_Module_Roslyn)'==''">false</DASDK_Module_Roslyn>
     <DASDK_Module_EF Condition="'$(DASDK_Module_EF)'==''">false</DASDK_Module_EF>
-    <DASDK_Module_Microsoft Condition="'$(DASDK_Module_Microsoft)'==''">false</DASDK_Module_Microsoft>
     <DASDK_Module_Parity Condition="'$(DASDK_Module_Parity)'==''">false</DASDK_Module_Parity>
   </PropertyGroup>
 

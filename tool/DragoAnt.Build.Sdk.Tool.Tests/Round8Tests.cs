@@ -26,7 +26,7 @@ public sealed class Round8Tests : IDisposable
     [Fact]
     public void Every_check_of_a_copy_has_the_one_shape_with_its_docs_url_in_the_text()
     {
-        var c = Copy("c", "module Roslyn on", "module EF on", "module Microsoft on");
+        var c = Copy("c", "module Roslyn on", "module EF on");
         var sdk = TestKit.Gen(c);
         var count = 0;
         foreach (var f in Directory.EnumerateFiles(sdk, "*", SearchOption.AllDirectories).Where(f => f.EndsWith(".props") || f.EndsWith(".targets")))
@@ -79,7 +79,7 @@ public sealed class Round8Tests : IDisposable
         ];
         foreach (var (name, set, csproj, tags) in cases)
         {
-            var dir = ConsumerWinsTests.Repo(c, name, [.. set, ("IsPackable", "True"), ("TreatWarningsAsErrors", "False"), ("EnablePackageValidation", "False")], csproj);
+            var dir = ConsumerWinsTests.Repo(c, name, [.. set, ("RepositoryUrl", "https://git.example/repo"), ("IsPackable", "True"), ("TreatWarningsAsErrors", "False"), ("EnablePackageValidation", "False")], csproj);
             var r = ConsumerWinsTests.Run(dir, env, "pack", "Probe.csproj", "-nologo", "-o", Path.Combine(dir, "out"));
             Assert.True(r.Code == 0, r.Output);
             Assert.Contains(tags, Nuspec(dir, "Probe"));
@@ -145,7 +145,7 @@ public sealed class Round8Tests : IDisposable
     static (int Code, string Output) Pwsh(string dir, string script, params string[] args)
     {
         var psi = new ProcessStartInfo("pwsh") { WorkingDirectory = dir, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-File", script }.Concat(args)) psi.ArgumentList.Add(a);
+        foreach (var a in new[] { "-NoProfile", "-NonInteractive" }.Concat(script == "-Command" ? [script] : ["-File", script]).Concat(args)) psi.ArgumentList.Add(a);
         TestKit.CleanEnvironment(psi);
         using var p = Process.Start(psi)!;
         var err = p.StandardError.ReadToEndAsync();
@@ -202,11 +202,12 @@ public sealed class Round8Tests : IDisposable
     {
         if (!HasPwsh()) return;
         var res = Path.Combine(TestKit.Gen(Copy("c", "module EF on")), "Northwind.Build.EF", "res");
-        var repo = scratch.Dir("ef-run");
+        var repo = scratch.Dir(Path.Combine("ef-run", "repo"));
         const string empty = "protected override void Up(MigrationBuilder migrationBuilder) { }";
         foreach (var (file, text) in new[]
         {
-            (".msbuild/.init/ef.ps1", "$dbContext = 'X'\n$dbContextProj = 'data/App.csproj'\n$efToolMajorVersion = 10\nfunction dotnet { Write-Host \"ran $args\"; $global:LASTEXITCODE = if ($args -contains 'Bad') { 3 } else { 0 } }\n"),
+            (".msbuild/.init/ef.ps1", "$dbContext = 'X'\n$dbContextProj = 'data/App.csproj'\n$efToolMajorVersion = 10\nfunction dotnet { Write-Host \"ran $args\"; if ($args[0] -eq 'new') { New-Item -ItemType File -Force .config/dotnet-tools.json | Out-Null }; $global:LASTEXITCODE = if ($args -contains 'Bad' -or $args[0] -eq $env:EF_FAILS) { 3 } else { 0 } }\n"),
+            ("../global.json", "{}"), ("../Directory.Build.props", "<Project><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>"),
             ("data/App.csproj", "<Project />"), ("data/20240101000000_Sync_Orders.cs", empty), ("data/20250101000000_Orders.cs", empty), ("src/deep/x", ""),
         })
         {
@@ -223,6 +224,19 @@ public sealed class Round8Tests : IDisposable
         var failed = Run("add-migration.ps1", "-migrationName", "Bad");
         Assert.Equal(3, failed.Code);
         Assert.Contains("NWBEF006: 'dotnet ef migrations add Bad' failed with exit code 3", failed.Output);
+
+        // The manifest is the repository's, not the one of a root above it, and the tool has to install.
+        Assert.True(File.Exists(Path.Combine(repo, ".config", "dotnet-tools.json")));
+        Assert.False(File.Exists(Path.Combine(repo, "..", ".config", "dotnet-tools.json")));
+        var tool = Pwsh(repo, "-Command", "$env:EF_FAILS = 'tool'; & '" + Path.Combine(res, "apply-migrations.ps1") + "'; exit $LASTEXITCODE");
+        Assert.Contains("NWBEF011: Installing dotnet-ef 10.* failed", tool.Output);
+        Assert.Equal(1, tool.Code);
+        foreach (var command in new[] { "apply-migrations.ps1", "apply-specific-migration.ps1' -migrationName 'A", "remove-migration.ps1", "generate-migrations-sql-script.ps1' -fromMigration '0" })
+        {
+            var ef = Pwsh(repo, "-Command", "$env:EF_FAILS = 'ef'; & '" + Path.Combine(res, command) + "'; exit $LASTEXITCODE");
+            Assert.Equal((command, 3), (command, ef.Code));
+            Assert.Contains("NWBEF006: 'dotnet ef ", ef.Output);
+        }
 
         Assert.DoesNotContain("--idempotent", Run("generate-migrations-sql-script.ps1", "-fromMigration", "0").Output);
         Assert.Contains("ran ef migrations script 0 --idempotent -o " + Path.Combine(repo, "generatedEfMigrationsScript.sql"), Run("generate-migrations-sql-script.ps1", "-fromMigration", "0", "-idempotent").Output);

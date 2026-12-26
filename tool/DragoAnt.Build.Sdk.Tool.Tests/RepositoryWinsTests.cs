@@ -17,11 +17,12 @@ public sealed class RepositoryWinsTests : IDisposable
     }
 
     const string Net10 = "<TargetFramework>net10.0</TargetFramework>";
+    const string Microsoft = "<NWB_MicrosoftTestedVersions>true</NWB_MicrosoftTestedVersions>";
     const string Both = "<TargetFrameworks>net10.0;net8.0</TargetFrameworks>";
     const string Analyzer = "<Import Project=\"$(CodeAnalyzerCommonPropsPath)\" />", CodeFixer = "<Import Project=\"$(CodeFixerCommonPropsPath)\" />";
 
     /// <summary>A repository with one project: shared properties above the import, what the csproj imports, sets and references.</summary>
-    string Repo(string c, string name, string project, string shared, string import, string properties, string items = "", string central = "")
+    internal static string Repo(string c, string name, string project, string shared, string import, string properties, string items = "", string central = "")
     {
         var dir = ConsumerWinsTests.Repo(c, name, []);
         var props = Path.Combine(dir, "Directory.Build.props");
@@ -31,13 +32,13 @@ public sealed class RepositoryWinsTests : IDisposable
         return dir;
     }
 
-    static string Codes(string dir, string project, string target, params string[] args) =>
+    internal static string Codes(string dir, string project, string target, params string[] args) =>
         string.Join(", ", Regex.Matches(ConsumerWinsTests.Run(dir, null, ["msbuild", project, "-nologo", "-t:" + target, .. args]).Output, "(error|warning) NWB[A-Z]+[0-9]{3}").Select(m => m.Value).Distinct().Order());
 
     [Fact]
     public void A_value_of_the_repository_wins_with_a_warning_NoWarn_silences()
     {
-        var c = Copy("c", "module Roslyn on", "module Microsoft on");
+        var c = Copy("c", "module Roslyn on");
         const string Jwt = "<PackageVersion Include=\"Microsoft.AspNetCore.Authentication.JwtBearer\" Version=\"9.0.0\" />";
         (string Code, string Project, string Shared, string Import, string Set, string Central, string Target)[] cases =
         [
@@ -49,7 +50,7 @@ public sealed class RepositoryWinsTests : IDisposable
             ("ROSLYN003", "App.Analyzers.csproj", "", Analyzer, "<IncludeBuildOutput>True</IncludeBuildOutput>", "", "ValidateRoslynKindOverrides"),
             ("TEST014", "App.Tests.csproj", Net10, "<Import Project=\"$(TestsLibProjectCommonPropsPath)\" />", "", "", "ValidateAutoDetectVsLibConflict"),
             ("TEST041", "App.Tests.csproj", Net10, "", "<OutputType>Library</OutputType>", "", "ValidateTestProjectOverrides"),
-            ("DUP001", "App.csproj", Net10, "", "", Jwt, "NWB_CheckImplicitPackageDuplicates"),
+            ("DUP001", "App.csproj", Net10 + Microsoft, "", "", Jwt, "NWB_CheckImplicitPackageDuplicates"),
         ];
         foreach (var (code, project, shared, import, set, central, target) in cases)
         {
@@ -62,14 +63,14 @@ public sealed class RepositoryWinsTests : IDisposable
     [Fact]
     public void A_repository_wide_IsPackable_packs_no_test_or_code_fix_project_and_the_pinned_version_is_the_one_used()
     {
-        var c = Copy("c", "module Roslyn on", "module Microsoft on");
+        var c = Copy("c", "module Roslyn on");
         foreach (var (project, import) in new[] { ("App.Tests.csproj", ""), ("App.CodeFixes.csproj", CodeFixer) })
         {
             var dir = Repo(c, project, project, Net10 + "<IsPackable>True</IsPackable>", import, "");
             Assert.Equal("false", ConsumerWinsTests.Evaluate(dir, null, ["IsPackable"], project)["IsPackable"].ToLowerInvariant());
             Assert.Equal("", Codes(dir, project, "_NWB_ProtectedValues"));
         }
-        var pinned = Repo(c, "pinned", "App.csproj", Net10, "", "", "", "<PackageVersion Include=\"Microsoft.AspNetCore.Authentication.JwtBearer\" Version=\"9.0.7\" />");
+        var pinned = Repo(c, "pinned", "App.csproj", Net10 + Microsoft, "", "", "", "<PackageVersion Include=\"Microsoft.AspNetCore.Authentication.JwtBearer\" Version=\"9.0.7\" />");
         var versions = ConsumerWinsTests.Run(pinned, null, "msbuild", "App.csproj", "-nologo", "-getItem:PackageVersion").Output;
         Assert.Contains("\"9.0.7\"", versions);
         Assert.Single(Regex.Matches(versions, "\"Identity\": \"Microsoft.AspNetCore.Authentication.JwtBearer\""));
@@ -120,6 +121,9 @@ public sealed class RepositoryWinsTests : IDisposable
             ("csproj-prefix-local", SemVer, "<VersionPrefix>2.0.0</VersionPrefix>", "True", "9999.0.0 9999.0.0", ""),
             ("literal", SemVer, "<VersionPrefix>2.0.0</VersionPrefix><PackageVersion>1.0.0</PackageVersion>", "False", "1.0.0 2.0.0", ""),
             ("conditional", SemVer, "<VersionPrefix>2.0.0</VersionPrefix><PackageVersion Condition=\"'$(Configuration)'!='x'\">1.0.0</PackageVersion>", "False", "1.0.0 2.0.0", ""),
+            ("choose", SemVer, "<VersionPrefix>2.0.0</VersionPrefix><Version>$(VersionPrefix)</Version></PropertyGroup><Choose><When Condition=\"true\"><PropertyGroup><DefineConstants>X</DefineConstants></PropertyGroup></When></Choose><PropertyGroup>", "False", "2.0.0 2.0.0", "warning NWBVER001"),
+            ("reference", SemVer, "</PropertyGroup><ItemGroup><PackageReference Include=\"X.Y\"><Version>9.9.9</Version></PackageReference></ItemGroup><PropertyGroup>", "False", "1.0.0 1.0.0", ""),
+            ("group", SemVer, "</PropertyGroup><PropertyGroup Condition=\"'x'=='y'\"><Version>3.2.1</Version>", "False", "1.0.0 1.0.0", ""),
             ("prefix-local", SemVer + "<VersionPrefix>5.4.3</VersionPrefix>", "", "True", "5.4.3 5.4.3", "warning NWBOVR001"),
             ("prefix-date", DateBased + "<VersionPrefix>5.4.3</VersionPrefix>", "", "False", "5.4.3.7 5.4.3.7", "warning NWBOVR004"),
         ];
@@ -153,9 +157,9 @@ public sealed class RepositoryWinsTests : IDisposable
     [Fact]
     public void DUP001_names_the_file_that_pins_and_the_file_of_the_SDK_once_per_pair()
     {
-        var c = Copy("c", "module Microsoft on");
+        var c = Copy("c");
         static string Pin(string id, string version) => $"<PackageVersion Include=\"{id}\" Version=\"{version}\" />";
-        var dir = Repo(c, "pins", "App.csproj", Net10, "", "", "", Pin("Microsoft.EntityFrameworkCore", "9.0.1") + Pin("Microsoft.Extensions.Hosting", "9.0.2") + Pin("Mine", "1.0.0"));
+        var dir = Repo(c, "pins", "App.csproj", Net10 + Microsoft, "", "", "", Pin("Microsoft.EntityFrameworkCore", "9.0.1") + Pin("Microsoft.Extensions.Hosting", "9.0.2") + Pin("Mine", "1.0.0"));
         var central = Path.Combine(dir, "Directory.Packages.props");
         File.WriteAllText(central, File.ReadAllText(central).Replace("</Project>", "  <Import Project=\"build/../build/more.props\" />\n</Project>"));
         var more = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "build")).FullName, "more.props");
@@ -169,9 +173,9 @@ public sealed class RepositoryWinsTests : IDisposable
         const string Remark = "does not write these versions: a property or a <PackageVersion Update=\"...\" /> in another file sets them";
         foreach (var (file, pins, module, remark) in new[]
         {
-            (central, "Microsoft.EntityFrameworkCore 9.0.1 (NWB_MicrosoftPackagesVersion),", "Microsoft", false),
-            (central, "Microsoft.Extensions.Hosting 9.0.9 (NWB_MicrosoftRuntimePackagesVersion),", "Microsoft", true),
-            (more, "xunit.v3 3.0.0 (NWB_PackageVersion_XunitV3),", "Testing", false),
+            (central, "Microsoft.EntityFrameworkCore 9.0.1 (NWB_MicrosoftPackagesVersion),", "microsoft", false),
+            (central, "Microsoft.Extensions.Hosting 9.0.9 (NWB_MicrosoftRuntimePackagesVersion),", "microsoft", true),
+            (more, "xunit.v3 3.0.0 (NWB_PackageVersion_XunitV3),", "testing", false),
         })
         {
             var line = Assert.Single(lines, l => l.Contains($" pins {pins} and its versions win over those of "));

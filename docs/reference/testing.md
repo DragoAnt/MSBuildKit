@@ -23,6 +23,8 @@ Detection runs in the props phase, because the test framework's own targets read
 
 ## What a test project gets
 
+The packages below and their versions are the feature `Testing.Stack`; without it a copy adds none, for a company whose own package brings them.
+
 - **Runner:** `OutputType=Exe` (a csproj that sets another value keeps it, with the warning [`DASDKTEST041`](./codes.md#dasdktest041)), `EnableMicrosoftTestingPlatform=True`, `xunit.v3.mtp-v2`, [`Microsoft.Testing.Extensions.CodeCoverage`](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-extensions-code-coverage) and [`Microsoft.Testing.Extensions.TrxReport`](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-extensions-test-reports). On net8.0 and net9.0 `TestingPlatformDotnetTestSupport=True` bridges SDK 8/9 `dotnet test` to it. `EnableMicrosoftTestingPlatform=False` falls back to [VSTest](https://learn.microsoft.com/dotnet/core/testing/unit-testing-platform-vs-vstest) (`Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`, `xunit.v3`).
 - **Exit code:** `TestingPlatformCommandLineArguments` defaults to `--ignore-exit-code 8`, so a project whose tests are all skipped does not fail the run.
 - **Libraries** (the feature `Testing.Assertions`): the assertion library of `DASDK_TestsAssertions` and the mocking library of `DASDK_TestsMocking`, as package references with global usings, plus `global using Xunit` and `System.Diagnostics.CodeAnalysis`. `DASDK_TestsImplicitReferences=False` leaves all of them out.
@@ -63,7 +65,7 @@ The feature `Testing.InternalsVisibleTo`: every project that is neither a test p
 
 ## Package versions
 
-The kit provides these versions ([Build](./build.md#central-package-versions)); override one with its property:
+The kit provides these versions, one set for every supported .NET SDK and target framework ([Implicit package versions](./implicit-packages.md)); override one with its property:
 
 | Package | Property | Version |
 | --- | --- | --- |

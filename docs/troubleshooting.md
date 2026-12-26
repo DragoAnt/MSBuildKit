@@ -50,7 +50,7 @@ The values the SDK does not let a repository override, and why:
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Many [`DASDKDUP001`](./reference/codes.md#dasdkdup001) errors right after installing | `Directory.Packages.props` repeats versions the kit provides | delete those `PackageVersion` lines, or override the kit's `DASDK_PackageVersion_*` property ([Build](./reference/build.md#central-package-versions)) |
+| Many [`DASDKDUP001`](./reference/codes.md#dasdkdup001) errors right after installing | `Directory.Packages.props` repeats versions the kit provides | delete those `PackageVersion` lines, or override the kit's `DASDK_PackageVersion_*` property ([Implicit package versions](./reference/implicit-packages.md)) |
 | The version is `9999.0.0` | a developer-machine build (no `GITHUB_RUN_ID`, no `CI_PIPELINE_ID`, no `DASDK_DeferredVersion`) | expected; `-p:DASDK_IsDevEnv=False` builds as CI ([Versioning](./reference/versioning.md)) |
 | Every GitLab CI build gets `9999.0.0` | the GitLab module is off, so nothing reads `CI_PIPELINE_ID` | remove `DASDK_Module_GitLab=false` above the `Sdk.props` import ([GitLab CI](./reference/ci.md#gitlab)) |
 | A pack fails with [`DASDKVER008`](./reference/codes.md#dasdkver008) | `DASDK_DeferredVersion=true` and the pack step got no run number | pass `DASDK_BuildNumber` or the CI run variables to the pack step ([Deferred versions](./reference/versioning.md#deferred-versions)) |

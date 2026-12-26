@@ -26,7 +26,7 @@ public sealed class Round9Tests : IDisposable
         var gen = TestKit.Gen(c);
         var top = Directory.EnumerateFileSystemEntries(gen).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
         Assert.Equal(["Contoso.Build.CiMetadata", "Contoso.Build.Core", "Contoso.Build.GitLab",
-            "Contoso.Build.Locals", "Contoso.Build.Microsoft", "Contoso.Build.Packaging", "Contoso.Build.Parity", "Contoso.Build.Roslyn", "Contoso.Build.Sdk.csproj", "Contoso.Build.Testing",
+            "Contoso.Build.ImplicitPackages", "Contoso.Build.Locals", "Contoso.Build.Packaging", "Contoso.Build.Parity", "Contoso.Build.Roslyn", "Contoso.Build.Sdk.csproj", "Contoso.Build.Testing",
             "Directory.Build.props", "Directory.Build.targets", "README.md", "Sdk.props", "Sdk.targets", "THIRD-PARTY-NOTICES.txt", "docs"], top);
     }
 
@@ -36,13 +36,13 @@ public sealed class Round9Tests : IDisposable
         var c = TestKit.Sample(scratch, "c");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var defaults = Path.Combine(Path.GetDirectoryName(c)!, "company", "init.props");
-        File.WriteAllText(defaults, File.ReadAllText(defaults).Replace("</Project>", "  <PropertyGroup>\n    <Round9Edit>yes</Round9Edit>\n  </PropertyGroup>\n</Project>"));
+        File.WriteAllText(defaults, File.ReadAllText(defaults).Replace("</Project>", "  <PropertyGroup>\n    <Round9Edit Condition=\"'$(Round9Edit)'==''\">yes</Round9Edit>\n  </PropertyGroup>\n</Project>"));
         var check = TestKit.DaSdk("generate", c, "--check");
         Assert.True(check.Code == 0, check.All);
         Assert.Contains("no change", check.Output);
         var p = TestKit.DaSdk("pack", c, "1.2.4");
         Assert.True(p.Code == 0, p.All);
-        Assert.Contains("<Round9Edit>yes</Round9Edit>", Entry(p.Output.Trim(), "company/init.props"));
+        Assert.Contains(">yes</Round9Edit>", Entry(p.Output.Trim(), "company/init.props"));
     }
 
 

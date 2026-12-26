@@ -32,7 +32,7 @@ public sealed class PackedVersionTests : IDisposable
     {
         var c = TestKit.Config(scratch, "c", TestKit.Minimal);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
-        var dir = ConsumerWinsTests.Repo(c, "repo", [("NWB_VersionStrategy", strategy), ("IsPackable", "True"), ("TreatWarningsAsErrors", "False"), ("EnablePackageValidation", "False"), ("IncludeSymbols", "False")]);
+        var dir = ConsumerWinsTests.Repo(c, "repo", [("NWB_VersionStrategy", strategy), ("RepositoryUrl", "https://git.example/repo"), ("IsPackable", "True"), ("TreatWarningsAsErrors", "False"), ("EnablePackageValidation", "False"), ("IncludeSymbols", "False")]);
         File.WriteAllText(Path.Combine(dir, "Directory.Version.props"), "<Project>\n  <PropertyGroup>\n    <VersionPrefix>1.0.0</VersionPrefix>\n  </PropertyGroup>\n</Project>\n");
         void Project(string name, string body)
         {

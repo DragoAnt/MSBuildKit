@@ -91,10 +91,11 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
         var features = Features();
         string[] values = File.Exists(config.Values) && !own ? [File.ReadAllText(config.Values)] : [];
         var inventory = Inventory.Of(generated, pp, cp);
+        var fixedNames = own ? [] : CompanyValues.Fixed(config).ToHashSet(StringComparer.OrdinalIgnoreCase);
         // The kit's page has the defaults of its own package.
         var switches = selection.Kept.Select(m => Generator.CopyName(config, "Module_" + m.Name)).ToHashSet();
         var sb = new StringBuilder();
-        sb.Append($"# Properties and items\n\nEvery public property and item of {config.PackageId}, written by the SDK generator. **set**: a value a repository may set, above the `Sdk.props` import unless the row says otherwise. **out**: a value the SDK computes, to read. A module's feature is named where the property belongs to one.\n");
+        sb.Append($"# Properties and items\n\nEvery public property and item of {config.PackageId}, written by the SDK generator. **set**: a value a repository may set, above the `Sdk.props` import unless the row says otherwise. **out**: a value the SDK computes, to read. **fixed**: a value of the company, the same in every repository. A module's feature is named where the property belongs to one.\n");
         var all = inventory.Properties.Select(p => (Name: p.Key, Where: p.Value, Item: false)).Concat(inventory.Items.Select(p => (Name: p.Key, Where: p.Value, Item: true)))
             .Select(p => (p.Name, p.Item, Module: Regex.Match(p.Where, @"^Sdk/[^/]+\.(?<m>[A-Za-z0-9]+)/") is { Success: true } m ? m.Groups["m"].Value : "Core")).ToList();
         foreach (var module in selection.Kept.Select(m => m.Name))
@@ -106,9 +107,9 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
             {
                 var row = rows.GetValueOrDefault(name);
                 // The company's default comes before the kit's.
-                var ours = Default(values, name);
+                var ours = Default(values, name, plain: true);
                 var value = Default(generated.Select(f => f.Text), name);
-                sb.Append($"| <a id=\"{name}\"></a>`{name}` | {row.Kind ?? (value != null ? "set" : item ? "item" : "")} | {(ours != null ? Cell(ours) : switches.Contains(name) ? Cell(value) : row.Default is { Length: > 0 } d ? Links(d) : Cell(value))} | {features.GetValueOrDefault(name, "")} | {Links(row.Meaning ?? "")} |\n");
+                sb.Append($"| <a id=\"{name}\"></a>`{name}` | {(fixedNames.Contains(name) ? "fixed" : null) ?? row.Kind ?? (value != null ? "set" : item ? "item" : "")} | {(ours != null ? Cell(ours) : switches.Contains(name) ? Cell(value) : row.Default is { Length: > 0 } d ? Links(d) : Cell(value))} | {features.GetValueOrDefault(name, "")} | {Links(row.Meaning ?? "")} |\n");
             }
         }
         foreach (var file in CustomFiles.Files(config))
@@ -124,7 +125,7 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
             foreach (var n in names)
             {
                 var doc = Regex.Match(text, $@"<!--\s*(?:doc:\s*)?(?<d>(?:(?!-->).)*?)\s*-->\s*<{Regex.Escape(n)}[\s>]", RegexOptions.Singleline).Groups["d"].Value;
-                sb.Append($"| <a id=\"{n}\"></a>`{n}` | {Cell(Default([text], n))} | {Md(Regex.Replace(doc, @"\s+", " ")).Replace("|", "&#124;")} |\n");
+                sb.Append($"| <a id=\"{n}\"></a>`{n}` | {Cell(Default([text], n, plain: true))} | {Md(Regex.Replace(doc, @"\s+", " ")).Replace("|", "&#124;")} |\n");
             }
         }
         return sb.ToString();
@@ -132,9 +133,9 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
 
     static string Cell(string? value) => value == null ? "" : value.Length == 0 ? "empty" : $"`{value.Replace("|", "\\|")}`";
 
-    static string? Default(IEnumerable<string> texts, string name)
+    static string? Default(IEnumerable<string> texts, string name, bool plain = false)
     {
-        var line = new Regex($@"<{Regex.Escape(name)}\s+Condition=""'\$\({Regex.Escape(name)}\)'\s*==\s*''[^""]*""\s*>([^<]*)</");
+        var line = new Regex($@"<{Regex.Escape(name)}(?:\s+Condition=""'\$\({Regex.Escape(name)}\)'\s*==\s*''[^""]*""){(plain ? "?" : "")}\s*>([^<]*)</");
         return texts.Select(t => line.Match(t)).FirstOrDefault(m => m.Success) is { } m ? WebUtility.HtmlDecode(m.Groups[1].Value) : null;
     }
 

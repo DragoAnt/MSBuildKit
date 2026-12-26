@@ -23,11 +23,13 @@
     <___P__LoadedTeam Condition="'$(___P__TeamFile)'!='' AND (Exists('$(___P__TeamFile).props') OR Exists('$(___P__TeamFile).targets') OR Exists('$(___P__TeamFile).globalconfig'))">$(__P__Team)</___P__LoadedTeam>
   </PropertyGroup>
   <Import Project="$(___P__TeamFile).props" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).props')" />
+  <!-- generator:fixed-before -->
   <PropertyGroup>
     <!-- A repository or team that sets only ManufacturerName is its own full name too, never half the company's. -->
     <FullManufacturerName Condition="'$(FullManufacturerName)'==''">$(ManufacturerName)</FullManufacturerName>
   </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)../company/init.props" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.props')" />
+  <!-- generator:fixed-after -->
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__BeforeInitProps)" Condition="'$(__P__BeforeInitProps)' != '' and Exists('$(__P__BeforeInitProps)')" />
   <!--#endif -->

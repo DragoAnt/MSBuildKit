@@ -100,9 +100,9 @@ internal static class TemplateRunner
         foreach (var f in kit.Features)
         {
             symbols[f.Symbol] = Bool();
-            // A feature that is files of its module (feature <Module>.<Feature> <doc> <file>...) leaves them out with it.
+            // A feature that is files (feature <Module>.<Feature> <doc> <file>..., in its module or, with the folder, in another) leaves them out with it.
             if (f.Files is { Count: > 0 })
-                modifiers.Add(new JsonObject { ["condition"] = $"(!{f.Symbol})", ["exclude"] = new JsonArray(f.Files.Select(x => (JsonNode)$"{Kit.N}.{f.Module}/{x}").ToArray()) });
+                modifiers.Add(new JsonObject { ["condition"] = $"(!{f.Symbol})", ["exclude"] = new JsonArray(f.Files.Select(x => (JsonNode)((x.StartsWith(Kit.N, StringComparison.Ordinal) ? x : $"{Kit.N}.{f.Module}/{x}") + (IsMsBuild(x) ? Neutral : ""))).ToArray()) });
         }
 
         var template = new JsonObject

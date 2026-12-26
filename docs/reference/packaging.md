@@ -36,6 +36,17 @@ Folders named `build/`, `buildMultiTargeting/` and `buildTransitive/` next to th
 
 Set `DASDK_PackageValidationBaselineVersion` to the last published version once there is one; package validation then reports API breaks against it.
 
+## What a package needs
+
+A pack anywhere but on a developer machine, after Source Link has read the repository, stops or warns, each time with one line that lists everything missing:
+
+| Code | When |
+| --- | --- |
+| [`DASDKPACK001`](./codes.md#dasdkpack001) | error: no owner (`ManufacturerName`, or `Authors` other than the project's name), no repository or project URL (not asked of a [deferred build](./versioning.md#deferred-versions), whose container may hold no `.git`), or no team where a company sets `DASDK_TeamRequired=true` |
+| [`DASDKPACK002`](./codes.md#dasdkpack002) | warning: no `PackageLicenseExpression` or `PackageLicenseFile`, no `Description` of its own |
+
+[`DASDKPACK003`](./codes.md#dasdkpack003) stops a pack on every machine when `PackageIconPath` names a file that is not there. A project with a `NuspecFile` of its own is not checked.
+
 ## Features
 
 A [generated copy](../how-tos/generate-sdk.md) can leave any of these out:
@@ -48,4 +59,5 @@ A [generated copy](../how-tos/generate-sdk.md) can leave any of these out:
 | `Packaging.Changes` | `PackageChangesFileEnabled=true` packs the project's `package.CHANGES.md` (`PackageChangesProjectFileName`) as `CHANGES.md` |
 | `Packaging.Scaffold` | `DASDK_ScaffoldPackageFiles=True` writes a packed project's missing `package.readme.md`, and its changes file where that is packed, on a developer build, to fill in |
 | `Packaging.ReleaseNotes` | the `PackageReleaseNotes` default from the repository's releases page |
+| `Packaging.LicenseCheck`, `Packaging.DescriptionCheck` | the two parts of `DASDKPACK002` |
 | `Packaging.NuGetAudit` | the `NuGetAudit` defaults |

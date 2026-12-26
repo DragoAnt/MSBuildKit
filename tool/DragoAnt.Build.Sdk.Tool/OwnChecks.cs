@@ -108,7 +108,7 @@ internal static class OwnChecks
 
     static SortedDictionary<string, CompanyCheck> Raised(Config config, out List<string> said)
     {
-        var reached = Reached(config, Layout.HookFiles, imports: false, said = []);
+        var reached = Reached(config, CustomFiles.Loaded(config), imports: false, said = []);
         var result = new SortedDictionary<string, CompanyCheck>(StringComparer.Ordinal);
         foreach (var file in CustomFiles.Files(config))
         {

@@ -20,9 +20,21 @@ intro = The files the SDK loads for one team of the company, by its name. Backgr
 module = Core
 intro = Background: [Versioning](./versioning.md).
 
+[family Company values]
+module = Core
+intro = A value the company fixed for every repository. Background: [Company and team files](../how-tos/customizing.md#company-and-team-files).
+
+[family Implicit packages]
+module = ImplicitPackages
+intro = Background: [implicit package versions](./implicit-packages.md).
+
+[family Packages]
+module = Packaging
+intro = What a package needs before it is published; read when a project is packed. Background: [Packaging](./packaging.md).
+
 [family References]
 module = Core
-intro = Background: [reference checks](./build.md#reference-checks), [central package versions](./build.md#central-package-versions).
+intro = Background: [reference checks](./build.md#reference-checks).
 
 [family Shared properties]
 module = Core
@@ -137,16 +149,74 @@ fix = remove -p:Version from the build, or the <Version> line from the csproj or
 or = build without the deferred switch (__P__DeferredVersion)
 silence = none
 
+[VER012]
+severity = error
+family = Versioning
+title = `__P__VersionStrategy` names no strategy
+when = `__P__VersionStrategy` is none of the [strategies](./versioning.md#other-strategies), on a developer machine too, whose version does not depend on it
+text = __P__VersionStrategy='$(___P__SetVersionStrategy)' is no version strategy; the strategies: @(___P__KnownStrategy, ', ').
+fix = name one of them in Directory.Build.props, above the Sdk.props import: <__P__VersionStrategy>SemVer</__P__VersionStrategy>
+silence = none
+
 [DUP001]
 severity = warning
-family = References
+family = Implicit packages
 title = The repository pins a package the SDK gives a version
 when = the repository declares a `PackageVersion`, in `Directory.Packages.props` or a file it imports, of a package the SDK gives a version too; the repository's version wins, and the message names both files
 text = %(___P__Duplicate.RepositoryFile) pins @(___P__Duplicate->'%(Identity) %(Version) (%(VersionProperty))', ', '), and its versions win over those of %(___P__Duplicate.SdkFile) in the SDK.%(___P__Duplicate.Remark)
 fix = delete the <PackageVersion Include="..." Version="..." /> line of each to take the SDK's versions
-or = pin the family by the property in brackets, in Directory.Packages.props
+or = pin the family by the property in brackets, in Directory.Packages.props, or turn it off there with the value off
 or = turn the SDK's versions off: <__P__ImplicitPackageVersions>False</__P__ImplicitPackageVersions>
 silence = nowarn
+
+[FAM001]
+severity = error
+family = Implicit packages
+title = A package has no version
+when = a project references a package of a [family](./implicit-packages.md) whose version property is not set, or `off`, and no version comes from anywhere else (a `Version`, a `VersionOverride`, a `PackageVersion` of the repository); one error for all of them, before the restore, a warning in a design-time build
+text = No version for @(___P__UnsetReferenced->'%(Identity) (%(VersionProperty))', ', '): the SDK takes each from the property in brackets, which is not set, or off (NuGet alone stops with NU1010).
+fix = set each in Directory.Packages.props to the release you use: @(___P__UnsetReferenced->'<%(VersionProperty)>1.2.3</%(VersionProperty)>'->Distinct(), ' ')
+or = pin a package alone there: <PackageVersion Include="..." Version="1.2.3" />
+or = remove the reference
+silence = none
+
+[FIX001]
+severity = error
+family = Company values
+title = A fixed value of the company is set again
+when = the repository, its team, the csproj or a `-p:` sets a property `company/init.props` of the SDK sets without a condition; a variable of the environment does not count, the company's value stands
+text = $(MSBuildProjectName) sets @(___P__ChangedValue->'%(Identity)', ', '), which company/init.props of __N__.Sdk fixes for every repository.
+fix = delete the line that sets it, in Directory.Build.props, the csproj or a file they import, or the -p: argument
+or = to let repositories choose, make it a default in company/init.props of the SDK: <Name Condition="'%24(Name)'==''">value</Name>
+silence = none
+
+[PACK001]
+severity = error
+family = Packages
+title = A package without an owner, an address or a team
+when = a project is packed on a CI, or anywhere but on a developer machine, without an owner (`ManufacturerName`, or `Authors` other than the project's name), without a repository or project URL (after Source Link ran; a [deferred build](./versioning.md#deferred-versions) may not know it), or, where the company sets `__P__TeamRequired` to `true`, without a team
+text = $(MSBuildProjectName) is packed without @(___P__Missing, ', ').
+fix = set it above the Sdk.props import in Directory.Build.props, for example <ManufacturerName>Contoso</ManufacturerName>, <RepositoryUrl>https://example.com/repo</RepositoryUrl> or <__P__Team>name</__P__Team>
+silence = none
+
+[PACK002]
+severity = warning
+family = Packages
+title = A package without a licence or a description
+when = a project is packed anywhere but on a developer machine without what a public package shows: a licence (`PackageLicenseExpression` or `PackageLicenseFile`), a `Description` of its own; a company SDK can leave each out
+text = $(MSBuildProjectName) is packed without @(___P__Recommended, ', ').
+fix = add it to $(MSBuildProjectFile): <PackageLicenseExpression>MIT</PackageLicenseExpression> or <PackageLicenseFile>, <Description>What the package is for.</Description>
+silence = nowarn
+
+[PACK003]
+severity = error
+family = Packages
+title = The package icon does not exist
+when = a project is packed and `PackageIconPath` names a file that is not there
+text = $(MSBuildProjectName) has PackageIconPath '$(PackageIconPath)', and no such file exists, so the package would have no icon.
+fix = correct the path where it is set, from %24(MSBuildThisFileDirectory): <PackageIconPath>%24(MSBuildThisFileDirectory)icon.png</PackageIconPath>
+or = delete the line for a package without an icon
+silence = none
 
 [PRE001]
 severity = warning

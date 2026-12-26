@@ -35,9 +35,7 @@ Set `DASDK_IsDevEnv` yourself to build "as CI" locally (`-p:DASDK_IsDevEnv=False
 | Property | Value |
 | --- | --- |
 | `DASDK_SlnFileDirectory` | the repository root, ending with `/`: the folder of the nearest `global.json`, else of the nearest `Directory.Build.props` ([SDK](../concepts/sdk.md#the-repository-root)). A value you set before the kit import wins |
-| `DASDK_SlnFileName` | the solution name without extension, when building a `.slnx` |
 | `DASDK_GitRoot` | the nearest folder above the project with a `.git` (worktrees included) |
-| `DASDK_ToolkitDir`, `DASDK_ToolkitMSBuildDir` | the SDK package's `Sdk/` in the NuGet packages folder, which holds the module folders; absolute, ending with `/` |
 | `DASDK_ProjectObjDir` | the project's `obj` folder, absolute |
 | `DASDK_Branch` | on GitHub Actions `GITHUB_HEAD_REF` (pull requests) or `GITHUB_REF_NAME`; on GitLab CI `CI_COMMIT_REF_NAME` ([CI](./ci.md)); else read from `.git/HEAD`; else `unknown-branch` |
 | `DASDK_IsStableBranch` | `true` when `DASDK_Branch` matches `DASDK_IsStableBranchRegex` (case-insensitive), `^main$` by default; never for a pull request |
@@ -54,8 +52,6 @@ Declare `TargetFramework` or `TargetFrameworks` once, in `Directory.Build.props`
 | [`DASDKSHARED006`](./codes.md#dasdkshared006), [`DASDKSHARED007`](./codes.md#dasdkshared007) | warning: the csproj repeats the shared `TargetFramework` / `TargetFrameworks` value |
 | [`DASDKSHARED008`](./codes.md#dasdkshared008), [`DASDKSHARED009`](./codes.md#dasdkshared009) | warning: the csproj sets a different value of the same shape; `<NoWarn>$(NoWarn);DASDKSHARED008;DASDKSHARED009</NoWarn>` accepts it |
 | [`DASDKSHARED010`](./codes.md#dasdkshared010) | error: the csproj declares both shapes |
-
-`DASDK_GuardXmlPeekRoutine=False` turns off a cheap text pre-check and always parses the csproj; leave it alone unless a declaration is missed.
 
 ## Target framework constants
 
@@ -83,9 +79,9 @@ The feature `Core.GlobalUsings`: every project except analyzers and source gener
 
 A project with `ExcludeFromCodeCoverage=true` gets the [`[ExcludeFromCodeCoverage]`](https://learn.microsoft.com/dotnet/api/system.diagnostics.codeanalysis.excludefromcodecoverageattribute) assembly attribute; test projects set it by default.
 
-## Central package versions
+## Build-only packages
 
-The modules that add package references also provide their versions: as `PackageVersion` items with [central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management), else on the `PackageReference` itself when it has no version. Each version is a property you can override, `DASDK_PackageVersion_<Package>` (lists: [Testing](./testing.md#package-versions), [Implicit packages](./implicit-packages.md)); `DASDK_ImplicitPackageVersions=False` turns them all off. One set of versions serves every supported .NET SDK and target framework: the self-test restores, builds and runs them on each supported SDK line for `net8.0` to that line's framework, so nothing switches by SDK or framework. Source Link is not among them: the .NET SDK brings it for GitHub and GitLab. A `PackageVersion` of yours for the same id wins, with the warning [`DASDKDUP001`](./codes.md#dasdkdup001) (the feature `Core.ImplicitVersionsAudit`).
+The versions of packages: [Implicit package versions](./implicit-packages.md).
 
 The feature `Core.BuildOnlyPackages`: `PrivateAssets=all` is set on references to `Fody`, `ConfigureAwait.Fody`, `IgnoresAccessChecksToGenerator`, `Grpc.Tools`, `Microsoft.EntityFrameworkCore.Design` and `Microsoft.EntityFrameworkCore.Tools`, so these build-time tools never become package dependencies. Add your own `Update` items in `Directory.Packages.Metadata.targets`.
 

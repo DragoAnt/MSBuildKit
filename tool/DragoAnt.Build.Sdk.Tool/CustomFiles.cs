@@ -27,6 +27,8 @@ internal static class CustomFiles
         }
         problems.AddRange(TeamFiles(config).Select(f => (Name: Path.GetFileName(f), Lower: Path.GetFileName(f).ToLowerInvariant())).Where(f => f.Name != f.Lower || !Regex.IsMatch(Path.GetFileNameWithoutExtension(f.Name), "^[a-z0-9._-]+$"))
             .Select(f => f.Name != f.Lower ? $"company/teams/{f.Name}: rename it to {f.Lower}: the SDK looks for a team's files in lower case, and Linux finds no other" : $"company/teams/{f.Name}: name it with letters, digits and . _ - only"));
+        problems.AddRange(CompanyValues.SetAgain(config));
+        problems.AddRange(Families(config).Select(f => Path.GetFileName(f)).Where(f => !Regex.IsMatch(f, @"^[a-z0-9._-]+\.targets$")).Select(f => $"company/implicit-packages/{f}: name it <family>.targets, in lower case, with letters, digits and . _ - only"));
         problems.AddRange(LevelProblems(config));
         problems.AddRange(UnusedFiles(config));
         problems.AddRange(TwiceDefined(config).Distinct());
@@ -44,7 +46,7 @@ internal static class CustomFiles
         static IEnumerable<string> In(string dir, string at, params string[] names) => !Directory.Exists(dir) ? []
             : Directory.EnumerateFileSystemEntries(dir).Select(f => Path.GetFileName(f)).Where(f => !names.Contains(f) && names.Contains(f, StringComparer.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)
                 .Select(f => $"{at}{f}: rename it to {f.ToLowerInvariant()}: the SDK looks for it in lower case, and Linux finds no other");
-        return In(config.Directory, "", "company").Concat(In(config.CompanyFolder, "company/", [.. Layout.HookFiles, "init.globalconfig", "package.icon.png", "folder-readme.md", "teams"]));
+        return In(config.Directory, "", "company").Concat(In(config.CompanyFolder, "company/", [.. Layout.HookFiles, "init.globalconfig", "package.icon.png", "folder-readme.md", "teams", "implicit-packages"]));
     }
 
     /// <summary>The MSBuild files right in company/ that no other company file names, by an Import (wildcards and properties in it included) or a property.</summary>
@@ -67,7 +69,7 @@ internal static class CustomFiles
         foreach (var team in Teams(config).Append(""))
         {
             var defined = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var file in OwnChecks.Reached(config, [.. Layout.HookFiles, $"teams/{team}.props", $"teams/{team}.targets"], imports: true, []).Order(StringComparer.Ordinal))
+            foreach (var file in OwnChecks.Reached(config, [.. Loaded(config), $"teams/{team}.props", $"teams/{team}.targets"], imports: true, []).Order(StringComparer.Ordinal))
                 foreach (var (name, line) in Targets(Inventory.StripComments(File.ReadAllText(config.FullPath(file)))).DistinctBy(t => t.Name, StringComparer.OrdinalIgnoreCase))
                     if (!defined.TryAdd(name, $"{file}:{line}"))
                         yield return $"{defined[name]} and {file}:{line} both define the target {name}, and MSBuild keeps only the one read last; give each a name of its own";
@@ -76,6 +78,12 @@ internal static class CustomFiles
 
     /// <summary>The teams of company/teams/, by the name of their files.</summary>
     public static IReadOnlyList<string> Teams(Config config) => TeamFiles(config).Select(f => Path.GetFileNameWithoutExtension(f)).Distinct().Order(StringComparer.Ordinal).ToList();
+
+    /// <summary>The package families of the company, a file each, relative to the configuration.</summary>
+    public static IReadOnlyList<string> Families(Config config) => Files(config).Where(f => f.StartsWith("company/implicit-packages/", StringComparison.Ordinal)).ToList();
+
+    /// <summary>The files every repository loads, relative to company/: the hook files and the package families.</summary>
+    public static string[] Loaded(Config config) => [.. Layout.HookFiles, .. Families(config).Select(f => f["company/".Length..])];
 
     static IEnumerable<string> TeamFiles(Config config) => !Directory.Exists(Path.Combine(config.CompanyFolder, "teams")) ? []
         : Directory.EnumerateFiles(Path.Combine(config.CompanyFolder, "teams")).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".props" or ".targets" or ".globalconfig").Order(StringComparer.Ordinal);

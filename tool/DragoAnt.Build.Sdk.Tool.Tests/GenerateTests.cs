@@ -175,12 +175,13 @@ public sealed class GenerateTests : IDisposable
         Assert.True(r.Code == 0, r.All);
         var config = Config.Load(c);
         var selection = Selection.Of(TestKit.Kit, config);
+        string Family(string name) => $"$(MSBuildThisFileDirectory)Contoso.Build.ImplicitPackages/families/{name}.targets";
         string Custom(string hook) => "$(MSBuildThisFileDirectory)../company/" + hook;
         string Modules(string ext, Func<ModuleInfo, bool> imports) =>
             string.Join("|", selection.Kept.Where(imports).Select(m => $"$(MSBuildThisFileDirectory)Contoso.Build.{m.Name}/{m.Name}.{ext}"));
         var props = string.Join("|", new[] { "$(_CTSDK_TeamFile).props", Custom("init.props"), "$(CTSDK_BeforeInitProps)", Modules("props", m => m.ImportsProps), "$(CTSDK_AfterInitProps)" }.Where(s => s.Length > 0));
-        var targets = string.Join("|", new[] { "$(_CTSDK_TeamFile).targets", Custom("init.targets"), "$(CTSDK_BeforeInitTargets)", Modules("targets", m => m.ImportsTargets),
-            "$(CTSDK_SlnFileDirectory)Directory.Packages.Metadata.targets", "$(CTSDK_AfterInitTargets)" }.Where(s => s.Length > 0));
+        var targets = string.Join("|", new[] { "$(_CTSDK_TeamFile).targets", Custom("init.targets"), Custom("implicit-packages/platform.targets"), "$(CTSDK_BeforeInitTargets)", Modules("targets", m => m.ImportsTargets),
+            Family("microsoft"), Family("testing"), "$(CTSDK_SlnFileDirectory)Directory.Packages.Metadata.targets", "$(CTSDK_AfterInitTargets)", "$(MSBuildThisFileDirectory)Contoso.Build.ImplicitPackages/ImplicitPackages.targets" }.Where(s => s.Length > 0));
         Assert.Equal(props, string.Join("|", TestKit.Imports(Path.Combine(TestKit.Gen(c), "Sdk.props"))));
         Assert.Equal(targets, string.Join("|", TestKit.Imports(Path.Combine(TestKit.Gen(c), "Sdk.targets"))));
         Assert.DoesNotContain(TestKit.Files(TestKit.Gen(c)), f => f.Contains("init.company") || f.EndsWith("init.props") || f.EndsWith("init.targets"));
@@ -232,7 +233,7 @@ public sealed class GenerateTests : IDisposable
     public void Every_MSBuild_condition_of_the_kit_survives_the_template_engine()
     {
         var c = TestKit.Config(scratch, "c", "prefix Fabrikam.Kit", "property-prefix PX_", "code-prefix PX", "ci github", "ci gitlab",
-            "help-url https://example.test/codes.md", "module Roslyn on", "module EF on", "module Microsoft on", "module Parity on");
+            "help-url https://example.test/codes.md", "module Roslyn on", "module EF on", "module Parity on");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var gen = TestKit.Gen(c);
         foreach (var src in Directory.EnumerateFiles(Path.Combine(TestKit.Root, "template"), "*.*", SearchOption.AllDirectories)

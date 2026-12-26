@@ -5,8 +5,11 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 | Family | Module | Codes |
 | --- | --- | --- |
 | [Teams](#teams) | Core | `TEAM001` |
-| [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009`, `VER010` |
-| [References](#references) | Core | `DUP001`, `PRE001`, `RES001`, `RES002`, `RES003`, `RES004` |
+| [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009`, `VER010`, `VER012` |
+| [Company values](#company-values) | Core | `FIX001` |
+| [Implicit packages](#implicit-packages) | ImplicitPackages | `DUP001`, `FAM001` |
+| [Packages](#packages) | Packaging | `PACK001`, `PACK002`, `PACK003` |
+| [References](#references) | Core | `PRE001`, `RES001`, `RES002`, `RES003`, `RES004` |
 | [Shared properties](#shared-properties) | Core | `SHARED006`, `SHARED007`, `SHARED008`, `SHARED009`, `SHARED010`, `SHARED020` |
 | [Protected values](#protected-values) | Core | `OVR001`, `OVR002`, `OVR003`, `OVR004` |
 | [Package parity](#package-parity) | Parity | `PAR001`, `PAR002` |
@@ -148,9 +151,39 @@ It cannot be switched off.
 
 It cannot be switched off.
 
-## References
+### DASDKVER012
 
-Background: [reference checks](./build.md#reference-checks), [central package versions](./build.md#central-package-versions).
+**`DASDK_VersionStrategy` names no strategy**
+
+`DASDKVER012` (error) — `DASDK_VersionStrategy` is none of the [strategies](./versioning.md#other-strategies), on a developer machine too, whose version does not depend on it.
+
+**Message:** DASDK_VersionStrategy='&lt;value&gt;' is no version strategy; the strategies: &lt;id&gt;.
+
+**Fix:** Name one of them in Directory.Build.props, above the Sdk.props import: `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>`
+
+It cannot be switched off.
+
+## Company values
+
+A value the company fixed for every repository. Background: [Company and team files](../how-tos/customizing.md#company-and-team-files).
+
+### DASDKFIX001
+
+**A fixed value of the company is set again**
+
+`DASDKFIX001` (error) — the repository, its team, the csproj or a `-p:` sets a property `company/init.props` of the SDK sets without a condition; a variable of the environment does not count, the company's value stands.
+
+**Message:** &lt;project&gt; sets &lt;id&gt;, which company/init.props of DragoAnt.Build.Sdk fixes for every repository.
+
+**Fix:** Delete the line that sets it, in Directory.Build.props, the csproj or a file they import, or the -p: argument.
+
+**Or:** To let repositories choose, make it a default in company/init.props of the SDK: `<Name Condition="'<value>'==''">value</Name>`
+
+It cannot be switched off.
+
+## Implicit packages
+
+Background: [implicit package versions](./implicit-packages.md).
 
 ### DASDKDUP001
 
@@ -162,11 +195,73 @@ Background: [reference checks](./build.md#reference-checks), [central package ve
 
 **Fix:** Delete the `<PackageVersion Include="..." Version="..." />` line of each to take the SDK's versions.
 
-**Or:** Pin the family by the property in brackets, in Directory.Packages.props.
+**Or:** Pin the family by the property in brackets, in Directory.Packages.props, or turn it off there with the value off.
 
 **Or:** Turn the SDK's versions off: `<DASDK_ImplicitPackageVersions>False</DASDK_ImplicitPackageVersions>`
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKDUP001</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKFAM001
+
+**A package has no version**
+
+`DASDKFAM001` (error) — a project references a package of a [family](./implicit-packages.md) whose version property is not set, or `off`, and no version comes from anywhere else (a `Version`, a `VersionOverride`, a `PackageVersion` of the repository); one error for all of them, before the restore, a warning in a design-time build.
+
+**Message:** No version for &lt;id&gt;: the SDK takes each from the property in brackets, which is not set, or off (NuGet alone stops with NU1010).
+
+**Fix:** Set each in Directory.Packages.props to the release you use: &lt;id&gt;&gt;1.2.3&lt;/&lt;id&gt;&gt;'-&gt;Distinct(), ' ')
+
+**Or:** Pin a package alone there: `<PackageVersion Include="..." Version="1.2.3" />`
+
+**Or:** Remove the reference.
+
+It cannot be switched off.
+
+## Packages
+
+What a package needs before it is published; read when a project is packed. Background: [Packaging](./packaging.md).
+
+### DASDKPACK001
+
+**A package without an owner, an address or a team**
+
+`DASDKPACK001` (error) — a project is packed on a CI, or anywhere but on a developer machine, without an owner (`ManufacturerName`, or `Authors` other than the project's name), without a repository or project URL (after Source Link ran; a [deferred build](./versioning.md#deferred-versions) may not know it), or, where the company sets `DASDK_TeamRequired` to `true`, without a team.
+
+**Message:** &lt;project&gt; is packed without &lt;id&gt;.
+
+**Fix:** Set it above the Sdk.props import in Directory.Build.props, for example `<ManufacturerName>Contoso</ManufacturerName>`, `<RepositoryUrl>https://example.com/repo</RepositoryUrl>` or `<DASDK_Team>name</DASDK_Team>`
+
+It cannot be switched off.
+
+### DASDKPACK002
+
+**A package without a licence or a description**
+
+`DASDKPACK002` (warning) — a project is packed anywhere but on a developer machine without what a public package shows: a licence (`PackageLicenseExpression` or `PackageLicenseFile`), a `Description` of its own; a company SDK can leave each out.
+
+**Message:** &lt;project&gt; is packed without &lt;id&gt;.
+
+**Fix:** Add it to the csproj: `<PackageLicenseExpression>MIT</PackageLicenseExpression>` or &lt;PackageLicenseFile&gt;, `<Description>What the package is for.</Description>`
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKPACK002</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKPACK003
+
+**The package icon does not exist**
+
+`DASDKPACK003` (error) — a project is packed and `PackageIconPath` names a file that is not there.
+
+**Message:** &lt;project&gt; has PackageIconPath '&lt;value&gt;', and no such file exists, so the package would have no icon.
+
+**Fix:** Correct the path where it is set, from $(MSBuildThisFileDirectory): `<PackageIconPath>$(MSBuildThisFileDirectory)icon.png</PackageIconPath>`
+
+**Or:** Delete the line for a package without an icon.
+
+It cannot be switched off.
+
+## References
+
+Background: [reference checks](./build.md#reference-checks).
 
 ### DASDKPRE001
 

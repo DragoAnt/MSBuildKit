@@ -71,11 +71,11 @@ A YAML file of keys. Paths are relative to its folder and stay inside it. The lo
 
 A key the tool does not know stops the run with its line and the list of keys.
 
-**The company's values are no keys.** The owner of the packages, the licence, the version strategy, warnings as errors and every other default are properties, each written once in [`company/init.props`](./customizing.md#company-and-team-files). A key is here because the generator needs it before MSBuild runs. The first `generate` of a new company writes a small `company/init.props` to fill in, and no run writes over it. The Packaging module fills a package's metadata for `IsPackable=True` projects, so a company whose libraries are packages sets that there, as [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/company/init.props) does.
+**The company's values are no keys.** The owner of the packages, the licence, the version strategy, warnings as errors and every other default are properties, each written once in [`company/init.props`](./customizing.md#company-and-team-files). A key is here because the generator needs it before MSBuild runs. The first `generate` of a new company writes a small `company/init.props` to fill in, and no run writes over it; without a `ManufacturerName` there no run goes on. The Packaging module fills a package's metadata for `IsPackable=True` projects, so a company whose libraries are packages sets that there, as [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/company/init.props) does.
 
 ### Company files
 
-Your own MSBuild goes into `company/`; `Sdk/` is rewritten on every run, and each of its files says so, so nothing else survives there. The package carries the folder whole, beside `Sdk/`. The SDK finds a few files by their names, `init.*` for every repository and `teams/<team>.*` for a team ([Company and team files](./customizing.md#company-and-team-files)), and these import whatever else you keep in the folder, in your own order:
+Your own MSBuild goes into `company/`; `Sdk/` is rewritten on every run, and each of its files says so, so nothing else survives there. The package carries the folder whole, beside `Sdk/`. The SDK finds a few files by their names, `init.*` and `implicit-packages/<family>.targets` for every repository and `teams/<team>.*` for a team ([Company and team files](./customizing.md#company-and-team-files)), and these import whatever else you keep in the folder, in your own order:
 
 ```xml
 <!-- company/init.targets -->
@@ -87,7 +87,7 @@ Your own MSBuild goes into `company/`; `Sdk/` is rewritten on every run, and eac
 
 - `company/` holds files, no links: `generate` and `pack` stop at one.
 - `generate` stops at a file no build would read: a name the SDK looks for in another case (`Init.props`, `Teams/`), which only Windows finds, and a `.props` or `.targets` right in `company/` that no other company file names. Rename it to `init.props` or `init.targets`, or import it; a file that repositories import themselves goes into a folder of its own.
-- The files stay where you keep them: the package project includes them by link, so the next pack carries an edit; one that changes a reference page (a check, a property, its comment) or `folder-readme.md` needs a generate, and `generate --check` says so. The package readme is named by its key and stays outside `company/`, or the package holds it twice.
+- The files stay where you keep them: the package project includes them by link, so the next pack carries an edit; one that changes a reference page (a check, a property, its comment), `folder-readme.md`, the list of package families or a [fixed value](./customizing.md#company-and-team-files) needs a generate, and `generate --check` says so. The package readme is named by its key and stays outside `company/`, or the package holds it twice.
 - **Add, never replace.** A company file may not redefine a target of the SDK (hook into it with `BeforeTargets` / `AfterTargets`); the run fails with the file and line. Neither may two company files that one repository loads define the same target, since MSBuild keeps only the one it reads last; two teams may. Give private names a word of your own, `_CTSDK_Co_Refused`: the SDK's own are `_CTSDK_…`.
 - **The package's repository URL, branch and commit** come from the CI that packs it.
 - A repository's own `<prefix>BeforeInitProps` and friends (the feature `Core.InitHooks`) load right after your files.
@@ -190,10 +190,11 @@ Without `--migration` the tool moves a repository from the kit's releases before
 
 1. `Sdk/` is what the configuration generates (`generate --check`).
 2. The copy packs, into a scratch folder, or `--package <nupkg>` names the package to test. The package holds `Sdk/` and `company/` byte for byte.
-3. A repository that restores the package, from a feed of its own into a package folder of its own, gets every module, but for those `company/init.props` switches off, and your files, loads each team, and stops on the old local-file folder.
-4. Every check, yours included, has the one shape: a code of the SDK on one element, `HelpLink` and `File`, and a text of one line that ends with how to fix it, how to silence it and the docs link; a comment `<code>: <when it fires>` above it.
-5. Every code has its section in the reference pages.
-6. Each test project under `tests/` passes. It runs with `DA_SDK_PACKAGE`, the path of the package, and `DA_SDK_VERSION` set.
+3. A repository that restores the package, from a feed of its own into a package folder of its own, gets every module, but for those `company/init.props` switches off, and your files, and stops on the old local-file folder.
+4. What `company/` holds arrives, with no test of yours: the literal values and tags of `init.props`, of each team and of the levels above it; each package list, on with its version property and off without; a report for each banned package. Every file in `chapters/` belongs to a team, no package is in two lists, no value of `init.props` is written in `Sdk/`, and a package a pipeline packs names its owner, repository, branch and commit.
+5. Every check, yours included, has the one shape: a code of the SDK on one element, `HelpLink` and `File`, and a text of one line that ends with how to fix it, how to silence it and the docs link; a comment `<code>: <when it fires>` above it.
+6. Every code has its section in the reference pages.
+7. Each test project under `tests/` passes, for the logic only you have. It runs with `DA_SDK_PACKAGE`, the path of the package, and `DA_SDK_VERSION` set.
 
 The scratch repositories see no CI variable and never your user secrets.
 

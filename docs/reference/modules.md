@@ -1,6 +1,6 @@
 # Modules
 
-The kit is a handful of modules, one folder each under the SDK package's `Sdk/` (`DragoAnt.Build.<Module>`), each holding at most one `<Module>.props`, one `<Module>.targets` and a `res/` folder. Default modules are on unless you switch them off; optional ones are off until you switch them on. The list lives in `kit.modules`.
+The kit is a handful of modules, one folder each under the SDK package's `Sdk/` (`DragoAnt.Build.<Module>`), each holding at most one `<Module>.props`, one `<Module>.targets` and a `res/` folder; `ImplicitPackages` also has `families/`, a file per package family. Default modules are on unless you switch them off; optional ones are off until you switch them on. The list lives in `kit.modules`.
 
 | Module | Kind | What it does | Page |
 | --- | --- | --- | --- |
@@ -13,12 +13,12 @@ The kit is a handful of modules, one folder each under the SDK package's `Sdk/` 
 | `Testing` | default | Test-project detection, Microsoft.Testing.Platform, xUnit v3, assertions, mocking, `InternalsVisibleTo` | [Testing](./testing.md) |
 | `Roslyn` | optional | Analyzer, code-fix and source-generator projects | [Roslyn](../how-tos/roslyn.md) |
 | `EF` | optional | Entity Framework migration scripts | [EF](../how-tos/ef.md) |
-| `Microsoft` | optional | Central versions for ASP.NET Core, EF Core and the Microsoft.Extensions.* / System.* packages, one release line per target framework | [Implicit packages](./implicit-packages.md) |
 | `Parity` | optional | Compares the versions a repository declares itself with the ones the packages of its sources ask for | [Package parity](./parity.md) |
+| `ImplicitPackages` | required | The versions of package families, one file each: the test packages, Microsoft's, a company's own; and the checks of a package without a version or with two | [Implicit packages](./implicit-packages.md) |
 
 ## Choosing modules
 
-Every module ships in the package; a property per module switches it, `DASDK_Module_<Module>`: `DASDK_Module_GitHub`, `DASDK_Module_GitLab`, `DASDK_Module_CiMetadata`, `DASDK_Module_Locals`, `DASDK_Module_Packaging`, `DASDK_Module_Testing`, `DASDK_Module_Roslyn`, `DASDK_Module_EF`, `DASDK_Module_Microsoft` and `DASDK_Module_Parity`. `Core` has no switch.
+Every module ships in the package; a property per module switches it, `DASDK_Module_<Module>`: `DASDK_Module_GitHub`, `DASDK_Module_GitLab`, `DASDK_Module_CiMetadata`, `DASDK_Module_Locals`, `DASDK_Module_Packaging`, `DASDK_Module_Testing`, `DASDK_Module_Roslyn`, `DASDK_Module_EF` and `DASDK_Module_Parity`. `Core` and `ImplicitPackages` have no switch.
 
 Set them in `Directory.Build.props` **above** the `Sdk.props` import: the kit decides which modules to load while it imports, so a value set later, or in a csproj, comes too late.
 
@@ -60,7 +60,7 @@ Releases before modules had eighteen parts:
 | Phase | Order |
 | --- | --- |
 | props | the team's `company/teams/<team>.props` → `company/init.props` ([the kit's](https://github.com/DragoAnt/MSBuildKit/blob/main/company/init.props), behind `DASDK_OwnerDefaults`) → `DASDK_BeforeInitProps` → GitHub → GitLab → Core (version engine last) → CiMetadata → Locals → Packaging → Testing → EF → `DASDK_AfterInitProps` |
-| targets | the team's `company/teams/<team>.targets` → `company/init.targets` → `DASDK_BeforeInitTargets` → Core → Locals → Roslyn → Packaging → Testing → Microsoft → Parity → `Directory.Packages.Metadata.targets` of the repository → `DASDK_AfterInitTargets` |
+| targets | the team's `company/teams/<team>.targets` → `company/init.targets` → the company's `company/implicit-packages/<family>.targets` → `DASDK_BeforeInitTargets` → Core → Locals → Roslyn → Packaging → Testing → Parity → the SDK's package families → `Directory.Packages.Metadata.targets` of the repository → `DASDK_AfterInitTargets` → ImplicitPackages |
 
 The CI modules load before Core: they map the CI's variables onto the properties Core's version engine reads. The Roslyn module's props are never imported into every project; the authoring csproj imports `Roslyn.props` itself ([Roslyn](../how-tos/roslyn.md)).
 
