@@ -1,5 +1,5 @@
 <Project>
   <PropertyGroup>
-    <FBSDK_LevelPackageTags>tools;$(FBSDK_LevelPackageTags)</FBSDK_LevelPackageTags>
+    <PackageTags>$(PackageTags);tools</PackageTags>
   </PropertyGroup>
 </Project>

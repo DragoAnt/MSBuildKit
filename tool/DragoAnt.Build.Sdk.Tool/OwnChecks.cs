@@ -45,18 +45,18 @@ internal static class OwnChecks
     static string Live(string text) => Regex.Replace(Inventory.StripComments(text), @"<(?<n>[A-Za-z]+)\b(?=(?:[^""'>]|""[^""]*""|'[^']*')*?\bCondition=(?:""\s*'?false'?\s*""|'\s*""?false""?\s*'))(?:[^""'>/]|/(?!>)|""[^""]*""|'[^']*')*(?:/>|>.*?</\k<n>\s*>)",
         m => Regex.Replace(m.Value, @"[^\n]", " "), RegexOptions.Singleline | RegexOptions.IgnoreCase);
 
-    /// <summary>The company's MSBuild files the hook files lead to, by an Import or an MSBuild task; an Import that leads to none is said.</summary>
-    static HashSet<string> Reached(Config config, List<string> said)
+    /// <summary>The company's MSBuild files some of them lead to, by an Import or (not with imports) an MSBuild task; an Import that leads to none is said.</summary>
+    public static HashSet<string> Reached(Config config, string[] from, bool imports, List<string> said)
     {
         var all = CustomFiles.Files(config);
         var reached = new HashSet<string>(StringComparer.Ordinal);
-        var next = new Stack<string>(Layout.HookFiles.Select(h => "company/" + h).Where(all.Contains));
+        var next = new Stack<string>(from.Select(h => "company/" + h).Where(all.Contains));
         while (next.TryPop(out var file))
         {
             if (!reached.Add(file)) continue;
             var text = Live(File.ReadAllText(config.FullPath(file)));
             var folder = Path.GetDirectoryName(config.FullPath(file))!;
-            foreach (Match m in Regex.Matches(text, @"<(?<k>Import|MSBuild)\s(?:[^""'>]|""[^""]*""|'[^']*')*>"))
+            foreach (Match m in Regex.Matches(text, $@"<(?<k>Import{(imports ? "" : "|MSBuild")})\s(?:[^""'>]|""[^""]*""|'[^']*')*>"))
             {
                 // An Import with Sdk is of another package; a relative path of a task is the project's, not this file's.
                 if (Regex.IsMatch(m.Value, @"\sSdk=")) continue;
@@ -108,7 +108,7 @@ internal static class OwnChecks
 
     static SortedDictionary<string, CompanyCheck> Raised(Config config, out List<string> said)
     {
-        var reached = Reached(config, said = []);
+        var reached = Reached(config, Layout.HookFiles, imports: false, said = []);
         var result = new SortedDictionary<string, CompanyCheck>(StringComparer.Ordinal);
         foreach (var file in CustomFiles.Files(config))
         {

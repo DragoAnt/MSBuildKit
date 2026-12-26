@@ -44,19 +44,10 @@ done
 # Kit inventory with XML comments removed, one process for every file:
 # "P <name> <where>" property set, "I" item, "R" property read, "C" diagnostic code,
 # "W <where> <Code> <HelpLink>" a <Warning> or <Error> task ("-" for a missing attribute).
-# Tab-separated, for the diagnostic catalog: "T <where> <Warning|Error> <Code> <Text>" the same task,
-# "B <where> <code> <Title> <MessageFormat> <Description> <Category> <DefaultSeverity> <HelpLink>" a
-# BuildDiagnosticDescriptor item, "F <where> <item> <code> <metadata> <value>" an item named after a
-# code (what a task with a computed Code reports), "X <where> <Project>" an import and
-# "Q <file> <name> <value>" a one-line private property (a task text kept in one).
+# Tab-separated: "T <where> <Warning|Error> <Code> <Text>" the same task.
 (cd "$work/src" && find template company -type f \( -name '*.props' -o -name '*.targets' \) -exec awk -v pp="$pp" -v cp="$cp" '
   FNR == 1 { incomment = 0; pg = 0; ig = 0; inel = 0 }
   { sub(/\r$/, "") }
-  FILENAME ~ /\.cs\.txt$/ {
-    rest = $0
-    while (match(rest, "\"" cp "[A-Z]+[0-9][0-9][0-9]\"")) { print "C", substr(rest, RSTART + 1, RLENGTH - 2), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
-    next
-  }
   {
     line = $0; out = ""
     while (line != "") {
@@ -71,18 +62,14 @@ done
       else if (tag == "ItemGroup") ig++
       else if (tag == "/ItemGroup") ig--
       else if (substr(tag, 1, 1) != "/" && pg > 0) print "P", tag, FILENAME ":" FNR
-      else if (substr(tag, 1, 1) != "/" && ig > 0 && (index(tag, pp) == 1 || tag == "BuildDiagnosticDescriptor")) print "I", tag, FILENAME ":" FNR
+      else if (substr(tag, 1, 1) != "/" && ig > 0 && index(tag, pp) == 1) print "I", tag, FILENAME ":" FNR
     }
     rest = out
     while (match(rest, "\\$\\(" pp "[A-Za-z0-9_]+")) { print "R", substr(rest, RSTART + 2, RLENGTH - 2), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
     rest = out
     while (match(rest, "@\\(" pp "[A-Za-z0-9_]+")) { print "I", substr(rest, RSTART + 2, RLENGTH - 2), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
     rest = out
-    while (FILENAME !~ /diagnostic\.descriptors\.props$/ && match(rest, cp "[A-Z]+[0-9][0-9][0-9]")) { print "C", substr(rest, RSTART, RLENGTH), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
-    if (match(out, "<_" pp "[A-Za-z0-9_]+>[^<]+</_" pp "[A-Za-z0-9_]+>")) {
-      q = substr(out, RSTART + 1, RLENGTH - 1); name = substr(q, 1, index(q, ">") - 1); q = substr(q, index(q, ">") + 1); sub(/<\/.*$/, "", q)
-      print "Q	" FILENAME "	" name "	" q
-    }
+    while (match(rest, cp "[A-Z]+[0-9][0-9][0-9]")) { print "C", substr(rest, RSTART, RLENGTH), FILENAME ":" FNR; rest = substr(rest, RSTART + RLENGTH) }
     rest = out
     if (inel) { el = el " " rest; rest = "" }
     while (1) {
@@ -91,20 +78,12 @@ done
       rest = substr(el, e + 1); el = substr(el, 1, e); inel = 0; element(el, elat)
     }
   }
-  function element(el, at,   tag, code, a, name) {
-    match(el, /^<[A-Za-z_][A-Za-z0-9_.]*/); tag = substr(el, 2, RLENGTH - 1); code = attr(el, "Include")
+  function element(el, at,   tag) {
+    match(el, /^<[A-Za-z_][A-Za-z0-9_.]*/); tag = substr(el, 2, RLENGTH - 1)
     if (tag == "Warning" || tag == "Error") {
       print "W", at, attr(el, "Code"), attr(el, "HelpLink")
       print "T	" at "	" tag "	" attr(el, "Code") "	" attr(el, "Text")
     }
-    else if (tag == "BuildDiagnosticDescriptor")
-      print "B	" at "	" code "	" attr(el, "Title") "	" attr(el, "MessageFormat") "	" attr(el, "Description") "	" attr(el, "Category") "	" attr(el, "DefaultSeverity") "	" attr(el, "HelpLink")
-    else if (tag == "Import") print "X	" at "	" attr(el, "Project")
-    else if (code ~ ("^" cp "[A-Z]+[0-9][0-9][0-9]$"))
-      while (match(el, /[[:space:]][A-Za-z_][A-Za-z0-9_]*="[^"]*"/)) {
-        a = substr(el, RSTART + 1, RLENGTH - 2); el = substr(el, RSTART + RLENGTH); name = substr(a, 1, index(a, "=") - 1)
-        print "F	" at "	" tag "	" code "	" name "	" substr(a, index(a, "=") + 2)
-      }
   }
   function closed(s,   at, q, e) {
     at = 0
@@ -127,12 +106,6 @@ tr -d '\r' < template/kit.modules | sed 's/#.*//' | awk -v pp="$pp" 'NF && $1 !=
 sh "$root/tools/check-lint.sh" --root "$root" > "$work/lint" 2>&1 || true
 # The codes the EF scripts print, by their __CHECK:<code>__ messages.
 find template -type f -name '*.ps1' -exec awk -v cp="$cp" 'match($0, /__CHECK:[A-Z]+[0-9][0-9][0-9]__/) { print "C", cp substr($0, RSTART + 8, RLENGTH - 10), FILENAME ":" FNR }' {} + >> "$work/raw"
-# A code only the generator writes (from a configuration's lines): the heading comment of a target whose body is a
-# generator placeholder, <!-- __C__<CODE>: ... --> within three lines above <!-- generator:<name> -->.
-find template -type f \( -name '*.props' -o -name '*.targets' \) -exec awk -v cp="$cp" '
-  FNR == 1 { head = ""; at = 0 }
-  match($0, /<!-- __C__[A-Z]+[0-9][0-9][0-9]:/) { head = substr($0, RSTART + 10, RLENGTH - 11); at = FNR; next }
-  /<!-- generator:/ && head != "" && FNR - at <= 3 { print "C", cp head, FILENAME ":" at; head = "" }' {} + >> "$work/raw"
 
 # Public names: <property prefix>* (set or read) and Is* (set); never the kit's own _-prefixed state.
 # Each is listed with the first place that sets it, else the first place that reads it.
@@ -143,13 +116,11 @@ awk -v dir="$work" -v pp="$pp" '
     la = a; sub(/^.*:/, "", la); lb = b; sub(/^.*:/, "", lb)
     return fa < fb || (fa == fb && la + 0 < lb + 0)
   }
-  /^[TBFXQ]\t/ { print > (dir "/elements"); next }
+  /^T\t/ { print > (dir "/elements"); next }
   $1 == "W" { print $2 "\t" $3 "\t" $4 > (dir "/diagnostics"); next }
   $1 == "C" { if (better($3, c[$2])) c[$2] = $3; next }
   $1 == "I" { if (better($3, i[$2])) i[$2] = $3; next }
   $1 == "P" && (index($2, pp) == 1 || $2 ~ /^Is[A-Z]/) { if (better($3, set[$2])) set[$2] = $3; next }
-  # The part switches of the releases before modules are read only by the guard that reports them.
-  $1 == "R" && index($2, pp "Part_") == 1 { next }
   $1 == "R" { if (better($3, read[$2])) read[$2] = $3 }
   END {
     for (n in c) print n "\t" c[n] > (dir "/codes")
@@ -211,17 +182,9 @@ awk -v dir="$work" -v pp="$pp" -v cp="$cp" '
     split($0, cell, "|"); c = cell[2]
     while (match(c, /`[^`]+`/)) { print "D\t" f "\t" substr(c, RSTART + 1, RLENGTH - 2); c = substr(c, RSTART + RLENGTH) }
   }
-  f == "docs/reference/codes.md" && /^##[[:space:]]/ { family = $0; sub(/^##[[:space:]]+/, "", family); section = "" }
   f == "docs/reference/codes.md" && $0 ~ ("^#+[[:space:]]+`?" cp "_?[A-Z]+[0-9][0-9][0-9]") {
     match($0, cp "_?[A-Z]+[0-9][0-9][0-9]"); c = substr($0, RSTART, RLENGTH)
     print (index(c, cp "_") == 1 ? "U\t" f ":" FNR "\t" c : "D\t" f "\t" c)
-    section = c; print "K\t" c "\tfamily\t" family
-  }
-  f == "docs/reference/codes.md" && section != "" && /^\*\*.*\*\*$/ && !((section, "title") in sectionhas) {
-    sectionhas[section, "title"] = 1; t = substr($0, 3, length($0) - 4); gsub(/`/, "", t); print "K\t" section "\ttitle\t" t
-  }
-  f == "docs/reference/codes.md" && section != "" && index($0, "`" section "`") == 1 && !((section, "lead") in sectionhas) {
-    sectionhas[section, "lead"] = 1; print "K\t" section "\tlead\t" $0
   }
   { line = $0; gsub(/`[^`]*`/, "", line)
     while (match(line, /\]\([^) ]+\)/)) { print "L\t" f "\t" FNR "\t" d "\t" substr(line, RSTART + 2, RLENGTH - 3); line = substr(line, RSTART + RLENGTH) } }
@@ -305,43 +268,7 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
     return out
   }
   function problem(m) { print "docs-check: " m; problems++ }
-  function fileof(w) { sub(/:[0-9]+$/, "", w); return w }
-  function partof(w) { sub(/^template\//, "", w); return sub(/\/.*$/, "", w) ? w : "" }
-  function unxml(t) { gsub(/&lt;/, "<", t); gsub(/&gt;/, ">", t); gsub(/&quot;/, "\"", t); gsub(/&apos;/, "\047", t); gsub(/&amp;/, "\\&", t); return t }
-  function squeeze(t) { gsub(/[[:space:]]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t); return t }
-  # A task text with every MSBuild expression as {}, and a message format with every {n} as {}.
-  function skeleton(t,   res, ch, depth) {
-    res = ""
-    while (match(t, /[$@%]\(/)) {
-      res = res substr(t, 1, RSTART - 1) "{}"; t = substr(t, RSTART + 1); depth = 0
-      while (match(t, /[()]/)) { ch = substr(t, RSTART, 1); t = substr(t, RSTART + 1); if (ch == "(") depth++; else if (--depth == 0) break }
-      if (depth) t = ""
-    }
-    return squeeze(unxml(res t))
-  }
-  function formatskeleton(t) { gsub(/[{][0-9]+[}]/, "\001", t); gsub(/[{][{]/, "{", t); gsub(/[}][}]/, "}", t); gsub(/\001/, "{}", t); return squeeze(unxml(t)) }
-  # Markdown as the plain text a descriptor carries: no code ticks, no bold, a link as its text.
-  function plain(t,   label) {
-    gsub(/`/, "", t); gsub(/\*\*/, "", t)
-    while (match(t, /\[[^]]*\]\([^)]*\)/)) { label = substr(t, RSTART + 1, RLENGTH - 1); label = substr(label, 1, index(label, "](") - 1); t = substr(t, 1, RSTART - 1) label substr(t, RSTART + RLENGTH) }
-    return squeeze(t)
-  }
-  function unescape(t) { gsub(/%24/, "$", t); gsub(/%40/, "@", t); gsub(/%3[Bb]/, ";", t); gsub(/%25/, "%", t); return t }
-  function reports(code, w, kind, text,   f) {
-    f = fileof(w)
-    if (!(code in rpart)) { rcode[++nr] = code; rwhere[code] = w }
-    rpart[code] = rpart[code] "|" partof(f) "|"; rkind[code] = rkind[code] "|" kind "|"
-    if (text ~ ("^\\$\\(_" pp "[A-Za-z0-9_]+\\)$") && ((f, substr(text, 3, length(text) - 3)) in private)) text = private[f, substr(text, 3, length(text) - 3)]
-    rtext[code, ++rtexts[code]] = skeleton(text)
-  }
-  FILENAME == dir "/elements" {
-    if ($1 == "T") { twhere[++nt] = $2; tkind[nt] = $3; tcode[nt] = $4; ttext[nt] = $5 }
-    else if ($1 == "B") { bwhere[++nb] = $2; bcode[nb] = $3; btitle[nb] = $4; bformat[nb] = $5; bdescription[nb] = $6; bcategory[nb] = $7; bseverity[nb] = $8; blink[nb] = $9 }
-    else if ($1 == "F") { finding[fileof($2), $3, $4, $5] = $6; if (!((fileof($2), $3, $4) in findingseen)) { findingseen[fileof($2), $3, $4] = 1; findingcodes[fileof($2), $3] = findingcodes[fileof($2), $3] " " $4 } }
-    else if ($1 == "X") imports[fileof($2)] = imports[fileof($2)] "|" $3 "|"
-    else if ($1 == "Q") private[$2, $3] = $4
-    next
-  }
+  FILENAME == dir "/elements" { twhere[++nt] = $2; tcode[nt] = $4; ttext[nt] = $5; next }
   FILENAME == dir "/properties" || FILENAME == dir "/items" { known[$1] = $2; what[$1] = (FILENAME == dir "/items" ? "item" : "property"); order[++n] = $1; next }
   FILENAME == dir "/codes" { code[$1] = $2; corder[++nc] = $1; next }
   FILENAME == dir "/diagnostics" { dwhere[++nd] = $1; dcode[nd] = $2; dlink[nd] = $3; next }
@@ -357,7 +284,6 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
   $1 == "U" { problem($2 ": write the heading as " gensub_id($3) " so its anchor is the code id without the underscore"); next }
   function gensub_id(c) { sub(/_/, "", c); return c }
   $1 == "L" { links[++nl] = $0; next }
-  $1 == "K" { doc[$2, $3] = $4; next }
   END {
     for (i = 1; i <= nold; i++) {
       split(old[i], o, "\t")

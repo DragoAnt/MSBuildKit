@@ -20,8 +20,6 @@
 
     <__P__ImplicitPackageVersions Condition="'$(__P__ImplicitPackageVersions)'==''">True</__P__ImplicitPackageVersions>
 
-    <__P__SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(__P__SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</__P__SlnFileDirectory>
-
     <__P__SlnFileName Condition="'$(__P__SlnFileName)'=='' AND '$(SlnxFilePath)'!=''">$([System.IO.Path]::GetFileNameWithoutExtension('$(SlnxFilePath)'))</__P__SlnFileName>
 
     <__P__ToolkitMSBuildDir Condition="'$(__P__ToolkitMSBuildDir)'==''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../').Replace('\', '/').TrimEnd('/'))/</__P__ToolkitMSBuildDir>
@@ -261,12 +259,12 @@
     </When>
     <When Condition="'$(__P__VersionStrategy)'=='DateBased'">
       <PropertyGroup>
-        <VersionPrefix Condition="'$(___P__RepositoryVersionPrefix)'==''">$(___P__Ph_buildDateUtcDot)</VersionPrefix>
-        <__P__BuildNumber Condition="'$(___P__RepositoryBuildNumber)'==''">$([MSBuild]::Modulo($(__P__CIPipelineId), 65535))</__P__BuildNumber>
-        <__P__BuildNumber Condition="'$(___P__RepositoryBuildNumber)'=='' AND $(__P__BuildNumber) == 0">1</__P__BuildNumber>
-        <!-- With a VersionPrefix of the repository's the versions render from it, not from the date (__C__OVR004). -->
+        <VersionPrefix Condition="'$(___P__SetVersionPrefix)'==''">$(___P__Ph_buildDateUtcDot)</VersionPrefix>
+        <__P__BuildNumber Condition="'$(___P__SetBuildNumber)'==''">$([MSBuild]::Modulo($(__P__CIPipelineId), 65535))</__P__BuildNumber>
+        <__P__BuildNumber Condition="'$(___P__SetBuildNumber)'=='' AND $(__P__BuildNumber) == 0">1</__P__BuildNumber>
+        <!-- With a VersionPrefix somebody set the versions render from it, not from the date (the repository's: __C__OVR004). -->
         <___P__DateToken>{buildDateUtcDot}</___P__DateToken>
-        <___P__DateToken Condition="'$(___P__RepositoryVersionPrefix)'!=''">{prefix}</___P__DateToken>
+        <___P__DateToken Condition="'$(___P__SetVersionPrefix)'!=''">{prefix}</___P__DateToken>
         <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">$(___P__DateToken).{buildNumber}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
         <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">$(___P__DateToken).{buildNumber}</__P__StableVersionTemplate>
       </PropertyGroup>

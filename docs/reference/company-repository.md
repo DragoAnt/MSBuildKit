@@ -22,7 +22,7 @@ The folder is `gen/` unless the configuration names another with [`generated-fol
 
 **One layout.** The package has `gen/` as `Sdk/` and `company/` beside it, so every file finds the others by the same relative path in the repository and in the package. `gen/` holds no copy of your files, and editing a company file needs no generate: `generate --check` still says no change, and the next package carries the edit.
 
-**The SDK packs itself.** The package project is a consumer of the SDK in `gen/`, as your repositories are: the authors, copyright, licence, icon and repository URL come from `company/` through the SDK's own modules. The project states what they cannot know: the package type, the description, the tags, the readme and the files. A module or feature the copy leaves out moves its value into the project.
+**The SDK packs itself.** The package project is a consumer of the SDK in `gen/`, as your repositories are: the authors, copyright, licence, icon and repository URL come from `company/` through the SDK's own modules. The project states what they cannot know: the package type, the description, the tags `msbuild` and `sdk` beside the company's and its team's, the readme and the files; and it switches off what suits a library only, symbols, package validation, a documentation file and the lock file of the restore. A module or feature the copy leaves out moves its value into the project.
 
 ## The tool manifest
 

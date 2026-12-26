@@ -69,7 +69,7 @@ A YAML file of keys. Paths are relative to its folder and stay inside it. The lo
 | `docs-url` | the root of your docs site: the folder README links it, and `help-url` defaults to its `codes.html` | no |
 | `tests-csproj-switch` | `read` (the default) or `refuse`: a csproj's own `<IsTestsProject>` is not read and fails with `<CODE>TEST013`; a test project is one by its name or by importing `$(TestsProjectCommonPropsPath)` | no |
 | `readme` | the package readme, instead of the generated one | no |
-| `team` | the team the SDK's own package belongs to: its file in `company/teams/` is loaded for the package, which gets the tag `team:<team>` | no |
+| `team` | the team the SDK's own package belongs to: its file in `company/teams/`, which has to be there, is loaded for the package, and the package gets the tag `team:<team>` | no |
 | `notice` | `keep` or `omit`: the licence notice ([The licence](#the-licence)); `keep` by default | no |
 
 A key the tool does not know stops the run with its line and the list of keys.
@@ -89,8 +89,9 @@ Your own MSBuild goes into `company/`; `gen/` is rewritten on every run, so noth
 ```
 
 - `company/` holds files, no links: `generate` and `pack` stop at one.
+- `generate` stops at a file no build would read: a name the SDK looks for in another case (`Init.props`, `Teams/`), which only Windows finds, and a `.props` or `.targets` right in `company/` that no other company file names. Rename it to `init.props` or `init.targets`, or import it; a file that repositories import themselves goes into a folder of its own.
 - The files stay where you keep them: the package project includes them by link, so an edit needs no generate; the next pack carries it. The package readme is named by its key and stays outside `company/`, or the package holds it twice.
-- **Add, never replace.** A company file may not redefine a target of the SDK (hook into it with `BeforeTargets` / `AfterTargets`); the run fails with the file and line. Give private names a word of your own, `_CTSDK_Co_Refused`: the SDK's own are `_CTSDK_…`.
+- **Add, never replace.** A company file may not redefine a target of the SDK (hook into it with `BeforeTargets` / `AfterTargets`); the run fails with the file and line. Neither may two company files that one repository loads define the same target, since MSBuild keeps only the one it reads last; two teams may. Give private names a word of your own, `_CTSDK_Co_Refused`: the SDK's own are `_CTSDK_…`.
 - **The package's repository URL, branch and commit** come from the CI that packs it.
 - A repository's own `<prefix>BeforeInitProps` and friends (the feature `Core.InitHooks`) load right after your files.
 
@@ -217,4 +218,4 @@ Before 11.0 the local-file templates lived in `.toolkit/.local/` or `.mskit/.loc
 
 The kit is under the [MIT licence](https://github.com/DragoAnt/MSBuildKit/blob/main/LICENSE). It permits using, copying, modifying, merging, publishing, distributing, sublicensing and selling copies, renamed ones included, on one condition: "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software." The licence asks nothing else: no attribution in names, documentation or builds. The software comes "as is", without warranty.
 
-So the copy keeps that notice: `gen/THIRD-PARTY-NOTICES.txt` is the kit's `LICENSE`, unchanged, packed at the package root. It is the one file that names the kit's copyright holder. `notice: omit` leaves it out, and then nothing is exempt. The MIT licence requires the notice in every copy unless the copyright holder has granted otherwise, and the generator cannot check whether that is so. The licence of your own package is your `license` key.
+So the copy keeps that notice: `gen/THIRD-PARTY-NOTICES.txt` is the kit's `LICENSE`, unchanged, packed at the package root. It is the one file that names the kit's copyright holder. `notice: omit` leaves it out, and then nothing is exempt. The MIT licence requires the notice in every copy unless the copyright holder has granted otherwise, and the generator cannot check whether that is so. The licence of your own package is `PackageLicenseExpression` in `company/init.props`.

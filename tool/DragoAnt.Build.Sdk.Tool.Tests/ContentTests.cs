@@ -60,6 +60,29 @@ public sealed class ContentTests : IDisposable
         Ok(Cli("generate", c, "--check"));
     }
 
+    [Theory]
+    [InlineData("100%25")]
+    [InlineData("a%3Bb")]
+    [InlineData("$(b)")]
+    [InlineData("@(b)")]
+    [InlineData("it's")]
+    [InlineData("a&b")]
+    public void The_repositorys_feed_is_found_whatever_its_path(string folder)
+    {
+        var c = Repo(folder, Publish(NewVersion()));
+        Ok(Cli("generate", c));
+    }
+
+    [Fact]
+    public void A_pack_needs_no_content()
+    {
+        var c = Repo("c", Publish(NewVersion()));
+        Ok(Cli("generate", c));
+        Directory.Delete(scratch.Dir("packages"), recursive: true);
+        Directory.Delete(Feed, recursive: true);
+        Ok(Cli("pack", c, "1.2.3"));
+    }
+
     [Fact]
     public void A_pin_the_lock_does_not_name_fails_the_check_until_it_is_generated()
     {
@@ -106,7 +129,7 @@ public sealed class ContentTests : IDisposable
         File.WriteAllText(Beside(c, "migration.yml"), "key-of-tomorrow: x\n");
         TestKit.Git(Path.GetDirectoryName(c)!, "init", "-q");
         var before = Snapshot(Path.GetDirectoryName(c)!);
-        foreach (var args in new string[][] { ["generate", c], ["generate", c, "--check"], ["generate", c, "--force"], ["test", c], ["pack", c, "1.0.0"], ["docs", c], ["update", c, version], ["migrate", Path.GetDirectoryName(c)!, "--config", c] })
+        foreach (var args in new string[][] { ["generate", c], ["generate", c, "--check"], ["generate", c, "--force"], ["test", c], ["docs", c], ["update", c, version], ["migrate", Path.GetDirectoryName(c)!, "--config", c] })
         {
             var r = Cli(args);
             Assert.Equal((args[0], 1), (args[0], r.Code));
@@ -196,7 +219,7 @@ public sealed class ContentTests : IDisposable
         using (var zip = ZipFile.OpenRead(Path.Combine(Feed, $"DragoAnt.Build.Sdk.{version}.nupkg")))
         {
             using var nuspec = new StreamReader(zip.GetEntry("DragoAnt.Build.Sdk.nuspec")!.Open());
-            Assert.Matches("<tags>[^<]* da-sdk-tool-1\\.0</tags>", nuspec.ReadToEnd());
+            Assert.Matches("<tags>[^<]* da-sdk-tool-1\\.0[ <]", nuspec.ReadToEnd());
             var template = TestKit.Files(Path.Combine(TestKit.Root, "template")).Select(f => "template/" + f).ToList();
             Assert.Equal(template, zip.Entries.Select(e => Uri.UnescapeDataString(e.FullName)).Where(e => e.StartsWith("template/", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
         }

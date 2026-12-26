@@ -6,28 +6,10 @@
     <___P__PackagingOn>$(IsPackable)</___P__PackagingOn>
   </PropertyGroup>
 
-  <!-- Tags: a project's own PackageTags as written; else, in this order and each from its own property, the company's __P__DefaultPackageTags,
-       those of the levels above the team (__P__LevelPackageTags, a level puts its own before the ones there, so the list ends with ';'),
-       team:<the team's name> unless __P__TeamNameTag is false, the team's own __P__TeamPackageTags, the Roslyn kind's
-       (__P__RoslynPackageTags) and the ticket of a feature branch. Plain concatenation only: a property function's result is
-       stored escaped, and pack would read ';' as part of one tag. -->
-  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
+  <!-- Tags add up in PackageTags. A project that leaves it as the props phase did gets the Roslyn kind's and the ticket of a feature branch too. -->
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageTags)'=='$(___P__PropsPackageTags)'">
     <__P__TicketPackageTag Condition="'$(__P__TicketPackageTag)'=='' AND '$(___P__BranchTicketMatch)'!='' AND '$(__P__DeferredVersion)'!='true' AND '$(__P__IsStableBranch)'!='true' AND '$(__P__IsReleaseTag)'!='True'">ticket:$(___P__BranchTicketMatch)</__P__TicketPackageTag>
-    <___P__TeamNameTag Condition="'$(___P__LoadedTeam)'!='' AND '$(__P__TeamNameTag)'!='false'">team:$(___P__LoadedTeam.ToLowerInvariant())</___P__TeamNameTag>
-    <___P__TagsOwn>$(PackageTags)</___P__TagsOwn>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(___P__TagsOwn)'==''">
-    <PackageTags>$(__P__DefaultPackageTags)</PackageTags>
-    <PackageTags Condition="'$(__P__LevelPackageTags)'!='' AND '$(PackageTags)'!='' AND !$(PackageTags.EndsWith(';'))">$(PackageTags);</PackageTags>
-    <PackageTags>$(PackageTags)$(__P__LevelPackageTags)</PackageTags>
-    <PackageTags Condition="'$(___P__TeamNameTag)'!='' AND '$(PackageTags)'!='' AND !$(PackageTags.EndsWith(';'))">$(PackageTags);</PackageTags>
-    <PackageTags>$(PackageTags)$(___P__TeamNameTag)</PackageTags>
-    <PackageTags Condition="'$(__P__TeamPackageTags)'!='' AND '$(PackageTags)'!='' AND !$(PackageTags.EndsWith(';'))">$(PackageTags);</PackageTags>
-    <PackageTags>$(PackageTags)$(__P__TeamPackageTags)</PackageTags>
-    <PackageTags Condition="'$(__P__RoslynPackageTags)'!='' AND '$(PackageTags)'!='' AND !$(PackageTags.EndsWith(';'))">$(PackageTags);</PackageTags>
-    <PackageTags>$(PackageTags)$(__P__RoslynPackageTags)</PackageTags>
-    <PackageTags Condition="'$(__P__TicketPackageTag)'!='' AND '$(PackageTags)'!='' AND !$(PackageTags.EndsWith(';'))">$(PackageTags);</PackageTags>
-    <PackageTags>$(PackageTags)$(__P__TicketPackageTag)</PackageTags>
+    <PackageTags Condition="'$(__P__RoslynPackageTags)$(__P__TicketPackageTag)'!=''">$(PackageTags);$(__P__RoslynPackageTags);$(__P__TicketPackageTag)</PackageTags>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
@@ -121,7 +103,7 @@
   </Target>
   <!--#endif -->
 
-  <!-- Repository and project URLs are only final after Source Link has read the git remote,
+  <!-- The tags as one clean list. Repository and project URLs are only final after Source Link has read the git remote,
        so the defaults that depend on them are resolved in a target. -->
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
     <___P__ResolvePackageUrlsDependsOn Condition="'$(SourceControlInformationFeatureSupported)'=='true'">InitializeSourceControlInformation</___P__ResolvePackageUrlsDependsOn>
@@ -129,7 +111,12 @@
   <Target Name="__P__ResolvePackageUrls" Condition="'$(___P__PackagingOn)'=='True'"
           BeforeTargets="GenerateNuspec"
           DependsOnTargets="$(___P__ResolvePackageUrlsDependsOn)">
+    <!-- As a list: no empty tag, none twice. -->
+    <ItemGroup>
+      <___P__PackageTag Include="$(PackageTags)" />
+    </ItemGroup>
     <PropertyGroup>
+      <PackageTags>@(___P__PackageTag->Distinct())</PackageTags>
       <___P__RepoUrl>$(RepositoryUrl)</___P__RepoUrl>
       <___P__RepoUrl Condition="'$(___P__RepoUrl)'==''">$(PrivateRepositoryUrl)</___P__RepoUrl>
       <___P__RepoUrl Condition="$(___P__RepoUrl.EndsWith('.git'))">$(___P__RepoUrl.Substring(0, $([MSBuild]::Subtract($(___P__RepoUrl.Length), 4))))</___P__RepoUrl>

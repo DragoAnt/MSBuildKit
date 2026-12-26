@@ -35,7 +35,7 @@ Set `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>` in `Directory.Build.
 | `VersionTag` | | `{versionTag}` | `{versionTag}` |
 | `Manual` | | the engine is off: set `Version` yourself | |
 
-Only `ReleaseTag` defines release-tag and pull-request templates; with the others a tag or pull-request build uses the branch templates unless you set them. `DateBased` uses the run id modulo 65535 as `{buildNumber}` (never 0). A `VersionPrefix` set above the import wins over the date, with [`DASDKOVR004`](./codes.md#dasdkovr004). `VersionTag` needs `-p:VersionTag=1.2.3`, else [`DASDKVER004`](./codes.md#dasdkver004).
+Only `ReleaseTag` defines release-tag and pull-request templates; with the others a tag or pull-request build uses the branch templates unless you set them. `DateBased` uses the run id modulo 65535 as `{buildNumber}` (never 0), unless the repository, its team or the company sets `DASDK_BuildNumber`. A `VersionPrefix` one of them sets wins over the date; the repository's, above the import, with [`DASDKOVR004`](./codes.md#dasdkovr004). `VersionTag` needs `-p:VersionTag=1.2.3`, else [`DASDKVER004`](./codes.md#dasdkver004).
 
 ## Placeholders
 

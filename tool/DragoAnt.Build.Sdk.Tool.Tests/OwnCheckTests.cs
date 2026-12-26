@@ -90,7 +90,7 @@ public sealed class OwnCheckTests : IDisposable
     }
 
     [Theory]
-    [InlineData("<Project />", "c.targets", "NWBVER001: company/c.targets raises it too, but no hook file imports that file: the SDK's check stays")]
+    [InlineData("<Project />", "sub/c.targets", "NWBVER001: company/sub/c.targets raises it too, but no hook file imports that file: the SDK's check stays")]
     [InlineData("<Project><Import Project=\"$(Folder)c.targets\" /></Project>", "c.targets", "company/init.targets:1: Import $(Folder)c.targets leads to no file of company/")]
     [InlineData("<Project><Import Condition=\"false\" Project=\"c.targets\" /></Project>", "c.targets", "but no hook file imports that file")]
     [InlineData("<Project><Import Project=\"c.targets\" /></Project>", "c.targets", "but its condition is false", "false")]

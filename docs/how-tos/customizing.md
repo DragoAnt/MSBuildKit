@@ -26,7 +26,7 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 | `company/package.icon.png` | | the icon of the SDK package, and the default one of the packages built on it |
 | `company/folder-readme.md` | | the text of `<local-folder>/README.md` instead of the kit's; `{docs-url}`, `{package}` and `{folder}` are replaced |
 
-**A value goes to the first that sets it: the repository, its team, the company, the SDK.** So write each one in the form of `ManufacturerName` below, with the condition; a line without it takes the choice away from the repository. **Lists add up**: `NoWarn`, `WarningsNotAsErrors` and items such as `DASDK_RestrictPackageReference` keep what the levels before put in.
+**A value goes to the first that sets it: the repository, its team, the company, the SDK.** So write each one in the form of `ManufacturerName` below, with the condition; a line without it takes the choice away from the repository. In a `.targets` file the csproj has already spoken: there a property without the condition wins over the csproj, and the company's, read last, over the team's. **Lists add up**: `NoWarn`, `WarningsNotAsErrors` and items such as `DASDK_RestrictPackageReference` keep what the levels before put in.
 
 ```xml
 <!-- company/init.props -->
@@ -59,12 +59,12 @@ A repository names its team above the `Sdk.props` import, in any case; the files
 <Project>
   <PropertyGroup>
     <DASDK_VersionStrategy Condition="'$(DASDK_VersionStrategy)'==''">SemVer</DASDK_VersionStrategy>
-    <DASDK_TeamPackageTags Condition="'$(DASDK_TeamPackageTags)'==''">money</DASDK_TeamPackageTags>
+    <PackageTags>$(PackageTags);money</PackageTags>
   </PropertyGroup>
 </Project>
 ```
 
-**Tags.** The packages of a team get the tag `team:<team>`, `team:payments` here, with nothing to write; an empty team file is enough. The tags add up from the outside in: the company's `DASDK_DefaultPackageTags`, those of the [levels above the team](#levels-between-team-and-company), `team:payments`, then the team's own `DASDK_TeamPackageTags`. `DASDK_TeamNameTag=false`, in a repository, a team's file or the company's, leaves the pattern's tag out. A project's own `PackageTags` stay exactly as written.
+**Tags** add up in `PackageTags`, as every list in MSBuild: a repository, a team, a [level](#levels-between-team-and-company) and the company each write `<PackageTags>$(PackageTags);money</PackageTags>`, without a condition. The packages of a team get `team:<team>`, `team:payments` here, with nothing to write; an empty team file is enough. `DASDK_TeamNameTag=false`, in a repository, a team's file or the company's, leaves that one out. A csproj adds in the same form, and one that writes `<PackageTags>api</PackageTags>` has that tag alone. No tag is packed twice.
 
 A name without a file, or one set too late, stops the build with [`DASDKTEAM001`](../reference/codes.md#dasdkteam001), which lists the teams. A repository without a team gets the company's defaults.
 
@@ -93,12 +93,12 @@ A chapter, a department, a group of teams: the SDK knows none of them. Give each
 <!-- company/chapters/shop.props -->
 <Project>
   <PropertyGroup>
-    <DASDK_LevelPackageTags>shop;$(DASDK_LevelPackageTags)</DASDK_LevelPackageTags>
+    <PackageTags>$(PackageTags);shop</PackageTags>
   </PropertyGroup>
 </Project>
 ```
 
-A level puts its tags in front of `DASDK_LevelPackageTags`, in this form and without a condition: the file below it was read first. A package of the team has `shop;team:payments;money`.
+A package of the team has the tags `money`, `shop` and `team:payments`.
 
 ### Rule severities
 

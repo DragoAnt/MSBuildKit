@@ -7,8 +7,8 @@
     <FullManufacturerName Condition="'$(FullManufacturerName)'==''">Contoso Ltd</FullManufacturerName>
     <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">MIT</PackageLicenseExpression>
     <PackageProjectUrl Condition="'$(PackageProjectUrl)'==''">https://contoso.example/packages</PackageProjectUrl>
-    <!-- doc: The tags of a package that sets none of its own; a team's are added to them. -->
-    <CTSDK_DefaultPackageTags Condition="'$(CTSDK_DefaultPackageTags)'==''">contoso</CTSDK_DefaultPackageTags>
+    <!-- doc: Tags add up: the repository's, its team's, these. -->
+    <PackageTags>$(PackageTags);contoso</PackageTags>
     <CTSDK_GitLabHost Condition="'$(CTSDK_GitLabHost)'==''">git.contoso.example</CTSDK_GitLabHost>
 
     <!-- Libraries are packages, versions come from the release tag, and warnings are errors but for a vulnerability published overnight. -->

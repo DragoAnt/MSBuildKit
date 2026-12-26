@@ -197,6 +197,7 @@ internal sealed class Config
 
     void CheckFiles()
     {
+        if (CustomFiles.CaseProblems(this).ToList() is { Count: > 0 } names) throw new ConfigException(string.Join(Environment.NewLine, names));
         if (Readme != null && !System.IO.File.Exists(FullPath(Readme))) throw new ConfigException($"readme {Readme}: no such file");
         if (System.IO.File.Exists(Icon) && !System.IO.File.ReadAllBytes(Icon).AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) throw new ConfigException("company/package.icon.png: not a PNG file");
     }

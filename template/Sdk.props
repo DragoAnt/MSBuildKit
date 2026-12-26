@@ -6,7 +6,6 @@
   <PropertyGroup>
     <!-- The repository's own values, before any default: a kind's default yields to them, never to the SDK's. -->
     <___P__RepositoryIsPackable>$(IsPackable)</___P__RepositoryIsPackable>
-    <___P__RepositoryBuildNumber>$(__P__BuildNumber)</___P__RepositoryBuildNumber>
     <___P__RepositoryVersionPrefix>$(VersionPrefix)</___P__RepositoryVersionPrefix>
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</__P__SlnFileDirectory>
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'Directory.Build.props'))</__P__SlnFileDirectory>
@@ -35,6 +34,9 @@
   <!--#endif -->
 
   <PropertyGroup>
+    <!-- What the repository, its team or the company set, before a CI module or the version engine does. -->
+    <___P__SetBuildNumber>$(__P__BuildNumber)</___P__SetBuildNumber>
+    <___P__SetVersionPrefix>$(VersionPrefix)</___P__SetVersionPrefix>
     <FullManufacturerName Condition="'$(FullManufacturerName)'==''">$(ManufacturerName)</FullManufacturerName>
     <!--#if (Feature_Packaging_Icon) -->
     <PackageIconPath Condition="'$(PackageIconPath)'=='' AND Exists('$(MSBuildThisFileDirectory)../company/package.icon.png')">$(MSBuildThisFileDirectory)../company/package.icon.png</PackageIconPath>
@@ -71,6 +73,9 @@
 
   <PropertyGroup>
     <___P__SdkIsPackable>$(IsPackable)</___P__SdkIsPackable>
+    <!--#if (Module_Packaging) -->
+    <___P__PropsPackageTags>$(PackageTags)</___P__PropsPackageTags>
+    <!--#endif -->
   </PropertyGroup>
 
 </Project>

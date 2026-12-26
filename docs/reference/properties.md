@@ -101,13 +101,10 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `IsPackable` | set | `false`; `False` for test projects and code fixes | A test project or code fix is packed only by a line of its own csproj, with [`DASDKOVR002`](./codes.md#dasdkovr002) / [`DASDKOVR003`](./codes.md#dasdkovr003) |
-| `PackageTags` | set | empty | A project's own tags, used as written; empty: `DASDK_DefaultPackageTags`, `DASDK_LevelPackageTags`, `team:<team>`, `DASDK_TeamPackageTags`, the Roslyn kind's tags and `DASDK_TicketPackageTag` |
+| `PackageTags` | set | empty | The tags the repository, its team, the levels above it and the company each add with `$(PackageTags);<tag>`, and `team:<team>` ([Teams](../how-tos/customizing.md#teams)); a project whose csproj does not set them gets the Roslyn kind's tags and `DASDK_TicketPackageTag` too |
 | `DASDK_ScaffoldPackageFiles` | set | empty (off) | `True` writes the missing readme and changes stubs of a packed project on a developer build ([Packaging](./packaging.md#features)) |
-| `DASDK_DefaultPackageTags` | set | empty | The tags of every package that sets no `PackageTags`, set once in `Directory.Build.props` |
-| `DASDK_LevelPackageTags` | set | empty | The tags of the levels above the team, each put in front by the level's file ([Teams](../how-tos/customizing.md#levels-between-team-and-company)) |
 | `DASDK_TeamNameTag` | set | `true` | `false` leaves out the tag `team:<team>` that the packages of a team get ([Teams](../how-tos/customizing.md#teams)) |
-| `DASDK_TeamPackageTags` | set | empty | The team's own tags, after `team:<team>` ([Teams](../how-tos/customizing.md#teams)) |
-| `DASDK_TicketPackageTag` | set | `ticket:ABC-123` on a branch whose name holds a ticket: no stable branch, no release tag, no deferred build | Added to the default tags |
+| `DASDK_TicketPackageTag` | set | `ticket:ABC-123` on a branch whose name holds a ticket: no stable branch, no release tag, no deferred build | Added to the tags of a project whose csproj sets none |
 | `PackageIconPath` | set | none | The icon (PNG or JPEG), packed as `icon<extension, lowercased>` |
 | `DASDK_DefaultPackageIconUrl` | set | empty (off) | A URL of the same icon, written as `PackageIconUrl` next to the kit's embedded icon for older clients; ignored when the project sets `PackageIcon` or `PackageIconUrl` ([Packaging](./packaging.md#package-metadata)) |
 | `DASDK_PackageIconSourcePath` | out | | The icon file that is packed |
@@ -142,8 +139,8 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `IsCodeAnalyzer`, `IsCodeFixer`, `IsSourceGenerator` | set | from the props the csproj imports | The role ([Roslyn](../how-tos/roslyn.md#wiring-a-project)) |
 | `IsRoslynComponent` | out | `True` in a Roslyn project | |
 | `CodeAnalyzerCommonPropsPath`, `CodeFixerCommonPropsPath`, `SourceGeneratorCommonPropsPath`, `RoslynComponentCommonPropsPath` | out | | `Roslyn.props`, which a Roslyn project imports; the property it imports through names the role |
-| `DASDK_RoslynPackageTags` | set | the kind's, from the row below | The Roslyn tags of a package that sets no `PackageTags` |
-| `DASDK_CodeAnalyzerPackageTags`, `DASDK_SourceGeneratorPackageTags` | set | `roslyn;code-analysis;analyzer`, `roslyn;code-analysis;source-generator` | The kind's tags of a package that sets no `PackageTags` |
+| `DASDK_RoslynPackageTags` | set | the kind's, from the row below | The Roslyn tags of a package whose csproj sets no `PackageTags` |
+| `DASDK_CodeAnalyzerPackageTags`, `DASDK_SourceGeneratorPackageTags` | set | `roslyn;code-analysis;analyzer`, `roslyn;code-analysis;source-generator` | The kind's tags of a package whose csproj sets no `PackageTags` |
 | `DASDK_HasCodeFixer` | set | `True` | Look for the sibling code-fix project |
 | `DASDK_CodeFixer` | set | `../<Name>.CodeFixes/<Name>.CodeFixes.csproj` | The code-fix project packed with the analyzer |
 | `IncludeGenerateResultToProject`, `GenerateResultOutputPath` | set | empty, `_generated` | Write generated sources into the project |

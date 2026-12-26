@@ -67,55 +67,50 @@ public sealed class CompanyFilesTests : IDisposable
     [Fact]
     public void Tags_add_up_from_the_company_to_the_team_and_a_project_keeps_its_own()
     {
-        static string Level(string tag, string import = "") => $"<Project>\n  <PropertyGroup>\n    <NWB_LevelPackageTags>{tag};$(NWB_LevelPackageTags)</NWB_LevelPackageTags>\n  </PropertyGroup>\n{import}</Project>\n";
-        static string Up(string file) => $"  <Import Project=\"$(MSBuildThisFileDirectory)../{file}\" />\n";
-        static string Team(string own, string up) => $"<Project>\n{(own.Length > 0 ? $"  <PropertyGroup>\n    <NWB_TeamPackageTags Condition=\"'$(NWB_TeamPackageTags)'==''\">{own}</NWB_TeamPackageTags>\n  </PropertyGroup>\n" : "")}{up}</Project>\n";
-        var c = Copy("c", ("init.props", TestKit.Values(("NWB_DefaultPackageTags", "nw"), ("IsPackable", "true"))),
-            ("chapters/shop.props", Level("shop")), ("chapters/shop.money.props", Level("team:money", Up("chapters/shop.props"))),
-            ("teams/plain.props", Team("", "")), ("teams/own.props", Team("own;api", "")), ("teams/web.props", Team("", Up("chapters/shop.props"))),
-            ("teams/pay.props", Team("", Up("chapters/shop.money.props"))), ("teams/pay-api.props", Team("payments-api", Up("chapters/shop.money.props"))));
+        static string Tags(string tags, string up = "") => $"<Project>\n{(tags.Length > 0 ? $"  <PropertyGroup>\n    <PackageTags>$(PackageTags);{tags}</PackageTags>\n  </PropertyGroup>\n" : "")}{(up.Length > 0 ? $"  <Import Project=\"$(MSBuildThisFileDirectory)../{up}\" />\n" : "")}</Project>\n";
+        var c = Copy("c", ("init.props", Tags("nw").Replace("<PackageTags>", "<IsPackable>true</IsPackable>\n    <PackageTags>")),
+            ("chapters/shop.props", Tags("shop")), ("chapters/shop.money.props", Tags("team:money", "chapters/shop.props")),
+            ("teams/plain.props", Tags("")), ("teams/own.props", Tags("own;api")), ("teams/web.props", Tags("", "chapters/shop.props")),
+            ("teams/pay.props", Tags("", "chapters/shop.money.props")), ("teams/pay-api.props", Tags("payments-api;shop", "chapters/shop.money.props")));
         (string Team, string Tags, (string, string)[] Set, string Csproj)[] cases =
         [
             ("", "nw", [], ""),
-            ("plain", "nw;team:plain", [], ""),
-            ("PLAIN", "nw;team:plain", [], ""),
-            ("own", "nw;team:own;own;api", [], ""),
-            ("web", "nw;shop;team:web", [], ""),
-            ("pay", "nw;shop;team:money;team:pay", [], ""),
-            ("pay-api", "nw;shop;team:money;team:pay-api;payments-api", [], ""),
-            ("pay-api", "nw;shop;team:money;team:pay-api;repository", [("NWB_TeamPackageTags", "repository")], ""),
-            ("pay-api", "nw;shop;team:money;payments-api", [("NWB_TeamNameTag", "false")], ""),
-            ("pay", "x;y", [], "    <PackageTags>x;y</PackageTags>\n"),
+            ("plain", "nw team:plain", [], ""),
+            ("PLAIN", "nw team:plain", [], ""),
+            ("own", "api nw own team:own", [], ""),
+            ("web", "nw shop team:web", [], ""),
+            ("pay", "nw shop team:money team:pay", [], ""),
+            ("pay-api", "nw payments-api shop team:money team:pay-api", [], ""),
+            ("web", "nw repository shop team:web", [("PackageTags", "repository;nw;")], ""),
+            ("pay", "nw shop team:money", [("NWB_TeamNameTag", "false")], ""),
+            ("pay", "x y", [], "    <PackageTags>x;y</PackageTags>\n"),
+            ("web", "nw shop team:web x", [], "    <PackageTags>$(PackageTags);x</PackageTags>\n"),
         ];
         var n = 0;
         foreach (var (team, tags, set, csproj) in cases)
         {
             var repo = ConsumerWinsTests.Repo(c, "repo" + ++n, team.Length > 0 ? [("NWB_Team", team), .. set] : set, csproj);
-            Assert.Equal((n, tags), (n, Eval(repo, "PackageTags")));
-        }
-
-        // Also where nothing stands behind the levels' last separator.
-        foreach (var (team, off, tags) in new[] { ("pay-api", "true", "nw shop team:money team:pay-api payments-api"), ("pay", "false", "nw shop team:money") })
-        {
-            var repo = ConsumerWinsTests.Repo(c, "packed" + off, [("NWB_Team", team), ("NWB_TeamNameTag", off)]);
             var packed = ConsumerWinsTests.Run(repo, null, "pack", "Probe.csproj", "-nologo", "-p:NuspecOutputPath=" + Path.Combine(repo, "spec") + Path.DirectorySeparatorChar);
             Assert.True(packed.Code == 0, packed.Output);
-            Assert.Contains($"<tags>{tags}</tags>", File.ReadAllText(Directory.EnumerateFiles(Path.Combine(repo, "spec"), "*.nuspec").Single(f => !f.Contains(".symbols."))));
+            var written = Regex.Match(File.ReadAllText(Directory.EnumerateFiles(Path.Combine(repo, "spec"), "*.nuspec").Single(f => !f.Contains(".symbols."))), "<tags>(.*)</tags>").Groups[1].Value;
+            Assert.Equal((n, tags), (n, string.Join(' ', written.Split(' ').Order(StringComparer.Ordinal))));
         }
     }
 
     [Fact]
     public void The_SDKs_own_package_is_one_of_the_team_the_configuration_names()
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "team Platform"]), ("teams/platform.props", TestKit.Values(("Description", "The team's."))));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "team Platform"]), ("chapters/shop.props", "<Project>\n  <PropertyGroup>\n    <PackageTags>$(PackageTags);shop</PackageTags>\n  </PropertyGroup>\n</Project>\n"),
+            ("teams/platform.props", TestKit.Values(("Description", "The team's.")).Replace("</Project>", "  <Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.props\" />\n</Project>")));
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+        Assert.DoesNotContain("team:", TestKit.Read(c, "Northwind.Build.Sdk.csproj"));
         Assert.Contains("<NWB_Team>Platform</NWB_Team>", TestKit.Read(c, "Directory.Build.props"));
         var packed = TestKit.DaSdk("pack", c, "1.2.3");
         Assert.True(packed.Code == 0, packed.All);
         using var zip = System.IO.Compression.ZipFile.OpenRead(packed.Output.Trim());
         using var nuspec = new StreamReader(zip.GetEntry("Northwind.Build.Sdk.nuspec")!.Open());
         var text = nuspec.ReadToEnd();
-        Assert.Contains("<tags>msbuild sdk team:platform</tags>", text);
+        Assert.Contains("<tags>shop team:platform msbuild sdk</tags>", text);
         Assert.Contains("<description>The team's.</description>", text);
         var wrong = TestKit.DaSdk("generate", TestKit.Config(scratch, "wrong", [.. TestKit.Minimal, "team a/b"]));
         Assert.Equal(1, wrong.Code);
@@ -216,6 +211,84 @@ public sealed class CompanyFilesTests : IDisposable
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(1, r.Code);
         Assert.Contains(reason, r.Error);
+    }
+
+    static string Target(string name) => $"<Project>\n  <Target Name=\"{name}\" />\n</Project>\n";
+
+    static string Import(params string[] files) => "<Project>\n" + string.Concat(files.Select(f => $"  <Import Project=\"$(MSBuildThisFileDirectory){f}\" />\n")) + "</Project>\n";
+
+    TestKit.Result Generate(string name, params (string File, string Text)[] company) => TestKit.DaSdk("generate", TestKit.Company(TestKit.Config(scratch, name, TestKit.Minimal), company));
+
+    static void Refused(TestKit.Result r, string reason)
+    {
+        Assert.Contains(reason, r.Error);
+        Assert.Equal(1, r.Code);
+    }
+
+    [Theory]
+    [InlineData("Init.props", "init.props")]
+    [InlineData("init.Targets", "init.targets")]
+    [InlineData("INIT.globalconfig", "init.globalconfig")]
+    [InlineData("Package.icon.png", "package.icon.png")]
+    [InlineData("Folder-readme.md", "folder-readme.md")]
+    [InlineData("Teams/payments.props", "teams")]
+    public void Generate_refuses_a_name_only_Windows_finds(string file, string name)
+    {
+        Refused(Generate("c", (file, "<Project />\n")), $"company/{file.Split('/')[0]}: rename it to {name}: the SDK looks for it in lower case, and Linux finds no other");
+        Assert.Equal(0, Generate("nested", ("own/" + file, "<Project />\n")).Code);
+    }
+
+    [Fact]
+    public void Generate_refuses_a_company_folder_only_Windows_finds()
+    {
+        var c = TestKit.Config(scratch, "c", TestKit.Minimal);
+        Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(c)!, "Company"));
+        Refused(TestKit.DaSdk("generate", c), "Company: rename it to company: ");
+    }
+
+    [Fact]
+    public void Generate_refuses_a_file_nothing_loads()
+    {
+        const string why = ": nothing imports it, so no build reads it; rename it to init.";
+        Refused(Generate("props", ("init.props", "<Project>\n  <!-- before-sdk.props -->\n</Project>\n"), ("before-sdk.props", "<Project />\n")), "company/before-sdk.props" + why + "props or import it");
+        Refused(Generate("targets", ("checks.targets", "<Project />\n")), "company/checks.targets" + why + "targets or import it");
+        var r = Generate("used", ("init.props", "<Project>\n  <PropertyGroup>\n    <KindProps>$(MSBuildThisFileDirectory)kind.props</KindProps>\n  </PropertyGroup>\n</Project>\n"), ("kind.props", "<Project />\n"),
+            ("init.targets", Import("checks.targets", "a-*.targets", "host.$(OS).targets")), ("checks.targets", "<Project />\n"), ("a-one.targets", "<Project />\n"), ("host.Unix.targets", "<Project />\n"),
+            ("teams/web.props", Import("../shop.props")), ("shop.props", "<Project />\n"), ("spare/nobody.props", "<Project />\n"));
+        Assert.True(r.Code == 0, r.All);
+    }
+
+    [Fact]
+    public void Generate_refuses_a_target_two_files_of_one_repository_define()
+    {
+        Refused(Generate("team", ("init.targets", Target("Ours")), ("teams/web.targets", Target("ours"))),
+            "company/init.targets:2 and company/teams/web.targets:2 both define the target ours, and MSBuild keeps only the one read last; give each a name of its own");
+        Refused(Generate("level", ("teams/web.targets", Import("../chapters/shop.targets").Replace("</Project>", "  <Target Name=\"Ours\" />\n</Project>")), ("chapters/shop.targets", Target("Ours"))), "both define the target Ours");
+        Refused(Generate("company", ("init.targets", Import("a.targets", "b.targets")), ("a.targets", Target("Ours")), ("b.targets", Target("Ours"))), "both define the target Ours");
+        var r = Generate("teams", ("init.targets", Target("Company")), ("teams/web.targets", Target("Ours")), ("teams/pay.targets", Target("Ours")), ("chapters/unused.targets", Target("Company")));
+        Assert.True(r.Code == 0, r.All);
+    }
+
+    [Fact]
+    public void Generate_refuses_a_team_of_the_SDK_without_a_file()
+    {
+        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "team Platfrom"]), ("teams/platform.props", "<Project />\n"), ("teams/web.props", "<Project />\n"));
+        Refused(TestKit.DaSdk("generate", c), "team 'Platfrom': no file company/teams/platfrom.props, .targets or .globalconfig; the teams: platform, web");
+    }
+
+    [Fact]
+    public void A_date_based_version_takes_the_number_and_prefix_of_the_first_level_that_sets_them()
+    {
+        var c = Copy("c", ("init.props", TestKit.Values(("NWB_VersionStrategy", "DateBased"), ("NWB_BuildNumber", "11"), ("VersionPrefix", "1.1.1"))),
+            ("teams/web.props", TestKit.Values(("NWB_BuildNumber", "22"), ("VersionPrefix", "2.2.2"))));
+        var plain = Copy("plain", ("init.props", TestKit.Values(("NWB_VersionStrategy", "DateBased"))));
+        var ci = new Dictionary<string, string> { ["CI_PIPELINE_ID"] = "123456789", ["CI_PIPELINE_IID"] = "7", ["CI_COMMIT_REF_NAME"] = "main", ["NWB_BuildDateTimeUtc"] = "2026-01-02T03:04:05Z" };
+        string Of(string copy, string name, params (string, string)[] set) => ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(copy, name, set), ci, ["Version"])["Version"];
+        Assert.Equal("1.1.1.11", Of(c, "company"));
+        Assert.Equal("2.2.2.22", Of(c, "team", ("NWB_Team", "web")));
+        Assert.Equal("3.3.3.33", Of(c, "repository", ("NWB_Team", "web"), ("NWB_BuildNumber", "33"), ("VersionPrefix", "3.3.3")));
+        Assert.Equal("2026.1.2.54384", Of(plain, "default"));
+        Assert.Equal("9999.0.0", Eval(ConsumerWinsTests.Repo(c, "local", [("NWB_Team", "web")]), "Version"));
     }
 
     [Fact]

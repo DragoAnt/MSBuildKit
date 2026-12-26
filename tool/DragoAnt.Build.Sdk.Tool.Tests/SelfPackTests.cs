@@ -105,7 +105,7 @@ public sealed class SelfPackTests : IDisposable
     public void A_company_value_is_written_once_and_never_by_the_generator()
     {
         (string Name, string Value)[] values = [("ManufacturerName", "Nwnd"), ("FullManufacturerName", "Traders of the North"), ("PackageLicenseExpression", "Zlib"), ("NWB_GitLabHost", "git.nwnd.example"),
-            ("PackageProjectUrl", "https://nwnd.example/packages"), ("NWB_IsStableBranchRegex", "^trunk$"), ("NWB_VersionStrategy", "SemVer4"), ("NWB_DefaultPackageTags", "nwnd-tag"),
+            ("PackageProjectUrl", "https://nwnd.example/packages"), ("NWB_IsStableBranchRegex", "^trunk$"), ("NWB_VersionStrategy", "SemVer4"),
             ("Description", "What the package is."), ("PackageTags", "of-the-package")];
         var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "docs-url https://sdk.nwnd.example"]), ("init.props", TestKit.Values(values)));
         var r = TestKit.DaSdk("generate", c);
@@ -119,7 +119,7 @@ public sealed class SelfPackTests : IDisposable
         Assert.Equal(1, string.Concat(TestKit.Files(TestKit.Gen(c)).Except(scripts).Select(f => TestKit.Read(c, f))).Split("https://sdk.nwnd.example").Length - 1);
 
         var nuspec = System.Text.Encoding.UTF8.GetString(Entries(Pack(c))["Northwind.Build.Sdk.nuspec"]);
-        foreach (var line in new[] { "<authors>Nwnd</authors>", "Traders of the North</copyright>", "<license type=\"expression\">Zlib</license>", "<description>What the package is.</description>", "<tags>of-the-package</tags>" })
+        foreach (var line in new[] { "<authors>Nwnd</authors>", "Traders of the North</copyright>", "<license type=\"expression\">Zlib</license>", "<description>What the package is.</description>", "<tags>of-the-package msbuild sdk</tags>" })
             Assert.Contains(line, nuspec);
     }
 
@@ -175,6 +175,24 @@ public sealed class SelfPackTests : IDisposable
         Assert.True(p.Code == 0, p.All);
         Assert.Equal("", TestKit.Git(Path.GetDirectoryName(c)!, "ls-files", "-o"));
         Assert.Equal("", TestKit.Git(Path.GetDirectoryName(c)!, "diff", "--name-only"));
+    }
+
+    /// <summary>What a company sets for its repositories is no trouble for the one package that is no library.</summary>
+    [Theory]
+    [InlineData]
+    [InlineData("feature Core.TfmRoutine out", "module Packaging out")]
+    public void A_company_default_does_not_disturb_the_package(params string[] without)
+    {
+        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, .. without]), ("init.props", TestKit.Values(("ManufacturerName", "Northwind"),
+            ("RestorePackagesWithLockFile", "true"), ("IncludeSymbols", "true"), ("IncludeSource", "true"), ("SymbolPackageFormat", "snupkg"), ("UseArtifactsOutput", "true"), ("TargetFrameworks", "net8.0;net10.0"),
+            ("EnablePackageValidation", "true"), ("PackageValidationBaselineVersion", "1.0.0"), ("GenerateDocumentationFile", "true"), ("DocumentationFile", "docs.xml"),
+            ("TreatWarningsAsErrors", "true"), ("MSBuildTreatWarningsAsErrors", "true"), ("GeneratePackageOnBuild", "true"), ("IsPackable", "false"), ("ManagePackageVersionsCentrally", "true"))));
+        var g = TestKit.DaSdk("generate", c);
+        Assert.True(g.Code == 0, g.All);
+        var before = TestKit.Files(Path.GetDirectoryName(c)!).ToList();
+        var packed = Path.GetRelativePath(Path.GetDirectoryName(c)!, Pack(c)).Replace('\\', '/');
+        Assert.Equal([packed], TestKit.Files(Path.GetDirectoryName(c)!).Except(before));
+        Assert.Equal(0, TestKit.DaSdk("generate", c, "--check").Code);
     }
 
     [Fact]

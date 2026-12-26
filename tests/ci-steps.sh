@@ -42,6 +42,12 @@ cs_gh=$(mktemp -d)
 printf '#!/bin/sh\ncase "$*" in *--notes-file*) for f; do :; done; cat "$f" ;; esac\n' > "$cs_gh/gh"; chmod +x "$cs_gh/gh"
 cs_v=$(PATH="$cs_gh:$PATH" sh "$here/tools/ci.sh" release-notes DragoAnt.Build.Sdk 99.0.0-beta.1 v99.0.0-beta.1 2>&1 || true)
 cs_rc=0; cs_n=$(PATH="$cs_gh:$PATH" sh "$here/tools/ci.sh" release-notes DragoAnt.Build.Sdk.Tool 99.0.0 tool-v99.0.0 2>&1) || cs_rc=$?
+mkdir "$cs_gh/none" "$cs_gh/one"; : > "$cs_gh/one/$cs_sdk.Tool.$cs_tool-beta.1.nupkg"
+cs_ready() { cs_rc=0; sh "$here/tools/ci.sh" release-ready "$@" > "$cs_gh/log" 2>&1 || cs_rc=$?; echo "$cs_rc $(tr '\n' ' ' < "$cs_gh/log")"; }
+case "$(cs_ready $cs_sdk 99.0.0 "$cs_gh/one")/$(cs_ready $cs_sdk.Tool 99.0.0)/$(cs_ready $cs_sdk 99.0.0-beta.1 "$cs_gh/none")/$(cs_ready $cs_sdk 99.0.0-beta.1 "$cs_gh/one")/$(cs_ready $cs_sdk.Tool 99.0.0-beta.1)" in
+  1*"no '## [99.0.0]' section"*/1*"no '## [tool 99.0.0]' section"*/1*"publish the tool first"*/0*"finds the tool"*/"0 ") pass "release preflight: the changelog section and the tool a content needs are there before anything is packed" ;;
+  *) bad "release preflight: $(cs_ready $cs_sdk 99.0.0 "$cs_gh/one") $(cs_ready $cs_sdk 99.0.0-beta.1 "$cs_gh/none") $(cs_ready $cs_sdk 99.0.0-beta.1 "$cs_gh/one")" ;;
+esac
 rm -rf "${cs_gh:?}"
 case "$cs_rc/$cs_n/$cs_v" in
   1/*"no '## [tool 99.0.0]' section"*/*"Package: https://www.nuget.org/packages/DragoAnt.Build.Sdk/99.0.0-beta.1"*) pass "release notes: a pre-release takes the Unreleased section, a release needs its own" ;;

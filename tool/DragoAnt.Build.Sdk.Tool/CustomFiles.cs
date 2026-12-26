@@ -20,15 +20,58 @@ internal static class CustomFiles
         foreach (var path in Files(config))
         {
             var text = Inventory.StripComments(File.ReadAllText(config.FullPath(path)));
-            foreach (Match m in Regex.Matches(text, @"<Target\b[^>]*?\bName=""([^""]+)""", RegexOptions.Singleline))
+            foreach (var (name, line) in Targets(text))
                 // MSBuild reads the names of targets in any case.
-                if (copy.Targets.FirstOrDefault(t => string.Equals(t.Key, m.Groups[1].Value, StringComparison.OrdinalIgnoreCase)) is { Key: not null } sdks)
-                    problems.Add($"{path}:{Inventory.LineOf(text, m.Index)}: redefines the SDK's target {sdks.Key} ({sdks.Value}); hook into it with BeforeTargets/AfterTargets instead");
+                if (copy.Targets.FirstOrDefault(t => string.Equals(t.Key, name, StringComparison.OrdinalIgnoreCase)) is { Key: not null } sdks)
+                    problems.Add($"{path}:{line}: redefines the SDK's target {sdks.Key} ({sdks.Value}); hook into it with BeforeTargets/AfterTargets instead");
         }
         problems.AddRange(TeamFiles(config).Select(f => (Name: Path.GetFileName(f), Lower: Path.GetFileName(f).ToLowerInvariant())).Where(f => f.Name != f.Lower || !Regex.IsMatch(Path.GetFileNameWithoutExtension(f.Name), "^[a-z0-9._-]+$"))
             .Select(f => f.Name != f.Lower ? $"company/teams/{f.Name}: rename it to {f.Lower}: the SDK looks for a team's files in lower case, and Linux finds no other" : $"company/teams/{f.Name}: name it with letters, digits and . _ - only"));
         problems.AddRange(LevelProblems(config));
+        problems.AddRange(UnusedFiles(config));
+        problems.AddRange(TwiceDefined(config).Distinct());
+        if (config.Team.Length > 0 && !Teams(config).Contains(config.Team.ToLowerInvariant()))
+            problems.Add($"team '{config.Team}': no file company/teams/{config.Team.ToLowerInvariant()}.props, .targets or .globalconfig; the teams: {(Teams(config) is { Count: > 0 } teams ? string.Join(", ", teams) : "none")}");
         if (problems.Count > 0) throw new ConfigException(string.Join(Environment.NewLine, problems));
+    }
+
+    static IEnumerable<(string Name, int Line)> Targets(string text) =>
+        Regex.Matches(text, @"<Target\b[^>]*?\bName=""([^""]+)""", RegexOptions.Singleline).Select(m => (m.Groups[1].Value, Inventory.LineOf(text, m.Index)));
+
+    /// <summary>A name the SDK looks for, spelled so that only a file system that ignores case finds it.</summary>
+    public static IEnumerable<string> CaseProblems(Config config)
+    {
+        static IEnumerable<string> In(string dir, string at, params string[] names) => !Directory.Exists(dir) ? []
+            : Directory.EnumerateFileSystemEntries(dir).Select(f => Path.GetFileName(f)).Where(f => !names.Contains(f) && names.Contains(f, StringComparer.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)
+                .Select(f => $"{at}{f}: rename it to {f.ToLowerInvariant()}: the SDK looks for it in lower case, and Linux finds no other");
+        return In(config.Directory, "", "company").Concat(In(config.CompanyFolder, "company/", [.. Layout.HookFiles, "init.globalconfig", "package.icon.png", "folder-readme.md", "teams"]));
+    }
+
+    /// <summary>The MSBuild files right in company/ that no other company file names, by an Import (wildcards and properties in it included) or a property.</summary>
+    static IEnumerable<string> UnusedFiles(Config config)
+    {
+        var texts = Files(config).ToDictionary(f => f, f => Inventory.StripComments(File.ReadAllText(config.FullPath(f))));
+        foreach (var file in texts.Keys.Where(f => f.Count(c => c == '/') == 1 && !Layout.HookFiles.Contains(Path.GetFileName(f))))
+        {
+            var name = Path.GetFileName(file);
+            bool Names(string text) => Regex.IsMatch(text, $@"(?<![A-Za-z0-9_.-]){Regex.Escape(name)}(?![A-Za-z0-9_.-])")
+                || Regex.Matches(text, @"<Import\s[^>]*?\bProject=""([^""]+)""").Select(m => Regex.Replace(m.Groups[1].Value, @"\$\((?:[^()]|\([^()]*\))*\)", "*").Split('/', '\\')[^1])
+                    .Any(p => p.Trim('*').Length > 0 && Regex.IsMatch(name, "^" + Regex.Escape(p).Replace(@"\*", ".*").Replace(@"\?", ".") + "$"));
+            if (!texts.Any(t => t.Key != file && Names(t.Value))) yield return $"{file}: nothing imports it, so no build reads it; rename it to init{Path.GetExtension(name)} or import it";
+        }
+    }
+
+    /// <summary>MSBuild keeps the target it reads last, the company's before a team's: no two files one repository loads define the same.</summary>
+    static IEnumerable<string> TwiceDefined(Config config)
+    {
+        foreach (var team in Teams(config).Append(""))
+        {
+            var defined = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in OwnChecks.Reached(config, [.. Layout.HookFiles, $"teams/{team}.props", $"teams/{team}.targets"], imports: true, []).Order(StringComparer.Ordinal))
+                foreach (var (name, line) in Targets(Inventory.StripComments(File.ReadAllText(config.FullPath(file)))).DistinctBy(t => t.Name, StringComparer.OrdinalIgnoreCase))
+                    if (!defined.TryAdd(name, $"{file}:{line}"))
+                        yield return $"{defined[name]} and {file}:{line} both define the target {name}, and MSBuild keeps only the one read last; give each a name of its own";
+        }
     }
 
     /// <summary>The teams of company/teams/, by the name of their files.</summary>

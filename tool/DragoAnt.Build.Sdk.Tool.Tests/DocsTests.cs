@@ -44,7 +44,7 @@ public sealed class DocsTests : IDisposable
     {
         var (codes, properties) = Pages(
             ("init.props", "<Project>\n  <PropertyGroup>\n    <!-- doc: The feed | of the team. -->\n    <NWB_Feed Condition=\"'$(NWB_Feed)'==''\">https://feed</NWB_Feed>\n  </PropertyGroup>\n</Project>\n"),
-            ("old.targets", "<Project>\n  <Target Name=\"Old\">\n    <ItemGroup><_Old Include=\"NWB_Gone\" Condition=\"'$(NWB_Gone)'!=''\" /></ItemGroup>\n  </Target>\n</Project>\n"),
+            ("names/old.targets", "<Project>\n  <Target Name=\"Old\">\n    <ItemGroup><_Old Include=\"NWB_Gone\" Condition=\"'$(NWB_Gone)'!=''\" /></ItemGroup>\n  </Target>\n</Project>\n"),
             ("init.targets", """
 <Project>
   <Target Name="Ours" BeforeTargets="CoreCompile">

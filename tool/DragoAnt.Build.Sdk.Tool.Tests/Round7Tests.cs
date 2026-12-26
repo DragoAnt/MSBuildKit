@@ -29,7 +29,7 @@ public sealed class Round7Tests : IDisposable
     public void M8_a_packed_analyzer_carries_the_projects_tags_and_the_kinds_as_separate_tags()
     {
         var c = Copy("c", "module Roslyn on");
-        var repo = ConsumerWinsTests.Repo(c, "repo", [("NWB_DefaultPackageTags", "portal"), ("ManagePackageVersionsCentrally", "true")]);
+        var repo = ConsumerWinsTests.Repo(c, "repo", [("PackageTags", "portal"), ("ManagePackageVersionsCentrally", "true")]);
         File.WriteAllText(Path.Combine(repo, "Directory.Packages.props"),
             "<Project>\n  <ItemGroup>\n    <PackageVersion Include=\"Microsoft.CodeAnalysis.Common\" Version=\"4.14.0\" />\n    <PackageVersion Include=\"Microsoft.CodeAnalysis.CSharp\" Version=\"4.14.0\" />\n  </ItemGroup>\n</Project>\n");
         File.WriteAllText(Path.Combine(repo, "My.Analyzers.csproj"),

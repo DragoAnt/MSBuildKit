@@ -71,15 +71,15 @@ public sealed class Round8Tests : IDisposable
     {
         var c = Copy("c");
         var env = new Dictionary<string, string> { ["GITLAB_CI"] = "true", ["CI_PIPELINE_ID"] = "777", ["CI_PIPELINE_IID"] = "7", ["CI_COMMIT_REF_NAME"] = "feature/ABC-123-orders" };
-        (string Name, (string, string)[] Set, string Tags)[] cases =
+        (string Name, (string, string)[] Set, string Csproj, string Tags)[] cases =
         [
-            ("default", [("NWB_DefaultPackageTags", "team-a")], "<tags>team-a ticket:ABC-123</tags>"),
-            ("own", [("NWB_DefaultPackageTags", "team-a"), ("PackageTags", "mine")], "<tags>mine</tags>"),
-            ("noticket", [("NWB_DefaultPackageTags", "team-a"), ("NWB_TicketPackageTag", "")], "<tags>team-a ticket:ABC-123</tags>"),
+            ("default", [("PackageTags", "team-a")], "", "<tags>team-a ticket:ABC-123</tags>"),
+            ("own", [("PackageTags", "team-a")], "    <PackageTags>mine</PackageTags>\n", "<tags>mine</tags>"),
+            ("noticket", [("PackageTags", "team-a"), ("NWB_TicketPackageTag", "")], "", "<tags>team-a ticket:ABC-123</tags>"),
         ];
-        foreach (var (name, set, tags) in cases)
+        foreach (var (name, set, csproj, tags) in cases)
         {
-            var dir = ConsumerWinsTests.Repo(c, name, [.. set, ("IsPackable", "True"), ("TreatWarningsAsErrors", "False"), ("EnablePackageValidation", "False")]);
+            var dir = ConsumerWinsTests.Repo(c, name, [.. set, ("IsPackable", "True"), ("TreatWarningsAsErrors", "False"), ("EnablePackageValidation", "False")], csproj);
             var r = ConsumerWinsTests.Run(dir, env, "pack", "Probe.csproj", "-nologo", "-o", Path.Combine(dir, "out"));
             Assert.True(r.Code == 0, r.Output);
             Assert.Contains(tags, Nuspec(dir, "Probe"));

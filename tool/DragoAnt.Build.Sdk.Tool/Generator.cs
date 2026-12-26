@@ -241,7 +241,7 @@ internal static class Generator
             (true, "TargetFramework", "net10.0"),
             (true, "PackageType", "MSBuildSdk"),
             (true, "Description", "MSBuild SDK with the build defaults of the repositories that import it."),
-            (true, "PackageTags", "msbuild sdk" + (config.Team.Length > 0 ? " team:" + config.Team.ToLowerInvariant() : "")),
+            (true, "PackageTags", "$(PackageTags);msbuild;sdk"),
             (true, "PackageReadmeFile", "README.md"),
             (File.Exists(config.Icon) && !In("Packaging.Icon"), "PackageIcon", "company/package.icon.png"),
             (!selection.Has("Packaging"), "RepositoryType", "git"),
@@ -251,6 +251,12 @@ internal static class Generator
             (true, "IsPackable", "true"),
             (true, "IncludeBuildOutput", "false"),
             (true, "SuppressDependenciesWhenPacking", "true"),
+            // A company default that suits a library: no symbols, API or documentation here, and a lock file would stand between the generated ones.
+            (true, "IncludeSymbols", "false"),
+            (true, "IncludeSource", "false"),
+            (true, "EnablePackageValidation", "false"),
+            (true, "DocumentationFile", ""),
+            (true, "RestorePackagesWithLockFile", "false"),
             (true, "EnableDefaultItems", "false"),
             (true, "NoDefaultExcludes", "true"),
             (true, "NoWarn", "$(NoWarn);NU5128;NU5107;NU5110;NU5111"),
@@ -260,7 +266,7 @@ internal static class Generator
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-{string.Concat(properties.Where(p => p.Stated).Select(p => $"    <{p.Name}{(p.Name is "Description" or "PackageTags" ? $" Condition=\"'$({p.Name})'==''\"" : "")}>{p.Value}</{p.Name}>\n"))}  </PropertyGroup>
+{string.Concat(properties.Where(p => p.Stated).Select(p => $"    <{p.Name}{(p.Name is "Description" ? $" Condition=\"'$({p.Name})'==''\"" : "")}>{p.Value}</{p.Name}>\n"))}  </PropertyGroup>
   <ItemGroup>
     <None Include="Sdk.*;{config.Prefix}.*/**" Pack="true" PackagePath="Sdk/" />
     <None Include="../company/**" Pack="true" PackagePath="company/" />

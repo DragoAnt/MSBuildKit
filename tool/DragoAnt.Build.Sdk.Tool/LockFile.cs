@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.Build.Sdk.Tool;
 
 /// <summary>
-/// The lock beside a configuration (modules.yml: modules.lock): the tool and the content that wrote the generated
+/// The lock beside a configuration (sdk.yml: sdk.lock): the tool and the content that wrote the generated
 /// folder, and the SHA-256 of each file, so a file changed by hand is told from one another tool wrote.
 /// </summary>
 internal sealed record LockFile(string Tool, string Sdk, SortedDictionary<string, string> Files)

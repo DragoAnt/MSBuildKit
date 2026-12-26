@@ -24,7 +24,7 @@ internal static class Content
     <TargetFramework>net10.0</TargetFramework>
     <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
     <NuGetAudit>false</NuGetAudit>
-    <RestoreRootConfigDirectory>{System.Security.SecurityElement.Escape(dir)}</RestoreRootConfigDirectory>
+    <RestoreRootConfigDirectory>{System.Security.SecurityElement.Escape(MSBuildText(dir))}</RestoreRootConfigDirectory>
     <RestoreNoHttpCache>true</RestoreNoHttpCache>
   </PropertyGroup>
   <ItemGroup>
@@ -42,6 +42,9 @@ internal static class Content
         }
         finally { Directory.Delete(scratch, recursive: true); }
     }
+
+    /// <summary>A path as MSBuild reads it back unchanged: the characters it gives a meaning, by their codes.</summary>
+    static string MSBuildText(string path) => Regex.Replace(path, "[%$@;']", m => $"%{(int)m.Value[0]:X2}");
 
     /// <summary>da-sdk update: the configuration on another content, and the copy generated from it; both or neither.</summary>
     public static int Update(string configPath, string? version, TextWriter output, TextWriter error)

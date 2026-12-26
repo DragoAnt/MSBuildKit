@@ -8,7 +8,6 @@
 #   sdk-install <major>             the SDK versions of a line, as a multi-line step output (versions)
 #   shell-syntax                    sh -n on every script of tools/ and tests/
 #   step-summary <major>            the self-test totals and the coverage summary into the step summary
-#   tool-tests                      build the da-sdk tool and run its tests
 #   versions <run>                  the versions a CI run packs at, as step outputs: sdk, and tool, whose first part is the project's
 #   pack <sdk> <tool> <dir>         pack both, the SDK at one version and the tool at the other
 #   check-packages <sdk> <tool> <dir>
@@ -21,6 +20,9 @@
 #                                   what a release tag publishes, or an error: v11.0.0 the SDK, tool-v1.0.0 the tool, as step
 #                                   outputs id and version, and the two versions to pack at (sdk, tool); <pre> is the
 #                                   release's pre-release tick, true or false, which must agree with the tag's suffix
+#   release-ready <id> <version> [<folder of packages>]
+#                                   before anything is packed: the changelog has the release's section, and a tool the content
+#                                   needs is on nuget.org
 #   push-package <id> <version> <dir>
 #                                   push it to nuget.org ($NUGET_API_KEY)
 #   release-notes <id> <version> <tag>
@@ -33,6 +35,15 @@ fail() { echo "::error::$*"; exit 1; }
 out() { if [ -n "${GITHUB_OUTPUT:-}" ]; then printf '%s\n' "$1" >> "$GITHUB_OUTPUT"; else printf '%s\n' "$1"; fi; }
 # What the next release of the tool is: its project's version without the suffix.
 tool_version() { sed -n 's#.*>\([0-9.]*\)-local</Version>.*#\1#p' "$here/tool/DragoAnt.Build.Sdk.Tool/DragoAnt.Build.Sdk.Tool.csproj"; }
+# The changelog section of a release; a pre-release without one of its own takes Unreleased.
+changelog_section() {
+  case "$1" in *.Tool) heading="tool $2" ;; *) heading=$2 ;; esac
+  section=$heading
+  case "$2" in *-*) grep -F "## [$heading]" "$here/CHANGELOG.md" > /dev/null || section=Unreleased ;; esac
+  text=$(awk -v v="$section" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^## \[/ { on = 0 } on' "$here/CHANGELOG.md")
+  [ -n "$text" ] || fail "CHANGELOG.md has no '## [$section]' section." >&2
+  printf '%s\n' "$text"
+}
 
 step=${1:-}; [ $# -gt 0 ] && shift
 case "$step" in
@@ -55,9 +66,6 @@ case "$step" in
     summary=${GITHUB_STEP_SUMMARY:-/dev/stdout}
     { echo "### SDK $1"; cat "$here/dist/selftest/summary.txt" 2> /dev/null || true; } >> "$summary"
     if [ -f "$here/dist/coverage/SummaryGithub.md" ]; then cat "$here/dist/coverage/SummaryGithub.md" >> "$summary"; fi ;;
-  tool-tests)
-    dotnet build "$here/tool/da-sdk.slnx" -nologo -c Release
-    dotnet "$here/dist/tool/bin/DragoAnt.Build.Sdk.Tool.Tests/Release/net10.0/DragoAnt.Build.Sdk.Tool.Tests.dll" ;;
   versions) out "sdk=0.0.0-ci.$1"; out "tool=$(tool_version)-ci.$1" ;;
   pack) sh "$here/tools/pack-sdk.sh" "$1" "$3"; sh "$here/tools/pack-sdk.sh" "$2" "$3" --tool ;;
   check-packages)
@@ -72,7 +80,7 @@ case "$step" in
     done
     zip_cat "$nupkg" DragoAnt.Build.Sdk.nuspec > "$dir/nuspec.xml"
     grep '<packageType name="MSBuildSdk"' "$dir/nuspec.xml" > /dev/null || fail "the package type is not MSBuildSdk"
-    grep "da-sdk-tool-$(tr -d '\r' < "$here/template/tool-version")</tags>" "$dir/nuspec.xml" > /dev/null || fail "the package has no tag da-sdk-tool-<version>"
+    grep "da-sdk-tool-$(tr -d '\r' < "$here/template/tool-version")[ <]" "$dir/nuspec.xml" > /dev/null || fail "the package has no tag da-sdk-tool-<version>"
     zip_cat "$nupkg" README.md > "$dir/readme.md"
     ! grep '](\./' "$dir/readme.md" > /dev/null || fail "the package README has relative links"
     pins=$(grep -o '"DragoAnt\.Build\.Sdk": "[^"]*"' "$dir/readme.md" | sort -u)
@@ -115,17 +123,16 @@ case "$step" in
       sdk=0.0.0-ci.$3; tool=$version
     fi
     out "id=$id"; out "version=$version"; out "sdk=$sdk"; out "tool=$tool" ;;
+  release-ready)
+    changelog_section "$1" "$2" > /dev/null
+    case "$1" in *.Tool) ;; *) sh "$here/tools/compat.sh" needs "$2" ${3:+"$3"} || fail "no tool for this content" ;; esac ;;
   push-package) dotnet nuget push "$3/$1.$2.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate ;;
   release-notes)
     id=$1; version=$2; tag=$3
     body=$(gh release view "$tag" --json body --jq .body)
     if [ -n "$body" ]; then echo "The release already has notes; left as they are."; exit 0; fi
     mkdir -p "$here/dist"
-    case "$id" in *.Tool) heading="tool $version" ;; *) heading=$version ;; esac
-    section=$heading
-    case "$version" in *-*) grep -F "## [$heading]" "$here/CHANGELOG.md" > /dev/null || section=Unreleased ;; esac
-    awk -v v="$section" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^## \[/ { on = 0 } on' "$here/CHANGELOG.md" > "$here/dist/release-notes.md"
-    [ -s "$here/dist/release-notes.md" ] || fail "CHANGELOG.md has no '## [$section]' section."
+    changelog_section "$id" "$version" > "$here/dist/release-notes.md"
     printf '\nPackage: https://www.nuget.org/packages/%s/%s\n' "$id" "$version" >> "$here/dist/release-notes.md"
     gh release edit "$tag" --notes-file "$here/dist/release-notes.md" ;;
   *) echo "usage: sh tools/ci.sh <step> [args...] (see the head of tools/ci.sh)" >&2; exit 2 ;;

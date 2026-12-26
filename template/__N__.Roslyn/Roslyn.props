@@ -33,7 +33,7 @@
     <NoPackageAnalysis Condition="'$(NoPackageAnalysis)'==''">True</NoPackageAnalysis>
   </PropertyGroup>
 
-  <!-- The kind's tags, which a project that sets no PackageTags gets (Packaging.targets); each kind's from its own property. -->
+  <!-- The kind's tags, which a project whose csproj sets no PackageTags gets (Packaging.targets); each kind's from its own property. -->
   <PropertyGroup>
     <__P__CodeAnalyzerPackageTags Condition="'$(__P__CodeAnalyzerPackageTags)'==''">roslyn;code-analysis;analyzer</__P__CodeAnalyzerPackageTags>
     <__P__SourceGeneratorPackageTags Condition="'$(__P__SourceGeneratorPackageTags)'==''">roslyn;code-analysis;source-generator</__P__SourceGeneratorPackageTags>

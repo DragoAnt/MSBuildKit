@@ -80,13 +80,14 @@ usage: da-sdk generate <config> [--check] [--force]
         {
             if (args[0] == "update") return Content.Update(positional[0], positional.ElementAtOrDefault(1), output, error);
             var (config, checkout) = (args[0] == "migrate" ? values.GetValueOrDefault("--config") : positional[0], values.GetValueOrDefault("--kit"));
-            // Before anything else of the configuration is read, for every command: a tool too old for the content says so and nothing more.
+            // Packs what generate wrote, so it needs no content.
+            if (args[0] == "pack") return Pack.Run(positional[0], positional.ElementAtOrDefault(1), values.GetValueOrDefault("--out"), output, error);
+            // Before anything else of the configuration is read: a tool too old for the content says so and nothing more.
             var kit = config == null && checkout == null ? Kit.OfPackage(Content.PinnedBy(positional[0]), positional[0]) : Kit.Of(config ?? "", checkout);
             return args[0] switch
             {
                 "generate" => Generator.Run(new GenerateOptions(positional[0], kit, values.ContainsKey("--check"), values.ContainsKey("--force")), output, error),
                 "test" => TestSdk.Run(positional[0], values.GetValueOrDefault("--package"), kit, output),
-                "pack" => Pack.Run(positional[0], positional.ElementAtOrDefault(1), values.GetValueOrDefault("--out"), output, error),
                 "docs" => Docs.Run(positional[0], values.GetValueOrDefault("--out"), kit, output),
                 _ => Migrate.Run(positional[0], config, kit, values.ContainsKey("--dry-run"), values.ContainsKey("--force"), output),
             };

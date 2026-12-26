@@ -32,4 +32,9 @@
     <!--#endif -->
   </PropertyGroup>
 
+  <!-- A package of a team has the tag team:<team>, written as a company file writes its own: added to those before it. -->
+  <PropertyGroup Condition="'$(___P__LoadedTeam)'!='' AND '$(__P__TeamNameTag)'!='false'">
+    <PackageTags>$(PackageTags);team:$(___P__LoadedTeam.ToLowerInvariant())</PackageTags>
+  </PropertyGroup>
+
 </Project>

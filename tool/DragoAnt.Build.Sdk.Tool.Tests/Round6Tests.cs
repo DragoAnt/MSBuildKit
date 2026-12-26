@@ -134,17 +134,17 @@ public sealed class Round6Tests : IDisposable
     }
 
     [Fact]
-    public void L6_a_Roslyn_kind_adds_its_tags_after_the_projects_own()
+    public void L6_a_Roslyn_kind_adds_its_tags_unless_the_csproj_sets_its_own()
     {
         var c = Copy("c");
-        var repo = ConsumerWinsTests.Repo(c, "repo", [("NWB_DefaultPackageTags", "portal")]);
+        var repo = ConsumerWinsTests.Repo(c, "repo", [("PackageTags", "portal")]);
         var analyzer = Project(repo, "My.Analyzers.csproj", "    <IsCodeAnalyzer>True</IsCodeAnalyzer>\n", "  <Import Project=\"$(CodeAnalyzerCommonPropsPath)\" />\n");
-        Assert.Equal("portal;roslyn;code-analysis;analyzer", Eval(repo, analyzer, "PackageTags")["PackageTags"]);
-        var own = ConsumerWinsTests.Repo(c, "own", [("PackageTags", "portal")]);
-        var ownAnalyzer = Project(own, "My.Analyzers.csproj", "    <IsCodeAnalyzer>True</IsCodeAnalyzer>\n", "  <Import Project=\"$(CodeAnalyzerCommonPropsPath)\" />\n");
+        Assert.Equal("portal;roslyn;code-analysis;analyzer", Eval(repo, analyzer, "PackageTags")["PackageTags"].Trim(';'));
+        var own = ConsumerWinsTests.Repo(c, "own", []);
+        var ownAnalyzer = Project(own, "My.Analyzers.csproj", "    <IsCodeAnalyzer>True</IsCodeAnalyzer>\n    <PackageTags>portal</PackageTags>\n", "  <Import Project=\"$(CodeAnalyzerCommonPropsPath)\" />\n");
         Assert.Equal("portal", Eval(own, ownAnalyzer, "PackageTags")["PackageTags"]);
         var bare = ConsumerWinsTests.Repo(c, "bare", []);
         var generator = Project(bare, "My.Generators.csproj", "    <IsSourceGenerator>true</IsSourceGenerator>\n", "  <Import Project=\"$(SourceGeneratorCommonPropsPath)\" />\n");
-        Assert.Equal("roslyn;code-analysis;source-generator", Eval(bare, generator, "PackageTags")["PackageTags"]);
+        Assert.Equal("roslyn;code-analysis;source-generator", Eval(bare, generator, "PackageTags")["PackageTags"].Trim(';'));
     }
 }
