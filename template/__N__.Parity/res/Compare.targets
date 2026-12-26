@@ -1,0 +1,199 @@
+<Project>
+
+  <!-- Built by itself, by the __P__CheckPackageParity target of Parity.targets; no project imports it. Compare reads who asks
+       for the packages of ParityOwn: every package in the restored graph, from the project.assets.json of each project of
+       ParitySolution (or ParityAssets alone), where NuGet has already picked the dependency group of the framework; and the
+       nuspecs of ParityDownloads, the packages of a source a PackageDownload brings beside the graph. Report prints one
+       finding: its properties are the finding, so MSBuild prints each finding once per build. -->
+  <PropertyGroup>
+    <_ReportRemoves>ParitySolution;ParityAssets;ParityNoWarn;ParityFramework;ParityMoniker;ParitySources;ParityPairs;ParityDownloads;ParityFolders;ParityOwn</_ReportRemoves>
+    <!-- "<framework>": { "<id>/<version>": { "type" opens a framework's part of the file. -->
+    <_Heading>\x22[^\x22]+\x22\s*:\s*\{(?=\s*\x22[^\x22/]+/[^\x22]+\x22\s*:\s*\{\s*\x22type\x22)</_Heading>
+  </PropertyGroup>
+
+  <Target Name="ReadAsks">
+    <ItemGroup>
+      <_Own Include="$(ParityOwn.Split('|'))" />
+      <_Own Source="Own" Id="$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '/.*$', ''))"
+            Range="$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '^[^/]*/|/[^/]*$', ''))"
+            Codes="$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '^.*/', ''))" />
+      <_Own Highest="$([System.Text.RegularExpressions.Regex]::Match('%(Range)', '[^,\[\]()\s]+(?=\s*[\])])').Value)" />
+      <_Source Include="$(ParitySources.Split(','))" />
+      <_Source Name="$([System.String]::Copy('%(Identity)').Split(':')[0])" Newer="$([System.String]::Copy('%(Identity)').Split(':')[1])"
+               Pattern="(?i)^(?:$([System.String]::Copy('%(Identity)').Split(':')[2]))" />
+      <_LastSourceFirst Include="@(_Source->Reverse())" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_OwnIds>@(_Own->'%(Id)', '|')</_OwnIds>
+      <_OwnIds>(?i)^(?:$(_OwnIds.Replace('.', '[.]')))$</_OwnIds>
+    </PropertyGroup>
+    <!-- A pair is a package that brings another in its own version, where the sources ask only for the other: an ask for that
+         one, but its own, counts for the package too. -->
+    <ItemGroup>
+      <_AnyPair Include="$(ParityPairs.Split('|'))" />
+      <_AnyPair Id="$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '/.*$', ''))" With="$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '^.*/', ''))" />
+      <_Pair Include="@(_AnyPair)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Id)', '$(_OwnIds)'))" />
+      <_Id Include="@(_Own->'%(Id)');@(_Pair->'%(With)')" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_Ids>@(_Id, '|')</_Ids>
+      <_Ids>$(_Ids.Replace('.', '\.'))</_Ids>
+      <_Asker>\x22[^\x22/]+/[^\x22]+\x22\s*:\s*\{\s*\x22type\x22\s*:\s*\x22package\x22\s*,\s*\x22dependencies\x22\s*:\s*\{[^{}]*?\x22(?i:$(_Ids))\x22\s*:[^{}]*\}</_Asker>
+      <_Framework>$(ParityFramework.Replace('.', '\.'))|$(ParityMoniker.Replace('.', '\.'))</_Framework>
+      <_Framework>(?s)\x22(?i:$(_Framework))\x22\s*:\s*\{;(?:(?!\x22[^\x22]+\x22\s*:\s*\{;).)*</_Framework>
+      <_SolutionFolder Condition="'$(ParitySolution)'!=''">$([System.IO.Path]::GetDirectoryName('$(ParitySolution)'))/</_SolutionFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <_Project Condition="'$(ParitySolution)'!=''" Include="$([System.Text.RegularExpressions.Regex]::Matches($([System.IO.File]::ReadAllText('$(ParitySolution)').Replace('\', '/')), '(?&lt;=\x22)[^\x22]+\.\w+proj(?=\x22)'))" />
+      <_AssetsFile Include="$(ParityAssets)" />
+      <_AssetsFile Include="$(_SolutionFolder)$([System.IO.Path]::GetDirectoryName('%(_Project.Identity)'))/obj/project.assets.json" Condition="'%(_Project.Identity)'!=''" />
+      <_AssetsFile Remove="@(_AssetsFile)" Condition="!Exists('%(FullPath)')" />
+      <!-- Of one file: the framework headings and the packages that ask for one of ours, in order; then our framework's part. -->
+      <_AssetsFile Asks="$([System.Text.RegularExpressions.Regex]::Matches($([System.IO.File]::ReadAllText('%(FullPath)')), '$(_Heading)|$(_Asker)'))" />
+      <_AnyAsker Include="$([System.Text.RegularExpressions.Regex]::Matches('%(_AssetsFile.Asks)', '$(_Asker)'))" />
+      <_AssetsFile Asks="$([System.Text.RegularExpressions.Regex]::Match('%(Asks)', '$(_Framework)').Value)" />
+      <_OurAsker Include="$([System.Text.RegularExpressions.Regex]::Matches('%(_AssetsFile.Asks)', '$(_Asker)'))" />
+      <_AskerText Include="@(_AnyAsker->Distinct())" On="Any" />
+      <_AskerText Include="@(_OurAsker->Distinct())" On="Ours" />
+      <_AskerText By="$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '(?s)^\x22([^\x22]+)\x22.*$', '$1'))" />
+    </ItemGroup>
+
+    <!-- Of one nuspec: the dependency group nearest to our framework, the compatible one no other compatible group may use. -->
+    <ItemGroup Condition="'$(ParityDownloads)'!=''">
+      <_Folder Include="$(ParityFolders.Split('|'))" />
+      <_Download Include="$(ParityDownloads.ToLowerInvariant().Split('|'))" />
+      <_Download Path="%(Identity)/$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '/.*$', '')).nuspec" />
+      <_NuspecPath Include="@(_Download->'%(Path)')" Folder="%(_Folder.Identity)" />
+      <_Nuspec Include="%(_NuspecPath.Folder)/%(_NuspecPath.Identity)" Condition="Exists('%(_NuspecPath.Folder)/%(_NuspecPath.Identity)')" />
+      <_Nuspec By="$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(FullPath)')), '(?s)^.*?&lt;id&gt;([^&lt;]+)&lt;.*?&lt;version&gt;([^&lt;]+)&lt;.*$', '$1/$2'))" />
+      <_GroupText Include="$([System.Text.RegularExpressions.Regex]::Matches($([System.IO.File]::ReadAllText('%(_Nuspec.FullPath)')), '(?s)&lt;group\s+targetFramework=\x22[^\x22]+\x22\s*(?:/&gt;|&gt;.*?&lt;/group&gt;)'))" By="%(_Nuspec.By)" />
+      <_GroupText For="$([System.Text.RegularExpressions.Regex]::Match('%(Identity)', '(?&lt;=targetFramework=\x22)[^\x22]+').Value)" />
+      <_Group Include="%(_GroupText.By)|%(_GroupText.For)" By="%(_GroupText.By)" For="%(_GroupText.For)" Text="%(_GroupText.Identity)"
+              Condition="'%(_GroupText.For)'!='' AND $([MSBuild]::IsTargetFrameworkCompatible('$(ParityFramework)', '%(_GroupText.For)'))" />
+      <_Compatible Include="@(_Group)" />
+      <_GroupPair Include="@(_Group)" NearBy="%(_Compatible.By)" Near="%(_Compatible.For)" />
+      <_FarGroup Include="@(_GroupPair)" Condition="'%(By)'=='%(NearBy)' AND '%(For)'!='%(Near)' AND $([MSBuild]::IsTargetFrameworkCompatible('%(Near)', '%(For)'))" />
+      <_NearGroup Include="@(_Group)" Exclude="@(_FarGroup)" />
+    </ItemGroup>
+
+    <!-- Each ask is '"<id>": "<version>"' or '<dependency id="<id>" version="<version>"'. Every version gets a Key that sorts
+         as text the way NuGet orders versions: four numbers of ten digits, then "~", or the prerelease part, below it. -->
+    <ItemGroup>
+      <_Read Include="$([System.Text.RegularExpressions.Regex]::Matches('%(_AskerText.Identity)', '\x22(?i:$(_Ids))\x22\s*:\s*\x22[^\x22]*\x22'))" By="%(_AskerText.By)" On="%(_AskerText.On)" />
+      <_Read Include="$([System.Text.RegularExpressions.Regex]::Matches('%(_NearGroup.Text)', '&lt;dependency\s+id=\x22(?i:$(_Ids))\x22\s+version=\x22[^\x22]*\x22'))" By="%(_NearGroup.By)" On="Ours" />
+      <_Read Id="$([System.Text.RegularExpressions.Regex]::Replace('%(Identity)', '(?s)^[^\x22]*\x22([^\x22]+)\x22.*$', '$1'))"
+             Range="$([System.Text.RegularExpressions.Regex]::Match('%(Identity)', '[^\x22]*(?=\x22$)').Value)" />
+      <_PairRead Include="@(_Read)" PairId="%(_Pair.Id)" With="%(_Pair.With)" />
+      <_Bound Include="@(_Own)" />
+      <_Bound Include="@(_Read)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_Read.Id)', '$(_OwnIds)'))" />
+      <_Bound Include="@(_PairRead)" Id="%(_PairRead.PairId)" Condition="'%(_PairRead.Id)'=='%(_PairRead.With)' AND !$([System.Text.RegularExpressions.Regex]::IsMatch('%(_PairRead.By)', '(?i)^%(_PairRead.PairId)/'))" />
+      <_Bound Lowest="$([System.Text.RegularExpressions.Regex]::Replace('%(Range)', '^\s*[\[(]?\s*([^,\[\]()\s]*).*$', '$1'))" />
+      <_Point Include="@(_Bound->'%(Lowest)')" />
+      <_Point Include="@(_Own->'%(Highest)')" Source="OwnHighest" />
+      <_Point Key="$([System.Text.RegularExpressions.Regex]::Match('%(Identity)', '^[^-+]*').Value).0.0.0"
+              Pre="$([System.Text.RegularExpressions.Regex]::Match('%(Identity)', '(?&lt;=^[^-+]*-)[^+]+').Value.ToLowerInvariant())" />
+      <_Point Key="$([System.Text.RegularExpressions.Regex]::Replace('%(Key)', '(?&lt;!\d)(?=\d)', '0000000000'))"
+              Pre="$([System.Text.RegularExpressions.Regex]::Replace('%(Pre)', '(?&lt;![^.])(?=\d+(\.|$))', '0000000000'))" />
+      <_Point Key="$([System.Text.RegularExpressions.Regex]::Replace('%(Key)', '\d*(\d{10})(?!\d)', '$1'))"
+              Pre="$([System.Text.RegularExpressions.Regex]::Replace('%(Pre)', '(?&lt;![^.])\d*(\d{10})(?![^.])', '$1').Replace('.', '!'))" />
+      <_Point Pre="~" Condition="'%(Pre)'==''" />
+      <_Point Key="$([System.Text.RegularExpressions.Regex]::Match('%(Key)', '^\d+\.\d+\.\d+\.\d+').Value)%(Pre)" />
+      <!-- An ask again for each source its package is of. -->
+      <_Ask Include="@(_Point)" Condition="'%(_Point.Source)'==''" />
+      <_SourceAsk Include="@(_Ask)" Source="%(_Source.Name)" Newer="%(_Source.Newer)" Pattern="%(_Source.Pattern)" />
+      <_Point Include="@(_SourceAsk)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_SourceAsk.By)', '%(_SourceAsk.Pattern)'))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Once per package id. -->
+  <Target Name="Compare" DependsOnTargets="ReadAsks" Outputs="%(_Point.Id)">
+    <PropertyGroup>
+      <_Asking>|@(_Point->WithMetadataValue('On', 'Ours')->Metadata('Source'), '|')|</_Asking>
+      <_First Condition="$(_Asking.Contains('|%(_LastSourceFirst.Name)|'))">%(_LastSourceFirst.Name)</_First>
+    </PropertyGroup>
+    <!-- The highest version the repository declares, and the highest asked for by the first source, by the sources whose newer
+         versions matter, on our framework and on any, and by everybody: the one no other of its group beats. -->
+    <ItemGroup>
+      <_Asked Include="@(_Point->WithMetadataValue('Source', 'Own'))" Group="Own" />
+      <_Asked Include="@(_Point->WithMetadataValue('Source', 'OwnHighest'))" Group="OwnHighest" />
+      <_Asked Include="@(_Point->WithMetadataValue('On', 'Ours')->WithMetadataValue('Source', '$(_First)'))" Group="First" Condition="'$(_First)'!=''" />
+      <_Asked Include="@(_Point->WithMetadataValue('On', 'Ours')->WithMetadataValue('Newer', 'warn'))" Group="Sources" />
+      <_Asked Include="@(_Point->WithMetadataValue('Newer', 'warn'))" Group="AnyFramework" />
+      <_Asked Include="@(_Point->WithMetadataValue('On', 'Ours'))" Group="Everybody" />
+      <_Every Include="@(_Asked->'%(Group)|%(Key)')" />
+      <_Version Include="@(_Every->Distinct())" />
+      <_VersionPair Include="@(_Every->Distinct())" OtherGroup="%(_Version.Group)" OtherKey="%(_Version.Key)" />
+      <_Beaten Include="@(_VersionPair)" Condition="'%(Group)'=='%(OtherGroup)' AND $([System.String]::CompareOrdinal('%(Key)', '%(OtherKey)')) &lt; 0" />
+      <_Top Include="@(_Version)" Exclude="@(_Beaten)" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_Id>@(_Point->WithMetadataValue('Source', 'Own')->Metadata('Id')->Distinct())</_Id>
+      <_OwnRange>@(_Point->WithMetadataValue('Source', 'Own')->Metadata('Range')->Distinct())</_OwnRange>
+      <_Codes>$(ParityNoWarn),@(_Point->WithMetadataValue('Source', 'Own')->Metadata('Codes'))</_Codes>
+      <_OwnKey>@(_Top->WithMetadataValue('Group', 'Own')->Metadata('Key'))</_OwnKey>
+      <_OwnHighestKey>@(_Top->WithMetadataValue('Group', 'OwnHighest')->Metadata('Key'))</_OwnHighestKey>
+      <_OwnHighestKey Condition="'$(_OwnHighestKey)'==''">$(_OwnKey)</_OwnHighestKey>
+      <_Key>@(_Top->WithMetadataValue('Group', 'First')->Metadata('Key'))</_Key>
+      <_SourcesKey>@(_Top->WithMetadataValue('Group', 'Sources')->Metadata('Key'))</_SourcesKey>
+      <_AnyKey>@(_Top->WithMetadataValue('Group', 'AnyFramework')->Metadata('Key'))</_AnyKey>
+      <_EverybodyKey>@(_Top->WithMetadataValue('Group', 'Everybody')->Metadata('Key'))</_EverybodyKey>
+      <!-- Who asks: the first on any framework, so each framework reports one finding in the same words, and MSBuild prints it once. -->
+      <_Ask>@(_Point->WithMetadataValue('Source', '$(_First)')->WithMetadataValue('Key', '$(_Key)')->'%(By)|%(Identity)|%(Newer)|%(With)', ',')|||</_Ask>
+      <_Ask>$(_Ask.Split(',')[0])</_Ask>
+      <_Later>@(_Point->WithMetadataValue('Newer', 'warn')->WithMetadataValue('Key', '$(_SourcesKey)')->'%(By)|%(Identity)|%(Source)', ',')||</_Later>
+      <_Later>$(_Later.Split(',')[0])</_Later>
+      <_Highest>@(_Point->WithMetadataValue('Key', '$(_EverybodyKey)')->HasMetadata('By')->'%(By)|%(Identity)', ',')|</_Highest>
+      <_Highest>$(_Highest.Split(',')[0])</_Highest>
+      <_Version>$(_Ask.Split('|')[1])</_Version>
+      <_Newer>$(_Ask.Split('|')[2])</_Newer>
+      <_HighestBy>$(_Highest.Split('|')[0].Replace('/', ' '))</_HighestBy>
+      <_HighestVersion>$(_Highest.Split('|')[1])</_HighestVersion>
+      <_Ranges>@(_Point->WithMetadataValue('On', 'Ours')->WithMetadataValue('Source', '$(_First)')->WithMetadataValue('Key', '$(_Key)')->Metadata('Range'))</_Ranges>
+
+      <!-- "[1.0.0, 2.0.0)" leaves its highest version out; an ask such as "[1.0.0, 2.0.0)" has one, "2.0.0" and "[2.0.0, )" none. -->
+      <_OwnBelowHighest>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_OwnRange)', '[^\s,]\s*\)$'))</_OwnBelowHighest>
+      <_Bounded>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_Ranges)', '[^\s,\[(]\s*[\])]'))</_Bounded>
+      <_Difference Condition="'$(_Key)'!='' AND $([System.String]::CompareOrdinal('$(_OwnHighestKey)', '$(_Key)')) &lt; 0">older</_Difference>
+      <_Difference Condition="'$(_Key)'!='' AND '$(_OwnHighestKey)'=='$(_Key)' AND $(_OwnBelowHighest)">older</_Difference>
+      <!-- Newer only when no project of the solution, on any framework, brings a higher ask. A bounded ask is NuGet's to check. -->
+      <_Difference Condition="'$(ParitySolution)'!='' AND '$(_Newer)'=='warn' AND $([System.String]::CompareOrdinal('$(_OwnKey)', '$(_Key)')) &gt; 0 AND $([System.String]::CompareOrdinal('$(_Key)', '$(_AnyKey)')) &gt;= 0 AND !$(_Bounded)">newer</_Difference>
+      <!-- Restore takes the highest ask of all: never name a version below it as the one to declare now. -->
+      <_Set>$(_Version)</_Set>
+      <_HighestAhead>$([System.String]::CompareOrdinal('$(_EverybodyKey)', '$(_Key)'))</_HighestAhead>
+      <_Set Condition="$(_HighestAhead) &gt; 0 AND '$(_Difference)'=='older'">$(_HighestVersion)</_Set>
+      <_Before Condition="$(_HighestAhead) &gt; 0 AND '$(_Difference)'=='older'">($(_HighestBy) needs $(_HighestVersion))</_Before>
+      <_Before Condition="$(_HighestAhead) &gt; 0 AND '$(_Difference)'=='newer'">first move $(_HighestBy), which needs $(_HighestVersion), to a version that needs no more than $(_Version), then</_Before>
+      <_Code Condition="'$(_Difference)'!=''">__C__PAR001</_Code>
+      <_Code Condition="'$(_Key)'!='' AND $([System.String]::CompareOrdinal('$(_SourcesKey)', '$(_Key)')) &gt; 0">__C__PAR002</_Code>
+      <_Finding>ParityCode=$(_Code);ParityId=$(_Id);ParityDeclared=$(_OwnRange);ParityBy=$(_Ask.Split('|')[0].Replace('/', ' '));ParityAsked=$(_Version);ParityWith=$(_Ask.Split('|')[3])</_Finding>
+      <_Finding Condition="'$(_Code)'=='__C__PAR001'">$(_Finding);ParityDifference=$(_Difference);ParitySet=$(_Set);ParityBefore=$(_Before)</_Finding>
+      <_Finding Condition="'$(_Code)'=='__C__PAR002'">$(_Finding);ParitySource=$(_First);ParityLaterBy=$(_Later.Split('|')[0].Replace('/', ' '));ParityLaterAsked=$(_Later.Split('|')[1]);ParityLater=$(_Later.Split('|')[2])</_Finding>
+    </PropertyGroup>
+    <MSBuild Projects="$(MSBuildThisFileFullPath)" Targets="Report" RemoveProperties="$(_ReportRemoves)" Properties="$(_Finding)"
+             Condition="'$(_Code)'!='' AND !$(_Codes.Contains('$(_Code)'))" />
+  </Target>
+
+  <Target Name="Report">
+    <PropertyGroup>
+      <_Place>$([System.IO.Path]::GetFileName('$(ParityFile)'))</_Place>
+      <_Before Condition="'$(ParityBefore)'!=''">$(ParityBefore) </_Before>
+      <_Kind>Version</_Kind>
+      <_Attribute>Version</_Attribute>
+      <_Or>delete that line when no project references $(ParityId) directly: it comes with $(ParityBy)</_Or>
+      <_Or Condition="'$(ParityWith)'!=''">take a version of $(ParityBy) that asks for $(ParityWith) $(ParityDeclared)</_Or>
+      <_Kind Condition="$(ParityFile.EndsWith('proj'))">Reference</_Kind>
+      <_Attribute Condition="$(ParityFile.EndsWith('proj'))">VersionOverride</_Attribute>
+      <_Or Condition="$(ParityFile.EndsWith('proj'))">delete VersionOverride to take the version of Directory.Packages.props</_Or>
+      <_AskedId>$([MSBuild]::ValueOrDefault('$(ParityWith)', '$(ParityId)'))</_AskedId>
+      <_AskedText Condition="'$(ParityWith)'!=''">$(ParityWith) </_AskedText>
+      <_AskedText>$(_AskedText)$(ParityAsked)</_AskedText>
+    </PropertyGroup>
+    <!-- __C__PAR001: the repository declares another version of a package than the first source that asks for it. -->
+    <Warning Condition="'$(ParityCode)'=='__C__PAR001'" Code="__C__PAR001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__par001"
+             File="$(ParityFile)" Text="__CHECK__" />
+    <!-- __C__PAR002: a later source asks for a higher version of a package the repository declares than the first one does. -->
+    <Warning Condition="'$(ParityCode)'=='__C__PAR002'" Code="__C__PAR002" HelpLink="$(__P__CodesHelpBaseUrl)#__c__par002"
+             File="$(ParityFile)" Text="__CHECK__" />
+  </Target>
+
+</Project>

@@ -1,0 +1,82 @@
+<Project>
+
+  <!-- keep: __N__.Sdk props: Directory.Build.props imports it with <Import Project="Sdk.props" Sdk="__N__.Sdk" />.
+       Everything this SDK loads in the props phase is listed below, in load order. The repository root is the
+       folder of the nearest global.json above the project unless __P__SlnFileDirectory says otherwise. -->
+  <PropertyGroup>
+    <!-- The repository's own values, before any default: a kind's default yields to them, never to the SDK's. -->
+    <___P__RepositoryIsPackable>$(IsPackable)</___P__RepositoryIsPackable>
+    <___P__RepositoryVersionPrefix>$(VersionPrefix)</___P__RepositoryVersionPrefix>
+    <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</__P__SlnFileDirectory>
+    <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'Directory.Build.props'))</__P__SlnFileDirectory>
+    <__P__SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(__P__SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</__P__SlnFileDirectory>
+    <!-- The csproj text without its XML comments, read once for the files that look into it. -->
+    <___P__CsprojCode Condition="Exists('$(MSBuildProjectFullPath)')">$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)')), '&lt;!--[\s\S]*?--&gt;', ''))</___P__CsprojCode>
+    <___P__TemplatesDefaulted Condition="'$(__P__Templates)'==''">true</___P__TemplatesDefaulted>
+    <__P__Templates Condition="'$(__P__Templates)'==''">$(__P__SlnFileDirectory)__LOCAL_FOLDER__/.local/</__P__Templates>
+  </PropertyGroup>
+
+  <!-- keep: The company's files, each optional. A value goes to the first that sets it: the repository (above the import), its team
+       (__P__Team), the company, the SDK. A team's files are read by its name in lower case; a name with no file is __C__TEAM001. -->
+  <PropertyGroup Condition="'$(__P__Team)'!=''">
+    <___P__TeamFile Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Team), '^[A-Za-z0-9._-]+$'))">$(MSBuildThisFileDirectory)../company/teams/$(__P__Team.ToLowerInvariant())</___P__TeamFile>
+    <___P__LoadedTeam Condition="'$(___P__TeamFile)'!='' AND (Exists('$(___P__TeamFile).props') OR Exists('$(___P__TeamFile).targets') OR Exists('$(___P__TeamFile).globalconfig'))">$(__P__Team)</___P__LoadedTeam>
+  </PropertyGroup>
+  <Import Project="$(___P__TeamFile).props" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).props')" />
+  <!-- generator:fixed-before -->
+  <PropertyGroup>
+    <!-- A repository or team that sets only ManufacturerName is its own full name too, never half the company's. -->
+    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">$(ManufacturerName)</FullManufacturerName>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)../company/init.props" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.props')" />
+  <!-- generator:fixed-after -->
+  <!--#if (Feature_Core_InitHooks) -->
+  <Import Project="$(__P__BeforeInitProps)" Condition="'$(__P__BeforeInitProps)' != '' and Exists('$(__P__BeforeInitProps)')" />
+  <!--#endif -->
+
+  <PropertyGroup>
+    <!-- What the repository, its team or the company set, before a CI module or the version engine does. -->
+    <___P__SetBuildNumber>$(__P__BuildNumber)</___P__SetBuildNumber>
+    <___P__SetVersionPrefix>$(VersionPrefix)</___P__SetVersionPrefix>
+    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">$(ManufacturerName)</FullManufacturerName>
+    <!--#if (Feature_Packaging_Icon) -->
+    <PackageIconPath Condition="'$(PackageIconPath)'=='' AND Exists('$(MSBuildThisFileDirectory)../company/package.icon.png')">$(MSBuildThisFileDirectory)../company/package.icon.png</PackageIconPath>
+    <!--#endif -->
+    <IsPackable Condition="'$(IsPackable)'==''">false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Rule severities. The files' own global_level decides between them, and an .editorconfig wins over both. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)'=='.csproj'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)../company/init.globalconfig" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.globalconfig')" />
+    <GlobalAnalyzerConfigFiles Include="$(___P__TeamFile).globalconfig" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).globalconfig')" />
+  </ItemGroup>
+
+  <!-- The module switches, __P__Module_<name>. The imports read the internal ___P__Module_<name> copies, so a
+       project file cannot switch a module off halfway. Core has none. -->
+  <PropertyGroup>
+    <!-- generator:module-switches -->
+  </PropertyGroup>
+
+  <!--#if (Module_Roslyn) -->
+  <!-- The Roslyn module's props are imported by the authoring csproj itself, never here. -->
+  <PropertyGroup>
+    <RoslynComponentCommonPropsPath Condition="'$(RoslynComponentCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(MSBuildThisFileDirectory)__N__.Roslyn/Roslyn.props</RoslynComponentCommonPropsPath>
+    <CodeAnalyzerCommonPropsPath Condition="'$(CodeAnalyzerCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(RoslynComponentCommonPropsPath)</CodeAnalyzerCommonPropsPath>
+    <CodeFixerCommonPropsPath Condition="'$(CodeFixerCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(RoslynComponentCommonPropsPath)</CodeFixerCommonPropsPath>
+    <SourceGeneratorCommonPropsPath Condition="'$(SourceGeneratorCommonPropsPath)'=='' AND '$(___P__Module_Roslyn)'=='true'">$(RoslynComponentCommonPropsPath)</SourceGeneratorCommonPropsPath>
+  </PropertyGroup>
+  <!--#endif -->
+
+  <!-- generator:module-props -->
+  <!--#if (Feature_Core_InitHooks) -->
+  <Import Project="$(__P__AfterInitProps)" Condition="'$(__P__AfterInitProps)' != '' and Exists('$(__P__AfterInitProps)')" />
+  <!--#endif -->
+
+  <PropertyGroup>
+    <___P__SdkIsPackable>$(IsPackable)</___P__SdkIsPackable>
+    <!--#if (Module_Packaging) -->
+    <___P__PropsPackageTags>$(PackageTags)</___P__PropsPackageTags>
+    <!--#endif -->
+  </PropertyGroup>
+
+</Project>

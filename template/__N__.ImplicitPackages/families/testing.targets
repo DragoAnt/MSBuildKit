@@ -1,0 +1,44 @@
+<Project>
+
+  <!-- The test stack, one version property per package. With __P__TestsSuitePackage a package of the repository's brings the
+       stack and its versions: none comes from here but the two of VSTest, which no such package brings. -->
+  <PropertyGroup>
+    <!--#if (Feature_Testing_Assertions) -->
+    <__P__PackageVersion_FluentAssertions Condition="'$(__P__PackageVersion_FluentAssertions)'==''">[7.2.2]</__P__PackageVersion_FluentAssertions>
+    <__P__PackageVersion_Shouldly Condition="'$(__P__PackageVersion_Shouldly)'==''">4.3.0</__P__PackageVersion_Shouldly>
+    <__P__PackageVersion_AwesomeAssertions Condition="'$(__P__PackageVersion_AwesomeAssertions)'==''">9.6.0</__P__PackageVersion_AwesomeAssertions>
+    <__P__PackageVersion_NSubstitute Condition="'$(__P__PackageVersion_NSubstitute)'==''">6.2.0</__P__PackageVersion_NSubstitute>
+    <__P__PackageVersion_NSubstituteAnalyzersCSharp Condition="'$(__P__PackageVersion_NSubstituteAnalyzersCSharp)'==''">1.0.17</__P__PackageVersion_NSubstituteAnalyzersCSharp>
+    <!--#endif -->
+    <__P__PackageVersion_MicrosoftNetTestSdk Condition="'$(__P__PackageVersion_MicrosoftNetTestSdk)'==''">18.13.0</__P__PackageVersion_MicrosoftNetTestSdk>
+    <__P__PackageVersion_MicrosoftTestingExtensionsTrxReport Condition="'$(__P__PackageVersion_MicrosoftTestingExtensionsTrxReport)'==''">2.5.3</__P__PackageVersion_MicrosoftTestingExtensionsTrxReport>
+    <__P__PackageVersion_MicrosoftTestingExtensionsCodeCoverage Condition="'$(__P__PackageVersion_MicrosoftTestingExtensionsCodeCoverage)'==''">18.12.0</__P__PackageVersion_MicrosoftTestingExtensionsCodeCoverage>
+    <__P__PackageVersion_XunitV3 Condition="'$(__P__PackageVersion_XunitV3)'==''">4.0.4</__P__PackageVersion_XunitV3>
+    <__P__PackageVersion_XunitV3Assert Condition="'$(__P__PackageVersion_XunitV3Assert)'==''">$(__P__PackageVersion_XunitV3)</__P__PackageVersion_XunitV3Assert>
+    <__P__PackageVersion_XunitV3ExtensibilityCore Condition="'$(__P__PackageVersion_XunitV3ExtensibilityCore)'==''">$(__P__PackageVersion_XunitV3)</__P__PackageVersion_XunitV3ExtensibilityCore>
+    <__P__PackageVersion_XunitRunnerVisualStudio Condition="'$(__P__PackageVersion_XunitRunnerVisualStudio)'==''">4.0.2</__P__PackageVersion_XunitRunnerVisualStudio>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="$(__P__PackageVersion_MicrosoftNetTestSdk)" VersionProperty="__P__PackageVersion_MicrosoftNetTestSdk" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="$(__P__PackageVersion_XunitRunnerVisualStudio)" VersionProperty="__P__PackageVersion_XunitRunnerVisualStudio" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(___P__BringsTestStack)'=='True'">
+    <!--#if (Feature_Testing_Assertions) -->
+    <PackageVersion Include="FluentAssertions" Version="$(__P__PackageVersion_FluentAssertions)" VersionProperty="__P__PackageVersion_FluentAssertions"
+                    Condition="'$(__P__TestsAssertions)'=='FluentAssertions'" />
+    <PackageVersion Include="Shouldly" Version="$(__P__PackageVersion_Shouldly)" VersionProperty="__P__PackageVersion_Shouldly"
+                    Condition="'$(__P__TestsAssertions)'=='Shouldly'" />
+    <PackageVersion Include="AwesomeAssertions" Version="$(__P__PackageVersion_AwesomeAssertions)" VersionProperty="__P__PackageVersion_AwesomeAssertions"
+                    Condition="'$(__P__TestsAssertions)'=='AwesomeAssertions'" />
+    <PackageVersion Include="NSubstitute" Version="$(__P__PackageVersion_NSubstitute)" VersionProperty="__P__PackageVersion_NSubstitute" />
+    <PackageVersion Include="NSubstitute.Analyzers.CSharp" Version="$(__P__PackageVersion_NSubstituteAnalyzersCSharp)" VersionProperty="__P__PackageVersion_NSubstituteAnalyzersCSharp" />
+    <!--#endif -->
+    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="$(__P__PackageVersion_MicrosoftTestingExtensionsTrxReport)" VersionProperty="__P__PackageVersion_MicrosoftTestingExtensionsTrxReport" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="$(__P__PackageVersion_MicrosoftTestingExtensionsCodeCoverage)" VersionProperty="__P__PackageVersion_MicrosoftTestingExtensionsCodeCoverage" />
+    <PackageVersion Include="xunit.v3;xunit.v3.mtp-v2" Version="$(__P__PackageVersion_XunitV3)" VersionProperty="__P__PackageVersion_XunitV3" />
+    <PackageVersion Include="xunit.v3.assert" Version="$(__P__PackageVersion_XunitV3Assert)" VersionProperty="__P__PackageVersion_XunitV3Assert" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="$(__P__PackageVersion_XunitV3ExtensibilityCore)" VersionProperty="__P__PackageVersion_XunitV3ExtensibilityCore" />
+  </ItemGroup>
+
+</Project>

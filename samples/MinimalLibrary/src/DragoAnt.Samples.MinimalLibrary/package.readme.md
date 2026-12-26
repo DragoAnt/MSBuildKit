@@ -1,6 +1,6 @@
 # DragoAnt.Samples.MinimalLibrary
 
-A minimal sample library that shows a package built with DragoAnt.MSBuildKit.
+A minimal sample library that shows a package built with DragoAnt.Build.Sdk.
 
 ## Getting started
 

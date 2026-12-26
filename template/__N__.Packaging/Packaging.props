@@ -1,0 +1,36 @@
+<Project>
+
+  <!-- Build settings every published package needs, set for all projects so a library and the
+       projects it references are built the same way. Each one yields to a value you set. -->
+  <PropertyGroup>
+    <EmbedUntrackedSources Condition="'$(EmbedUntrackedSources)'==''">true</EmbedUntrackedSources>
+    <Deterministic Condition="'$(Deterministic)'==''">true</Deterministic>
+    <!-- For a packed project alone, and before the .NET SDK, which defaults it to false; unset, a package's build files can
+         still turn it on. -->
+    <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)'=='' AND '$(IsPackable)'=='True'">True</GenerateDocumentationFile>
+    <!--#if (Feature_Packaging_CsprojDocumentation) -->
+    <!-- The csproj's body, still to come, packs the project. -->
+    <___P__CsprojPacks Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '(?i)&lt;IsPackable(\s[^&gt;]*)?&gt;\s*true\s*&lt;/'))">True</___P__CsprojPacks>
+    <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)'=='' AND '$(___P__CsprojPacks)'=='True'">True</GenerateDocumentationFile>
+    <!--#endif -->
+    <!-- keep: Normalizes the source paths in PDBs; only on CI, so local debugging keeps real paths. The two defaults are
+         written 'TRUE': Sdk.targets takes them back, spelled so, from a project that is not packed. -->
+    <___P__CiBuildDefault Condition="'$(ContinuousIntegrationBuild)'=='' AND '$(__P__IsDevEnv)'!='True'">true</___P__CiBuildDefault>
+    <ContinuousIntegrationBuild Condition="'$(___P__CiBuildDefault)'=='true'">TRUE</ContinuousIntegrationBuild>
+    <___P__SourcePathsDefault Condition="'$(___P__CiBuildDefault)'=='true' AND '$(DeterministicSourcePaths)'==''">true</___P__SourcePathsDefault>
+    <DeterministicSourcePaths Condition="'$(___P__CiBuildDefault)'=='true' AND '$(DeterministicSourcePaths)'==''">TRUE</DeterministicSourcePaths>
+
+    <!--#if (Feature_Packaging_NuGetAudit) -->
+    <NuGetAudit Condition="'$(NuGetAudit)'==''">true</NuGetAudit>
+    <NuGetAuditMode Condition="'$(NuGetAuditMode)'==''">all</NuGetAuditMode>
+    <NuGetAuditLevel Condition="'$(NuGetAuditLevel)'==''">low</NuGetAuditLevel>
+    <!--#endif -->
+
+    <!--#if (Feature_Packaging_ReleaseNotes) -->
+    <!-- The releases page the release notes link to. `auto` derives it from the repository host;
+         set it empty in the csproj (or -p:__P__ReleasesUrl=) to leave the link out. -->
+    <__P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'==''">auto</__P__ReleasesUrl>
+    <!--#endif -->
+  </PropertyGroup>
+
+</Project>

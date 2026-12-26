@@ -1,0 +1,58 @@
+<Project>
+
+  <!-- Testing: which projects are tests, and the Microsoft.Testing.Platform switches. Both live in props:
+       restore and the test framework packages' own .targets read them before Directory.Build.targets runs.
+       A project is a runnable test project when its name matches __P__TestsProjectNameRegex or its csproj
+       declares <IsTestsProject>True</IsTestsProject>, a test helper library likewise with
+       __P__TestsLibProjectNameRegex or <IsTestsLibProject>True</IsTestsLibProject>; the csproj text is read
+       here because its body comes after this file. -->
+  <PropertyGroup>
+    <__P__TestingFramework Condition="'$(__P__TestingFramework)'==''">xunit.v3</__P__TestingFramework>
+    <!--#if (Feature_Testing_Assertions) -->
+    <__P__TestsAssertions Condition="'$(__P__TestsAssertions)'==''">AwesomeAssertions</__P__TestsAssertions>
+    <__P__TestsMocking Condition="'$(__P__TestsMocking)'==''">NSubstitute</__P__TestsMocking>
+    <!--#endif -->
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(___P__CsprojCode.Contains('IsTests'))">
+    <!--#if (!TestsCsprojRefused) -->
+    <IsTestsProject Condition="'$(IsTestsProject)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;IsTestsProject\s*&gt;\s*true\s*&lt;/IsTestsProject\s*&gt;', RegexOptions.IgnoreCase))">True</IsTestsProject>
+    <!--#endif -->
+    <IsTestsLibProject Condition="'$(IsTestsLibProject)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;IsTestsLibProject\s*&gt;\s*true\s*&lt;/IsTestsLibProject\s*&gt;', RegexOptions.IgnoreCase))">True</IsTestsLibProject>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <__P__TestsProjectNameRegex Condition="'$(__P__TestsProjectNameRegex)'==''">\.(Tests(\.Integration|\.Unit)?|IntegrationTests|UnitTests)$</__P__TestsProjectNameRegex>
+    <__P__IsTestsProjectAutoDetected Condition="'$(__P__IsTestsProjectAutoDetected)'==''
+                                                  AND '$(IsTestsProject)'==''
+                                                  AND '$(__P__DisableTestsProjectAutoDetect)'!='true'
+                                                  AND '$(__P__TestsProjectNameRegex)'!=''">$([System.Text.RegularExpressions.Regex]::IsMatch($(MSBuildProjectName), $(__P__TestsProjectNameRegex)))</__P__IsTestsProjectAutoDetected>
+    <IsTestsProject Condition="'$(IsTestsProject)'=='' AND '$(__P__IsTestsProjectAutoDetected)'=='True'">True</IsTestsProject>
+
+    <!-- Test helper libraries: shared fixtures and base classes that are not runnable themselves. -->
+    <__P__TestsLibProjectNameRegex Condition="'$(__P__TestsLibProjectNameRegex)'==''">\.(TestsSuite|TestsFixtures|Fixtures)$</__P__TestsLibProjectNameRegex>
+    <__P__IsTestsLibProjectAutoDetected Condition="'$(__P__IsTestsLibProjectAutoDetected)'==''
+                                                     AND '$(__P__DisableTestsLibProjectAutoDetect)'!='true'
+                                                     AND '$(__P__TestsLibProjectNameRegex)'!=''">$([System.Text.RegularExpressions.Regex]::IsMatch($(MSBuildProjectName), $(__P__TestsLibProjectNameRegex)))</__P__IsTestsLibProjectAutoDetected>
+    <IsTestsLibProject Condition="'$(IsTestsLibProject)'=='' AND '$(__P__IsTestsLibProjectAutoDetected)'=='True'">True</IsTestsLibProject>
+
+    <___P__TestsProjectNameRegex_Shared>$(__P__TestsProjectNameRegex)</___P__TestsProjectNameRegex_Shared>
+    <!--#if (Feature_Testing_InternalsVisibleTo) -->
+    <___P__TestsLibProjectNameRegex_Shared>$(__P__TestsLibProjectNameRegex)</___P__TestsLibProjectNameRegex_Shared>
+    <!--#endif -->
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)res/TestsProject.props" Condition="'$(IsTestsProject)'=='True' AND '$(IsTestsLibProject)'!='True'" />
+
+  <!-- A project the name rule misses imports one of these at the top of its csproj: a runnable test project, a test helper library. -->
+  <PropertyGroup>
+    <TestsProjectCommonPropsPath Condition="'$(TestsProjectCommonPropsPath)'==''">$(MSBuildThisFileDirectory)res/TestsEndpoint.props</TestsProjectCommonPropsPath>
+    <TestsLibProjectCommonPropsPath Condition="'$(TestsLibProjectCommonPropsPath)'==''">$(MSBuildThisFileDirectory)res/TestsLibEndpoint.props</TestsLibProjectCommonPropsPath>
+  </PropertyGroup>
+
+  <!-- What the props phase knew: a test project known only later misses the wiring above (__C__TEST013). -->
+  <PropertyGroup>
+    <___P__TestsProjectKnownInProps>$(IsTestsProject)</___P__TestsProjectKnownInProps>
+  </PropertyGroup>
+
+</Project>

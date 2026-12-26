@@ -1,0 +1,64 @@
+<Project>
+
+  <!-- The package versions a repository declares itself against the ones its sources ask for, the first source that asks
+       for a package (__C__PAR001, __C__PAR002). A source is a set of packages, by id, and what it asks for is what those of
+       them in the restored graph, or named by a PackageDownload, depend on:
+         <__P__ParitySource Include="platform" Packages="Contoso.Platform;Contoso.Platform.*" />
+       Microsoft's packages are the last source; a version newer than theirs is normal, as a patch can be ahead. -->
+  <PropertyGroup>
+    <__P__ParityMicrosoft Condition="'$(__P__ParityMicrosoft)'==''">True</__P__ParityMicrosoft>
+  </PropertyGroup>
+
+  <!-- res/Compare.targets compares. Every project calls it with the same properties, and MSBuild builds one file with one set
+       of properties once, so it runs once per build and target framework. Not in a design-time build, nor before a restore. -->
+  <Target Name="__P__CheckPackageParity" BeforeTargets="CoreCompile"
+          Condition="'$(ManagePackageVersionsCentrally)'=='true' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true' AND Exists('$(ProjectAssetsFile)')">
+    <PropertyGroup>
+      <!-- The solution, when it is what builds: only all its projects together know the highest version anyone asks for. It
+           is read with the default place of the assets files, so a project that has another compares alone. -->
+      <___P__ParityAssets>$([System.IO.Path]::GetFullPath('$(ProjectAssetsFile)'))</___P__ParityAssets>
+      <___P__ParityDefaultAssets>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/obj/project.assets.json'))</___P__ParityDefaultAssets>
+      <___P__ParitySolution Condition="'$(___P__ParityAssets)'=='$(___P__ParityDefaultAssets)' AND Exists('$(SolutionPath)')">$(SolutionPath)</___P__ParitySolution>
+      <___P__ParityAssets Condition="'$(___P__ParitySolution)'!=''"></___P__ParityAssets>
+      <!-- The comparison builds by itself, so it is told which of its codes the project makes errors. -->
+      <___P__ParityErrors>$([System.Text.RegularExpressions.Regex]::Replace(';$(WarningsAsErrors);$(MSBuildWarningsAsErrors);', '(?s)(__C__PAR00[12])|.', '$1').Replace('__C__PAR', '%3B__C__PAR'))</___P__ParityErrors>
+      <___P__ParityNoWarn>$([System.Text.RegularExpressions.Regex]::Replace(';$(NoWarn);', '(?s)(__C__PAR00[12])|.', '$1'))</___P__ParityNoWarn>
+    </PropertyGroup>
+    <!-- A source's ids as the start of a regular expression on "<id>/<version>". -->
+    <ItemGroup>
+      <___P__ParitySource Include="@(__P__ParitySource)" />
+      <___P__ParitySource Include="Microsoft" Packages="Microsoft.*;System.*" Newer="ignore" Condition="'$(__P__ParityMicrosoft)'=='True'" />
+      <___P__ParitySource Newer="warn" Condition="'%(___P__ParitySource.Newer)'!='ignore'" />
+      <___P__ParitySource Pattern="$([System.String]::Copy('%(Packages);').Replace(' ', '').Replace('.', '[.]').Replace('*;', '|').Replace(';', '/|').TrimEnd('|'))" />
+      <___P__ParityListed Include="@(___P__ParitySource)" Exclude="Microsoft" />
+    </ItemGroup>
+    <PropertyGroup>
+      <___P__ParityListedIds>(?i)^(?:@(___P__ParityListed->'%(Pattern)|', '')/)</___P__ParityListedIds>
+    </PropertyGroup>
+    <!-- "<id>/<version>" and the codes silenced on the item. Not compared: the SDK's versions, the packages of the listed
+         sources, which a repository raises itself, and a floating or missing version. A VersionOverride is the project's
+         own version, unless it repeats the central one. -->
+    <ItemGroup>
+      <___P__ParityCentral Include="@(PackageVersion->'%(Identity)/%(Version)')" />
+      <___P__ParityDeclared Include="@(PackageVersion->'%(Identity)/%(Version)')" Condition="'%(PackageVersion.SdkFile)'==''"
+                             File="$(DirectoryPackagesPropsPath)" Codes="%(PackageVersion.NoWarn)" />
+      <___P__ParityDeclared Include="@(PackageReference->HasMetadata('VersionOverride')->'%(Identity)/%(VersionOverride)')" Exclude="@(___P__ParityCentral)"
+                             File="$(MSBuildProjectFullPath)" Codes="%(PackageReference.NoWarn)" />
+      <___P__ParityOwn Include="@(___P__ParityDeclared)" Codes="$([System.String]::Copy('%(Codes)').Replace(';', ','))"
+                        Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(Identity)', '$(___P__ParityListedIds)|[*]|/$'))" />
+      <___P__ParityDownload Include="@(PackageDownload->'%(Identity)/%(Version)')"
+                             Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(PackageDownload.Identity)/', '$(___P__ParityListedIds)'))" />
+      <___P__ParityFile Include="%(___P__ParityOwn.File)" Own="@(___P__ParityOwn->'%(Identity)/%(Codes)', '|')" Condition="'@(___P__ParityOwn)'!=''" />
+    </ItemGroup>
+    <PropertyGroup>
+      <___P__ParityDownloads>@(___P__ParityDownload, '|')</___P__ParityDownloads>
+      <___P__ParityCall>ParitySolution=$(___P__ParitySolution);ParityAssets=$(___P__ParityAssets);ParityNoWarn=$(___P__ParityNoWarn);ParityFramework=$(TargetFramework);ParityMoniker=$(TargetFrameworkMoniker);MSBuildWarningsAsErrors=$(___P__ParityErrors)</___P__ParityCall>
+      <___P__ParityCall>$(___P__ParityCall);ParitySources=@(___P__ParitySource->'%(Identity):%(Newer):%(Pattern)', ',');ParityPairs=@(__P__ParityPair->'%(Identity)/%(With)', '|');__P__CodesHelpBaseUrl=$(__P__CodesHelpBaseUrl)</___P__ParityCall>
+      <___P__ParityCall Condition="'$(___P__ParityDownloads)'!=''">$(___P__ParityCall);ParityDownloads=$(___P__ParityDownloads.Replace('[', '').Replace(']', ''));ParityFolders=$(NuGetPackageFolders.Replace(';', '|'))</___P__ParityCall>
+    </PropertyGroup>
+    <MSBuild Projects="$(MSBuildThisFileDirectory)res/Compare.targets" Targets="Compare" Condition="'@(___P__ParityFile)'!='' AND '@(___P__ParitySource)'!=''"
+             RemoveProperties="Configuration;Platform;TargetFramework;RuntimeIdentifier;SelfContained;PublishDir;OutDir"
+             Properties="$(___P__ParityCall);ParityFile=%(___P__ParityFile.Identity);ParityOwn=%(___P__ParityFile.Own)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <ManufacturerName>Fabrikam</ManufacturerName>
+    <FBSDK_TeamRequired>true</FBSDK_TeamRequired>
+  </PropertyGroup>
+</Project>

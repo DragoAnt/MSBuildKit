@@ -1,0 +1,30 @@
+# An example configuration: Contoso's own copy of the kit, Contoso.Build.Sdk (the package id is <prefix>.Sdk).
+# Generate it with the SDK generator: generate samples/CompanyCopy/sdk.yml   (writes samples/CompanyCopy/Sdk/)
+# Every key is described in docs/how-tos/generate-sdk.md. The company's values are no keys: company/init.props has them
+# (docs/how-tos/customizing.md).
+
+sdk: 11.0.0-beta.6
+prefix: Contoso.Build
+property-prefix: CTSDK_
+code-prefix: CTSDK
+# The codes page of the SDK's docs site (its Markdown is Sdk/docs/codes.md): a code's HelpLink lands on its section.
+help-url: https://contoso.example/build/codes.html
+
+# The CI the company builds on: its module is on, and nothing of the other CI vendor is in the copy.
+ci: gitlab
+
+# Modules: on, or off, and then nothing of it is in the copy. A module that is on runs in every repository; company/init.props can say
+# <CTSDK_Module_EF Condition="'$(CTSDK_Module_EF)'==''">false</CTSDK_Module_EF>, for the repositories to switch on.
+module:
+  Roslyn: on
+  Parity: on
+  EF: off
+
+# Features the copy does not have.
+feature:
+  Core.PrereleaseCheck: off
+  Testing.Scaffold: off
+
+# A kit property under a name of the company's own.
+rename:
+  IsStableBranchRegex: CTSDK_StableBranchRegex

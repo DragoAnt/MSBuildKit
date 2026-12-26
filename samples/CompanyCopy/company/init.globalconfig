@@ -1,0 +1,5 @@
+is_global = true
+global_level = 1
+
+# Call the async method where there is one.
+dotnet_diagnostic.CA1849.severity = suggestion

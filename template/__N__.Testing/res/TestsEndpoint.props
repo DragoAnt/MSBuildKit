@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- The explicit endpoint of a runnable test project the name rule misses: <Import Project="$(TestsProjectCommonPropsPath)" />
+       at the top of the csproj makes it one, wired as if the props phase had known it. -->
+  <PropertyGroup>
+    <___P__TestsProjectEndpoint>True</___P__TestsProjectEndpoint>
+    <IsTestsProject>True</IsTestsProject>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)TestsProject.props" Condition="'$(___P__TestsProjectWired)'!='True' AND '$(IsTestsLibProject)'!='True'" />
+
+</Project>

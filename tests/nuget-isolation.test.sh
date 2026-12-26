@@ -37,7 +37,7 @@ mkpkg "$src" loop.ipv6 1.0.0 'https://[::1]:8443/v3/index.json'
 mkpkg "$src" plain.http 1.0.0 http://feed.example.org/v3/index.json
 mkpkg "$src" local.windows 1.0.0 'C:\\src\\repo\\dist\\feed'
 mkpkg "$src" local.posix 1.0.0 /home/user/repo/dist/manager/feed
-mkpkg "$src" dragoant.msbuildkit.manager 1.0.0 "$nuget_org"
+mkpkg "$src" dragoant.build.manager 1.0.0 "$nuget_org"
 mkpkg "$src" dragoant.fixture.cacheprobe 1.0.0 "$nuget_org"
 mkpkg "$src" dragoant.samples.minimallibrary 0.1.0 "$nuget_org"
 mkpkg "$src" no.metadata 1.0.0 none
@@ -52,9 +52,9 @@ got=$(cd "$shared" && find . -mindepth 2 -maxdepth 2 -type d ! -path './.staging
 
 src="$t/p/run"; shared="$t/p/shared"
 mkpkg "$src" newtonsoft.json 13.0.3 "$nuget_org"
-mkpkg "$src" dragoant.msbuildkit.manager 1.0.0 "$nuget_org"
+mkpkg "$src" dragoant.build.manager 1.0.0 "$nuget_org"
 moved=$(MSBUILDKIT_TESTS_KIT_PACKAGE_PREFIXES='Newtonsoft.' ni_harvest "$src" "$shared") || moved=error
-[ -d "$shared/dragoant.msbuildkit.manager/1.0.0" ] && [ ! -d "$shared/newtonsoft.json" ] \
+[ -d "$shared/dragoant.build.manager/1.0.0" ] && [ ! -d "$shared/newtonsoft.json" ] \
   && pass "MSBUILDKIT_TESTS_KIT_PACKAGE_PREFIXES replaces the kit prefixes" || bad "the prefix override was ignored (moved $moved)"
 
 src="$t/k/run"; shared="$t/k/shared"
@@ -183,20 +183,20 @@ hits=$(ni_hardcoded "$machine" "$scan" | sed 's|^.*/scan/||; s|:.*||' | LC_ALL=C
 
 # --- the machine-folder guard --------------------------------------------------------------------
 fake="$t/fake-machine"
-mkpkg "$fake" dragoant.msbuildkit.manager 0.1.0 "$nuget_org"
+mkpkg "$fake" dragoant.build.manager 0.1.0 "$nuget_org"
 mkpkg "$fake" newtonsoft.json 13.0.3 "$nuget_org"
 ni_snapshot "$fake" > "$t/before"
-[ "$(cut -d' ' -f1 "$t/before")" = dragoant.msbuildkit.manager/0.1.0 ] && pass "the snapshot lists the kit packages only" || bad "snapshot: $(cat "$t/before")"
+[ "$(cut -d' ' -f1 "$t/before")" = dragoant.build.manager/0.1.0 ] && pass "the snapshot lists the kit packages only" || bad "snapshot: $(cat "$t/before")"
 mkdir -p "$t/feed"
 printf 'built probe\n' > "$t/feed/probe.nupkg"; printf 'built other\n' > "$t/feed/other.nupkg"
 printf '%s %s\n' dragoant.fixture.cacheprobe/1.0.0 "$(ni_hash "$t/feed/probe.nupkg")" badpackage/1.0.0 "$(ni_hash "$t/feed/other.nupkg")" > "$t/packed"
 ni_guard "$fake" "$t/before" "$t/packed" > "$t/guard.clean" && [ ! -s "$t/guard.clean" ] && pass "the guard is quiet when nothing changed" || bad "guard on an unchanged folder: $(cat "$t/guard.clean")"
 mkpkg "$fake" dragoant.fixture.cacheprobe 1.0.0 none; cp "$t/feed/probe.nupkg" "$fake/dragoant.fixture.cacheprobe/1.0.0/dragoant.fixture.cacheprobe.1.0.0.nupkg"
 mkpkg "$fake" badpackage 1.0.0 none; cp "$t/feed/other.nupkg" "$fake/badpackage/1.0.0/badpackage.1.0.0.nupkg"
-printf 'changed\n' > "$fake/dragoant.msbuildkit.manager/0.1.0/dragoant.msbuildkit.manager.0.1.0.nupkg"
+printf 'changed\n' > "$fake/dragoant.build.manager/0.1.0/dragoant.build.manager.0.1.0.nupkg"
 mkpkg "$fake" newtonsoft.json 13.0.4 "$nuget_org"
 if ni_guard "$fake" "$t/before" "$t/packed" > "$t/guard.red"; then bad "the guard passed a changed machine folder"; fi
-for want in "added dragoant.fixture.cacheprobe/1.0.0 (the run packed it)" "changed dragoant.msbuildkit.manager/0.1.0" "holds badpackage/1.0.0, which the run packed"; do
+for want in "added dragoant.fixture.cacheprobe/1.0.0 (the run packed it)" "changed dragoant.build.manager/0.1.0" "holds badpackage/1.0.0, which the run packed"; do
   grep -qxF "$want" "$t/guard.red" && pass "the guard reports: $want" || bad "the guard missed '$want': $(tr '\n' ';' < "$t/guard.red")"
 done
 grep -q newtonsoft "$t/guard.red" && bad "the guard reported a third-party package" || pass "the guard ignores third-party packages"
@@ -233,19 +233,19 @@ esac
 for l in "$link" "$linked_parent"; do rm "$l" 2> /dev/null || rmdir "$l"; done
 
 # --- one kit-package predicate, exact on id boundaries --------------------------------------------
-kit=$(printf '%s\n' dragoant.msbuildkit DragoAnt.MSBuildKit.Manager dragoant.msbuildkitfoo dragoant.fixture.cacheprobe dragoant.fixtures newtonsoft.json | ni_filter_ids kit | tr '\n' ' ')
-[ "$kit" = "dragoant.msbuildkit DragoAnt.MSBuildKit.Manager dragoant.fixture.cacheprobe " ] \
+kit=$(printf '%s\n' dragoant.build DragoAnt.Build.Manager dragoant.buildfoo dragoant.fixture.cacheprobe dragoant.fixtures newtonsoft.json | ni_filter_ids kit | tr '\n' ' ')
+[ "$kit" = "dragoant.build DragoAnt.Build.Manager dragoant.fixture.cacheprobe " ] \
   && pass "a kit prefix matches the id itself and ids under it, in any case, and no longer id" || bad "kit ids: '$kit'"
-other=$(printf '%s\n' dragoant.msbuildkit dragoant.msbuildkitfoo newtonsoft.json | ni_filter_ids other | tr '\n' ' ')
-[ "$other" = "dragoant.msbuildkitfoo newtonsoft.json " ] && pass "every id is a kit package or not, never both" || bad "other ids: '$other'"
+other=$(printf '%s\n' dragoant.build dragoant.buildfoo newtonsoft.json | ni_filter_ids other | tr '\n' ' ')
+[ "$other" = "dragoant.buildfoo newtonsoft.json " ] && pass "every id is a kit package or not, never both" || bad "other ids: '$other'"
 
 # --- a shared folder that already holds a kit package ---------------------------------------------
 shared="$t/stale/shared"
 mkpkg "$shared" newtonsoft.json 13.0.3 "$nuget_org"; mkdir -p "$shared/.staging"
 ni_check_shared_content "$shared" 2> /dev/null && pass "a shared folder of third-party packages is accepted" || bad "a clean shared folder was refused"
-mkpkg "$shared" dragoant.msbuildkit.manager 0.1.0 "$nuget_org"
+mkpkg "$shared" dragoant.build.manager 0.1.0 "$nuget_org"
 if ni_check_shared_content "$shared" 2> "$t/stale.log"; then bad "a shared folder holding a kit package was accepted"
-else grep -q "dragoant.msbuildkit.manager" "$t/stale.log" && pass "a shared folder holding a kit package is refused by name" || bad "refusal without the package: $(cat "$t/stale.log")"; fi
+else grep -q "dragoant.build.manager" "$t/stale.log" && pass "a shared folder holding a kit package is refused by name" || bad "refusal without the package: $(cat "$t/stale.log")"; fi
 (
   here="$repo"
   ni_machine_folder() { printf '%s\n' "$machine"; }

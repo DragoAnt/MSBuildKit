@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup>
+    <PackageVersion Include="Fabrikam.Tools;Fabrikam.Tools.Abstractions" Version="$(FBSDK_ToolsVersion)" VersionProperty="FBSDK_ToolsVersion" />
+  </ItemGroup>
+</Project>

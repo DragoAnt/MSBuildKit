@@ -1,0 +1,39 @@
+<Project>
+
+  <!-- In the package, and off until a repository switches them on. -->
+  <PropertyGroup>
+    <DASDK_Module_Roslyn Condition="'$(DASDK_Module_Roslyn)'==''">false</DASDK_Module_Roslyn>
+    <DASDK_Module_EF Condition="'$(DASDK_Module_EF)'==''">false</DASDK_Module_EF>
+    <DASDK_Module_Parity Condition="'$(DASDK_Module_Parity)'==''">false</DASDK_Module_Parity>
+  </PropertyGroup>
+
+  <!-- The published package is neutral: what is built with it carries no name, licence or icon of this owner and gets no rule of
+       his. The package itself does, and so do his repositories, which set DASDK_OwnerDefaults to true above the Sdk.props import. -->
+  <PropertyGroup Condition="'$(DASDK_OwnerDefaults)'=='true' OR '$(MSBuildProjectName)'=='DragoAnt.Build.Sdk'">
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">DragoAnt</ManufacturerName>
+    <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">MIT</PackageLicenseExpression>
+    <PackageIconPath Condition="'$(PackageIconPath)'==''">$(MSBuildThisFileDirectory)owner.icon.png</PackageIconPath>
+
+    <DASDK_PrereleasePackagePrefix Condition="'$(DASDK_PrereleasePackagePrefix)'==''">DragoAnt.</DASDK_PrereleasePackagePrefix>
+    <DASDK_IsStableBranchRegex Condition="'$(DASDK_IsStableBranchRegex)'==''">^(main|release/.+)$</DASDK_IsStableBranchRegex>
+
+    <!-- Libraries are the norm in these repositories; test and sample projects opt out. -->
+    <IsPackable Condition="'$(IsPackable)'==''">True</IsPackable>
+
+    <TreatWarningsAsErrors Condition="'$(TreatWarningsAsErrors)'==''">True</TreatWarningsAsErrors>
+    <!-- CS1591: public members without XML docs. xUnit1051: CancellationToken overloads in tests. -->
+    <NoWarn>CS1591;xUnit1051;$(NoWarn)</NoWarn>
+    <!-- A newly disclosed vulnerability in a dependency stays a warning, so the fix can be
+         scheduled instead of blocking every build. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!-- What nuget.org shows of the package. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)'=='DragoAnt.Build.Sdk'">
+    <Description>MSBuild SDK: versioning, packaging defaults, testing defaults and local files for every project of a repository.</Description>
+    <PackageTags>$(PackageTags);nuget;packaging;versioning</PackageTags>
+    <!-- For people; the tool reads the file. -->
+    <PackageTags Condition="Exists('$(MSBuildProjectDirectory)/../template/tool-version')">$(PackageTags);da-sdk-tool-$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../template/tool-version').Trim())</PackageTags>
+  </PropertyGroup>
+
+</Project>

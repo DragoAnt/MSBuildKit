@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RollForward>Major</RollForward>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>da-sdk</ToolCommandName>
+    <PackageId>DragoAnt.Build.Sdk.Tool</PackageId>
+    <AssemblyName>da-sdk</AssemblyName>
+    <RootNamespace>DragoAnt.Build.Sdk.Tool</RootNamespace>
+    <Version Condition="'$(Version)'==''">1.0.0-local</Version>
+    <Authors>DragoAnt</Authors>
+    <Description>da-sdk, the tool of DragoAnt.Build.Sdk: generates a company's own copy of the MSBuild SDK from one YAML file, tests, packs and documents it, and migrates a git repository to an SDK.</Description>
+    <PackageTags>msbuild sdk generator migration</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/DragoAnt/MSBuildKit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/DragoAnt/MSBuildKit</RepositoryUrl>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.TemplateEngine.Edge" Version="10.0.405" />
+    <PackageReference Include="Microsoft.TemplateEngine.Orchestrator.RunnableProjects" Version="10.0.405" />
+    <PackageReference Include="Microsoft.TemplateEngine.IDE" Version="10.0.405" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DragoAnt.Build.Sdk.Tool.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

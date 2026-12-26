@@ -1,0 +1,26 @@
+<Project>
+  <!-- doc: Contoso's values. One without a condition is fixed: a repository, a team or a project that sets it stops. One with a condition is a
+       default: what a repository sets above the Sdk.props import wins, then its team's file (teams/). -->
+
+  <PropertyGroup>
+    <!-- The owner of every package; Authors, Company and Copyright follow from it. -->
+    <ManufacturerName>Contoso</ManufacturerName>
+    <FullManufacturerName>Contoso Ltd</FullManufacturerName>
+    <PackageLicenseExpression Condition="'$(PackageLicenseExpression)'=='' AND '$(PackageLicenseFile)'==''">MIT</PackageLicenseExpression>
+    <PackageProjectUrl Condition="'$(PackageProjectUrl)'==''">https://contoso.example/packages</PackageProjectUrl>
+    <!-- doc: Tags add up: the repository's, its team's, these. -->
+    <PackageTags>$(PackageTags);contoso</PackageTags>
+    <CTSDK_GitLabHost>git.contoso.example</CTSDK_GitLabHost>
+
+    <!-- Libraries are packages, versions come from the release tag, and warnings are errors but for a vulnerability published overnight. -->
+    <IsPackable Condition="'$(IsPackable)'==''">true</IsPackable>
+    <CTSDK_VersionStrategy Condition="'$(CTSDK_VersionStrategy)'==''">ReleaseTag</CTSDK_VersionStrategy>
+    <TreatWarningsAsErrors Condition="'$(TreatWarningsAsErrors)'==''">true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <!-- Microsoft's packages at the versions the SDK is tested with, until a repository sets its own. -->
+    <CTSDK_MicrosoftTestedVersions Condition="'$(CTSDK_MicrosoftTestedVersions)'==''">true</CTSDK_MicrosoftTestedVersions>
+    <!-- doc: The branches whose builds are stable versions. -->
+    <CTSDK_StableBranchRegex Condition="'$(CTSDK_StableBranchRegex)'==''">^(main|release/.+)$</CTSDK_StableBranchRegex>
+  </PropertyGroup>
+
+</Project>

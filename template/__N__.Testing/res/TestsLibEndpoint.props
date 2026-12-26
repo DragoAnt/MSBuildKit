@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- The explicit endpoint of a test helper library: shared fixtures and base classes, not runnable themselves. -->
+  <PropertyGroup>
+    <IsTestsLibProject>True</IsTestsLibProject>
+  </PropertyGroup>
+
+</Project>

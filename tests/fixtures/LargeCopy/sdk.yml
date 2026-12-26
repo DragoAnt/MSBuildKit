@@ -1,0 +1,30 @@
+# A configuration that uses every key and every part of the content: tools/compat.sh generates it with two tools and compares.
+sdk: 11.0.0-beta.6
+prefix: Fabrikam.Build
+property-prefix: FBSDK_
+code-prefix: FBSDK
+docs-url: https://fabrikam.example/build
+help-url: https://fabrikam.example/build/checks.html
+readme: README.md
+notice: keep
+local-folder: .fabrikam
+tests-csproj-switch: refuse
+team: Platform
+ci:
+  - gitlab
+  - github
+module:
+  Roslyn: on
+  Parity: on
+  EF: on
+feature:
+  Core.InitHooks: off
+  Core.TwaeAudit: off
+  CiMetadata.Branch: off
+  Packaging.ReleaseNotes: off
+  Roslyn.GeneratedFiles: off
+  EF.SqlScript: off
+rename:
+  Module_EF: FBSDK_EF
+  MicrosoftPackagesVersion: FBSDK_MicrosoftVersion
+  IsStableBranchRegex: FBSDK_StableBranches

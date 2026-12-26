@@ -1,0 +1,13 @@
+<Project>
+
+  <!-- The company layer: packed into the extension SDK as it is, and renamed into a copy's custom file. -->
+  <PropertyGroup>
+    <ManufacturerName Condition="'$(ManufacturerName)'==''">Switchco</ManufacturerName>
+    <FullManufacturerName Condition="'$(FullManufacturerName)'==''">Switchco Ltd</FullManufacturerName>
+    <DASDK_Module_EF Condition="'$(DASDK_Module_EF)'==''">true</DASDK_Module_EF>
+    <DASDK_PrereleasePackagePrefix Condition="'$(DASDK_PrereleasePackagePrefix)'==''">Switchco.</DASDK_PrereleasePackagePrefix>
+    <DASDK_IsStableBranchRegex Condition="'$(DASDK_IsStableBranchRegex)'==''">^(main|release/.+)$</DASDK_IsStableBranchRegex>
+    <IsPackable Condition="'$(IsPackable)'==''">True</IsPackable>
+  </PropertyGroup>
+
+</Project>

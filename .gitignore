@@ -8,3 +8,12 @@ TestResults/
 
 # Local AI agent context (never committed)
 /.claude/
+
+# A company copy generated from samples/CompanyCopy/sdk.yml (da-sdk generate)
+/samples/*/Sdk/
+
+# The kit SDK package, generated from sdk.yml (tools/pack-sdk.sh)
+/Sdk/
+
+# The documentation site (mkdocs build)
+/site/

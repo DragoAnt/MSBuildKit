@@ -1,5 +1,0 @@
-<Project>
-
-  <Import Project="$(MSBuildThisFileDirectory)diagnostic.descriptors.props" />
-
-</Project>

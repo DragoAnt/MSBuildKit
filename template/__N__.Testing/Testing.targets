@@ -1,0 +1,190 @@
+<Project InitialTargets="CreateMTPTestConfigJson;CreateXUnitRunnerJson">
+
+  <!-- Runs after the csproj body, so an explicit IsTestsLibProject is final here: a test helper
+       library is never a runnable test project. -->
+  <PropertyGroup>
+    <IsTestsProject Condition="'$(IsTestsLibProject)'=='True'">False</IsTestsProject>
+    <OutputType Condition="'$(IsTestsLibProject)'=='True' AND '$(OutputType)'=='Exe' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;OutputType[\s&gt;]'))">Library</OutputType>
+    <___P__IsTestsOrLib Condition="'$(IsTestsProject)'=='True' Or '$(IsTestsLibProject)'=='True'">True</___P__IsTestsOrLib>
+    <___P__UsesXUnitV3 Condition="'$(___P__IsTestsOrLib)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3'">True</___P__UsesXUnitV3>
+    <!--#if (Feature_Testing_Stack) -->
+    <!-- With __P__TestsSuitePackage, a package of the repository's brings the test stack and its versions: none comes from here
+         but the two of VSTest, which no such package brings. -->
+    <___P__BringsTestStack Condition="'$(__P__TestsSuitePackage)'==''">True</___P__BringsTestStack>
+    <!--#endif -->
+    <!-- A line of the csproj's own packs a test project (__C__OVR002); a repository-wide IsPackable does not. -->
+    <___P__TestCsprojPacks Condition="'$(IsTestsProject)'=='True' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '(?i)&lt;(IsPackable|GeneratePackageOnBuild)(\s[^&gt;]*)?&gt;\s*true\s*&lt;/')) AND ('$(IsPackable)'=='True' OR '$(GeneratePackageOnBuild)'=='True')">True</___P__TestCsprojPacks>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsTestsProject)'=='True'">
+    <IsPackable Condition="'$(___P__TestCsprojPacks)'!='True'">False</IsPackable>
+    <GeneratePackageOnBuild Condition="'$(___P__TestCsprojPacks)'!='True'">False</GeneratePackageOnBuild>
+    <!-- The documentation file stays on for the code-style rules that need it; a test is no public API to document. -->
+    <NoWarn Condition="!$(NoWarn.Contains('CS1591'))">$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EnableMicrosoftTestingPlatform)'=='True' AND '$(IsTestsProject)'=='True'">
+    <GenerateTestingPlatformEntryPoint Condition="'$(GenerateTestingPlatformEntryPoint)'==''">True</GenerateTestingPlatformEntryPoint>
+    <!-- SDK 8/9 `dotnet test` reaches Microsoft.Testing.Platform only through this bridge. -->
+    <TestingPlatformDotnetTestSupport Condition="'$(TestingPlatformDotnetTestSupport)'=='' AND ('$(IsNET8)'=='True' OR '$(IsNET9)'=='True')">True</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
+
+  <!--#if (Feature_Testing_InternalsVisibleTo) -->
+  <PropertyGroup Condition="'$(IsTestsProject)'!='True' And '$(IsTestsLibProject)'!='True'">
+    <InternalsVisibleToAllTestsProjects Condition="'$(InternalsVisibleToAllTestsProjects)'==''">True</InternalsVisibleToAllTestsProjects>
+  </PropertyGroup>
+  <!--#endif -->
+
+  <PropertyGroup Condition="'$(___P__IsTestsOrLib)'=='True'">
+    <ExcludeFromCodeCoverage Condition="'$(ExcludeFromCodeCoverage)'==''">True</ExcludeFromCodeCoverage>
+    <!-- Microsoft.Testing.Platform: testconfig.json next to the project is copied to the output. -->
+    <MTPTestConfigFileName Condition="'$(MTPTestConfigFileName)'==''">testconfig.json</MTPTestConfigFileName>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsTestsProject)'=='True'">
+    <Content Include="$(MTPTestConfigFileName)" CopyToOutputDirectory="PreserveNewest"
+             Condition="Exists('$(MTPTestConfigFileName)')" />
+  </ItemGroup>
+
+  <!--#if (Feature_Testing_Scaffold) -->
+  <!-- Opt-in scaffold: __P__ScaffoldTestConfig=True writes a starter testconfig.json on a local build. -->
+  <Target Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__ScaffoldTestConfig)'=='True' AND '$(__P__IsDevEnv)'=='True' AND '$(IsTestsProject)'=='True' AND !Exists('$(MTPTestConfigFileName)')"
+          Name="CreateMTPTestConfigJson">
+    <PropertyGroup>
+      <MTPTestConfigJson>
+{
+    "diagnosticMessages": false
+}
+      </MTPTestConfigJson>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(MTPTestConfigFileName)" Overwrite="true" Lines="$(MTPTestConfigJson)" />
+  </Target>
+  <!--#endif -->
+
+  <!--#if (Feature_Testing_Stack) -->
+  <!-- xunit.v3 on Microsoft.Testing.Platform v2: xunit.v3.mtp-v2 plus the code coverage (cobertura) and
+       TRX extensions. EnableMicrosoftTestingPlatform=False falls back to VSTest. A reference of the project's own stays. -->
+  <Choose>
+    <When Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsProject)'=='True' AND '$(EnableMicrosoftTestingPlatform)'=='True'">
+      <ItemGroup Condition="'$(___P__BringsTestStack)'=='True'">
+        <PackageReference Include="xunit.v3.mtp-v2;Microsoft.Testing.Extensions.CodeCoverage;Microsoft.Testing.Extensions.TrxReport" Exclude="@(PackageReference)" Allowed="True" />
+      </ItemGroup>
+    </When>
+    <When Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsProject)'=='True'">
+      <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Exclude="@(PackageReference)" Allowed="True" />
+        <PackageReference Include="xunit.runner.visualstudio" Exclude="@(PackageReference)" Allowed="True" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+        <PackageReference Include="xunit.v3" Exclude="@(PackageReference)" Allowed="True" Condition="'$(___P__BringsTestStack)'=='True'" />
+      </ItemGroup>
+    </When>
+  </Choose>
+
+  <ItemGroup Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsLibProject)'=='True' AND '$(___P__BringsTestStack)'=='True'">
+    <PackageReference Include="xunit.v3.assert;xunit.v3.extensibility.core" Exclude="@(PackageReference)" Allowed="True" />
+  </ItemGroup>
+  <!--#endif -->
+
+  <ItemGroup Condition="'$(___P__UsesXUnitV3)'=='True'">
+    <Using Include="Xunit" />
+    <Content Include="$(XunitRunnerConfigFileName)" CopyToOutputDirectory="PreserveNewest"
+             Condition="'$(IsTestsProject)'=='True' AND Exists('$(XunitRunnerConfigFileName)')" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsProject)'=='True'">
+    <XunitRunnerConfigFileName Condition="'$(XunitRunnerConfigFileName)'==''">xunit.runner.json</XunitRunnerConfigFileName>
+  </PropertyGroup>
+
+  <!--#if (Feature_Testing_Scaffold) -->
+  <!-- Opt-in scaffold: __P__ScaffoldTestConfig=True writes a starter xunit.runner.json on a local build. -->
+  <Target Condition="'$(DesignTimeBuild)'!='true' AND '$(___P__UsesXUnitV3)'=='True' AND '$(__P__ScaffoldTestConfig)'=='True' AND '$(IsTestsProject)'=='True' AND '$(__P__IsDevEnv)'=='True' AND !Exists('$(XunitRunnerConfigFileName)')"
+          Name="CreateXUnitRunnerJson">
+    <PropertyGroup>
+      <XunitRunnerJson>
+{
+    "$schema": "https://xunit.net/schema/current/xunit.runner.schema.json"
+}
+      </XunitRunnerJson>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(XunitRunnerConfigFileName)" Overwrite="true" Lines="$(XunitRunnerJson)" />
+  </Target>
+  <!--#endif -->
+
+  <!--#if (Feature_Testing_Assertions) -->
+  <!-- Assertion library and NSubstitute for every test project. __P__TestsAssertions picks the
+       library (AwesomeAssertions | FluentAssertions | Shouldly | None); __P__TestsMocking picks
+       NSubstitute | None; __P__TestsImplicitReferences=False turns all of this off. -->
+  <ItemGroup Condition="'$(___P__IsTestsOrLib)'=='True' AND '$(__P__TestsImplicitReferences)'!='False'">
+    <Using Include="FluentAssertions" Condition="'$(__P__TestsAssertions)'=='FluentAssertions'" />
+    <Using Include="Shouldly" Condition="'$(__P__TestsAssertions)'=='Shouldly'" />
+    <Using Include="AwesomeAssertions" Condition="'$(__P__TestsAssertions)'=='AwesomeAssertions'" />
+    <Using Include="NSubstitute" Condition="'$(__P__TestsMocking)'=='NSubstitute'" />
+    <Using Include="NSubstitute.ExceptionExtensions" Condition="'$(__P__TestsMocking)'=='NSubstitute'" />
+    <Using Include="System.Diagnostics.CodeAnalysis" />
+  </ItemGroup>
+  <!--#endif -->
+  <!--#if (Feature_Testing_Assertions && Feature_Testing_Stack) -->
+  <ItemGroup Condition="'$(___P__IsTestsOrLib)'=='True' AND '$(__P__TestsImplicitReferences)'!='False' AND '$(___P__BringsTestStack)'=='True'">
+    <PackageReference Include="FluentAssertions" Exclude="@(PackageReference)" Allowed="True" Condition="'$(__P__TestsAssertions)'=='FluentAssertions'" />
+    <PackageReference Include="Shouldly" Exclude="@(PackageReference)" Allowed="True" Condition="'$(__P__TestsAssertions)'=='Shouldly'" />
+    <PackageReference Include="AwesomeAssertions" Exclude="@(PackageReference)" Allowed="True" Condition="'$(__P__TestsAssertions)'=='AwesomeAssertions'" />
+
+    <PackageReference Include="NSubstitute" Exclude="@(PackageReference)" Allowed="True" Condition="'$(__P__TestsMocking)'=='NSubstitute'" />
+    <PackageReference Include="NSubstitute.Analyzers.CSharp" Exclude="@(PackageReference)" Allowed="True" Condition="'$(__P__TestsMocking)'=='NSubstitute'"
+                      PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+  <!--#endif -->
+
+  <!--#if (Feature_Testing_InternalsVisibleTo) -->
+  <!-- Every non-test project shows its internals to the test projects found under __P__TestsDir
+       (default: the solution directory), and to Castle's DynamicProxyGenAssembly2 so NSubstitute
+       can mock internal types. -->
+  <PropertyGroup Condition="'$(InternalsVisibleToAllTestsProjects)'=='True'">
+    <__P__TestsDir Condition="'$(__P__TestsDir)'==''">$(__P__SlnFileDirectory)</__P__TestsDir>
+    <__P__TestsDir Condition="'$(__P__TestsDir)'=='' AND '$(__P__GitRoot)'!=''">$(__P__GitRoot)/</__P__TestsDir>
+    <__P__TestsDir Condition="'$(__P__TestsDir)'!='' AND !$(__P__TestsDir.EndsWith('/')) AND !$(__P__TestsDir.EndsWith('\'))">$(__P__TestsDir)/</__P__TestsDir>
+  </PropertyGroup>
+
+  <!-- In a target: a search of the whole repository is paid by a project that compiles, not by every evaluation. -->
+  <Target Name="___P__PopulateInternalsVisibleTo"
+          BeforeTargets="BeforeCompile"
+          Condition="'$(InternalsVisibleToAllTestsProjects)'=='True' AND '$(__P__TestsDir)'!='' And Exists('$(__P__TestsDir)')">
+    <ItemGroup>
+      <_AllCsprojsUnderTestsDir Include="$(__P__TestsDir)**/*.csproj" Exclude="$(__P__TestsDir)**/bin/**;$(__P__TestsDir)**/obj/**;$(__P__TestsDir)**/node_modules/**" />
+      <InternalVisibleToProj Include="@(_AllCsprojsUnderTestsDir)"
+                             Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(___P__TestsProjectNameRegex_Shared)'))
+                                        OR $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(___P__TestsLibProjectNameRegex_Shared)'))" />
+      <InternalsVisibleTo Include="@(InternalVisibleToProj->'%(Filename)');DynamicProxyGenAssembly2" />
+    </ItemGroup>
+  </Target>
+  <!--#endif -->
+
+  <PropertyGroup>
+    <___P__TestsPackageToAdd>$(__P__TestsSuitePackage)</___P__TestsPackageToAdd>
+    <___P__TestsPackageToAdd Condition="'$(___P__TestsPackageToAdd)'==''">xunit.v3.mtp-v2</___P__TestsPackageToAdd>
+  </PropertyGroup>
+  <Target Name="___P__TestingChecks" BeforeTargets="___P__CheckBuild">
+    <ItemGroup>
+      <!-- IsTestsProject became True after the props phase, which the Microsoft.Testing.Platform wiring needs: set under a
+           condition, in Directory.Build.targets or by another file. -->
+      <!--#if (TestsCsprojRefused) -->
+      <___P__Error Include="__C__TEST013" Condition="'$(IsTestsProject)'=='True' AND '$(___P__TestsProjectKnownInProps)'!='True' AND '$(___P__TestsProjectEndpoint)'!='True'" Text="__CHECK:refuse__" />
+      <!--#else -->
+      <___P__Error Include="__C__TEST013" Condition="'$(IsTestsProject)'=='True' AND '$(___P__TestsProjectKnownInProps)'!='True' AND '$(___P__TestsProjectEndpoint)'!='True'" Text="__CHECK:read__" />
+      <!--#endif -->
+      <___P__Warning Include="__C__TEST014" Condition="'$(__P__IsTestsProjectAutoDetected)'=='True' AND '$(IsTestsLibProject)'=='True' AND '$(__P__IsTestsLibProjectAutoDetected)'!='True'" Text="__CHECK__" />
+      <___P__Error Include="__C__TEST026" Condition="'$(___P__IsTestsOrLib)'=='True' AND '$(__P__TestingFramework)'!='xunit.v3' AND '$(__P__TestingFramework)'!='None'" Text="__CHECK__" />
+      <___P__Error Include="__C__TEST005" Condition="'$(IsTestsProject)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3' AND '$(TargetFramework)'!='' AND '$(IsNET8_OR_GREATER)'!='True' AND '$(DesignTimeBuild)'!='true'" Text="__CHECK__" />
+      <!--#if (Feature_Testing_InternalsVisibleTo) -->
+      <___P__Warning Include="__C__TEST031" Condition="'$(InternalsVisibleToAllTestsProjects)'=='True' AND '$(TargetFramework)'!='' AND '$(__P__TestsDir)'!='' AND !Exists('$(__P__TestsDir)')" Text="__CHECK__" />
+      <!--#endif -->
+    </ItemGroup>
+    <!-- Last, for the checks above name the cause. -->
+    <!-- __C__TEST042 reads what the packages' build files set, so it is not for the outer build of a multi-target project
+         or an IDE's design-time build, which run without those files; __C__TEST041: the csproj's values win. -->
+    <ItemGroup Condition="'$(IsTestsProject)'=='True' AND '$(EnableMicrosoftTestingPlatform)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3'">
+      <___P__Error Include="__C__TEST042" Condition="'$(IsTestingPlatformApplication)'!='true' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true'" Text="__CHECK__" />
+      <___P__Warning Include="__C__TEST041" Condition="'$(OutputType)'!='Exe' OR '$(UseMicrosoftTestingPlatformRunner)'!='true'" Text="__CHECK__" />
+    </ItemGroup>
+  </Target>
+
+</Project>

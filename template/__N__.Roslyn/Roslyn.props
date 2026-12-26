@@ -1,0 +1,81 @@
+<Project>
+
+  <!-- Roslyn component authoring: analyzers, code fixes and source generators. Never imported into every
+       project: the authoring csproj imports it itself, through one of
+         $(RoslynComponentCommonPropsPath)    a plain Roslyn component
+         $(CodeAnalyzerCommonPropsPath)       an analyzer (IsCodeAnalyzer)
+         $(CodeFixerCommonPropsPath)          a code-fix provider (IsCodeFixer)
+         $(SourceGeneratorCommonPropsPath)    a source generator (IsSourceGenerator)
+       All four name this file; the kind comes from the property the csproj imports it through, or from
+       IsCodeAnalyzer / IsCodeFixer / IsSourceGenerator set above the import. -->
+  <PropertyGroup>
+    <IsCodeAnalyzer Condition="'$(IsCodeAnalyzer)'=='' AND $(___P__CsprojCode.Contains('CodeAnalyzerCommonPropsPath'))">True</IsCodeAnalyzer>
+    <IsCodeFixer Condition="'$(IsCodeFixer)'=='' AND $(___P__CsprojCode.Contains('CodeFixerCommonPropsPath'))">True</IsCodeFixer>
+    <IsSourceGenerator Condition="'$(IsSourceGenerator)'=='' AND $(___P__CsprojCode.Contains('SourceGeneratorCommonPropsPath'))">true</IsSourceGenerator>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DisableSharedGlobalUsings Condition="'$(DisableSharedGlobalUsings)'==''">True</DisableSharedGlobalUsings>
+
+    <!-- A component's netstandard2.0 differs from the shared target framework by design. -->
+    <___P__RoslynKind>True</___P__RoslynKind>
+    <TargetFrameworks />
+    <TargetFramework>netstandard2.0</TargetFramework>
+
+    <!-- Packable unless the repository said otherwise: a default of the SDK's props or the owner's does not count. -->
+    <IsPackable Condition="'$(___P__RepositoryIsPackable)'=='' AND '$(IsPackable)'=='$(___P__SdkIsPackable)'">True</IsPackable>
+    <EnforceExtendedAnalyzerRules Condition="'$(EnforceExtendedAnalyzerRules)'==''">True</EnforceExtendedAnalyzerRules>
+    <NoWarn>RS1036;$(NoWarn)</NoWarn>
+    <IncludeBuildOutput Condition="'$(IncludeBuildOutput)'==''">False</IncludeBuildOutput>
+    <IncludeSymbols Condition="'$(IncludeSymbols)'==''">False</IncludeSymbols>
+    <DevelopmentDependency Condition="'$(DevelopmentDependency)'==''">True</DevelopmentDependency>
+    <IsRoslynComponent Condition="'$(IsRoslynComponent)'==''">True</IsRoslynComponent>
+    <NoPackageAnalysis Condition="'$(NoPackageAnalysis)'==''">True</NoPackageAnalysis>
+  </PropertyGroup>
+
+  <!-- The kind's tags, which a project whose csproj sets no PackageTags gets; each kind's from its own property. -->
+  <PropertyGroup>
+    <__P__CodeAnalyzerPackageTags Condition="'$(__P__CodeAnalyzerPackageTags)'==''">roslyn;code-analysis;analyzer</__P__CodeAnalyzerPackageTags>
+    <__P__SourceGeneratorPackageTags Condition="'$(__P__SourceGeneratorPackageTags)'==''">roslyn;code-analysis;source-generator</__P__SourceGeneratorPackageTags>
+    <__P__RoslynPackageTags Condition="'$(__P__RoslynPackageTags)'=='' AND '$(IsSourceGenerator)'=='true' AND '$(IsCodeAnalyzer)'=='True'">$(__P__CodeAnalyzerPackageTags);source-generator</__P__RoslynPackageTags>
+    <__P__RoslynPackageTags Condition="'$(__P__RoslynPackageTags)'=='' AND '$(IsCodeAnalyzer)'=='True'">$(__P__CodeAnalyzerPackageTags)</__P__RoslynPackageTags>
+    <__P__RoslynPackageTags Condition="'$(__P__RoslynPackageTags)'=='' AND '$(IsSourceGenerator)'=='true'">$(__P__SourceGeneratorPackageTags)</__P__RoslynPackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.Common;Microsoft.CodeAnalysis.CSharp" Allowed="True" PrivateAssets="all" IncludeAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" Allowed="True" PrivateAssets="all" IncludeAssets="all" Condition="'$(IsCodeFixer)'=='True'" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Allowed="True" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive"
+                      Condition="'$(IsSourceGenerator)'=='true'" />
+  </ItemGroup>
+
+  <!-- Analyzer: the assembly NEVER references Microsoft.CodeAnalysis.Workspaces.Common - that lives in the
+       code-fix project - so the analyzer dll is RS1038-clean by construction. A sibling <Name>.CodeFixes
+       project (or __P__CodeFixer) is packed into the same package, without a ProjectReference: NuGet's
+       restore walk rejects the resulting cycle even though no compile cycle exists. -->
+  <PropertyGroup Condition="'$(IsCodeAnalyzer)'=='True'">
+    <Description Condition="'$(Description)'==''">Code analyzers description</Description>
+
+    <!-- False skips the sibling lookup (an analyzer-only family). -->
+    <__P__HasCodeFixer Condition="'$(__P__HasCodeFixer)'==''">True</__P__HasCodeFixer>
+
+    <!-- Only a name ending in .Analyzers (plural) follows the Analyzers -> CodeFixes convention. -->
+    <___P__AutoCodeFixerName Condition="'$(__P__HasCodeFixer)'=='True' AND '$(__P__CodeFixer)'==''">$(MSBuildProjectName.Replace('.Analyzers', '.CodeFixes'))</___P__AutoCodeFixerName>
+    <__P__CodeFixer Condition="'$(__P__HasCodeFixer)'=='True' AND '$(__P__CodeFixer)'=='' AND '$(___P__AutoCodeFixerName)'!='$(MSBuildProjectName)'">$(MSBuildProjectDirectory)/../$(___P__AutoCodeFixerName)/$(___P__AutoCodeFixerName).csproj</__P__CodeFixer>
+
+    <___P__HasCodeFixesProject Condition="'$(__P__HasCodeFixer)'=='True' AND '$(__P__CodeFixer)'!='' AND Exists('$(__P__CodeFixer)')">True</___P__HasCodeFixesProject>
+    <TargetsForTfmSpecificContentInPackage Condition="'$(___P__HasCodeFixesProject)'=='True'">$(TargetsForTfmSpecificContentInPackage);___P__AddCodeFixesToAnalyzerPackage</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <!-- Code-fix provider: ships inside the sibling analyzer's package, never on its own. -->
+  <PropertyGroup Condition="'$(IsCodeFixer)'=='True'">
+    <!-- Packed inside its analyzer's package: a repository-wide IsPackable does not pack it, a line below the import does (__C__OVR003). -->
+    <IsPackable>false</IsPackable>
+    <Description Condition="'$(Description)'==''">Code fix providers</Description>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsSourceGenerator)'=='true'">
+    <CopyLocalLockFileAssemblies Condition="'$(CopyLocalLockFileAssemblies)'==''">true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+</Project>

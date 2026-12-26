@@ -1,0 +1,6 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)layer.props" />
+  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" Version="@KIT_SDK_VERSION@" />
+
+</Project>

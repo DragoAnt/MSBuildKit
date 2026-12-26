@@ -1,0 +1,5 @@
+# The .NET SDK lines this kit line supports, oldest first, one major version per line.
+# tests/run.sh runs the whole self-test once per line, CI and the release workflow run one cell per line,
+# tools/docs-check.sh holds docs/concepts/sdk.md to it, and the kit's DASDK_MinimumNetSdk must equal the first line.
+10
+11

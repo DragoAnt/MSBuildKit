@@ -1,391 +1,814 @@
 # Code reference
 
-Every warning and error the kit reports, one section per code. A code is the kit prefix, a family and a three-digit number with no separator (`MSKITVER006`); its section anchor is the code in lower case (`#mskitver006`). Every warning and error carries a `HelpLink` to its section, which the terminal logger and IDEs show as a link on the code; `MSKit_CodesHelpBaseUrl` names the page the links point at ([property reference](./properties.md#machine-ci-and-paths)). Each section opens with the code's short title and names its default severity; the section says how to change or skip it. Tools read the same title, severity and opening sentence from the kit itself, as `BuildDiagnosticDescriptor` items ([diagnostic catalog](./diagnostic-catalog.md)).
+Every warning and error of DragoAnt.Build.Sdk, one section per code, written by the SDK generator from the source of each message. A message is one line: what is wrong, `Fix:` the change to make, `Or:` the alternatives, how to silence it, and the URL of its section here (`DASDK_CodesHelpBaseUrl`).
 
-Earlier releases put an underscore between the prefix and the family; each section names its former spelling, and `NoWarn`, `WarningsAsErrors`, `WarningsNotAsErrors` or `MSKit_SkipPackageChecks` entries that use it no longer match. A code is never renumbered or reused: `VER003` is reserved, and no release reported it.
-
-| Family | Part | Codes |
+| Family | Module | Codes |
 | --- | --- | --- |
-| [Packaging](#packaging) | Packaging | `PKG001`-`PKG022` |
-| [Versioning](#versioning) | Trunk | `VER001`, `VER002`, `VER004`, `VER006`, `VER007` |
-| [References](#references) | Trunk | `DUP001`, `PRE001`, `RES001`-`RES004` |
-| [Shared properties](#shared-properties) | Trunk | `SHARED006`-`SHARED010`, `SHARED020` |
-| [Project types](#project-types) | Core | `CORE001`, `ROSLYN001`-`ROSLYN003` |
-| [Testing](#testing) | Testing, Testing.XUnit.v3 | `TEST005`, `TEST010`-`TEST014`, `TEST020`-`TEST022`, `TEST025`, `TEST026`, `TEST030`, `TEST031` |
-| [PackageAsProj](#packageasproj) | PackageAsProj | `PAP001`, `PAP002` |
+| [Teams](#teams) | Core | `TEAM001` |
+| [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009`, `VER010`, `VER012` |
+| [Company values](#company-values) | Core | `FIX001` |
+| [Implicit packages](#implicit-packages) | ImplicitPackages | `DUP001`, `FAM001` |
+| [Packages](#packages) | Packaging | `PACK001`, `PACK002`, `PACK003` |
+| [References](#references) | Core | `PRE001`, `RES001`, `RES002`, `RES003`, `RES004` |
+| [Shared properties](#shared-properties) | Core | `SHARED006`, `SHARED007`, `SHARED008`, `SHARED009`, `SHARED010`, `SHARED020` |
+| [Protected values](#protected-values) | Core | `OVR001`, `OVR002`, `OVR003`, `OVR004` |
+| [Package parity](#package-parity) | Parity | `PAR001`, `PAR002` |
+| [Local files](#local-files) | Core | `CORE003` |
+| [Testing](#testing) | Testing | `TEST005`, `TEST013`, `TEST014`, `TEST026`, `TEST031`, `TEST041`, `TEST042` |
+| [Entity Framework](#entity-framework) | EF | `EF001`, `EF002`, `EF003`, `EF004`, `EF005`, `EF006`, `EF007`, `EF009`, `EF010`, `EF011` |
+| [Roslyn](#roslyn) | Roslyn | `ROSLYN002`, `ROSLYN003` |
+| [Company checks](#company-checks) | `company/` | `CORE005` |
 
-## Packaging
+## Teams
 
-`PKG001`-`PKG019` run on `dotnet pack` for packable projects: **warnings on a developer machine, errors on CI** (`MSKit_PackageChecksAsErrors`). Skip one with `MSKit_SkipPackageChecks=<code>` (several separated by `;`, all with `All`) or by adding the code to `NoWarn`. `PKG020`-`PKG022` come from the readme generator and stay warnings. Background: [Packaging](../packaging.md), [Package readme](../package-readme.md).
+The files the SDK loads for one team of the company, by its name. Background: [Teams](../how-tos/customizing.md#teams).
 
-### MSKITPKG001
+### DASDKTEAM001
 
-**Package has no real `Description`**
+**`DASDK_Team` names no team of this SDK**
 
-`MSKITPKG001` (formerly `MSKIT_PKG001`) (warning, error on CI) — the package has no real `Description`: it is empty, the SDK's `Package Description`, the package id or the project name. Write one or two sentences on what the package does and what sets it apart; nuget.org search shows it first.
+`DASDKTEAM001` (error) — `DASDK_Team` names a team without a file in the SDK's `company/teams/`, has a character other than letters, digits, `-`, `_` and `.`, or is set below the `Sdk.props` import, where it is read too late.
 
-### MSKITPKG002
+**Message:** DASDK_Team='&lt;value&gt;' loads no team of DragoAnt.Build.Sdk; its teams: &lt;id&gt;.
 
-**Package `Description` is too short**
+**Fix:** Name one of them in Directory.Build.props, above the Sdk.props import: `<DASDK_Team>one-of-them</DASDK_Team>`
 
-`MSKITPKG002` (formerly `MSKIT_PKG002`) (warning, error on CI) — `Description` is shorter than `MSKit_PackageDescriptionMinLength` (30 characters). Say what it does and for whom, or lower the bar.
+**Or:** Delete &lt;DASDK_Team&gt;: a repository without a team gets the company's defaults.
 
-### MSKITPKG003
-
-**Package has no README**
-
-`MSKITPKG003` (formerly `MSKIT_PKG003`) (warning, error on CI) — no README is packed. Add `package.readme.md` (or `README.md`) next to the csproj, or set `MSKit_PackageReadmeFrom`.
-
-### MSKITPKG004
-
-**Package has no `PackageTags`**
-
-`MSKITPKG004` (formerly `MSKIT_PKG004`) (warning, error on CI) — no `PackageTags`. Add a few search terms that are not already in the package id.
-
-### MSKITPKG005
-
-**Package has no icon**
-
-`MSKITPKG005` (formerly `MSKIT_PKG005`) (warning, error on CI) — no icon. Set `PackageIconPath` to a 128×128 PNG or JPEG, packed as `icon<extension, lowercased>`; the owner layer sets one for every package.
-
-### MSKITPKG006
-
-**Package has no licence**
-
-`MSKITPKG006` (formerly `MSKIT_PKG006`) (warning, error on CI) — no licence. Set `PackageLicenseExpression` to an [SPDX id](https://spdx.org/licenses/) or `PackageLicenseFile`.
-
-### MSKITPKG007
-
-**`PackageLicenseUrl` is deprecated**
-
-`MSKITPKG007` (formerly `MSKIT_PKG007`) (warning, error on CI) — the deprecated `PackageLicenseUrl` is set. Use `PackageLicenseExpression` or `PackageLicenseFile`.
-
-### MSKITPKG008
-
-**`PackageIconUrl` is deprecated**
-
-`MSKITPKG008` (formerly `MSKIT_PKG008`) (warning, error on CI) — the project sets the deprecated `PackageIconUrl`. Pack the image and use `PackageIcon` or `PackageIconPath`. To keep a URL for older clients, set `MSKit_DefaultPackageIconUrl` instead: the kit writes it only next to its own embedded icon, and that one is not reported.
-
-### MSKITPKG009
-
-**Package README has relative images**
-
-`MSKITPKG009` (formerly `MSKIT_PKG009`) (warning, error on CI) — the package README has relative images, which nuget.org does not render. Use absolute `https` URLs from an [allowed host](https://learn.microsoft.com/nuget/nuget-org/package-readme-on-nuget-org#allowed-domains-for-images-and-badges), or generate the readme with `MSKit_PackageReadmeFrom`.
-
-### MSKITPKG010
-
-**Package README contains HTML**
-
-`MSKITPKG010` (formerly `MSKIT_PKG010`) (warning, error on CI) — the package README contains HTML, which nuget.org does not render. Use Markdown.
-
-### MSKITPKG011
-
-**Package README uses GitHub alerts**
-
-`MSKITPKG011` (formerly `MSKIT_PKG011`) (warning, error on CI) — the package README uses GitHub alerts (`> [!NOTE]`), which nuget.org shows as plain quotes. Use a bold lead-in such as `**Note:**`.
-
-### MSKITPKG012
-
-**Package README loads images from a blocked host**
-
-`MSKITPKG012` (formerly `MSKIT_PKG012`) (warning, error on CI) — the package README loads images from a host nuget.org blocks. Host them on an allowed domain (`img.shields.io`, `raw.githubusercontent.com`, …).
-
-### MSKITPKG013
-
-**Package version is not SemVer 2.0**
-
-`MSKITPKG013` (formerly `MSKIT_PKG013`) (warning, error on CI) — the package version is not [SemVer 2.0](https://semver.org/) (`MSKit_SemVerRegex`).
-
-### MSKITPKG014
-
-**Package has no repository or project URL**
-
-`MSKITPKG014` (formerly `MSKIT_PKG014`) (warning, error on CI) — no repository or project URL. Set `RepositoryUrl`, or build from a git clone whose `origin` remote Source Link can read.
-
-### MSKITPKG015
-
-**Package icon has the wrong format or size**
-
-`MSKITPKG015` (formerly `MSKIT_PKG015`) (warning, error on CI) — the icon is not a PNG or JPEG of `MSKit_PackageIconSize` × `MSKit_PackageIconSize` pixels (128); the size is checked on both formats.
-
-### MSKITPKG016
-
-**Package has no `PackageReleaseNotes`**
-
-`MSKITPKG016` (formerly `MSKIT_PKG016`) (warning, error on CI) — no `PackageReleaseNotes`. The kit fills them on `github.com`, and on any host the generated readme knows with `MSKit_PackageReadmeFrom`; elsewhere set them (a link to the changelog is enough).
-
-### MSKITPKG017
-
-**Package README has relative links**
-
-`MSKITPKG017` (formerly `MSKIT_PKG017`) (warning, error on CI) — the package README has relative links, which break on nuget.org. Use absolute URLs, or generate the readme with `MSKit_PackageReadmeFrom`.
-
-### MSKITPKG018
-
-**`Copyright` contradicts the open-source licence**
-
-`MSKITPKG018` (formerly `MSKIT_PKG018`) (warning, error on CI) — the package has an open-source licence expression, but its `Copyright` says "all rights reserved". Use `Copyright (c) YEAR OWNER`.
-
-### MSKITPKG019
-
-**Package README contains a Mermaid diagram**
-
-`MSKITPKG019` (formerly `MSKIT_PKG019`) (warning, error on CI) — the package README contains a Mermaid diagram, which nuget.org shows as code. Link to the diagram on the repository host instead.
-
-### MSKITPKG020
-
-**Package readme cannot be generated as asked**
-
-`MSKITPKG020` (formerly `MSKIT_PKG020`) (warning) — the readme cannot be generated as asked: the `MSKit_PackageReadmeFrom` file is missing, a `nuget:skip` / `nuget:only` marker is unbalanced, a link leaves the repository, or links cannot be rewritten (no repository URL, an unknown host or provider, no commit). The message names the line.
-
-### MSKITPKG021
-
-**Generated readme loads an image from a blocked host**
-
-`MSKITPKG021` (formerly `MSKIT_PKG021`) (warning) — a generated readme loads an image from a host nuget.org does not render images from; the message names the image and its README line.
-
-### MSKITPKG022
-
-**Repository is private or internal**
-
-`MSKITPKG022` (formerly `MSKIT_PKG022`) (warning) — the repository is private or internal (`MSKit_RepositoryVisibility`, else GitLab's `CI_PROJECT_VISIBILITY`), so the readme's links will not open for package readers.
+It cannot be switched off.
 
 ## Versioning
 
-Background: [Versioning](../versioning.md).
+Background: [Versioning](./versioning.md).
 
-### MSKITVER001
+### DASDKVER001
 
 **`Version` is declared in the project**
 
-`MSKITVER001` (formerly `MSKIT_VER001`) (error) — the csproj declares `<Version>` while a template strategy renders the version, so the value would be ignored. Remove it and declare `VersionPrefix` in `Directory.Version.props`, or set `MSKit_VersionStrategy=Manual`.
+`DASDKVER001` (warning) — the csproj declares `<Version>` while a template strategy renders the version; the csproj's value wins, with no suffix.
 
-### MSKITVER002
+**Message:** the csproj sets &lt;Version&gt;$(Version)&lt;/Version&gt;, which wins over the version DASDK_VersionStrategy='&lt;value&gt;' renders.
+
+**Fix:** Remove that line from the csproj and declare the version in Directory.Version.props: `<VersionPrefix>1.2.0</VersionPrefix>`
+
+**Or:** Set `<DASDK_VersionStrategy>Manual</DASDK_VersionStrategy>` in Directory.Build.props above the SDK import to set every version by hand.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKVER001</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKVER002
 
 **Version template has an unknown placeholder**
 
-`MSKITVER002` (formerly `MSKIT_VER002`) (error) — a version template uses an unknown placeholder. The message lists the valid ones ([placeholders](../versioning.md#placeholders)).
+`DASDKVER002` (error) — a version template uses a placeholder the version engine does not know ([placeholders](./versioning.md#placeholders)).
 
-### MSKITVER004
+**Message:** Unknown version placeholder(s) &lt;id&gt; in DASDK_VersionTemplate='&lt;value&gt;' or its Stable, Release or PullRequest variant.
+
+**Fix:** Use only {prefix} {buildNumber} {pipelineId} {branchSlug} {branchTicket} {branchAspectSuffix} {buildDateUtcDash} {buildDateUtcDot} {versionTag} {releaseTag} {prNumber} {commitShaShort} where the template is set, usually Directory.Build.props: `<DASDK_VersionTemplate>{prefix}-ci.{buildNumber}</DASDK_VersionTemplate>`
+
+It cannot be switched off.
+
+### DASDKVER004
 
 **`VersionTag` is empty**
 
-`MSKITVER004` (formerly `MSKIT_VER004`) (error) — `MSKit_VersionStrategy=VersionTag` but `VersionTag` is empty. Pass `-p:VersionTag=1.2.3`, or use `ReleaseTag`.
+`DASDKVER004` (error) — `DASDK_VersionStrategy=VersionTag` but `VersionTag` is empty.
 
-### MSKITVER006
+**Message:** DASDK_VersionStrategy=VersionTag, but VersionTag is empty.
+
+**Fix:** Pass the version to this build: `dotnet build -p:VersionTag=1.2.3`
+
+**Or:** Set `<DASDK_VersionStrategy>ReleaseTag</DASDK_VersionStrategy>` in Directory.Build.props above the SDK import to take the version from the release tag.
+
+It cannot be switched off.
+
+### DASDKVER006
 
 **Release tag is not SemVer 2.0**
 
-`MSKITVER006` (formerly `MSKIT_VER006`) (error, stops restore) — a tag build whose tag, after removing a leading `v`, is not [SemVer 2.0](https://semver.org/) (`MSKit_ReleaseTagRegex`). Delete the tag and its release and tag again (`v2.1.0`, `v2.1.0-beta.1`).
+`DASDKVER006` (error) — a tag build of a strategy with a release template whose tag, after removing a leading `v`, is not [SemVer 2.0](https://semver.org/) (`DASDK_ReleaseTagRegex`); it stops restore.
 
-### MSKITVER007
+**Message:** Release tag '&lt;value&gt;' is not a SemVer 2.0 version.
+
+**Fix:** Delete the tag and its release, and tag the commit again as a version: `git tag v2.1.0` (or v2.1.0-beta.1)
+
+**Or:** Build this tag with an explicit version: `dotnet pack -p:Version=2.1.0`
+
+It cannot be switched off.
+
+### DASDKVER007
 
 **Release tag differs from `VersionPrefix`**
 
-`MSKITVER007` (formerly `MSKIT_VER007`) (warning) — the tag's `MAJOR.MINOR.PATCH` differs from the `VersionPrefix` the repository declares. Bump `VersionPrefix` after the release so branch builds sort above it; `MSKit_SkipAudit_ReleaseTagPrefix=True` silences it.
+`DASDKVER007` (warning) — the tag's `MAJOR.MINOR.PATCH` differs from the `VersionPrefix` the repository declares.
+
+**Message:** Release tag '&lt;value&gt;' is version &lt;value&gt;, but Directory.Version.props declares VersionPrefix &lt;value&gt;.
+
+**Fix:** Raise the prefix in Directory.Version.props after the release, so later builds sort above the tag: `<VersionPrefix>2.2.0</VersionPrefix>`
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKVER007</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKVER008
+
+**Deferred version packed without a run number**
+
+`DASDKVER008` (error) — `DASDK_DeferredVersion` is true and the pack has no run number, so the version is only a placeholder ([Deferred versions](./versioning.md#deferred-versions)).
+
+**Message:** DASDK_DeferredVersion=true, but '&lt;project&gt;' is packed without a run number, so version &lt;value&gt; is a placeholder.
+
+**Fix:** Pass the CI run number to the pack step: `dotnet pack -p:DASDK_BuildNumber=42`
+
+**Or:** Pass an explicit version: -p:Version=1.2.3.
+
+**Or:** Set `<DASDK_DeferredVersion>false</DASDK_DeferredVersion>` in Directory.Build.props above the SDK import.
+
+It cannot be switched off.
+
+### DASDKVER009
+
+**A CI packs the developer machine's version**
+
+`DASDKVER009` (error) — a pack with `CI=true` whose version is `9999.x`: a CI no module knows, a tag `v9999.0.0`, or a `-p:Version`; published, it would sort above every release.
+
+**Message:** '&lt;project&gt;' is packed on a CI (CI=true) as &lt;value&gt;, the version of a developer machine, which is never published.
+
+**Fix:** Pass the version to the pack step: `dotnet pack -c Release -p:Version=1.4.0`
+
+**Or:** Give the SDK your CI's run: set `<DASDK_IsDevEnv>False</DASDK_IsDevEnv>` and &lt;DASDK_BuildNumber&gt; from the CI's variables in Directory.Build.props above the SDK import.
+
+It cannot be switched off.
+
+### DASDKVER010
+
+**Deferred build packs another version than `VersionPrefix`**
+
+`DASDKVER010` (error) — with `DASDK_DeferredVersionMode=version-prefix`, a deferred build packs a version other than `VersionPrefix` (a `-p:Version`, a `<Version>`).
+
+**Message:** A deferred build packs VersionPrefix '&lt;value&gt;' for a later job to version, but '&lt;project&gt;' packs Version '&lt;value&gt;'.
+
+**Fix:** Remove -p:Version from the build, or the &lt;Version&gt; line from the csproj or Directory.Build.props.
+
+**Or:** Build without the deferred switch (DASDK_DeferredVersion)
+
+It cannot be switched off.
+
+### DASDKVER012
+
+**`DASDK_VersionStrategy` names no strategy**
+
+`DASDKVER012` (error) — `DASDK_VersionStrategy` is none of the [strategies](./versioning.md#other-strategies), on a developer machine too, whose version does not depend on it.
+
+**Message:** DASDK_VersionStrategy='&lt;value&gt;' is no version strategy; the strategies: &lt;id&gt;.
+
+**Fix:** Name one of them in Directory.Build.props, above the Sdk.props import: `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>`
+
+It cannot be switched off.
+
+## Company values
+
+A value the company fixed for every repository. Background: [Company and team files](../how-tos/customizing.md#company-and-team-files).
+
+### DASDKFIX001
+
+**A fixed value of the company is set again**
+
+`DASDKFIX001` (error) — the repository, its team, the csproj or a `-p:` sets a property `company/init.props` of the SDK sets without a condition; a variable of the environment does not count, the company's value stands.
+
+**Message:** &lt;project&gt; sets &lt;id&gt;, which company/init.props of DragoAnt.Build.Sdk fixes for every repository.
+
+**Fix:** Delete the line that sets it, in Directory.Build.props, the csproj or a file they import, or the -p: argument.
+
+**Or:** To let repositories choose, make it a default in company/init.props of the SDK: `<Name Condition="'<value>'==''">value</Name>`
+
+It cannot be switched off.
+
+## Implicit packages
+
+Background: [implicit package versions](./implicit-packages.md).
+
+### DASDKDUP001
+
+**The repository pins a package the SDK gives a version**
+
+`DASDKDUP001` (warning) — the repository declares a `PackageVersion`, in `Directory.Packages.props` or a file it imports, of a package the SDK gives a version too; the repository's version wins, and the message names both files.
+
+**Message:** &lt;id&gt; pins &lt;id&gt;, and its versions win over those of &lt;id&gt; in the SDK.&lt;id&gt;
+
+**Fix:** Delete the `<PackageVersion Include="..." Version="..." />` line of each to take the SDK's versions.
+
+**Or:** Pin the family by the property in brackets, in Directory.Packages.props, or turn it off there with the value off.
+
+**Or:** Turn the SDK's versions off: `<DASDK_ImplicitPackageVersions>False</DASDK_ImplicitPackageVersions>`
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKDUP001</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKFAM001
+
+**A package has no version**
+
+`DASDKFAM001` (error) — a project references a package of a [family](./implicit-packages.md) whose version property is not set, or `off`, and no version comes from anywhere else (a `Version`, a `VersionOverride`, a `PackageVersion` of the repository), or `DASDK_ImplicitPackageVersions` switches every family off; one error for all of them, before the restore, a warning in a design-time build.
+
+**Message:** No version for &lt;id&gt;: the SDK takes each from the property in brackets, which is &lt;value&gt; (NuGet alone stops with NU1010).
+
+**Fix:** Set each in Directory.Packages.props to the release you use: &lt;id&gt;&gt;1.2.3&lt;/&lt;id&gt;&gt;'-&gt;Distinct(), ' ')&lt;value&gt;.
+
+**Or:** Pin a package alone there: `<PackageVersion Include="..." Version="1.2.3" />`
+
+**Or:** Remove the reference.
+
+It cannot be switched off.
+
+## Packages
+
+What a package needs before it is published; read when a project is packed. Background: [Packaging](./packaging.md).
+
+### DASDKPACK001
+
+**A package without an owner, an address or a team**
+
+`DASDKPACK001` (error) — a project is packed on a CI, or anywhere but on a developer machine, without an owner (`ManufacturerName`, or `Authors` other than the project's name), without a repository or project URL (after Source Link ran; a [deferred build](./versioning.md#deferred-versions) may not know it), or, where the company sets `DASDK_TeamRequired` to `true`, without a team.
+
+**Message:** &lt;project&gt; is packed without &lt;id&gt;.
+
+**Fix:** Set above the Sdk.props import in Directory.Build.props: &lt;id&gt;.
+
+It cannot be switched off.
+
+### DASDKPACK002
+
+**A package without a licence or a description**
+
+`DASDKPACK002` (warning) — a project is packed anywhere but on a developer machine without what a public package shows: a licence (`PackageLicenseExpression` or `PackageLicenseFile`), a `Description` of its own; a company SDK can leave each out.
+
+**Message:** &lt;project&gt; is packed without &lt;id&gt;.
+
+**Fix:** Add it to the csproj: `<PackageLicenseExpression>MIT</PackageLicenseExpression>` or &lt;PackageLicenseFile&gt;, `<Description>What the package is for.</Description>`
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKPACK002</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKPACK003
+
+**The package icon does not exist**
+
+`DASDKPACK003` (error) — a project is packed and `PackageIconPath` names a file that is not there.
+
+**Message:** &lt;project&gt; has PackageIconPath '&lt;value&gt;', and no such file exists, so the package would have no icon.
+
+**Fix:** Correct the path where it is set, from $(MSBuildThisFileDirectory): `<PackageIconPath>$(MSBuildThisFileDirectory)icon.png</PackageIconPath>`
+
+**Or:** Delete the line for a package without an icon.
+
+It cannot be switched off.
 
 ## References
 
-Background: [reference checks](../build.md#reference-checks), [central package versions](../build.md#central-package-versions).
+Background: [reference checks](./build.md#reference-checks).
 
-### MSKITDUP001
-
-**`PackageVersion` repeats one the kit provides**
-
-`MSKITDUP001` (formerly `MSKIT_DUP001`) (error, stops restore) — `Directory.Packages.props` declares a `PackageVersion` the kit already provides. Delete the line; to pin another version set the kit's `MSKit_PackageVersion_*` property, or turn the kit's versions off with `MSKit_ImplicitPackageVersions=False`. `MSKit_SkipAudit_ImplicitPackageDuplicates=True` skips the check.
-
-### MSKITPRE001
+### DASDKPRE001
 
 **Prerelease package on a stable branch**
 
-`MSKITPRE001` (formerly `MSKIT_PRE001`) (warning) — a stable-branch build references a prerelease version of a package whose id starts with `MSKit_PrereleasePackagePrefix`. Use a stable version; `MSKit_PrereleasePackageCheckAsWarning=false` makes it an error.
+`DASDKPRE001` (warning) — a stable-branch build uses a prerelease version of a package whose id starts with `DASDK_PrereleasePackagePrefix`: one it references, or one the restore brought into the build.
 
-### MSKITRES001
+**Message:** Stable branch '&lt;value&gt;' builds the csproj with prerelease packages: &lt;id&gt;.
+
+**Fix:** Set a stable version for each in Directory.Packages.props: `<PackageVersion Include="Acme.Core" Version="2.1.0" />` (or on the PackageReference)
+
+**Or:** Build the prerelease on a feature branch.
+
+**Or:** Make the check an error with `<WarningsAsErrors>$(WarningsAsErrors);DASDKPRE001</WarningsAsErrors>`
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKPRE001</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKRES001
 
 **Package reference is prohibited**
 
-`MSKITRES001` (formerly `MSKIT_RES001`) (error) — a referenced package is banned by an `MSKit_RestrictPackageReference` item with `Type="Error"`. Remove it or use the suggested alternative; `SkipGlobalRestriction="True"` on the one `PackageReference` turns it into a warning.
+`DASDKRES001` (error) — a referenced package is banned by a `DASDK_RestrictPackageReference` item with `Type="Error"`; `DASDK_SkipErrors` on the one reference, or as a property, skips it.
 
-### MSKITRES002
+**Message:** the csproj references '&lt;id&gt;', which is banned: &lt;id&gt;
+
+**Fix:** Remove the `<PackageReference Include="<id>" />` line from the csproj.
+
+**Or:** Allow this one reference: `<PackageReference Include="<id>" DASDK_SkipErrors="DASDKRES001" />`
+
+**Skip:** `<DASDK_SkipErrors>$(DASDK_SkipErrors);DASDKRES001</DASDK_SkipErrors>` in the csproj or `Directory.Build.props`.
+
+### DASDKRES002
 
 **Package reference is discouraged**
 
-`MSKITRES002` (formerly `MSKIT_RES002`) (warning) — a referenced package is discouraged by an `MSKit_RestrictPackageReference` item with `Type="Warning"`. `SkipGlobalRestriction="True"` on the reference silences it.
+`DASDKRES002` (warning) — a referenced package is discouraged by a `DASDK_RestrictPackageReference` item with `Type="Warning"`.
 
-### MSKITRES003
+**Message:** the csproj references '&lt;id&gt;', which is discouraged: &lt;id&gt;
+
+**Fix:** Replace the `<PackageReference Include="<id>" />` line in the csproj as the reason says.
+
+**Or:** Keep this one reference: `<PackageReference Include="<id>" NoWarn="DASDKRES002" />`
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKRES002</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKRES003
 
 **Project reference is not allowed**
 
-`MSKITRES003` (formerly `MSKIT_RES003`) (error) — with `MSKit_RestrictProjectReferences=True` (or `MSKit_RestrictReferences=True`), a `ProjectReference` lacks `Allowed="True"`.
+`DASDKRES003` (error) — with `DASDK_RestrictProjectReferences=True` (or `DASDK_RestrictReferences=True`), a `ProjectReference` lacks `Allowed="True"`.
 
-### MSKITRES004
+**Message:** ProjectReference '&lt;id&gt;' is not on the allow-list of the csproj (DASDK_RestrictProjectReferences or DASDK_RestrictReferences is True).
+
+**Fix:** Add Allowed="True" to it in the csproj: `<ProjectReference Include="<id>" Allowed="True" />`
+
+**Or:** Remove the reference.
+
+**Or:** Drop the allow-list: `<DASDK_RestrictProjectReferences>False</DASDK_RestrictProjectReferences>`
+
+It cannot be switched off.
+
+### DASDKRES004
 
 **Package reference is not allowed**
 
-`MSKITRES004` (formerly `MSKIT_RES004`) (error) — with `MSKit_RestrictPackageReferences=True` (or `MSKit_RestrictReferences=True`), a `PackageReference` lacks `Allowed="True"`.
+`DASDKRES004` (error) — with `DASDK_RestrictPackageReferences=True` (or `DASDK_RestrictReferences=True`), a `PackageReference` lacks `Allowed="True"`.
+
+**Message:** PackageReference '&lt;id&gt;' is not on the allow-list of the csproj (DASDK_RestrictPackageReferences or DASDK_RestrictReferences is True).
+
+**Fix:** Add Allowed="True" to it in the csproj: `<PackageReference Include="<id>" Allowed="True" />`
+
+**Or:** Remove the reference.
+
+**Or:** Drop the allow-list: `<DASDK_RestrictPackageReferences>False</DASDK_RestrictPackageReferences>`
+
+It cannot be switched off.
 
 ## Shared properties
 
-Background: [target frameworks declared once](../build.md#target-frameworks-declared-once).
+Background: [target frameworks declared once](./build.md#target-frameworks-declared-once).
 
-### MSKITSHARED006
+### DASDKSHARED006
 
 **`TargetFramework` repeats the shared value**
 
-`MSKITSHARED006` (formerly `MSKIT_SHARED006`) (error) — the csproj declares the same `TargetFramework` as `Directory.Build.props`. Delete it from the csproj.
+`DASDKSHARED006` (warning) — the csproj declares the same `TargetFramework` as `Directory.Build.props`.
 
-### MSKITSHARED007
+**Message:** the csproj sets &lt;TargetFramework&gt;$(DASDK_TargetFramework_Proj)&lt;/TargetFramework&gt;, the value Directory.Build.props already sets.
+
+**Fix:** Remove the &lt;TargetFramework&gt; line from the csproj.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKSHARED006</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKSHARED007
 
 **`TargetFrameworks` repeats the shared value**
 
-`MSKITSHARED007` (formerly `MSKIT_SHARED007`) (error) — the csproj declares the same `TargetFrameworks` as `Directory.Build.props`. Delete it from the csproj.
+`DASDKSHARED007` (warning) — the csproj declares the same `TargetFrameworks` as `Directory.Build.props`.
 
-### MSKITSHARED008
+**Message:** the csproj sets &lt;TargetFrameworks&gt;$(DASDK_TargetFrameworks_Proj)&lt;/TargetFrameworks&gt;, the value Directory.Build.props already sets.
+
+**Fix:** Remove the &lt;TargetFrameworks&gt; line from the csproj.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKSHARED007</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKSHARED008
 
 **`TargetFramework` overrides the shared value**
 
-`MSKITSHARED008` (formerly `MSKIT_SHARED008`) (warning) — the csproj overrides the shared `TargetFramework` with another value. Remove it, or accept it with `MSKit_SkipAudit_TargetFrameworkOverride=True` in the csproj.
+`DASDKSHARED008` (warning) — the csproj overrides the shared `TargetFramework` with another value, which wins; a Roslyn component's own framework does not count.
 
-### MSKITSHARED009
+**Message:** the csproj targets '&lt;value&gt;' instead of the '&lt;value&gt;' Directory.Build.props sets, and its value wins.
+
+**Fix:** Remove `<TargetFramework>$(DASDK_TargetFramework_Proj)</TargetFramework>` from the csproj.
+
+**Or:** Keep it when this project must target it.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKSHARED008</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKSHARED009
 
 **`TargetFrameworks` overrides the shared value**
 
-`MSKITSHARED009` (formerly `MSKIT_SHARED009`) (warning) — the csproj overrides the shared `TargetFrameworks` with another value. Remove it, or accept it with `MSKit_SkipAudit_TargetFrameworkOverride=True`.
+`DASDKSHARED009` (warning) — the csproj overrides the shared `TargetFrameworks` with another value, which wins; a Roslyn component's own framework does not count.
 
-### MSKITSHARED010
+**Message:** the csproj targets '&lt;value&gt;' instead of the '&lt;value&gt;' Directory.Build.props sets, and its value wins.
+
+**Fix:** Remove `<TargetFrameworks>$(DASDK_TargetFrameworks_Proj)</TargetFrameworks>` from the csproj.
+
+**Or:** Keep it when this project must target it.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKSHARED009</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKSHARED010
 
 **Both `TargetFramework` and `TargetFrameworks` are declared**
 
-`MSKITSHARED010` (formerly `MSKIT_SHARED010`) (error) — the csproj declares both `TargetFramework` and `TargetFrameworks` (an empty `<TargetFramework></TargetFramework>` counts). Keep one.
+`DASDKSHARED010` (error) — the csproj declares both `TargetFramework` and `TargetFrameworks` (an empty `<TargetFramework></TargetFramework>` counts), and the .NET SDK then ignores `TargetFramework`.
 
-### MSKITSHARED020
+**Message:** the csproj sets both TargetFramework and TargetFrameworks, and the .NET SDK then ignores TargetFramework.
+
+**Fix:** Keep one in the csproj: `<TargetFrameworks>$(DASDK_TargetFrameworks_Proj)</TargetFrameworks>` for several targets, or `<TargetFramework>$(DASDK_TargetFramework_Proj)</TargetFramework>` for one.
+
+It cannot be switched off.
+
+### DASDKSHARED020
 
 **`TreatWarningsAsErrors` differs from the shared value**
 
-`MSKITSHARED020` (formerly `MSKIT_SHARED020`) (error, developer machines only) — the csproj's final `TreatWarningsAsErrors` differs from the shared value. Align it, or set `MSKit_SkipAudit_TreatWarningsAsErrors=True`.
+`DASDKSHARED020` (warning) — on a developer machine, a project ends with another `TreatWarningsAsErrors` than the shared value, and its value wins; on a CI the pipeline passes it.
 
-## Project types
+**Message:** the csproj ends with TreatWarningsAsErrors '&lt;value&gt;' instead of the shared '&lt;value&gt;', and its value wins.
 
-Background: [Roslyn components](../roslyn.md).
+**Fix:** Remove the &lt;TreatWarningsAsErrors&gt; line from the csproj or Directory.Build.targets.
 
-### MSKITCORE001
+**Or:** Keep it for a project that must differ.
 
-**Project name matches several project types**
+**Silence:** `<NoWarn>$(NoWarn);DASDKSHARED020</NoWarn>` in the csproj or `Directory.Build.props`.
 
-`MSKITCORE001` (formerly `MSKIT_CORE001`) (error) — the project name matches more than one detection regex (analyzer, code fix, source generator). Rename the project, narrow a `MSKit_*ProjectNameRegex`, or set the matching `MSKit_Disable*AutoDetect=true` in `Directory.Build.props` above the kit import.
+## Protected values
 
-### MSKITROSLYN001
+A value the SDK sets for a reason, set by the repository instead: the repository's value wins, and the warning says what the SDK would have set. Background: [A value is wrong](../troubleshooting.md#a-value-is-wrong-fix-it-in-your-repository-first).
 
-**`Project.CodeAnalyzer` part is not installed**
+### DASDKOVR001
 
-`MSKITROSLYN001` (formerly `MSKIT_ROSLYN001`) (error) — the name matches the analyzer regex, but the `Project.CodeAnalyzer` part is not installed. `sh .mskit/update.sh --add Project.CodeAnalyzer`, or rename the project, or set `MSKit_DisableCodeAnalyzerAutoDetect=true` in `Directory.Build.props` above the kit import.
+**The repository sets the version of a developer build**
 
-### MSKITROSLYN002
+`DASDKOVR001` (warning) — a developer build whose repository sets `VersionPrefix` above the SDK import or in the csproj: the SDK would use `9999.0.0`, which no published package has.
 
-**`Project.CodeFixer` part is not installed**
+**Message:** VersionPrefix '&lt;value&gt;', set above the SDK import or in the csproj, wins over 9999.0.0, the version of every developer build, so a local package of the csproj can meet a published one.
 
-`MSKITROSLYN002` (formerly `MSKIT_ROSLYN002`) (error) — the name matches the code-fix regex, but `Project.CodeFixer` is not installed. Add the part, rename, or set `MSKit_DisableCodeFixerAutoDetect=true` in `Directory.Build.props` above the kit import.
+**Fix:** Move &lt;VersionPrefix&gt; from Directory.Build.props or the csproj to Directory.Version.props, which versions the CI builds only.
 
-### MSKITROSLYN003
+**Or:** Pass -p:Version=1.2.0 for one local build.
 
-**`Project.SourceGenerator` part is not installed**
+**Silence:** `<NoWarn>$(NoWarn);DASDKOVR001</NoWarn>` in the csproj or `Directory.Build.props`.
 
-`MSKITROSLYN003` (formerly `MSKIT_ROSLYN003`) (error) — the name matches the source-generator regex, but `Project.SourceGenerator` is not installed. Add the part, rename, or set `MSKit_DisableSourceGeneratorAutoDetect=true` in `Directory.Build.props` above the kit import.
+### DASDKOVR002
+
+**A test project is packed**
+
+`DASDKOVR002` (warning) — a test project's csproj sets `IsPackable` or `GeneratePackageOnBuild` to `true`: the SDK packs no test project, whatever `Directory.Build.props` says.
+
+**Message:** Test project the csproj sets IsPackable '&lt;value&gt;' / GeneratePackageOnBuild '&lt;value&gt;', and its value wins; the SDK packs no test project, as a package of tests has no consumer.
+
+**Fix:** Remove `<IsPackable>true</IsPackable>` (and GeneratePackageOnBuild) from the csproj.
+
+**Or:** Move what consumers need into a helper library.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKOVR002</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKOVR003
+
+**A code-fix project is packed on its own**
+
+`DASDKOVR003` (warning) — the csproj of a Roslyn code-fix project makes it packable below the kind's `Import`: the SDK packs a code fix inside its analyzer's package, whatever `Directory.Build.props` says.
+
+**Message:** Code-fix project the csproj sets IsPackable '&lt;value&gt;', and its value wins; the analyzer's package carries the code fix already, so a second package publishes the same code.
+
+**Fix:** Remove `<IsPackable>true</IsPackable>` from the csproj.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKOVR003</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKOVR004
+
+**The repository sets `VersionPrefix` of a date-based version**
+
+`DASDKOVR004` (warning) — `DASDK_VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import or in the csproj: the versions render from it, not from the build date.
+
+**Message:** VersionPrefix '&lt;value&gt;', set above the SDK import or in the csproj, wins over the build date DASDK_VersionStrategy=DateBased versions the csproj with.
+
+**Fix:** Remove &lt;VersionPrefix&gt; from Directory.Build.props or the csproj, or use another strategy: `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>`
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKOVR004</NoWarn>` in the csproj or `Directory.Build.props`.
+
+## Package parity
+
+A version the repository declares itself, against what the packages of its sources ask for. Background: [Package parity](./parity.md).
+
+### DASDKPAR001
+
+**A version differs from the one a source asks for**
+
+`DASDKPAR001` (warning) — the repository declares an older or a newer version of a package than the first [source](./parity.md) that asks for it; a source with `Newer="ignore"`, as Microsoft's packages are, reports only an older one.
+
+**Message:** &lt;value&gt; declares &lt;value&gt; &lt;value&gt;, &lt;value&gt; than the &lt;value&gt; &lt;value&gt; asks for.
+
+**Fix:** &lt;value&gt;`<Package<value> Include="<value>" <value>="<value>" />` in &lt;value&gt;.
+
+**Or:** &lt;value&gt;.
+
+**Or:** Keep the version of this one package with NoWarn="DASDKPAR001" on its line.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKPAR001</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKPAR002
+
+**Two sources are out of parity**
+
+`DASDKPAR002` (warning) — a later [source](./parity.md) asks for a higher version of a package the repository declares than the first one does; restore takes the higher one, so the fix is in the later source, not in the repository.
+
+**Message:** &lt;value&gt; asks for &lt;value&gt; &lt;value&gt;, but &lt;value&gt; for &lt;value&gt;: &lt;value&gt; is out of parity with &lt;value&gt;, and restore takes the higher version (&lt;value&gt; declares &lt;value&gt;).
+
+**Fix:** `<PackageVersion Include="<value>" Version="<value>" />` in the repository of &lt;value&gt;, then raise it here.
+
+**Or:** Raise &lt;value&gt; to a version that asks for &lt;value&gt; &lt;value&gt;; until then &lt;value&gt; needs &lt;value&gt; or later.
+
+**Or:** Accept it for this one package with NoWarn="DASDKPAR002" on its line.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKPAR002</NoWarn>` in the csproj or `Directory.Build.props`.
+
+## Local files
+
+Background: [Local files and secrets](./local-files.md).
+
+### DASDKCORE003
+
+**Local files are in the old folder**
+
+`DASDKCORE003` (error) — the repository keeps local-file templates in the folder of a release before 11.0 and has no `.msbuild/.local/`; it runs while `DASDK_Templates` has its default and the `Locals` module is on (the feature `Core.LegacyLocalFolders`), before any file is written.
+
+**Message:** Local-file templates are in '&lt;value&gt;', but this SDK reads '&lt;value&gt;'.
+
+**Fix:** Move the folder at the repository root: `git mv <value> <value>`
+
+**Or:** Keep it and point the SDK at it in Directory.Build.props above the SDK import: `<DASDK_Templates><value></DASDK_Templates>`
+
+It cannot be switched off.
 
 ## Testing
 
-Background: [Testing](../testing.md).
+Background: [Testing](./testing.md).
 
-### MSKITTEST005
+### DASDKTEST005
 
 **xUnit v3 needs net8.0 or later**
 
-`MSKITTEST005` (formerly `MSKIT_TEST005`) (error) — an xUnit v3 test project targets a framework older than net8.0.
+`DASDKTEST005` (error) — an xUnit v3 test project targets a framework older than net8.0.
 
-### MSKITTEST010
+**Message:** Test project '&lt;project&gt;' targets &lt;value&gt;, but xunit.v3 needs net8.0 or later.
 
-**Test project props imported before `MSKit_TestingFramework` is set**
+**Fix:** Set the target framework to net8.0 or later in the csproj: `<TargetFramework>net10.0</TargetFramework>`
 
-`MSKITTEST010` (formerly `MSKIT_TEST010`) (error) — `$(TestsProjectCommonPropsPath)` was imported before `MSKit_TestingFramework` was set. Put the `PropertyGroup` above the `Import`.
+**Or:** Set `<DASDK_TestingFramework>None</DASDK_TestingFramework>` in Directory.Build.props above the SDK import and reference a test framework yourself.
 
-### MSKITTEST011
+It cannot be switched off.
 
-**`MSKit_TestingFramework` changed after the test project props import**
+### DASDKTEST013
 
-`MSKITTEST011` (formerly `MSKIT_TEST011`) (error) — `MSKit_TestingFramework` changed after `$(TestsProjectCommonPropsPath)` was imported. Move the `PropertyGroup` above the `Import`.
+**`IsTestsProject` is set too late**
 
-### MSKITTEST012
+`DASDKTEST013` (error) — `IsTestsProject` became `True` after the props phase, too late for the Microsoft.Testing.Platform wiring: set under a condition, in `Directory.Build.targets` or by another file.
 
-**No wiring for the testing framework**
+**Message:** '&lt;project&gt;' became a test project too late for the test-platform wiring.
 
-`MSKITTEST012` (formerly `MSKIT_TEST012`) (error) — no wiring exists for the `MSKit_TestingFramework` of an explicit test project. Use `xunit.v3`, or point `MSKit_TestingFramework_CommonPropsPath` at your own props file.
+**Fix:** Declare it plainly in a PropertyGroup of the csproj, with no Condition: `<IsTestsProject>True</IsTestsProject>`
 
-### MSKITTEST013
+**Or:** Import the endpoint at the top of the csproj: `<Import Project="<value>" />`
 
-**`IsTestsProject` is set in the project**
+**Or:** Rename the project to match DASDK_TestsProjectNameRegex (default: ends in .Tests)
 
-`MSKITTEST013` (formerly `MSKIT_TEST013`) (error) — the csproj sets `IsTestsProject` directly, too late for the props-phase wiring. Rename the project to match `MSKit_TestsProjectNameRegex`, or use the explicit endpoint `$(TestsProjectCommonPropsPath)`.
+It cannot be switched off.
 
-### MSKITTEST014
+### DASDKTEST014
 
-**Test project is marked as a test helper library**
+**A test helper library has the name of a test project**
 
-`MSKITTEST014` (formerly `MSKIT_TEST014`) (error) — the name matches the test-project regex, but the project is marked as a test helper library. Rename it (`Acme.TestUtils`), narrow the regex, or drop the helper-library flag.
+`DASDKTEST014` (warning) — the name matches the test-project regex, but the project is marked as a test helper library; the marking wins.
 
-### MSKITTEST020
+**Message:** the csproj is a test helper library, but its name matches the test-project pattern '&lt;value&gt;'; the helper marking wins.
 
-**Test library props imported before `MSKit_TestingFramework` is set**
+**Fix:** Rename the csproj (and its folder), for example to Acme.TestsFixtures.csproj.
 
-`MSKITTEST020` (formerly `MSKIT_TEST020`) (error) — `$(TestsLibProjectCommonPropsPath)` was imported before `MSKit_TestingFramework` was set.
+**Or:** Remove the marking from the csproj if it runs tests.
 
-### MSKITTEST021
+**Or:** Change &lt;DASDK_TestsProjectNameRegex&gt; in Directory.Build.props above the SDK import.
 
-**`MSKit_TestingFramework` changed after the test library props import**
+**Silence:** `<NoWarn>$(NoWarn);DASDKTEST014</NoWarn>` in the csproj or `Directory.Build.props`.
 
-`MSKITTEST021` (formerly `MSKIT_TEST021`) (error) — `MSKit_TestingFramework` changed after `$(TestsLibProjectCommonPropsPath)` was imported.
+### DASDKTEST026
 
-### MSKITTEST022
+**The Testing module does not wire the testing framework**
 
-**No helper-library wiring for the testing framework**
+`DASDKTEST026` (error) — `DASDK_TestingFramework` names a framework the Testing module does not wire.
 
-`MSKITTEST022` (formerly `MSKIT_TEST022`) (error) — no helper-library wiring exists for `MSKit_TestingFramework`. Use `xunit.v3`, or set `MSKit_TestingFramework_LibCommonPropsPath`.
+**Message:** '&lt;project&gt;' sets DASDK_TestingFramework='&lt;value&gt;'; only xunit.v3 (the default) and None are valid.
 
-### MSKITTEST025
+**Fix:** Remove the setting, or reference your own framework with `<DASDK_TestingFramework>None</DASDK_TestingFramework>` in Directory.Build.props above the SDK import.
 
-**`MSKit_TestingFramework` is not set**
+It cannot be switched off.
 
-`MSKITTEST025` (formerly `MSKIT_TEST025`) (error) — a test project or helper library has no `MSKit_TestingFramework`. Set it in `Directory.Build.props` (the owner layer sets `xunit.v3`).
+### DASDKTEST031
 
-### MSKITTEST026
+**`DASDK_TestsDir` does not exist**
 
-**No installed part wires the testing framework**
+`DASDKTEST031` (warning) — `DASDK_TestsDir` points at a folder that does not exist, so no `InternalsVisibleTo` is added for the test projects.
 
-`MSKITTEST026` (formerly `MSKIT_TEST026`) (error) — no installed part wires the `MSKit_TestingFramework` value. Use `xunit.v3` (part `Testing.XUnit.v3`), or set `MSKit_TestingFramework_CommonPropsPath`.
+**Message:** DASDK_TestsDir='&lt;value&gt;' does not exist, so no InternalsVisibleTo is added for test projects.
 
-### MSKITTEST030
+**Fix:** Point it at the folder of the test projects in Directory.Build.props: `<DASDK_TestsDir>$(MSBuildThisFileDirectory)tests</DASDK_TestsDir>`
 
-**`MSKit_TestsDir` is empty**
+**Or:** Set `<InternalsVisibleToAllTestsProjects>False</InternalsVisibleToAllTestsProjects>` in the csproj.
 
-`MSKITTEST030` (formerly `MSKIT_TEST030`) (warning) — `MSKit_TestsDir` is empty, so `InternalsVisibleTo` cannot be added. Set it, or turn `InternalsVisibleToAllTestsProjects` off.
+**Silence:** `<NoWarn>$(NoWarn);DASDKTEST031</NoWarn>` in the csproj or `Directory.Build.props`.
 
-### MSKITTEST031
+### DASDKTEST041
 
-**`MSKit_TestsDir` does not exist**
+**The csproj changes what runs the tests**
 
-`MSKITTEST031` (formerly `MSKIT_TEST031`) (warning) — `MSKit_TestsDir` points at a folder that does not exist.
+`DASDKTEST041` (warning) — a test project's csproj sets `OutputType` or `UseMicrosoftTestingPlatformRunner` to another value than Microsoft.Testing.Platform needs, and its value wins.
 
-## PackageAsProj
+**Message:** Test project the csproj ends with OutputType '&lt;value&gt;' and UseMicrosoftTestingPlatformRunner '&lt;value&gt;', and its values win; Microsoft.Testing.Platform needs Exe and true to run the tests.
 
-Background: [PackageAsProj](../optional-parts.md#packageasproj).
+**Fix:** Remove `<OutputType>$(OutputType)</OutputType>` and UseMicrosoftTestingPlatformRunner from the csproj.
 
-### MSKITPAP001
+**Or:** Mark it a helper library if it runs no tests: `<Import Project="<value>" />`
 
-**Package switched to a project is still resolved from the package**
+**Silence:** `<NoWarn>$(NoWarn);DASDKTEST041</NoWarn>` in the csproj or `Directory.Build.props`.
 
-`MSKITPAP001` (formerly `MSKIT_PAP001`) (error) — a package switched to a `ProjectReference` is still resolved from the package. Run `dotnet restore --force`.
+### DASDKTEST042
 
-### MSKITPAP002
+**No package makes the test project runnable**
 
-**Package switched back from a project is not restored**
+`DASDKTEST042` (error) — no restored package makes a test project a Microsoft.Testing.Platform application (`IsTestingPlatformApplication`), so it would build without tests; checked just before the compiler.
 
-`MSKITPAP002` (formerly `MSKIT_PAP002`) (error) — a package switched back from a project is not restored yet. Run `dotnet restore --force`, or set `PackageAsProj_SkipChecks=True`.
+**Message:** Test project the csproj references no package that makes it a Microsoft.Testing.Platform application (IsTestingPlatformApplication is '&lt;value&gt;'), so it would build without tests or fail with CS5001.
+
+**Fix:** Add `<PackageReference Include="<value>" />` to the csproj.
+
+**Or:** Raise that package's version when it is referenced already.
+
+**Or:** Mark the project a helper library if it runs no tests: `<Import Project="<value>" />`
+
+It cannot be switched off.
+
+## Entity Framework
+
+The errors the EF scripts print. Background: [EF](../how-tos/ef.md).
+
+### DASDKEF001
+
+**No EF init file**
+
+`DASDKEF001` (error of the EF scripts) — the EF scripts find no init script: no `.msbuild/.init/*.ps1` above the current folder, no `ef-scripts-init.ps1` at the repository root, and no `-initFile`.
+
+**Message:** No EF init script under $searchRoot (.msbuild/.init/&#42;.ps1, or ef-scripts-init.ps1 at the repository root).
+
+**Fix:** Create .msbuild/.init/ef-init.ps1 with: `$dbContextProj = 'src/App.Data/App.Data.csproj'; `$dbContext = 'AppDbContext'.
+
+**Or:** Pass -initFile &lt;path&gt;.
+
+It cannot be switched off.
+
+### DASDKEF002
+
+**An EF init script failed**
+
+`DASDKEF002` (error of the EF scripts) — an init script of the EF scripts throws.
+
+**Message:** The EF init file $file failed: $_
+
+**Fix:** Correct that .ps1 at the line the error shows.
+
+It cannot be switched off.
+
+### DASDKEF003
+
+**The EF init scripts set no DbContext**
+
+`DASDKEF003` (error of the EF scripts) — after the init scripts, `$dbContextProj` or `$dbContext` is empty.
+
+**Message:** No `$$($missing -join ' or `$') after the init files $($initFiles -join ', ') under $searchRoot.
+
+**Fix:** Set them in .msbuild/.init/ef-init.ps1: `$dbContextProj = 'src/App.Data/App.Data.csproj'; `$dbContext = 'AppDbContext'.
+
+It cannot be switched off.
+
+### DASDKEF004
+
+**The DbContext project does not build**
+
+`DASDKEF004` (error of the EF scripts) — `dotnet build` of `$dbContextProj` fails.
+
+**Message:** Building $dbContextProj failed (errors above).
+
+**Fix:** Fix the build errors; the scripts build with --no-restore, so restore first if packages are missing: `dotnet restore $dbContextProj`
+
+It cannot be switched off.
+
+### DASDKEF005
+
+**The migration name is empty**
+
+`DASDKEF005` (error of the EF scripts) — a script that needs a migration name got an empty one.
+
+**Message:** The migration name is empty.
+
+**Fix:** Pass one: `pwsh $PSCommandPath -migrationName AddOrders`
+
+It cannot be switched off.
+
+### DASDKEF006
+
+**A dotnet ef command failed**
+
+`DASDKEF006` (error of the EF scripts) — the `dotnet ef` command a script runs exits with an error.
+
+**Message:** '$efCommand' failed with exit code $code (output above).
+
+**Fix:** Correct the error it reports and run the script again; the migrations it knows: `dotnet ef migrations list -p $dbContextProj`
+
+It cannot be switched off.
+
+### DASDKEF007
+
+**The new migration file is not there**
+
+`DASDKEF007` (error of the EF scripts) — after `dotnet ef migrations add`, no `*_<name>.cs` is under the DbContext project.
+
+**Message:** No migration file &#42;_$migrationName.cs under ${projectDir}.
+
+**Fix:** Run '`dotnet ef migrations add' again and read its output`; the file goes under the DbContext project: `dotnet ef migrations add $migrationName -p $dbContextProj`
+
+**Or:** Pass -removeEmptyMigration `$False when the project writes its migrations elsewhere.
+
+It cannot be switched off.
+
+### DASDKEF009
+
+**The `-initFile` does not exist**
+
+`DASDKEF009` (error of the EF scripts) — `-initFile` names a file that is not there.
+
+**Message:** -initFile $initFile does not exist.
+
+**Fix:** Pass the path of a .ps1 that sets `$dbContextProj and `$dbContext: -initFile ./ef-init.ps1.
+
+**Or:** Leave -initFile out to use .msbuild/.init/&#42;.ps1.
+
+It cannot be switched off.
+
+### DASDKEF010
+
+**The `dotnet-ef` version cannot be told**
+
+`DASDKEF010` (error of the EF scripts) — no init script sets `$efToolMajorVersion`, no `Directory.Build.props` has a `netN.0` target framework and no `global.json` has an `sdk.version`.
+
+**Message:** Cannot tell which dotnet-ef major to use under $searchRoot.
+
+**Fix:** Set it in .msbuild/.init/ef-init.ps1: `$efToolMajorVersion = 10.
+
+It cannot be switched off.
+
+### DASDKEF011
+
+**`dotnet-ef` does not install**
+
+`DASDKEF011` (error of the EF scripts) — `dotnet tool update dotnet-ef` fails.
+
+**Message:** Installing dotnet-ef $efToolMajorVersion.&#42; failed (output above).
+
+**Fix:** Check that the NuGet feed is reachable, or set a major that exists in .msbuild/.init/ef-init.ps1: `$efToolMajorVersion = 10.
+
+It cannot be switched off.
+
+## Roslyn
+
+What a Roslyn kind sets, changed in the csproj below its `Import`. Background: [Roslyn](../how-tos/roslyn.md).
+
+### DASDKROSLYN002
+
+**A Roslyn component targets another framework**
+
+`DASDKROSLYN002` (warning) — the csproj of an analyzer, code fix or source generator targets another framework than `netstandard2.0`, and its value wins.
+
+**Message:** Roslyn project the csproj targets '&lt;value&gt;&lt;value&gt;', and its value wins; every compiler and IDE loads analyzers and generators from netstandard2.0.
+
+**Fix:** Remove the &lt;TargetFramework&gt; or &lt;TargetFrameworks&gt; line below the kind's Import in the csproj.
+
+**Or:** Drop the kind's Import if the project is no analyzer or generator.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKROSLYN002</NoWarn>` in the csproj or `Directory.Build.props`.
+
+### DASDKROSLYN003
+
+**A Roslyn component is packed another way**
+
+`DASDKROSLYN003` (warning) — the project ends with another `IncludeBuildOutput`, `DevelopmentDependency` or `IsRoslynComponent` than the kind sets, and its value wins.
+
+**Message:** Roslyn project the csproj ends with IncludeBuildOutput '&lt;value&gt;', DevelopmentDependency '&lt;value&gt;', IsRoslynComponent '&lt;value&gt;', and its values win; the SDK sets False, True, True, so the dll ships in analyzers/dotnet/cs and never as a dependency of the consumer.
+
+**Fix:** Remove the lines that set them from the csproj, e.g. `<IncludeBuildOutput>$(IncludeBuildOutput)</IncludeBuildOutput>`
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKROSLYN003</NoWarn>` in the csproj or `Directory.Build.props`.
+
+## Company checks
+
+The checks of `company/`, from the message and the comment above each.
+
+### DASDKCORE005
+
+<a id="DASDKCORE005"></a>`DASDKCORE005` (error) — a property or item is set under a name of a release before 11.0.0, which the SDK no longer reads. The check sees a property set in a project file, an imported file, a `-p:` argument or an environment variable.
+
+**Message:** Names of releases before 11.0.0 are set and ignored: &lt;id&gt;.
+
+**Fix:** Change each where it is set (csproj, Directory.Build.props or .targets, a -p: argument or an environment variable); dnx DragoAnt.Build.Sdk.Tool migrate . does it.
+
+It cannot be switched off.
+
+**Defined in:** `company/init.targets`

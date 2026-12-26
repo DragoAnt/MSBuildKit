@@ -1,0 +1,5 @@
+is_global = true
+global_level = 2
+
+# Money is written with the culture of the shop, never with the server's.
+dotnet_diagnostic.CA1305.severity = error

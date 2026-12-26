@@ -1,0 +1,278 @@
+<Project>
+
+  <!-- Microsoft's packages that do not ship with the .NET SDK, two kinds with one property each: __P__MicrosoftPackagesVersion for
+       the framework-bound ones (ASP.NET Core, EF Core), __P__MicrosoftRuntimePackagesVersion, unset the first, for the runtime ones
+       (Microsoft.Extensions.*, System.*). Either is overridden per target framework by its _NetN property. -->
+  <PropertyGroup>
+    <__P__MicrosoftPackagesVersion_Net8 Condition="'$(__P__MicrosoftPackagesVersion_Net8)'==''">$(__P__MicrosoftPackagesVersion)</__P__MicrosoftPackagesVersion_Net8>
+    <__P__MicrosoftPackagesVersion_Net9 Condition="'$(__P__MicrosoftPackagesVersion_Net9)'==''">$(__P__MicrosoftPackagesVersion)</__P__MicrosoftPackagesVersion_Net9>
+    <__P__MicrosoftPackagesVersion_Net10 Condition="'$(__P__MicrosoftPackagesVersion_Net10)'==''">$(__P__MicrosoftPackagesVersion)</__P__MicrosoftPackagesVersion_Net10>
+    <__P__MicrosoftPackagesVersion_Net11 Condition="'$(__P__MicrosoftPackagesVersion_Net11)'==''">$(__P__MicrosoftPackagesVersion)</__P__MicrosoftPackagesVersion_Net11>
+    <__P__MicrosoftRuntimePackagesVersion Condition="'$(__P__MicrosoftRuntimePackagesVersion)'==''">$(__P__MicrosoftPackagesVersion)</__P__MicrosoftRuntimePackagesVersion>
+    <__P__MicrosoftRuntimePackagesVersion_Net8 Condition="'$(__P__MicrosoftRuntimePackagesVersion_Net8)'==''">$(__P__MicrosoftRuntimePackagesVersion)</__P__MicrosoftRuntimePackagesVersion_Net8>
+    <__P__MicrosoftRuntimePackagesVersion_Net9 Condition="'$(__P__MicrosoftRuntimePackagesVersion_Net9)'==''">$(__P__MicrosoftRuntimePackagesVersion)</__P__MicrosoftRuntimePackagesVersion_Net9>
+    <__P__MicrosoftRuntimePackagesVersion_Net10 Condition="'$(__P__MicrosoftRuntimePackagesVersion_Net10)'==''">$(__P__MicrosoftRuntimePackagesVersion)</__P__MicrosoftRuntimePackagesVersion_Net10>
+    <__P__MicrosoftRuntimePackagesVersion_Net11 Condition="'$(__P__MicrosoftRuntimePackagesVersion_Net11)'==''">$(__P__MicrosoftRuntimePackagesVersion)</__P__MicrosoftRuntimePackagesVersion_Net11>
+  </PropertyGroup>
+  <!--#if (Feature_ImplicitPackages_MicrosoftVersions) -->
+  <!-- __P__MicrosoftTestedVersions=true: what is still unset takes the versions this SDK is tested with, each target framework its own
+       release line, so an ASP.NET Core package never asks for a newer framework than the project's. The runtime packages no longer
+       ship on every .NET 8 patch: on net8.0 they take the .NET 10 line, which targets net8.0 as well. -->
+  <PropertyGroup Condition="'$(__P__MicrosoftTestedVersions)'=='true'">
+    <___P__MicrosoftLine_Net8>8.0.34</___P__MicrosoftLine_Net8>
+    <___P__MicrosoftLine_Net9>9.0.23</___P__MicrosoftLine_Net9>
+    <___P__MicrosoftLine_Net10>10.0.16</___P__MicrosoftLine_Net10>
+    <___P__MicrosoftLine_Net11>11.0.1</___P__MicrosoftLine_Net11>
+    <__P__MicrosoftPackagesVersion_Net8 Condition="'$(__P__MicrosoftPackagesVersion_Net8)'==''">$(___P__MicrosoftLine_Net8)</__P__MicrosoftPackagesVersion_Net8>
+    <__P__MicrosoftPackagesVersion_Net9 Condition="'$(__P__MicrosoftPackagesVersion_Net9)'==''">$(___P__MicrosoftLine_Net9)</__P__MicrosoftPackagesVersion_Net9>
+    <__P__MicrosoftPackagesVersion_Net10 Condition="'$(__P__MicrosoftPackagesVersion_Net10)'==''">$(___P__MicrosoftLine_Net10)</__P__MicrosoftPackagesVersion_Net10>
+    <__P__MicrosoftPackagesVersion_Net11 Condition="'$(__P__MicrosoftPackagesVersion_Net11)'==''">$(___P__MicrosoftLine_Net11)</__P__MicrosoftPackagesVersion_Net11>
+    <__P__MicrosoftRuntimePackagesVersion_Net8 Condition="'$(__P__MicrosoftRuntimePackagesVersion_Net8)'==''">$(___P__MicrosoftLine_Net10)</__P__MicrosoftRuntimePackagesVersion_Net8>
+    <__P__MicrosoftRuntimePackagesVersion_Net9 Condition="'$(__P__MicrosoftRuntimePackagesVersion_Net9)'==''">$(___P__MicrosoftLine_Net9)</__P__MicrosoftRuntimePackagesVersion_Net9>
+    <__P__MicrosoftRuntimePackagesVersion_Net10 Condition="'$(__P__MicrosoftRuntimePackagesVersion_Net10)'==''">$(___P__MicrosoftLine_Net10)</__P__MicrosoftRuntimePackagesVersion_Net10>
+    <__P__MicrosoftRuntimePackagesVersion_Net11 Condition="'$(__P__MicrosoftRuntimePackagesVersion_Net11)'==''">$(___P__MicrosoftLine_Net11)</__P__MicrosoftRuntimePackagesVersion_Net11>
+  </PropertyGroup>
+  <!--#endif -->
+  <PropertyGroup>
+    <!-- net10.0, and every target without a line of its own (netstandard, .NET Framework, a cross-targeting build). -->
+    <___P__MicrosoftPackagesVersion>$(__P__MicrosoftPackagesVersion_Net10)</___P__MicrosoftPackagesVersion>
+    <___P__MicrosoftPackagesVersion Condition="'$(IsNET8)'=='True'">$(__P__MicrosoftPackagesVersion_Net8)</___P__MicrosoftPackagesVersion>
+    <___P__MicrosoftPackagesVersion Condition="'$(IsNET9)'=='True'">$(__P__MicrosoftPackagesVersion_Net9)</___P__MicrosoftPackagesVersion>
+    <___P__MicrosoftPackagesVersion Condition="'$(IsNET11)'=='True'">$(__P__MicrosoftPackagesVersion_Net11)</___P__MicrosoftPackagesVersion>
+    <___P__MicrosoftRuntimePackagesVersion>$(__P__MicrosoftRuntimePackagesVersion_Net10)</___P__MicrosoftRuntimePackagesVersion>
+    <___P__MicrosoftRuntimePackagesVersion Condition="'$(IsNET8)'=='True'">$(__P__MicrosoftRuntimePackagesVersion_Net8)</___P__MicrosoftRuntimePackagesVersion>
+    <___P__MicrosoftRuntimePackagesVersion Condition="'$(IsNET9)'=='True'">$(__P__MicrosoftRuntimePackagesVersion_Net9)</___P__MicrosoftRuntimePackagesVersion>
+    <___P__MicrosoftRuntimePackagesVersion Condition="'$(IsNET11)'=='True'">$(__P__MicrosoftRuntimePackagesVersion_Net11)</___P__MicrosoftRuntimePackagesVersion>
+    <!-- First released with .NET 10: net8.0 and net9.0 take the runtime packages' net10.0 version. -->
+    <___P__MicrosoftNew10PackagesVersion>$(___P__MicrosoftRuntimePackagesVersion)</___P__MicrosoftNew10PackagesVersion>
+    <___P__MicrosoftNew10PackagesVersion Condition="'$(IsNET8)'=='True' OR '$(IsNET9)'=='True'">$(__P__MicrosoftRuntimePackagesVersion_Net10)</___P__MicrosoftNew10PackagesVersion>
+    <!-- No 11.x release on nuget.org: net11.0 takes the net10.0 version, unless that is an 11.x version too. -->
+    <___P__MicrosoftNo11PackagesVersion>$(___P__MicrosoftPackagesVersion)</___P__MicrosoftNo11PackagesVersion>
+    <___P__MicrosoftNo11PackagesVersion Condition="'$(IsNET11)'=='True'">$(__P__MicrosoftPackagesVersion_Net10)</___P__MicrosoftNo11PackagesVersion>
+    <!--#if (Feature_ImplicitPackages_MicrosoftVersions) -->
+    <___P__MicrosoftNo11PackagesVersion Condition="'$(IsNET11)'=='True' AND $(___P__MicrosoftNo11PackagesVersion.StartsWith('11.'))">$(___P__MicrosoftLine_Net10)</___P__MicrosoftNo11PackagesVersion>
+    <!--#else -->
+    <___P__MicrosoftNo11PackagesVersion Condition="'$(IsNET11)'=='True' AND $(___P__MicrosoftNo11PackagesVersion.StartsWith('11.'))"></___P__MicrosoftNo11PackagesVersion>
+    <!--#endif -->
+    <___P__MicrosoftNo11Property>__P__MicrosoftPackagesVersion</___P__MicrosoftNo11Property>
+    <___P__MicrosoftNo11Property Condition="'$(IsNET11)'=='True'">__P__MicrosoftPackagesVersion_Net10</___P__MicrosoftNo11Property>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Certificate;
+                             Microsoft.AspNetCore.Authentication.Facebook;
+                             Microsoft.AspNetCore.Authentication.Google;
+                             Microsoft.AspNetCore.Authentication.JwtBearer;
+                             Microsoft.AspNetCore.Authentication.MicrosoftAccount;
+                             Microsoft.AspNetCore.Authentication.Negotiate;
+                             Microsoft.AspNetCore.Authentication.OpenIdConnect;
+                             Microsoft.AspNetCore.Authentication.Twitter;
+                             Microsoft.AspNetCore.Authentication.WsFederation;
+                             Microsoft.AspNetCore.Authorization;
+                             Microsoft.AspNetCore.AzureAppServices.HostingStartup;
+                             Microsoft.AspNetCore.AzureAppServicesIntegration;
+                             Microsoft.AspNetCore.Components;
+                             Microsoft.AspNetCore.Components.Analyzers;
+                             Microsoft.AspNetCore.Components.Authorization;
+                             Microsoft.AspNetCore.Components.CustomElements;
+                             Microsoft.AspNetCore.Components.Forms;
+                             Microsoft.AspNetCore.Components.QuickGrid;
+                             Microsoft.AspNetCore.Components.QuickGrid.EntityFrameworkAdapter;
+                             Microsoft.AspNetCore.Components.Web;
+                             Microsoft.AspNetCore.Components.WebAssembly;
+                             Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+                             Microsoft.AspNetCore.Components.WebAssembly.DevServer;
+                             Microsoft.AspNetCore.Components.WebAssembly.Server;
+                             Microsoft.AspNetCore.Components.WebView;
+                             Microsoft.AspNetCore.Connections.Abstractions;
+                             Microsoft.AspNetCore.Cryptography.Internal;
+                             Microsoft.AspNetCore.Cryptography.KeyDerivation;
+                             Microsoft.AspNetCore.DataProtection;
+                             Microsoft.AspNetCore.DataProtection.Abstractions;
+                             Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+                             Microsoft.AspNetCore.DataProtection.Extensions;
+                             Microsoft.AspNetCore.DataProtection.StackExchangeRedis;
+                             Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore;
+                             Microsoft.AspNetCore.Grpc.JsonTranscoding;
+                             Microsoft.AspNetCore.HeaderPropagation;
+                             Microsoft.AspNetCore.Hosting.WindowsServices;
+                             Microsoft.AspNetCore.Http.Connections.Client;
+                             Microsoft.AspNetCore.Http.Connections.Common;
+                             Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+                             Microsoft.AspNetCore.Identity.UI;
+                             Microsoft.AspNetCore.JsonPatch;
+                             Microsoft.AspNetCore.Metadata;
+                             Microsoft.AspNetCore.MiddlewareAnalysis;
+                             Microsoft.AspNetCore.Mvc.NewtonsoftJson;
+                             Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation;
+                             Microsoft.AspNetCore.Mvc.Testing;
+                             Microsoft.AspNetCore.OpenApi;
+                             Microsoft.AspNetCore.OutputCaching.StackExchangeRedis;
+                             Microsoft.AspNetCore.Owin;
+                             Microsoft.AspNetCore.SignalR.Client;
+                             Microsoft.AspNetCore.SignalR.Client.Core;
+                             Microsoft.AspNetCore.SignalR.Common;
+                             Microsoft.AspNetCore.SignalR.Protocols.Json;
+                             Microsoft.AspNetCore.SignalR.Protocols.MessagePack;
+                             Microsoft.AspNetCore.SignalR.Protocols.NewtonsoftJson;
+                             Microsoft.AspNetCore.SignalR.StackExchangeRedis;
+                             Microsoft.AspNetCore.SpaProxy;
+                             Microsoft.AspNetCore.SpaServices.Extensions;
+                             Microsoft.AspNetCore.TestHost;
+                             Microsoft.AspNetCore.WebUtilities;
+                             Microsoft.Authentication.WebAssembly.Msal;
+                             Microsoft.Data.Sqlite;
+                             Microsoft.Data.Sqlite.Core;
+                             Microsoft.EntityFrameworkCore;
+                             Microsoft.EntityFrameworkCore.Abstractions;
+                             Microsoft.EntityFrameworkCore.Analyzers;
+                             Microsoft.EntityFrameworkCore.Cosmos;
+                             Microsoft.EntityFrameworkCore.Design;
+                             Microsoft.EntityFrameworkCore.InMemory;
+                             Microsoft.EntityFrameworkCore.Proxies;
+                             Microsoft.EntityFrameworkCore.Relational;
+                             Microsoft.EntityFrameworkCore.SqlServer;
+                             Microsoft.EntityFrameworkCore.SqlServer.Abstractions;
+                             Microsoft.EntityFrameworkCore.SqlServer.HierarchyId;
+                             Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite;
+                             Microsoft.EntityFrameworkCore.Sqlite;
+                             Microsoft.EntityFrameworkCore.Sqlite.Core;
+                             Microsoft.EntityFrameworkCore.Sqlite.NetTopologySuite;
+                             Microsoft.EntityFrameworkCore.Templates;
+                             Microsoft.EntityFrameworkCore.Tools;
+                             Microsoft.Extensions.ApiDescription.Server;
+                             Microsoft.Extensions.Caching.SqlServer;
+                             Microsoft.Extensions.Caching.StackExchangeRedis;
+                             Microsoft.Extensions.Configuration.KeyPerFile;
+                             Microsoft.Extensions.Diagnostics.HealthChecks;
+                             Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions;
+                             Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore;
+                             Microsoft.Extensions.Features;
+                             Microsoft.Extensions.FileProviders.Embedded;
+                             Microsoft.Extensions.Http.Polly;
+                             Microsoft.Extensions.Identity.Core;
+                             Microsoft.Extensions.Identity.Stores;
+                             Microsoft.Extensions.Localization;
+                             Microsoft.Extensions.Localization.Abstractions;
+                             Microsoft.Extensions.Logging.AzureAppServices;
+                             Microsoft.Extensions.ObjectPool;
+                             Microsoft.Extensions.WebEncoders;
+                             Microsoft.JSInterop;
+                             Microsoft.JSInterop.WebAssembly;
+                             Microsoft.Net.Http.Headers;
+                             Microsoft.Windows.Compatibility;
+                             System.Drawing.Common"
+                    Version="$(___P__MicrosoftPackagesVersion)" VersionProperty="__P__MicrosoftPackagesVersion" />
+    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces;
+                             Microsoft.Bcl.Cryptography;
+                             Microsoft.Bcl.Memory;
+                             Microsoft.Bcl.Numerics;
+                             Microsoft.Bcl.TimeProvider;
+                             Microsoft.EntityFrameworkCore.Tasks;
+                             Microsoft.Extensions.Caching.Abstractions;
+                             Microsoft.Extensions.Caching.Memory;
+                             Microsoft.Extensions.Configuration;
+                             Microsoft.Extensions.Configuration.Abstractions;
+                             Microsoft.Extensions.Configuration.Binder;
+                             Microsoft.Extensions.Configuration.CommandLine;
+                             Microsoft.Extensions.Configuration.EnvironmentVariables;
+                             Microsoft.Extensions.Configuration.FileExtensions;
+                             Microsoft.Extensions.Configuration.Ini;
+                             Microsoft.Extensions.Configuration.Json;
+                             Microsoft.Extensions.Configuration.UserSecrets;
+                             Microsoft.Extensions.Configuration.Xml;
+                             Microsoft.Extensions.DependencyInjection;
+                             Microsoft.Extensions.DependencyInjection.Abstractions;
+                             Microsoft.Extensions.DependencyModel;
+                             Microsoft.Extensions.Diagnostics;
+                             Microsoft.Extensions.Diagnostics.Abstractions;
+                             Microsoft.Extensions.FileProviders.Abstractions;
+                             Microsoft.Extensions.FileProviders.Composite;
+                             Microsoft.Extensions.FileProviders.Physical;
+                             Microsoft.Extensions.FileSystemGlobbing;
+                             Microsoft.Extensions.Hosting;
+                             Microsoft.Extensions.Hosting.Abstractions;
+                             Microsoft.Extensions.Hosting.Systemd;
+                             Microsoft.Extensions.Hosting.WindowsServices;
+                             Microsoft.Extensions.Http;
+                             Microsoft.Extensions.Logging;
+                             Microsoft.Extensions.Logging.Abstractions;
+                             Microsoft.Extensions.Logging.Configuration;
+                             Microsoft.Extensions.Logging.Console;
+                             Microsoft.Extensions.Logging.Debug;
+                             Microsoft.Extensions.Logging.EventLog;
+                             Microsoft.Extensions.Logging.EventSource;
+                             Microsoft.Extensions.Logging.TraceSource;
+                             Microsoft.Extensions.Options;
+                             Microsoft.Extensions.Options.ConfigurationExtensions;
+                             Microsoft.Extensions.Options.DataAnnotations;
+                             Microsoft.Extensions.Primitives;
+                             Microsoft.Win32.Registry.AccessControl;
+                             Microsoft.Win32.SystemEvents;
+                             Microsoft.XmlSerializer.Generator;
+                             System.CodeDom;
+                             System.Collections.Immutable;
+                             System.ComponentModel.Composition;
+                             System.ComponentModel.Composition.Registration;
+                             System.Composition;
+                             System.Composition.AttributedModel;
+                             System.Composition.Convention;
+                             System.Composition.Hosting;
+                             System.Composition.Runtime;
+                             System.Composition.TypedParts;
+                             System.Configuration.ConfigurationManager;
+                             System.Data.Odbc;
+                             System.Data.OleDb;
+                             System.Diagnostics.DiagnosticSource;
+                             System.Diagnostics.EventLog;
+                             System.Diagnostics.PerformanceCounter;
+                             System.DirectoryServices;
+                             System.DirectoryServices.AccountManagement;
+                             System.DirectoryServices.Protocols;
+                             System.Formats.Asn1;
+                             System.Formats.Cbor;
+                             System.Formats.Nrbf;
+                             System.IO.Hashing;
+                             System.IO.Packaging;
+                             System.IO.Pipelines;
+                             System.IO.Ports;
+                             System.Management;
+                             System.Memory.Data;
+                             System.Net.Http.Json;
+                             System.Net.Http.WinHttpHandler;
+                             System.Net.ServerSentEvents;
+                             System.Numerics.Tensors;
+                             System.Reflection.Context;
+                             System.Reflection.Metadata;
+                             System.Reflection.MetadataLoadContext;
+                             System.Resources.Extensions;
+                             System.Runtime.Caching;
+                             System.Runtime.Serialization.Formatters;
+                             System.Runtime.Serialization.Schema;
+                             System.Security.Cryptography.Cose;
+                             System.Security.Cryptography.Pkcs;
+                             System.Security.Cryptography.ProtectedData;
+                             System.Security.Cryptography.Xml;
+                             System.Security.Permissions;
+                             System.ServiceModel.Syndication;
+                             System.ServiceProcess.ServiceController;
+                             System.Speech;
+                             System.Text.Encoding.CodePages;
+                             System.Text.Encodings.Web;
+                             System.Text.Json;
+                             System.Threading.AccessControl;
+                             System.Threading.Channels;
+                             System.Threading.RateLimiting;
+                             System.Threading.Tasks.Dataflow;
+                             System.Windows.Extensions"
+                    Version="$(___P__MicrosoftRuntimePackagesVersion)" VersionProperty="__P__MicrosoftRuntimePackagesVersion" />
+    <PackageVersion Include="Microsoft.AspNetCore.JsonPatch.SystemTextJson;
+                             Microsoft.Extensions.Validation;
+                             System.Linq.AsyncEnumerable"
+                    Version="$(___P__MicrosoftNew10PackagesVersion)" VersionProperty="__P__MicrosoftRuntimePackagesVersion" />
+    <PackageVersion Include="Microsoft.AspNetCore.ConcurrencyLimiter;
+                             Microsoft.Extensions.ApiDescription.Client"
+                    Version="$(___P__MicrosoftNo11PackagesVersion)" VersionProperty="$(___P__MicrosoftNo11Property)" />
+  </ItemGroup>
+
+</Project>

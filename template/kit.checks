@@ -1,0 +1,597 @@
+# Every check of the SDK, in one shape: the one source of its message and of its docs section.
+# A block is [<AREA><nnn>] or [<AREA><nnn> <variant>] (the variant a configuration chooses), then key = value lines:
+#   severity  error | warning | script (an error a shipped script prints)
+#   family    the section of the codes page; a [family <Name>] block gives its module and background line
+#   title     the short title of the docs section
+#   when      when it fires, for the docs
+#   text      what is wrong, with the actual project, file or value: MSBuild text ($(..), @(..), %(..)) for an
+#             error or warning, PowerShell for a script; a literal $ is %24 in MSBuild text
+#   fix       the exact change, with the line to write and the file it goes in
+#   or        an alternative, one clause (repeatable)
+#   silence   none | nowarn | skip __P__SkipErrors: a warning is silenced with NoWarn; an error that may be skipped is
+#             skipped by its code in __P__SkipErrors; any other error cannot be switched off
+# The message is: <text> Fix: <fix> Or: <or>; <or>. <silence> Docs: <the code's docs URL>.
+
+[family Teams]
+module = Core
+intro = The files the SDK loads for one team of the company, by its name. Background: [Teams](../how-tos/customizing.md#teams).
+
+[family Versioning]
+module = Core
+intro = Background: [Versioning](./versioning.md).
+
+[family Company values]
+module = Core
+intro = A value the company fixed for every repository. Background: [Company and team files](../how-tos/customizing.md#company-and-team-files).
+
+[family Implicit packages]
+module = ImplicitPackages
+intro = Background: [implicit package versions](./implicit-packages.md).
+
+[family Packages]
+module = Packaging
+intro = What a package needs before it is published; read when a project is packed. Background: [Packaging](./packaging.md).
+
+[family References]
+module = Core
+intro = Background: [reference checks](./build.md#reference-checks).
+
+[family Shared properties]
+module = Core
+intro = Background: [target frameworks declared once](./build.md#target-frameworks-declared-once).
+
+[family Protected values]
+module = Core
+intro = A value the SDK sets for a reason, set by the repository instead: the repository's value wins, and the warning says what the SDK would have set. Background: [A value is wrong](../troubleshooting.md#a-value-is-wrong-fix-it-in-your-repository-first).
+
+[family Package parity]
+module = Parity
+intro = A version the repository declares itself, against what the packages of its sources ask for. Background: [Package parity](./parity.md).
+
+[family Local files]
+module = Core
+intro = Background: [Local files and secrets](./local-files.md).
+
+[family Testing]
+module = Testing
+intro = Background: [Testing](./testing.md).
+
+[family Entity Framework]
+module = EF
+intro = The errors the EF scripts print. Background: [EF](../how-tos/ef.md).
+
+[TEAM001]
+severity = error
+family = Teams
+title = `__P__Team` names no team of this SDK
+when = `__P__Team` names a team without a file in the SDK's `company/teams/`, has a character other than letters, digits, `-`, `_` and `.`, or is set below the `Sdk.props` import, where it is read too late
+text = __P__Team='$(__P__Team)' loads no team of __N__.Sdk; its teams: @(___P__KnownTeam, ', ').
+fix = name one of them in Directory.Build.props, above the Sdk.props import: <__P__Team>one-of-them</__P__Team>
+or = delete <__P__Team>: a repository without a team gets the company's defaults
+silence = none
+
+[VER001]
+severity = warning
+family = Versioning
+title = `Version` is declared in the project
+when = the csproj declares `<Version>` while a template strategy renders the version; the csproj's value wins, with no suffix
+text = $(MSBuildProjectFile) sets <Version>$(Version)</Version>, which wins over the version __P__VersionStrategy='$(__P__VersionStrategy)' renders.
+fix = remove that line from $(MSBuildProjectFile) and declare the version in Directory.Version.props: <VersionPrefix>1.2.0</VersionPrefix>
+or = set <__P__VersionStrategy>Manual</__P__VersionStrategy> in Directory.Build.props above the SDK import to set every version by hand
+silence = nowarn
+
+[VER002]
+severity = error
+family = Versioning
+title = Version template has an unknown placeholder
+when = a version template uses a placeholder the version engine does not know ([placeholders](./versioning.md#placeholders))
+text = Unknown version placeholder(s) @(___P__UnknownPlaceholder->'{%(Identity)}', ', ') in __P__VersionTemplate='$(__P__VersionTemplate)' or its Stable, Release or PullRequest variant.
+fix = use only {prefix} {buildNumber} {pipelineId} {branchSlug} {branchTicket} {branchAspectSuffix} {buildDateUtcDash} {buildDateUtcDot} {versionTag} {releaseTag} {prNumber} {commitShaShort} where the template is set, usually Directory.Build.props: <__P__VersionTemplate>{prefix}-ci.{buildNumber}</__P__VersionTemplate>
+silence = none
+
+[VER004]
+severity = error
+family = Versioning
+title = `VersionTag` is empty
+when = `__P__VersionStrategy=VersionTag` but `VersionTag` is empty
+text = __P__VersionStrategy=VersionTag, but VersionTag is empty.
+fix = pass the version to this build: dotnet build -p:VersionTag=1.2.3
+or = set <__P__VersionStrategy>ReleaseTag</__P__VersionStrategy> in Directory.Build.props above the SDK import to take the version from the release tag
+silence = none
+
+[VER006]
+severity = error
+family = Versioning
+title = Release tag is not SemVer 2.0
+when = a tag build of a strategy with a release template whose tag, after removing a leading `v`, is not [SemVer 2.0](https://semver.org/) (`__P__ReleaseTagRegex`); it stops restore
+text = Release tag '$(__P__ReleaseTagRaw)' is not a SemVer 2.0 version.
+fix = delete the tag and its release, and tag the commit again as a version: git tag v2.1.0 (or v2.1.0-beta.1)
+or = build this tag with an explicit version: dotnet pack -p:Version=2.1.0
+silence = none
+
+[VER007]
+severity = warning
+family = Versioning
+title = Release tag differs from `VersionPrefix`
+when = the tag's `MAJOR.MINOR.PATCH` differs from the `VersionPrefix` the repository declares
+text = Release tag '$(__P__ReleaseTagRaw)' is version $(___P__ReleaseTagCore), but Directory.Version.props declares VersionPrefix $(__P__DeclaredVersionPrefix).
+fix = raise the prefix in Directory.Version.props after the release, so later builds sort above the tag: <VersionPrefix>2.2.0</VersionPrefix>
+silence = nowarn
+
+[VER008]
+severity = error
+family = Versioning
+title = Deferred version packed without a run number
+when = `__P__DeferredVersion` is true and the pack has no run number, so the version is only a placeholder ([Deferred versions](./versioning.md#deferred-versions))
+text = __P__DeferredVersion=true, but '$(MSBuildProjectName)' is packed without a run number, so version $(Version) is a placeholder.
+fix = pass the CI run number to the pack step: dotnet pack -p:__P__BuildNumber=42
+or = pass an explicit version: -p:Version=1.2.3
+or = set <__P__DeferredVersion>false</__P__DeferredVersion> in Directory.Build.props above the SDK import
+silence = none
+
+[VER009]
+severity = error
+family = Versioning
+title = A CI packs the developer machine's version
+when = a pack with `CI=true` whose version is `9999.x`: a CI no module knows, a tag `v9999.0.0`, or a `-p:Version`; published, it would sort above every release
+text = '$(MSBuildProjectName)' is packed on a CI (CI=true) as $(PackageVersion), the version of a developer machine, which is never published.
+fix = pass the version to the pack step: dotnet pack -c Release -p:Version=1.4.0
+or = give the SDK your CI's run: set <__P__IsDevEnv>False</__P__IsDevEnv> and <__P__BuildNumber> from the CI's variables in Directory.Build.props above the SDK import
+silence = none
+
+[VER010]
+severity = error
+family = Versioning
+title = Deferred build packs another version than `VersionPrefix`
+when = with `__P__DeferredVersionMode=version-prefix`, a deferred build packs a version other than `VersionPrefix` (a `-p:Version`, a `<Version>`)
+text = A deferred build packs VersionPrefix '$(VersionPrefix)' for a later job to version, but '$(MSBuildProjectName)' packs Version '$(Version)'.
+fix = remove -p:Version from the build, or the <Version> line from the csproj or Directory.Build.props
+or = build without the deferred switch (__P__DeferredVersion)
+silence = none
+
+[VER012]
+severity = error
+family = Versioning
+title = `__P__VersionStrategy` names no strategy
+when = `__P__VersionStrategy` is none of the [strategies](./versioning.md#other-strategies), on a developer machine too, whose version does not depend on it
+text = __P__VersionStrategy='$(___P__SetVersionStrategy)' is no version strategy; the strategies: @(___P__KnownStrategy, ', ').
+fix = name one of them in Directory.Build.props, above the Sdk.props import: <__P__VersionStrategy>SemVer</__P__VersionStrategy>
+silence = none
+
+[DUP001]
+severity = warning
+family = Implicit packages
+title = The repository pins a package the SDK gives a version
+when = the repository declares a `PackageVersion`, in `Directory.Packages.props` or a file it imports, of a package the SDK gives a version too; the repository's version wins, and the message names both files
+text = %(___P__Duplicate.RepositoryFile) pins @(___P__Duplicate->'%(Identity) %(Version) (%(VersionProperty))', ', '), and its versions win over those of %(___P__Duplicate.SdkFile) in the SDK.%(___P__Duplicate.Remark)
+fix = delete the <PackageVersion Include="..." Version="..." /> line of each to take the SDK's versions
+or = pin the family by the property in brackets, in Directory.Packages.props, or turn it off there with the value off
+or = turn the SDK's versions off: <__P__ImplicitPackageVersions>False</__P__ImplicitPackageVersions>
+silence = nowarn
+
+[FAM001]
+severity = error
+family = Implicit packages
+title = A package has no version
+when = a project references a package of a [family](./implicit-packages.md) whose version property is not set, or `off`, and no version comes from anywhere else (a `Version`, a `VersionOverride`, a `PackageVersion` of the repository), or `__P__ImplicitPackageVersions` switches every family off; one error for all of them, before the restore, a warning in a design-time build
+text = No version for @(___P__UnsetReferenced->'%(Identity) (%(VersionProperty))', ', '): the SDK takes each from the property in brackets, which is $(___P__FamilyState) (NuGet alone stops with NU1010).
+fix = set each in Directory.Packages.props to the release you use: @(___P__UnsetReferenced->'<%(VersionProperty)>1.2.3</%(VersionProperty)>'->Distinct(), ' ')$(___P__FamilySwitchFix)
+or = pin a package alone there: <PackageVersion Include="..." Version="1.2.3" />
+or = remove the reference
+silence = none
+
+[FIX001]
+severity = error
+family = Company values
+title = A fixed value of the company is set again
+when = the repository, its team, the csproj or a `-p:` sets a property `company/init.props` of the SDK sets without a condition; a variable of the environment does not count, the company's value stands
+text = $(MSBuildProjectName) sets @(___P__ChangedValue->'%(Identity)', ', '), which company/init.props of __N__.Sdk fixes for every repository.
+fix = delete the line that sets it, in Directory.Build.props, the csproj or a file they import, or the -p: argument
+or = to let repositories choose, make it a default in company/init.props of the SDK: <Name Condition="'%24(Name)'==''">value</Name>
+silence = none
+
+[PACK001]
+severity = error
+family = Packages
+title = A package without an owner, an address or a team
+when = a project is packed on a CI, or anywhere but on a developer machine, without an owner (`ManufacturerName`, or `Authors` other than the project's name), without a repository or project URL (after Source Link ran; a [deferred build](./versioning.md#deferred-versions) may not know it), or, where the company sets `__P__TeamRequired` to `true`, without a team
+text = $(MSBuildProjectName) is packed without @(___P__Missing, ', ').
+fix = set above the Sdk.props import in Directory.Build.props: @(___P__Missing->'%(Line)', ' ')
+silence = none
+
+[PACK002]
+severity = warning
+family = Packages
+title = A package without a licence or a description
+when = a project is packed anywhere but on a developer machine without what a public package shows: a licence (`PackageLicenseExpression` or `PackageLicenseFile`), a `Description` of its own; a company SDK can leave each out
+text = $(MSBuildProjectName) is packed without @(___P__Recommended, ', ').
+fix = add it to $(MSBuildProjectFile): <PackageLicenseExpression>MIT</PackageLicenseExpression> or <PackageLicenseFile>, <Description>What the package is for.</Description>
+silence = nowarn
+
+[PACK003]
+severity = error
+family = Packages
+title = The package icon does not exist
+when = a project is packed and `PackageIconPath` names a file that is not there
+text = $(MSBuildProjectName) has PackageIconPath '$(PackageIconPath)', and no such file exists, so the package would have no icon.
+fix = correct the path where it is set, from %24(MSBuildThisFileDirectory): <PackageIconPath>%24(MSBuildThisFileDirectory)icon.png</PackageIconPath>
+or = delete the line for a package without an icon
+silence = none
+
+[PRE001]
+severity = warning
+family = References
+title = Prerelease package on a stable branch
+when = a stable-branch build uses a prerelease version of a package whose id starts with `__P__PrereleasePackagePrefix`: one it references, or one the restore brought into the build
+text = Stable branch '$(__P__Branch)' builds $(MSBuildProjectFile) with prerelease packages: @(___P__PrereleaseReferences->'%(Identity) %(Version)', ', ').
+fix = set a stable version for each in Directory.Packages.props: <PackageVersion Include="Acme.Core" Version="2.1.0" /> (or on the PackageReference)
+or = build the prerelease on a feature branch
+or = make the check an error with <WarningsAsErrors>%24(WarningsAsErrors);__C__PRE001</WarningsAsErrors>
+silence = nowarn
+
+[RES001]
+severity = error
+family = References
+title = Package reference is prohibited
+when = a referenced package is banned by a `__P__RestrictPackageReference` item with `Type="Error"`; `__P__SkipErrors` on the one reference, or as a property, skips it
+text = $(MSBuildProjectFile) references '%(__P__PackageReferenceNotAllowed.Identity)', which is banned: %(__P__PackageReferenceNotAllowed.Message)
+fix = remove the <PackageReference Include="%(__P__PackageReferenceNotAllowed.Identity)" /> line from $(MSBuildProjectFile)
+or = allow this one reference: <PackageReference Include="%(__P__PackageReferenceNotAllowed.Identity)" __P__SkipErrors="__C__RES001" />
+silence = skip __P__SkipErrors
+
+[RES002]
+severity = warning
+family = References
+title = Package reference is discouraged
+when = a referenced package is discouraged by a `__P__RestrictPackageReference` item with `Type="Warning"`
+text = $(MSBuildProjectFile) references '%(__P__PackageReferenceNotAllowed.Identity)', which is discouraged: %(__P__PackageReferenceNotAllowed.Message)
+fix = replace the <PackageReference Include="%(__P__PackageReferenceNotAllowed.Identity)" /> line in $(MSBuildProjectFile) as the reason says
+or = keep this one reference: <PackageReference Include="%(__P__PackageReferenceNotAllowed.Identity)" NoWarn="__C__RES002" />
+silence = nowarn
+
+[RES003]
+severity = error
+family = References
+title = Project reference is not allowed
+when = with `__P__RestrictProjectReferences=True` (or `__P__RestrictReferences=True`), a `ProjectReference` lacks `Allowed="True"`
+text = ProjectReference '%(__P__ProjectReferenceNotAllowed.Identity)' is not on the allow-list of $(MSBuildProjectFile) (__P__RestrictProjectReferences or __P__RestrictReferences is True).
+fix = add Allowed="True" to it in $(MSBuildProjectFile): <ProjectReference Include="%(__P__ProjectReferenceNotAllowed.Identity)" Allowed="True" />
+or = remove the reference
+or = drop the allow-list: <__P__RestrictProjectReferences>False</__P__RestrictProjectReferences>
+silence = none
+
+[RES004]
+severity = error
+family = References
+title = Package reference is not allowed
+when = with `__P__RestrictPackageReferences=True` (or `__P__RestrictReferences=True`), a `PackageReference` lacks `Allowed="True"`
+text = PackageReference '%(___P__PackageReferenceNotAllowListed.Identity)' is not on the allow-list of $(MSBuildProjectFile) (__P__RestrictPackageReferences or __P__RestrictReferences is True).
+fix = add Allowed="True" to it in $(MSBuildProjectFile): <PackageReference Include="%(___P__PackageReferenceNotAllowListed.Identity)" Allowed="True" />
+or = remove the reference
+or = drop the allow-list: <__P__RestrictPackageReferences>False</__P__RestrictPackageReferences>
+silence = none
+
+[SHARED006]
+severity = warning
+family = Shared properties
+title = `TargetFramework` repeats the shared value
+when = the csproj declares the same `TargetFramework` as `Directory.Build.props`
+text = $(MSBuildProjectFile) sets <TargetFramework>$(__P__TargetFramework_Proj)</TargetFramework>, the value Directory.Build.props already sets.
+fix = remove the <TargetFramework> line from $(MSBuildProjectFile)
+silence = nowarn
+
+[SHARED007]
+severity = warning
+family = Shared properties
+title = `TargetFrameworks` repeats the shared value
+when = the csproj declares the same `TargetFrameworks` as `Directory.Build.props`
+text = $(MSBuildProjectFile) sets <TargetFrameworks>$(__P__TargetFrameworks_Proj)</TargetFrameworks>, the value Directory.Build.props already sets.
+fix = remove the <TargetFrameworks> line from $(MSBuildProjectFile)
+silence = nowarn
+
+[SHARED008]
+severity = warning
+family = Shared properties
+title = `TargetFramework` overrides the shared value
+when = the csproj overrides the shared `TargetFramework` with another value, which wins; a Roslyn component's own framework does not count
+text = $(MSBuildProjectFile) targets '$(__P__TargetFramework_Proj)' instead of the '$(__P__TargetFramework_Shared)' Directory.Build.props sets, and its value wins.
+fix = remove <TargetFramework>$(__P__TargetFramework_Proj)</TargetFramework> from $(MSBuildProjectFile)
+or = keep it when this project must target it
+silence = nowarn
+
+[SHARED009]
+severity = warning
+family = Shared properties
+title = `TargetFrameworks` overrides the shared value
+when = the csproj overrides the shared `TargetFrameworks` with another value, which wins; a Roslyn component's own framework does not count
+text = $(MSBuildProjectFile) targets '$(__P__TargetFrameworks_Proj)' instead of the '$(__P__TargetFrameworks_Shared)' Directory.Build.props sets, and its value wins.
+fix = remove <TargetFrameworks>$(__P__TargetFrameworks_Proj)</TargetFrameworks> from $(MSBuildProjectFile)
+or = keep it when this project must target it
+silence = nowarn
+
+[SHARED010]
+severity = error
+family = Shared properties
+title = Both `TargetFramework` and `TargetFrameworks` are declared
+when = the csproj declares both `TargetFramework` and `TargetFrameworks` (an empty `<TargetFramework></TargetFramework>` counts), and the .NET SDK then ignores `TargetFramework`
+text = $(MSBuildProjectFile) sets both TargetFramework and TargetFrameworks, and the .NET SDK then ignores TargetFramework.
+fix = keep one in $(MSBuildProjectFile): <TargetFrameworks>$(__P__TargetFrameworks_Proj)</TargetFrameworks> for several targets, or <TargetFramework>$(__P__TargetFramework_Proj)</TargetFramework> for one
+silence = none
+
+[SHARED020]
+severity = warning
+family = Shared properties
+title = `TreatWarningsAsErrors` differs from the shared value
+when = on a developer machine, a project ends with another `TreatWarningsAsErrors` than the shared value, and its value wins; on a CI the pipeline passes it
+text = $(MSBuildProjectFile) ends with TreatWarningsAsErrors '$(TreatWarningsAsErrors)' instead of the shared '$(__P__TreatWarningsAsErrors_Shared)', and its value wins.
+fix = remove the <TreatWarningsAsErrors> line from $(MSBuildProjectFile) or Directory.Build.targets
+or = keep it for a project that must differ
+silence = nowarn
+
+[OVR001]
+severity = warning
+family = Protected values
+title = The repository sets the version of a developer build
+when = a developer build whose repository sets `VersionPrefix` above the SDK import or in the csproj: the SDK would use `9999.0.0`, which no published package has
+text = VersionPrefix '$(VersionPrefix)', set above the SDK import or in the csproj, wins over 9999.0.0, the version of every developer build, so a local package of $(MSBuildProjectFile) can meet a published one.
+fix = move <VersionPrefix> from Directory.Build.props or the csproj to Directory.Version.props, which versions the CI builds only
+or = pass -p:Version=1.2.0 for one local build
+silence = nowarn
+
+[OVR002]
+severity = warning
+family = Protected values
+title = A test project is packed
+when = a test project's csproj sets `IsPackable` or `GeneratePackageOnBuild` to `true`: the SDK packs no test project, whatever `Directory.Build.props` says
+text = Test project $(MSBuildProjectFile) sets IsPackable '$(IsPackable)' / GeneratePackageOnBuild '$(GeneratePackageOnBuild)', and its value wins; the SDK packs no test project, as a package of tests has no consumer.
+fix = remove <IsPackable>true</IsPackable> (and GeneratePackageOnBuild) from $(MSBuildProjectFile)
+or = move what consumers need into a helper library
+silence = nowarn
+
+[OVR003]
+severity = warning
+family = Protected values
+title = A code-fix project is packed on its own
+when = the csproj of a Roslyn code-fix project makes it packable below the kind's `Import`: the SDK packs a code fix inside its analyzer's package, whatever `Directory.Build.props` says
+text = Code-fix project $(MSBuildProjectFile) sets IsPackable '$(IsPackable)', and its value wins; the analyzer's package carries the code fix already, so a second package publishes the same code.
+fix = remove <IsPackable>true</IsPackable> from $(MSBuildProjectFile)
+silence = nowarn
+
+[OVR004]
+severity = warning
+family = Protected values
+title = The repository sets `VersionPrefix` of a date-based version
+when = `__P__VersionStrategy=DateBased` and the repository sets `VersionPrefix` above the SDK import or in the csproj: the versions render from it, not from the build date
+text = VersionPrefix '$(VersionPrefix)', set above the SDK import or in the csproj, wins over the build date __P__VersionStrategy=DateBased versions $(MSBuildProjectFile) with.
+fix = remove <VersionPrefix> from Directory.Build.props or the csproj, or use another strategy: <__P__VersionStrategy>SemVer</__P__VersionStrategy>
+silence = nowarn
+
+[family Roslyn]
+module = Roslyn
+intro = What a Roslyn kind sets, changed in the csproj below its `Import`. Background: [Roslyn](../how-tos/roslyn.md).
+
+[ROSLYN002]
+severity = warning
+family = Roslyn
+title = A Roslyn component targets another framework
+when = the csproj of an analyzer, code fix or source generator targets another framework than `netstandard2.0`, and its value wins
+text = Roslyn project $(MSBuildProjectFile) targets '$(TargetFramework)$(TargetFrameworks)', and its value wins; every compiler and IDE loads analyzers and generators from netstandard2.0.
+fix = remove the <TargetFramework> or <TargetFrameworks> line below the kind's Import in $(MSBuildProjectFile)
+or = drop the kind's Import if the project is no analyzer or generator
+silence = nowarn
+
+[ROSLYN003]
+severity = warning
+family = Roslyn
+title = A Roslyn component is packed another way
+when = the project ends with another `IncludeBuildOutput`, `DevelopmentDependency` or `IsRoslynComponent` than the kind sets, and its value wins
+text = Roslyn project $(MSBuildProjectFile) ends with IncludeBuildOutput '$(IncludeBuildOutput)', DevelopmentDependency '$(DevelopmentDependency)', IsRoslynComponent '$(IsRoslynComponent)', and its values win; the SDK sets False, True, True, so the dll ships in analyzers/dotnet/cs and never as a dependency of the consumer.
+fix = remove the lines that set them from $(MSBuildProjectFile), e.g. <IncludeBuildOutput>$(IncludeBuildOutput)</IncludeBuildOutput>
+silence = nowarn
+
+[CORE003]
+severity = error
+family = Local files
+title = Local files are in the old folder
+when = the repository keeps local-file templates in the folder of a release before 11.0 and has no `__LOCAL_FOLDER__/.local/`; it runs while `__P__Templates` has its default and the `Locals` module is on (the feature `Core.LegacyLocalFolders`), before any file is written
+text = Local-file templates are in '$(___P__OldTemplatesDir)', but this SDK reads '$(__P__Templates)'.
+fix = move the folder at the repository root: git mv $(___P__OldTemplatesDir) $(__P__Templates)
+or = keep it and point the SDK at it in Directory.Build.props above the SDK import: <__P__Templates>$(___P__OldTemplatesDir)</__P__Templates>
+silence = none
+
+[TEST005]
+severity = error
+family = Testing
+title = xUnit v3 needs net8.0 or later
+when = an xUnit v3 test project targets a framework older than net8.0
+text = Test project '$(MSBuildProjectName)' targets $(TargetFramework), but xunit.v3 needs net8.0 or later.
+fix = set the target framework to net8.0 or later in the csproj: <TargetFramework>net10.0</TargetFramework>
+or = set <__P__TestingFramework>None</__P__TestingFramework> in Directory.Build.props above the SDK import and reference a test framework yourself
+silence = none
+
+[TEST013 read]
+severity = error
+family = Testing
+title = `IsTestsProject` is set too late
+when = `IsTestsProject` became `True` after the props phase, too late for the Microsoft.Testing.Platform wiring: set under a condition, in `Directory.Build.targets` or by another file
+text = '$(MSBuildProjectName)' became a test project too late for the test-platform wiring.
+fix = declare it plainly in a PropertyGroup of the csproj, with no Condition: <IsTestsProject>True</IsTestsProject>
+or = import the endpoint at the top of the csproj: <Import Project="%24(TestsProjectCommonPropsPath)" />
+or = rename the project to match __P__TestsProjectNameRegex (default: ends in .Tests)
+silence = none
+
+[TEST013 refuse]
+severity = error
+family = Testing
+title = `IsTestsProject` is set in the csproj
+when = a copy with `tests-csproj-switch refuse`: a csproj sets `<IsTestsProject>` itself
+text = '$(MSBuildProjectName)' sets <IsTestsProject>, which this SDK reads too late for the test-platform wiring.
+fix = remove that line, and import the endpoint at the top of the csproj: <Import Project="%24(TestsProjectCommonPropsPath)" />
+or = rename the project to match __P__TestsProjectNameRegex (default: ends in .Tests)
+silence = none
+
+[TEST014]
+severity = warning
+family = Testing
+title = A test helper library has the name of a test project
+when = the name matches the test-project regex, but the project is marked as a test helper library; the marking wins
+text = $(MSBuildProjectFile) is a test helper library, but its name matches the test-project pattern '$(___P__TestsProjectNameRegex_Shared)'; the helper marking wins.
+fix = rename the csproj (and its folder), for example to Acme.TestsFixtures.csproj
+or = remove the marking from the csproj if it runs tests
+or = change <__P__TestsProjectNameRegex> in Directory.Build.props above the SDK import
+silence = nowarn
+
+[TEST026]
+severity = error
+family = Testing
+title = The Testing module does not wire the testing framework
+when = `__P__TestingFramework` names a framework the Testing module does not wire
+text = '$(MSBuildProjectName)' sets __P__TestingFramework='$(__P__TestingFramework)'; only xunit.v3 (the default) and None are valid.
+fix = remove the setting, or reference your own framework with <__P__TestingFramework>None</__P__TestingFramework> in Directory.Build.props above the SDK import
+silence = none
+
+[TEST031]
+severity = warning
+family = Testing
+title = `__P__TestsDir` does not exist
+when = `__P__TestsDir` points at a folder that does not exist, so no `InternalsVisibleTo` is added for the test projects
+text = __P__TestsDir='$(__P__TestsDir)' does not exist, so no InternalsVisibleTo is added for test projects.
+fix = point it at the folder of the test projects in Directory.Build.props: <__P__TestsDir>%24(MSBuildThisFileDirectory)tests</__P__TestsDir>
+or = set <InternalsVisibleToAllTestsProjects>False</InternalsVisibleToAllTestsProjects> in the csproj
+silence = nowarn
+
+[TEST041]
+severity = warning
+family = Testing
+title = The csproj changes what runs the tests
+when = a test project's csproj sets `OutputType` or `UseMicrosoftTestingPlatformRunner` to another value than Microsoft.Testing.Platform needs, and its value wins
+text = Test project $(MSBuildProjectFile) ends with OutputType '$(OutputType)' and UseMicrosoftTestingPlatformRunner '$(UseMicrosoftTestingPlatformRunner)', and its values win; Microsoft.Testing.Platform needs Exe and true to run the tests.
+fix = remove <OutputType>$(OutputType)</OutputType> and UseMicrosoftTestingPlatformRunner from $(MSBuildProjectFile)
+or = mark it a helper library if it runs no tests: <Import Project="%24(TestsLibProjectCommonPropsPath)" />
+silence = nowarn
+
+[TEST042]
+severity = error
+family = Testing
+title = No package makes the test project runnable
+when = no restored package makes a test project a Microsoft.Testing.Platform application (`IsTestingPlatformApplication`), so it would build without tests; checked just before the compiler
+text = Test project $(MSBuildProjectFile) references no package that makes it a Microsoft.Testing.Platform application (IsTestingPlatformApplication is '$(IsTestingPlatformApplication)'), so it would build without tests or fail with CS5001.
+fix = add <PackageReference Include="$(___P__TestsPackageToAdd)" /> to $(MSBuildProjectFile)
+or = raise that package's version when it is referenced already
+or = mark the project a helper library if it runs no tests: <Import Project="%24(TestsLibProjectCommonPropsPath)" />
+silence = none
+
+[EF001]
+severity = script
+family = Entity Framework
+title = No EF init file
+when = the EF scripts find no init script: no `__LOCAL_FOLDER__/.init/*.ps1` above the current folder, no `ef-scripts-init.ps1` at the repository root, and no `-initFile`
+text = No EF init script under $searchRoot (__LOCAL_FOLDER__/.init/*.ps1, or ef-scripts-init.ps1 at the repository root).
+fix = create __LOCAL_FOLDER__/.init/ef-init.ps1 with: `$dbContextProj = 'src/App.Data/App.Data.csproj'; `$dbContext = 'AppDbContext'
+or = pass -initFile <path>
+silence = none
+
+[EF002]
+severity = script
+family = Entity Framework
+title = An EF init script failed
+when = an init script of the EF scripts throws
+text = The EF init file $file failed: $_
+fix = correct that .ps1 at the line the error shows
+silence = none
+
+[EF003]
+severity = script
+family = Entity Framework
+title = The EF init scripts set no DbContext
+when = after the init scripts, `$dbContextProj` or `$dbContext` is empty
+text = No `$$($missing -join ' or `$') after the init files $($initFiles -join ', ') under $searchRoot.
+fix = set them in __LOCAL_FOLDER__/.init/ef-init.ps1: `$dbContextProj = 'src/App.Data/App.Data.csproj'; `$dbContext = 'AppDbContext'
+silence = none
+
+[EF004]
+severity = script
+family = Entity Framework
+title = The DbContext project does not build
+when = `dotnet build` of `$dbContextProj` fails
+text = Building $dbContextProj failed (errors above).
+fix = fix the build errors; the scripts build with --no-restore, so restore first if packages are missing: dotnet restore $dbContextProj
+silence = none
+
+[EF005]
+severity = script
+family = Entity Framework
+title = The migration name is empty
+when = a script that needs a migration name got an empty one
+text = The migration name is empty.
+fix = pass one: pwsh $PSCommandPath -migrationName AddOrders
+silence = none
+
+[EF006]
+severity = script
+family = Entity Framework
+title = A dotnet ef command failed
+when = the `dotnet ef` command a script runs exits with an error
+text = '$efCommand' failed with exit code $code (output above).
+fix = correct the error it reports and run the script again; the migrations it knows: dotnet ef migrations list -p $dbContextProj
+silence = none
+
+[EF007]
+severity = script
+family = Entity Framework
+title = The new migration file is not there
+when = after `dotnet ef migrations add`, no `*_<name>.cs` is under the DbContext project
+text = No migration file *_$migrationName.cs under ${projectDir}.
+fix = run 'dotnet ef migrations add' again and read its output; the file goes under the DbContext project: dotnet ef migrations add $migrationName -p $dbContextProj
+or = pass -removeEmptyMigration `$False when the project writes its migrations elsewhere
+silence = none
+
+[EF009]
+severity = script
+family = Entity Framework
+title = The `-initFile` does not exist
+when = `-initFile` names a file that is not there
+text = -initFile $initFile does not exist.
+fix = pass the path of a .ps1 that sets `$dbContextProj and `$dbContext: -initFile ./ef-init.ps1
+or = leave -initFile out to use __LOCAL_FOLDER__/.init/*.ps1
+silence = none
+
+[EF010]
+severity = script
+family = Entity Framework
+title = The `dotnet-ef` version cannot be told
+when = no init script sets `$efToolMajorVersion`, no `Directory.Build.props` has a `netN.0` target framework and no `global.json` has an `sdk.version`
+text = Cannot tell which dotnet-ef major to use under $searchRoot.
+fix = set it in __LOCAL_FOLDER__/.init/ef-init.ps1: `$efToolMajorVersion = 10
+silence = none
+
+[EF011]
+severity = script
+family = Entity Framework
+title = `dotnet-ef` does not install
+when = `dotnet tool update dotnet-ef` fails
+text = Installing dotnet-ef $efToolMajorVersion.* failed (output above).
+fix = check that the NuGet feed is reachable, or set a major that exists in __LOCAL_FOLDER__/.init/ef-init.ps1: `$efToolMajorVersion = 10
+silence = none
+
+[PAR001]
+severity = warning
+family = Package parity
+title = A version differs from the one a source asks for
+when = the repository declares an older or a newer version of a package than the first [source](./parity.md) that asks for it; a source with `Newer="ignore"`, as Microsoft's packages are, reports only an older one
+text = $(_Place) declares $(ParityId) $(ParityDeclared), $(ParityDifference) than the $(_AskedText) $(ParityBy) asks for.
+fix = $(_Before)<Package$(_Kind) Include="$(ParityId)" $(_Attribute)="$(ParitySet)" /> in $(_Place)
+or = $(_Or)
+or = keep the version of this one package with NoWarn="__C__PAR001" on its line
+silence = nowarn
+
+[PAR002]
+severity = warning
+family = Package parity
+title = Two sources are out of parity
+when = a later [source](./parity.md) asks for a higher version of a package the repository declares than the first one does; restore takes the higher one, so the fix is in the later source, not in the repository
+text = $(ParityLaterBy) asks for $(_AskedId) $(ParityLaterAsked), but $(ParityBy) for $(ParityAsked): $(ParityLater) is out of parity with $(ParitySource), and restore takes the higher version ($(_Place) declares $(ParityDeclared)).
+fix = <PackageVersion Include="$(_AskedId)" Version="$(ParityAsked)" /> in the repository of $(ParityLaterBy), then raise it here
+or = raise $(ParitySource) to a version that asks for $(_AskedId) $(ParityLaterAsked); until then $(_Place) needs $(ParityLaterAsked) or later
+or = accept it for this one package with NoWarn="__C__PAR002" on its line
+silence = nowarn

@@ -1,5 +1,9 @@
 <Project>
 
-  <Import Project="$(MSBuildThisFileDirectory).toolkit/msbuild/init.props" />
+  <PropertyGroup>
+    <DASDK_OwnerDefaults>true</DASDK_OwnerDefaults>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" />
 
 </Project>

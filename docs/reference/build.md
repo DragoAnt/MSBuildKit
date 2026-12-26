@@ -1,0 +1,109 @@
+# Core: build defaults and checks
+
+What the `Core` module sets for every project, and the checks that keep a repository consistent. `Core` cannot be switched off. Every default yields to a value you set ([load order](./modules.md#load-order)); every property is in the [property reference](./properties.md).
+
+## Language and product defaults
+
+| Property | Default |
+| --- | --- |
+| [`Nullable`](https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-options/language#nullable), [`ImplicitUsings`](https://learn.microsoft.com/dotnet/core/project-sdk/overview#implicit-using-directives) | `enable` |
+| [`LangVersion`](https://learn.microsoft.com/dotnet/csharp/language-reference/configure-language-version) | `latest` |
+| [`EnforceCodeStyleInBuild`](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/overview#code-style-analysis) | `True` |
+| `GeneratePackageOnBuild` | `False` |
+| `AssemblyTitle` | the project name |
+| `Authors`, `LegalTrademarks` | `$(ManufacturerName)` |
+| `Company` | `$(FullManufacturerName)` |
+| `Copyright` | `Copyright (c) <current UTC year> $(FullManufacturerName)` — no "All rights reserved", which contradicts an open-source licence |
+
+`IsPackable` is `false` and `TreatWarningsAsErrors` is not set; what each layer changes: [Customizing](../how-tos/customizing.md#the-owner-layer).
+
+## Developer machine or CI
+
+`DASDK_IsDevEnv` is `True` unless the GitHub module sees `GITHUB_RUN_ID`, which GitHub Actions sets for every job, the GitLab module sees `CI_PIPELINE_ID`, or `DASDK_DeferredVersion=true` ([deferred versions](./versioning.md#deferred-versions)). It decides:
+
+| | Developer machine | CI |
+| --- | --- | --- |
+| Version | `9999.0.0` | from the tag, pull request or run ([Versioning](./versioning.md)) |
+| [`ContinuousIntegrationBuild`](https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#continuousintegrationbuild) | unset (PDBs keep real paths) | `true` for a packed project ([Packaging](./packaging.md#build-settings-for-every-project)) |
+| Local secrets | created from templates | not touched ([Local files](./local-files.md)) |
+| `TreatWarningsAsErrors` drift check | on | off: CI passes its own `-p:TreatWarningsAsErrors` |
+
+Set `DASDK_IsDevEnv` yourself to build "as CI" locally (`-p:DASDK_IsDevEnv=False`).
+
+## Roots, branch and commit
+
+| Property | Value |
+| --- | --- |
+| `DASDK_SlnFileDirectory` | the repository root, ending with `/`: the folder of the nearest `global.json`, else of the nearest `Directory.Build.props` ([SDK](../concepts/sdk.md#the-repository-root)). A value you set before the kit import wins |
+| `DASDK_GitRoot` | the nearest folder above the project with a `.git` (worktrees included) |
+| `DASDK_ProjectObjDir` | the project's `obj` folder, absolute |
+| `DASDK_Branch` | on GitHub Actions `GITHUB_HEAD_REF` (pull requests) or `GITHUB_REF_NAME`; on GitLab CI `CI_COMMIT_REF_NAME` ([CI](./ci.md)); else read from `.git/HEAD`; else `unknown-branch` |
+| `DASDK_IsStableBranch` | `true` when `DASDK_Branch` matches `DASDK_IsStableBranchRegex` (case-insensitive), `^main$` by default; never for a pull request |
+| `DASDK_CommitSha` | `GITHUB_SHA` on CI, empty on a developer machine |
+
+The kit imports these files from `DASDK_SlnFileDirectory` when they exist: `Directory.Version.props`, `Directory.GlobalUsings.props` / `.targets` and `Directory.Packages.Metadata.targets` ([Customizing](../how-tos/customizing.md#extension-files)).
+
+## Target frameworks declared once
+
+Declare `TargetFramework` or `TargetFrameworks` once, in `Directory.Build.props` above the kit import, and leave it out of the projects. A project that needs the other shape declares only that one; the kit clears the shared value of the shape the project does not use, so a library can multi-target while one tool project targets a single framework (the feature `Core.TfmRoutine`, with the checks below). The props phase reads the two files as text for this, because the SDK fixes cross-targeting before the targets phase.
+
+| Code | When |
+| --- | --- |
+| [`DASDKSHARED006`](./codes.md#dasdkshared006), [`DASDKSHARED007`](./codes.md#dasdkshared007) | warning: the csproj repeats the shared `TargetFramework` / `TargetFrameworks` value |
+| [`DASDKSHARED008`](./codes.md#dasdkshared008), [`DASDKSHARED009`](./codes.md#dasdkshared009) | warning: the csproj sets a different value of the same shape; `<NoWarn>$(NoWarn);DASDKSHARED008;DASDKSHARED009</NoWarn>` accepts it |
+| [`DASDKSHARED010`](./codes.md#dasdkshared010) | error: the csproj declares both shapes |
+
+## Target framework constants
+
+Core sets these to `True` for conditions in items, targets and `Directory.Build.targets`:
+
+| Property | `True` when `TargetFramework` is |
+| --- | --- |
+| `IsNET7` … `IsNET14` | `net7.0` … `net14.0` |
+| `IsNET7_OR_GREATER` … `IsNET14_OR_GREATER` | that version or later |
+| `IsNETSTANDARD20`, `IsNETSTANDARD21`, `IsNETSTANDARD` | `netstandard2.0`, `netstandard2.1`, either |
+| `IsNETFRAMEWORK` | `net48` (only that one) |
+| `IsNETFRAMEWORK_OR_STANDARD` | `IsNETFRAMEWORK` or `IsNETSTANDARD` |
+
+`TargetFrameworkVersionMajor` holds the major version from `7` on. They are evaluated twice: in the props phase, where only a multi-targeted inner build knows its framework, and again in the targets phase, after the csproj body, where a single `TargetFramework` is known too. A `PropertyGroup` in the csproj itself runs between the two and cannot rely on them for a single-framework project.
+
+```xml
+<ItemGroup Condition="'$(IsNET8_OR_GREATER)'=='True'">
+  <PackageReference Include="System.IO.Hashing" />
+</ItemGroup>
+```
+
+## Global usings
+
+The feature `Core.GlobalUsings`: every project except analyzers and source generators gets `global using` for `System.Diagnostics.CodeAnalysis` and `System.Runtime.CompilerServices`, and `global using static` for `System.Runtime.CompilerServices.MethodImplOptions` and (not on `netstandard2.0`) `System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes`. `DASDK_IncludeCodeAnalysisGlobalUsings=False` turns them off. Add your own in `Directory.GlobalUsings.props` / `.targets` next to the solution.
+
+A project with `ExcludeFromCodeCoverage=true` gets the [`[ExcludeFromCodeCoverage]`](https://learn.microsoft.com/dotnet/api/system.diagnostics.codeanalysis.excludefromcodecoverageattribute) assembly attribute; test projects set it by default.
+
+## Build-only packages
+
+The versions of packages: [Implicit package versions](./implicit-packages.md).
+
+The feature `Core.BuildOnlyPackages`: `PrivateAssets=all` is set on references to `Fody`, `ConfigureAwait.Fody`, `IgnoresAccessChecksToGenerator`, `Grpc.Tools`, `Microsoft.EntityFrameworkCore.Design` and `Microsoft.EntityFrameworkCore.Tools`, so these build-time tools never become package dependencies. Add your own `Update` items in `Directory.Packages.Metadata.targets`.
+
+## Reference checks
+
+**Banned and discouraged packages** (the feature `Core.ReferenceAudits`, with the allow-list mode). Each `DASDK_RestrictPackageReference` item names a package:
+
+```xml
+<ItemGroup>
+  <DASDK_RestrictPackageReference Include="Acme.Legacy" Type="Error" Message="Use Acme.Core." />
+  <DASDK_RestrictPackageReference Include="Newtonsoft.Json" Type="Warning" Message="Prefer System.Text.Json." />
+</ItemGroup>
+```
+
+A reference to a `Type="Error"` package fails with [`DASDKRES001`](./codes.md#dasdkres001), a `Type="Warning"` one warns with [`DASDKRES002`](./codes.md#dasdkres002). `DASDK_SkipErrors="DASDKRES001"` on one `PackageReference` allows a banned package there, `NoWarn="DASDKRES002"` a discouraged one; as properties both hold for the project. No package is banned unless you list it.
+
+**Allow-list mode.** With `DASDK_RestrictProjectReferences=True` (or `DASDK_RestrictPackageReferences`, or `DASDK_RestrictReferences` for both) every reference must carry `Allowed="True"`, else [`DASDKRES003`](./codes.md#dasdkres003) / [`DASDKRES004`](./codes.md#dasdkres004). Off by default.
+
+**Prerelease dependencies on a stable branch** (the feature `Core.PrereleaseCheck`). On a stable branch a build that uses a prerelease version of a package, referenced or brought by another, whose id starts with `DASDK_PrereleasePackagePrefix` (empty by default, and then nothing is checked) warns with [`DASDKPRE001`](./codes.md#dasdkpre001); `<WarningsAsErrors>$(WarningsAsErrors);DASDKPRE001</WarningsAsErrors>` makes it an error.
+
+**`TreatWarningsAsErrors` drift** (the feature `Core.TwaeAudit`). On a developer machine a csproj that changes the shared `TreatWarningsAsErrors` keeps its value, with the warning [`DASDKSHARED020`](./codes.md#dasdkshared020).
+
+## Retired names
+
+A property or item set under its spelling before 11.0.0 (`MSKit_<Name>`) stops the build with [`DASDKCORE005`](./codes.md#dasdkcore005) naming the new spelling or what to do: the kit's [`company/init.targets`](https://github.com/DragoAnt/MSBuildKit/blob/main/company/init.targets) lists the names. [`da-sdk migrate`](../how-tos/migrating-to-sdk.md#4-rename-the-properties-turn-your-optional-parts-into-modules) changes them in a repository. A [copy](../how-tos/generate-sdk.md) has no such check; a company writes its own.

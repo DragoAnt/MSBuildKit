@@ -1,0 +1,82 @@
+<Project>
+
+  <!-- A ProjectReference with IsAnalyzer="True" is consumed as an analyzer, not as a library. -->
+  <ItemGroup>
+    <ProjectReference Update="@(ProjectReference -> WithMetadataValue('IsAnalyzer','True'))"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" BeforeTargets="CoreCompile" />
+  </ItemGroup>
+
+  <!-- Analyzers and source generators ship in analyzers/dotnet/cs/, not lib/. -->
+  <ItemGroup Condition="'$(IsCodeAnalyzer)'=='True' OR '$(IsSourceGenerator)'=='true'">
+    <None Update="lib/**/*" Pack="false" />
+    <None Include="$(OutputPath)$(AssemblyName).dll;$(OutputPath)$(AssemblyName).pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
+  <!-- Analyzer-rule release notes; a source generator has none. -->
+  <ItemGroup Condition="'$(IsCodeAnalyzer)'=='True' AND '$(IsSourceGenerator)'!='true'">
+    <None Include="AnalyzerReleases.Shipped.md" Pack="true" PackagePath="analyzers/dotnet/cs"
+          Condition="Exists('AnalyzerReleases.Shipped.md')" />
+    <None Include="AnalyzerReleases.Unshipped.md" Pack="true" PackagePath="analyzers/dotnet/cs"
+          Condition="Exists('AnalyzerReleases.Unshipped.md')" />
+  </ItemGroup>
+
+  <!-- Packs the sibling code-fix dll into analyzers/dotnet/cs/ through the SDK's
+       TargetsForTfmSpecificContentInPackage hook, so both dlls are in one package. It builds the
+       code-fix project first, with the properties a solution's build has, so the two share one
+       build; under NoBuild=true, where Build trips NETSDK1085, it was built before and only its path is asked for. -->
+  <Target Name="___P__RestoreCodeFixes" AfterTargets="Restore" Condition="'$(IsCodeAnalyzer)'=='True' AND '$(__P__CodeFixer)'!='' AND Exists('$(__P__CodeFixer)')">
+    <!-- A restore of the analyzer alone. A solution's restore reaches both projects without this target. -->
+    <MSBuild Projects="$(__P__CodeFixer)" Targets="Restore" RemoveProperties="PackageId" />
+  </Target>
+  <Target Name="___P__AddCodeFixesToAnalyzerPackage" DependsOnTargets="BuildOnlySettings">
+    <PropertyGroup>
+      <___P__CodeFixerProperties>Configuration=$(Configuration)</___P__CodeFixerProperties>
+      <!-- Else a build that packs would pack again from the code-fix project's reference to its analyzer. -->
+      <___P__CodeFixerProperties Condition="'$(GeneratePackageOnBuild)'=='true'">$(___P__CodeFixerProperties);GeneratePackageOnBuild=false</___P__CodeFixerProperties>
+      <!-- Of this project's pack alone. -->
+      <___P__CodeFixerRemove>TargetFramework;PackageId;PackageOutputPath</___P__CodeFixerRemove>
+    </PropertyGroup>
+    <!-- A solution that does not list the code-fix project never restored it. -->
+    <PropertyGroup Condition="'$(SolutionPath)'!='' AND '$(SolutionPath)'!='*Undefined*'">
+      <___P__CodeFixerAssets>$([System.IO.Path]::GetDirectoryName('$(__P__CodeFixer)'))/obj/project.assets.json</___P__CodeFixerAssets>
+    </PropertyGroup>
+    <MSBuild Condition="'$(NoBuild)'!='true' AND '$(___P__CodeFixerAssets)'!='' AND !Exists('$(___P__CodeFixerAssets)')" Projects="$(__P__CodeFixer)"
+             Targets="Restore" RemoveProperties="$(___P__CodeFixerRemove)" Properties="$(___P__CodeFixerProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Condition="'$(NoBuild)'!='true'" Projects="$(__P__CodeFixer)" Targets="Build" RemoveProperties="$(___P__CodeFixerRemove)"
+             Properties="$(___P__CodeFixerProperties)" />
+    <MSBuild Projects="$(__P__CodeFixer)" Targets="GetTargetPath" RemoveProperties="$(___P__CodeFixerRemove)" Properties="$(___P__CodeFixerProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="___P__CodeFixesTargetPath" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(___P__CodeFixesTargetPath)" PackagePath="analyzers/dotnet/cs/" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Values a Roslyn kind sets, changed in the csproj after its Import: the csproj wins, with a warning. -->
+  <Target Name="___P__RoslynChecks" BeforeTargets="___P__CheckBuild">
+    <ItemGroup Condition="'$(___P__RoslynKind)'=='True'">
+      <___P__Warning Include="__C__ROSLYN002" Condition="('$(TargetFrameworks)'=='' AND '$(TargetFramework)'!='netstandard2.0') OR ('$(TargetFrameworks)'!='' AND '$(TargetFramework)'=='')" Text="__CHECK__" />
+      <___P__Warning Include="__C__ROSLYN003" Condition="'$(IncludeBuildOutput)'!='False' OR '$(DevelopmentDependency)'!='True' OR '$(IsRoslynComponent)'!='True'" Text="__CHECK__" />
+    </ItemGroup>
+  </Target>
+
+  <!--#if (Feature_Roslyn_GeneratedFiles) -->
+  <!-- IncludeGenerateResultToProject=true writes the generated files to a project-local _generated/
+       folder, so they can be committed and still regenerated on build (Compile Remove prevents
+       duplicate definitions). -->
+  <Choose>
+    <When Condition="'$(IsSourceGenerator)'=='true' AND '$(IncludeGenerateResultToProject)'=='true'">
+      <PropertyGroup>
+        <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+        <GenerateResultOutputPath Condition="'$(GenerateResultOutputPath)'==''">$(MSBuildProjectDirectory)/_generated</GenerateResultOutputPath>
+        <CompilerGeneratedFilesOutputPath>$(GenerateResultOutputPath)</CompilerGeneratedFilesOutputPath>
+      </PropertyGroup>
+      <ItemGroup>
+        <Compile Remove="$(CompilerGeneratedFilesOutputPath)/**/*.cs" />
+        <None Include="$(CompilerGeneratedFilesOutputPath)/**/*.cs" />
+      </ItemGroup>
+    </When>
+  </Choose>
+  <!--#endif -->
+
+</Project>

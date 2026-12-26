@@ -1,0 +1,31 @@
+<Project>
+
+  <!-- __N__.Sdk targets: Directory.Build.targets imports it with <Import Project="Sdk.targets" Sdk="__N__.Sdk" />.
+       Everything this SDK loads in the targets phase is listed below, in load order. -->
+  <Import Project="$(___P__TeamFile).targets" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)../company/init.targets" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.targets')" />
+  <!-- generator:company-families -->
+  <!--#if (Feature_Core_InitHooks) -->
+  <Import Project="$(__P__BeforeInitTargets)" Condition="'$(__P__BeforeInitTargets)' != '' and Exists('$(__P__BeforeInitTargets)')" />
+  <!--#endif -->
+  <!-- generator:module-targets -->
+  <!-- generator:families -->
+  <!-- After the modules, so it can update the references every module added. -->
+  <Import Condition="Exists('$(__P__SlnFileDirectory)Directory.Packages.Metadata.targets')"
+          Project="$(__P__SlnFileDirectory)Directory.Packages.Metadata.targets" />
+  <!--#if (Feature_Core_InitHooks) -->
+  <Import Project="$(__P__AfterInitTargets)" Condition="'$(__P__AfterInitTargets)' != '' and Exists('$(__P__AfterInitTargets)')" />
+  <!--#endif -->
+  <Import Project="$(MSBuildThisFileDirectory)__N__.ImplicitPackages/ImplicitPackages.targets" />
+  <!--#if (Module_Packaging) -->
+
+  <!-- Last, when IsPackable is final. A project that is not packed keeps real source paths on a CI: with /_/ paths in
+       its PDB code coverage can report no module. Only the two defaults of Packaging.props go, not a value the
+       repository or the project sets. -->
+  <PropertyGroup Condition="'$(___P__CiBuildDefault)'=='true'">
+    <ContinuousIntegrationBuild Condition="'$(IsPackable)'!='True' AND !$(___P__CsprojCode.Contains('&lt;ContinuousIntegrationBuild')) AND $(ContinuousIntegrationBuild.Equals('TRUE'))"></ContinuousIntegrationBuild>
+    <DeterministicSourcePaths Condition="'$(___P__SourcePathsDefault)'=='true' AND !$(___P__CsprojCode.Contains('&lt;DeterministicSourcePaths')) AND ('$(IsPackable)'!='True' OR '$(Deterministic)'!='true') AND $(DeterministicSourcePaths.Equals('TRUE'))"></DeterministicSourcePaths>
+  </PropertyGroup>
+  <!--#endif -->
+
+</Project>

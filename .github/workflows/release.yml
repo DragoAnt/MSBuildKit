@@ -6,12 +6,27 @@ on:
       - published
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
 
 jobs:
-  release:
-    name: Publish the kit zip
+  preflight:
+    name: Check the tag and the nuget.org login
     runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    outputs:
+      id: ${{ steps.version.outputs.id }}
+      version: ${{ steps.version.outputs.version }}
+      sdk: ${{ steps.version.outputs.sdk }}
+      tool: ${{ steps.version.outputs.tool }}
+      tested: ${{ steps.tested.outputs.tested }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -20,36 +35,107 @@ jobs:
 
       - name: Validate the tag
         id: version
-        shell: bash
-        run: |
-          tag="${GITHUB_REF_NAME}"
-          version="${tag#v}"
-          version="${version#V}"
-          if ! printf '%s' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'; then
-            echo "::error::Release tag '$tag' is not a SemVer 2.0 version (for example v1.2.0 or v1.2.0-beta.1)."
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: sh tools/ci.sh release-version "$TAG" "$PRERELEASE" "$GITHUB_RUN_NUMBER"
+
+      - name: A stable release comes from the default branch
+        if: ${{ !github.event.release.prerelease }}
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: sh tools/ci.sh release-branch "refs/remotes/origin/$BRANCH"
+
+      - name: The changelog has the release, and the tool a content needs is published
+        env:
+          ID: ${{ steps.version.outputs.id }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: sh tools/ci.sh release-ready "$ID" "$VERSION"
+
+      - name: A pre-release needs no second self-test of a commit CI has passed
+        id: tested
+        if: ${{ github.event.release.prerelease }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: sh tools/ci.sh tested "$(git rev-parse HEAD)" "refs/remotes/origin/$BRANCH"
+
+      - name: Log in to nuget.org, so a missing policy fails before the tests
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+  self-test:
+    name: Self-test
+    needs: preflight
+    if: ${{ needs.preflight.outputs.tested != 'true' }}
+    permissions:
+      contents: read
+      checks: write
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publish ${{ needs.preflight.outputs.id }}
+    needs:
+      - preflight
+      - self-test
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && (needs.self-test.result == 'success' || needs.self-test.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: nuget
+      url: https://www.nuget.org/packages/${{ needs.preflight.outputs.id }}/${{ needs.preflight.outputs.version }}
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Newest supported SDK line
+        id: newest
+        run: echo "version=$(sh tools/sdk-lines.sh --newest).0.x" >> "$GITHUB_OUTPUT"
 
       - name: Install .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-            11.0.x
+          dotnet-version: ${{ steps.newest.outputs.version }}
 
-      - name: Self-test the kit
+      - name: Pack the SDK and tool packages
         env:
-          MSBUILDKIT_TESTS_SDK_MAJOR: 11
-        run: sh tests/run.sh
+          SDK_VERSION: ${{ needs.preflight.outputs.sdk }}
+          TOOL_VERSION: ${{ needs.preflight.outputs.tool }}
+        run: sh tools/ci.sh pack "$SDK_VERSION" "$TOOL_VERSION" dist/sdk
 
-      - name: Pack the kit
-        run: sh tools/pack-kit.sh "${{ steps.version.outputs.version }}" dist/release
+      - name: Check the packages
+        env:
+          SDK_VERSION: ${{ needs.preflight.outputs.sdk }}
+          TOOL_VERSION: ${{ needs.preflight.outputs.tool }}
+        run: sh tools/ci.sh check-packages "$SDK_VERSION" "$TOOL_VERSION" dist/sdk
 
-      - name: Upload release assets
+      - name: The packages at the released version, used as a repository uses it
+        env:
+          SDK_VERSION: ${{ needs.preflight.outputs.sdk }}
+          TOOL_VERSION: ${{ needs.preflight.outputs.tool }}
+        run: sh tools/ci.sh tool-first-user "$SDK_VERSION" "$TOOL_VERSION" dist/sdk
+
+      - name: Log in to nuget.org
+        id: nuget
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Publish the package of the tag to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+          ID: ${{ needs.preflight.outputs.id }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: sh tools/ci.sh push-package "$ID" "$VERSION" dist/sdk
+
+      - name: Release notes from the changelog
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          cp kit/.toolkit/update.sh kit/.toolkit/update.ps1 dist/release/
-          gh release upload "${GITHUB_REF_NAME}" dist/release/* --clobber
+          ID: ${{ needs.preflight.outputs.id }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: sh tools/ci.sh release-notes "$ID" "$VERSION" "${GITHUB_REF_NAME}"

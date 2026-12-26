@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- Package metadata from the CI: the repository URL, branch and commit a CI module read from its
+       variables. A pack that runs without .git (a container build) still names its source, and a pack
+       with .git names the same values Source Link would. Each one yields to a value you set. -->
+  <PropertyGroup>
+    <RepositoryUrl Condition="'$(RepositoryUrl)'=='' AND '$(__P__CIRepositoryUrl)'!=''">$(__P__CIRepositoryUrl)</RepositoryUrl>
+  </PropertyGroup>
+
+  <!--#if (Feature_CiMetadata_Branch || Feature_CiMetadata_Commit) -->
+  <PropertyGroup Condition="'$(__P__IsDevEnv)'!='True'">
+    <!--#if (Feature_CiMetadata_Branch) -->
+    <RepositoryBranch Condition="'$(RepositoryBranch)'=='' AND '$(__P__Branch)'!='' AND '$(__P__Branch)'!='unknown-branch' AND '$(__P__IsReleaseTag)'!='True'">$(__P__Branch)</RepositoryBranch>
+    <!--#endif -->
+    <!--#if (Feature_CiMetadata_Commit) -->
+    <RepositoryCommit Condition="'$(RepositoryCommit)'=='' AND '$(__P__CommitSha)'!=''">$(__P__CommitSha)</RepositoryCommit>
+    <!--#endif -->
+  </PropertyGroup>
+  <!--#endif -->
+
+</Project>

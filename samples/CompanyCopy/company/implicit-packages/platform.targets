@@ -1,0 +1,10 @@
+<Project>
+
+  <!-- Contoso's platform packages: on when a repository sets the version, <CTSDK_PlatformPackagesVersion>2.1.0</CTSDK_PlatformPackagesVersion>. -->
+  <ItemGroup>
+    <PackageVersion Include="Contoso.Platform.Hosting;
+                             Contoso.Platform.Messaging"
+                    Version="$(CTSDK_PlatformPackagesVersion)" VersionProperty="CTSDK_PlatformPackagesVersion" />
+  </ItemGroup>
+
+</Project>

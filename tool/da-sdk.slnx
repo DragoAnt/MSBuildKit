@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DragoAnt.Build.Sdk.Tool/DragoAnt.Build.Sdk.Tool.csproj" />
+  <Project Path="DragoAnt.Build.Sdk.Tool.Tests/DragoAnt.Build.Sdk.Tool.Tests.csproj" />
+</Solution>

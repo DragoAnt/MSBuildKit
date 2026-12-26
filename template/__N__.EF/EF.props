@@ -1,0 +1,17 @@
+<Project>
+
+  <!-- Entity Framework migration scripts, in res/: pwsh $(__P__EFScriptsDir)add-migration.ps1 -migrationName Name
+       They read the DbContext and project from __LOCAL_FOLDER__/.init/*.ps1 (or ef-scripts-init.ps1 at the repository root). -->
+  <PropertyGroup>
+    <__P__EFScriptsDir Condition="'$(__P__EFScriptsDir)'==''">$(MSBuildThisFileDirectory)res/</__P__EFScriptsDir>
+    <!--#if (Feature_EF_ApplySpecific) -->
+    <!-- The database up or down to one named migration: pwsh $(__P__EFApplySpecificMigrationScript) -migrationName AddOrders -->
+    <__P__EFApplySpecificMigrationScript Condition="'$(__P__EFApplySpecificMigrationScript)'==''">$(__P__EFScriptsDir)apply-specific-migration.ps1</__P__EFApplySpecificMigrationScript>
+    <!--#endif -->
+    <!--#if (Feature_EF_SqlScript) -->
+    <!-- An idempotent SQL script of the migrations after one: pwsh $(__P__EFSqlScriptScript) -fromMigration AddOrders -->
+    <__P__EFSqlScriptScript Condition="'$(__P__EFSqlScriptScript)'==''">$(__P__EFScriptsDir)generate-migrations-sql-script.ps1</__P__EFSqlScriptScript>
+    <!--#endif -->
+  </PropertyGroup>
+
+</Project>

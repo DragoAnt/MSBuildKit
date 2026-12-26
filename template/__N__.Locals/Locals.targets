@@ -1,0 +1,102 @@
+<Project InitialTargets="CreateLocalCompileFiles;CreateLocalSecretsTemplate;CreateLocalSecrets;__P__CopySecretsToProject">
+
+  <!-- Targets, not props: UserSecretsId is set in the csproj, after every props file. LocalSecretsDir
+       comes from Core.targets. -->
+  <!--#if (Feature_Locals_Secrets) -->
+  <PropertyGroup Condition="'$(UserSecretsId)'!=''">
+    <LocalSecrets Condition="'$(LocalSecrets)'==''">$(LocalSecretsDir)/secrets.json</LocalSecrets>
+
+    <LocalSecretsTemplateDir Condition="'$(LocalSecretsTemplateDir)'==''">$(__P__Templates)</LocalSecretsTemplateDir>
+    <LocalSecretsTemplate Condition="'$(LocalSecretsTemplate)'==''">$(LocalSecretsTemplateDir)/$(UserSecretsId).secrets.json</LocalSecretsTemplate>
+  </PropertyGroup>
+
+  <!-- On a developer machine: the template and secrets.json are created, and secrets.json is linked
+       into the project as <UserSecretsLinkNamePrefix>.UserSecrets.json. -->
+  <PropertyGroup Condition="'$(__P__IsDevEnv)'=='True'">
+    <UserSecretsLinkNamePrefix Condition="'$(UserSecretsLinkNamePrefix)'==''">appsettings</UserSecretsLinkNamePrefix>
+    <!-- __P__CopySecretsToProject: Copy secrets files to project directory. -->
+    <__P__CopySecretsToProject Condition="'$(__P__CopySecretsToProject)'==''">false</__P__CopySecretsToProject>
+    <!--@formatter:off-->
+    <LocalSecretsEmptyTemplateNewBody>{
+}
+    </LocalSecretsEmptyTemplateNewBody>
+    <!--@formatter:on-->
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(__P__IsDevEnv)'=='True'">
+    <None Condition="'$(LocalSecrets)'!=''" Include="$(LocalSecrets)">
+      <Link>$(UserSecretsLinkNamePrefix).UserSecrets.json</Link>
+      <!-- __P__CopyUserSecretsIdToOutput: Include UserSecretsId in build output. -->
+      <CopyToOutputDirectory Condition="'$(__P__CopyUserSecretsIdToOutput)' == 'true'">Always</CopyToOutputDirectory>
+      <!-- __P__CopyUserSecretsIdToPublish: Include UserSecretsId in publish output. -->
+      <CopyToPublishDirectory Condition="'$(__P__CopyUserSecretsIdToPublish)' == 'true'">Always</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </None>
+  </ItemGroup>
+
+  <Target Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__IsDevEnv)'=='True' AND '$(LocalSecretsTemplate)'!='' AND !Exists('$(LocalSecretsTemplate)')"
+          Name="CreateLocalSecretsTemplate">
+    <WriteLinesToFile
+      File="$(LocalSecretsTemplate)"
+      Overwrite="true"
+      Lines="$(LocalSecretsEmptyTemplateNewBody)" />
+
+    <Message Text="The file '$(LocalSecretsTemplate)' was created." Importance="High" />
+  </Target>
+
+  <Target Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__IsDevEnv)'=='True' AND '$(LocalSecrets)'!='' AND !Exists('$(LocalSecrets)')"
+          Name="CreateLocalSecrets" AfterTargets="CreateLocalSecretsTemplate">
+    <Copy Condition="Exists('$(LocalSecretsTemplate)')" SourceFiles="$(LocalSecretsTemplate)" DestinationFiles="$(LocalSecrets)" />
+
+    <WriteLinesToFile
+      File="$(LocalSecrets)"
+      Overwrite="true"
+      Condition="!Exists('$(LocalSecrets)')" Lines="$(LocalSecretsEmptyTemplateNewBody)" />
+  </Target>
+
+  <Target Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__IsDevEnv)'=='True' AND '$(__P__CopySecretsToProject)'=='true' AND '$(CopySecretsToProjectFileName)' != '' AND Exists('$(LocalSecrets)')"
+          Name="__P__CopySecretsToProject" AfterTargets="CreateLocalSecrets">
+
+    <Copy SourceFiles="$(LocalSecrets)" DestinationFiles="$(MSBuildProjectDirectory)/$(CopySecretsToProjectFileName)" />
+
+    <!-- The copy is ignored by git: its line joins the project's .gitignore, which keeps every line it had. -->
+    <ReadLinesFromFile File="$(MSBuildProjectDirectory)/.gitignore" Condition="Exists('$(MSBuildProjectDirectory)/.gitignore')">
+      <Output TaskParameter="Lines" ItemName="___P__ProjectGitIgnore" />
+    </ReadLinesFromFile>
+    <!-- A .gitignore without a final newline gets one first, so the line is a line of its own. -->
+    <PropertyGroup>
+      <___P__GitIgnoreText Condition="Exists('$(MSBuildProjectDirectory)/.gitignore')">$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/.gitignore'))</___P__GitIgnoreText>
+      <___P__GitIgnoreLead Condition="'$(___P__GitIgnoreText)'!='' AND !$(___P__GitIgnoreText.EndsWith('%0A'))">%0A</___P__GitIgnoreLead>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)/.gitignore" Overwrite="false" Lines="$(___P__GitIgnoreLead)$(CopySecretsToProjectFileName)"
+                      Condition="'@(___P__ProjectGitIgnore->AnyHaveMetadataValue('Identity', '$(CopySecretsToProjectFileName)'))'!='true'" />
+  </Target>
+  <!--#endif -->
+
+  <!--#if (Feature_Locals_Compile) -->
+  <!-- LocalCompile: each item is compiled from the user-secrets folder, copied there from its template in
+       LocalCompileTemplateDir. A new item without a template gets a namespace-only stub. -->
+  <PropertyGroup>
+    <_LocalCompileNamespace>$(RootNamespace)</_LocalCompileNamespace>
+    <_LocalCompileNamespace Condition="'$(_LocalCompileNamespace)'==''">$(MSBuildProjectName)</_LocalCompileNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <LocalCompileFile Include="@(LocalCompile->'$(LocalSecretsDir)/%(Filename)%(Extension)')" Condition="'$(UserSecretsId)' != ''"
+                      Template="$(LocalCompileTemplateDir)%(Filename)%(Extension)" />
+    <LocalCompileFile Update="@(LocalCompileFile)" Visible="False" />
+    <Compile Include="@(LocalCompileFile)" Link="%(Filename)" />
+  </ItemGroup>
+
+  <Target Condition="'$(DesignTimeBuild)'!='true' AND '@(LocalCompileFile)'!=''" Name="CreateLocalCompileFiles">
+    <WriteLinesToFile
+      File="%(LocalCompileFile.Template)"
+      Condition="!Exists('%(LocalCompileFile.Template)')"
+      Lines="namespace $(_LocalCompileNamespace)%3B" />
+
+    <Copy Condition="!Exists('%(LocalCompileFile.Identity)')"
+          SourceFiles="%(Template)" DestinationFiles="%(Identity)" />
+  </Target>
+  <!--#endif -->
+
+</Project>
