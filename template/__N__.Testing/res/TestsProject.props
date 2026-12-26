@@ -7,7 +7,7 @@
          app host for a target framework the SDK does not bundle is never downloaded. -->
     <OutputType>Exe</OutputType>
     <EnableMicrosoftTestingPlatform Condition="'$(EnableMicrosoftTestingPlatform)'==''">True</EnableMicrosoftTestingPlatform>
-    <!-- Exit code 8 means "zero tests ran"; a project whose tests are all skipped is not a failure. -->
+    <!-- keep: Exit code 8 means "zero tests ran"; a project whose tests are all skipped is not a failure. -->
     <TestingPlatformCommandLineArguments Condition="'$(TestingPlatformCommandLineArguments)'==''">--ignore-exit-code 8</TestingPlatformCommandLineArguments>
     <!-- https://xunit.net/docs/getting-started/v3/microsoft-testing-platform -->
     <UseMicrosoftTestingPlatformRunner Condition="'$(__P__TestingFramework)'=='xunit.v3' AND '$(EnableMicrosoftTestingPlatform)'=='True'">true</UseMicrosoftTestingPlatformRunner>

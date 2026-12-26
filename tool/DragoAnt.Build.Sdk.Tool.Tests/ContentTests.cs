@@ -156,7 +156,7 @@ public sealed class ContentTests : IDisposable
         var c = Repo("c", one);
         File.WriteAllText(c, File.ReadAllText(c).Replace($"sdk: '{one}'", $"sdk: {one}   # the content"));
         Ok(Cli("generate", c));
-        var two = Publish(NewVersion(), change: kit => File.AppendAllText(Path.Combine(kit, "template", "Sdk.props"), "<!-- two -->\n"));
+        var two = Publish(NewVersion(), change: kit => File.AppendAllText(Path.Combine(kit, "template", "Sdk.props"), "<!-- keep: two -->\n"));
         var beta = Publish(NewVersion("-beta.1"));
         var r = Cli("update", c);
         Ok(r);

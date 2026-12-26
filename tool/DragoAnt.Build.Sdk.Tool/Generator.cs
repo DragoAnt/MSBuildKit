@@ -49,6 +49,7 @@ internal static class Generator
         {
             TemplateRunner.Instantiate(kit, config, selection, stage);
             Layout.NormalizeLineEnds(stage);
+            foreach (var file in MsBuildFilePaths(stage)) Rewrite(file, DropComments);
             var replaced = OwnChecks.Apply(kit, config, stage);
             Checks.Fill(kit.Checks, kit, config, selection, stage);
             Write(config, selection, stage);
@@ -193,6 +194,17 @@ internal static class Generator
         var own = Path.Combine(config.CompanyFolder, "folder-readme.md");
         var lines = File.ReadAllLines(File.Exists(own) ? own : Path.Combine(kit.Source, $"{Kit.N}.Core", "res", "folder-readme.md")).Where(l => config.DocsUrl.Length > 0 || !l.Contains("{docs-url}", StringComparison.Ordinal));
         File.WriteAllText(to, Checks.Names(string.Join("\n", lines).TrimEnd() + "\n", kit, config).Replace("{docs-url}", config.DocsUrl).Replace("{package}", config.PackageId).Replace("{folder}", config.LocalFolder));
+    }
+
+    /// <summary>The comments of the kit's source are for who changes the kit; the copy keeps the ones marked "keep:", for who reads it over a build problem.</summary>
+    static string DropComments(string text)
+    {
+        const string dropped = @"[ \t]*<!--(?!\s*(?:keep|generator):)(?:(?!-->)[\s\S])*-->";
+        // One blank line stays where a comment stood between two.
+        text = Regex.Replace(text, $@"(?<=\n\n)(?:{dropped}[ \t]*\n|\n)+", "");
+        text = Regex.Replace(text, $@"^{dropped}[ \t]*\n", "", RegexOptions.Multiline);
+        text = Regex.Replace(text, dropped, "");
+        return Regex.Replace(text, @"<!--\s*keep:\s*", "<!-- ");
     }
 
     static List<string> MsBuildFilePaths(string stage) =>

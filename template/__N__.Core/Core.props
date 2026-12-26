@@ -210,7 +210,7 @@
     <__P__DeclaredVersionPrefix>$(VersionPrefix)</__P__DeclaredVersionPrefix>
 
     <__P__VersionStrategy Condition="'$(__P__VersionStrategy)'==''">ReleaseTag</__P__VersionStrategy>
-    <!-- A developer build is DevEnv (9999.0.0) whatever strategy the repository sets; only Manual stays. -->
+    <!-- keep: A developer build is DevEnv (9999.0.0) whatever strategy the repository sets; only Manual stays. -->
     <__P__VersionStrategy Condition="'$(__P__IsDevEnv)'=='True'">DevEnv</__P__VersionStrategy>
 
     <__P__ReleaseTagRegex Condition="'$(__P__ReleaseTagRegex)'==''">^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$</__P__ReleaseTagRegex>
