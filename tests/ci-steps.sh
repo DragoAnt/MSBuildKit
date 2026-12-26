@@ -29,19 +29,19 @@ cs_off=$(cd "$cs_git" && sh "$here/tools/ci.sh" release-branch refs/remotes/orig
 rm -rf "${cs_git:?}"
 case "$cs_rc/$cs_off" in 0/1/*"is not on main"*) pass "release branch: a stable tag off the default branch stops" ;; *) bad "release branch: $cs_rc, '$cs_on' then '$cs_off'" ;; esac
 
-cs_cells() { GITHUB_OUTPUT='' sh "$here/tools/ci.sh" cells "$1" | grep -o '"os":"[a-z]*-latest","sdk":"[0-9]*"' | sed 's/"os":"\([a-z]*\)-latest","sdk":"\([0-9]*\)"/\1 \2/'; }
-cs_lines=$(sh "$here/tools/sdk-lines.sh"); cs_new=$(sh "$here/tools/sdk-lines.sh" --newest)
+cs_cells() { GITHUB_OUTPUT='' sh "$here/tools/ci.sh" cells "$1" | grep -o '"os":"[a-z]*-latest","sdk":"[0-9]*","group":"[a-z]*"' | sed 's/"os":"\([a-z]*\)-latest","sdk":"\([0-9]*\)","group":"\([a-z]*\)"/\1 \2 \3/'; }
+cs_lines=$(sh "$here/tools/sdk-lines.sh"); cs_new=$(sh "$here/tools/sdk-lines.sh" --newest); cs_groups=$(sh "$here/tests/suite.sh" --groups)
 cs_want() {
   for cs_o in ubuntu windows; do
     for cs_l in $cs_lines; do
       if [ "$1" = few ] && [ "$cs_o" = windows ] && [ "$cs_l" != "$cs_new" ]; then continue; fi
-      echo "$cs_o $cs_l"
+      for cs_g in $cs_groups; do echo "$cs_o $cs_l $cs_g"; done
     done
   done
 }
 if [ "$(cs_cells push)" = "$(cs_want few)" ] && [ "$(cs_cells pull_request)" = "$(cs_want few)" ] \
   && [ "$(cs_cells release)" = "$(cs_want all)" ] && [ "$(cs_cells workflow_dispatch)" = "$(cs_want all)" ]; then
-  pass "CI cells: a push and a pull request run every SDK line on Linux and the newest on Windows, a release every line on both"
+  pass "CI cells: a push and a pull request run every SDK line on Linux and the newest on Windows, a release every line on both, each in the groups of the suite"
 else bad "CI cells: push gives '$(cs_cells push)', release gives '$(cs_cells release)'"; fi
 
 cs_git=$(mktemp -d); cs_g init; cs_g commit --allow-empty -m one; cs_g update-ref refs/remotes/origin/main HEAD; cs_g commit --allow-empty -m two

@@ -1,14 +1,14 @@
 #!/bin/sh
 # Kit self-test: runs tests/suite.sh, the whole suite, once for every .NET SDK line in tools/sdk-lines, each in
 # its own dist/selftest/sdk<major>/ with that SDK selected by global.json, then prints the totals per line.
-# Every supported line must be installed; --sdk <major> (repeatable) restricts the run to the named lines.
+# Every supported line must be installed; --sdk <major> (repeatable) restricts the run to the named lines, --group to one group of the suite's parts.
 # Restores into folders of its own and shares third-party packages between runs (tests/nuget-isolation.sh).
-# Usage: sh tests/run.sh [--sdk <major>]... [--skip-tests] [--no-nuget-fallback]
+# Usage: sh tests/run.sh [--sdk <major>]... [--group <name>] [--skip-tests] [--no-nuget-fallback]
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 sl_self="$here/tools/sdk-lines.sh"; . "$sl_self"
-usage="usage: sh tests/run.sh [--sdk <major>]... [--skip-tests] [--no-nuget-fallback]"
+usage="usage: sh tests/run.sh [--sdk <major>]... [--group <name>] [--skip-tests] [--no-nuget-fallback]"
 sdk_all=$(sdk_lines)
 selected=""
 pass_on=""
@@ -19,6 +19,7 @@ while [ $# -gt 0 ]; do
       case " $sdk_all " in *" $2 "*) ;; *) echo "self-test: --sdk $2 is not a supported .NET SDK line; tools/sdk-lines lists: $sdk_all" >&2; exit 1 ;; esac
       case " $selected " in *" $2 "*) ;; *) selected="${selected:+$selected }$2" ;; esac
       shift ;;
+    --group) [ $# -ge 2 ] || { echo "$usage" >&2; exit 1; }; pass_on="$pass_on $1 $2"; shift ;;
     --skip-tests|--no-nuget-fallback) pass_on="$pass_on $1" ;;
     *) echo "$usage" >&2; exit 1 ;;
   esac

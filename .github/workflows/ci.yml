@@ -34,7 +34,7 @@ jobs:
         run: sh tools/ci.sh cells "$GITHUB_EVENT_NAME"
 
   self-test:
-    name: Self-test (${{ matrix.os }}, SDK ${{ matrix.sdk }})
+    name: Self-test (${{ matrix.os }}, SDK ${{ matrix.sdk }}, ${{ matrix.group }})
     needs: cells
     strategy:
       fail-fast: false
@@ -61,16 +61,16 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dist/nuget-shared
-          key: nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-${{ hashFiles('template/**/*.targets', 'tool/**/*.csproj', 'samples/**/*.csproj', 'samples/**/*.props', 'tests/fixtures/**/*.csproj', 'tests/fixtures/**/*.props') }}
+          key: nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-${{ matrix.group }}-${{ hashFiles('template/**/*.targets', 'tool/**/*.csproj', 'samples/**/*.csproj', 'samples/**/*.props', 'tests/fixtures/**/*.csproj', 'tests/fixtures/**/*.props') }}
           restore-keys: |
-            nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-
+            nuget-shared-${{ runner.os }}-sdk${{ matrix.sdk }}-${{ matrix.group }}-
 
       - name: Self-test the kit
         shell: bash
-        run: sh tests/run.sh --sdk ${{ matrix.sdk }}
+        run: sh tests/run.sh --sdk ${{ matrix.sdk }} --group ${{ matrix.group }}
 
       - name: Test results
-        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: always() && matrix.group == 'sample' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: dorny/test-reporter@a43b3a5f7366b97d083190328d2c652e1a8b6aa2 # v3.0.0
         with:
           name: Sample tests (${{ matrix.os }}, SDK ${{ matrix.sdk }})
@@ -78,7 +78,7 @@ jobs:
           reporter: dotnet-trx
 
       - name: Coverage summary
-        if: always() && runner.os == 'Linux'
+        if: always() && runner.os == 'Linux' && matrix.group == 'sample'
         uses: danielpalme/ReportGenerator-GitHub-Action@d3ebf1f760f7d8ab92cc44d9bcfee7ad73722a31 # 5.5.11
         with:
           reports: dist/selftest/sdk${{ matrix.sdk }}/TestResults/**/*.cobertura.xml
@@ -88,13 +88,13 @@ jobs:
       - name: Publish coverage summary
         if: always() && runner.os == 'Linux'
         shell: bash
-        run: sh tools/ci.sh step-summary ${{ matrix.sdk }}
+        run: sh tools/ci.sh step-summary ${{ matrix.sdk }} ${{ matrix.group }}
 
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: self-test-${{ matrix.os }}-sdk${{ matrix.sdk }}
+          name: self-test-${{ matrix.os }}-sdk${{ matrix.sdk }}-${{ matrix.group }}
           path: dist/selftest
 
   # Beside the self-test, not after it: a mistake in the packages shows after a few minutes.
