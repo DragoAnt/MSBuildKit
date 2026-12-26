@@ -9,6 +9,7 @@ Build, version, test and pack .NET libraries with one shared MSBuild SDK. New he
 | [Using the SDK in one repository](./how-tos/direct-use.md) | copy the complete minimal setup, with the release workflows |
 | [Installing and updating the SDK](./how-tos/install-and-update.md) | move to another version, or try a local build of the kit |
 | [Customizing the defaults](./how-tos/customizing.md) | change the owner, import your own files, override a default |
+| [Analyzers and rule severities](./how-tos/analyzers.md) | switch on Microsoft's rules, set severities per level, bring an analyzer package |
 | [Building Roslyn components](./how-tos/roslyn.md) | build analyzers, code fixes and source generators |
 | [Running EF migrations from scripts](./how-tos/ef.md) | add, apply and script Entity Framework migrations |
 | [Publishing a company SDK](./how-tos/company-sdk.md) | put your owner, icon and defaults on top of this SDK |

@@ -7,6 +7,7 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 | [Teams](#teams) | Core | `TEAM001` |
 | [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009`, `VER010`, `VER012` |
 | [Company values](#company-values) | Core | `FIX001` |
+| [Rules](#rules) | Core | `RULE001` |
 | [Implicit packages](#implicit-packages) | ImplicitPackages | `DUP001`, `FAM001` |
 | [Packages](#packages) | Packaging | `PACK001`, `PACK002`, `PACK003` |
 | [References](#references) | Core | `PRE001`, `RES001`, `RES002`, `RES003`, `RES004` |
@@ -178,6 +179,22 @@ A value the company fixed for every repository. Background: [Company and team fi
 **Fix:** Delete the line that sets it, in Directory.Build.props, the csproj or a file they import, or the -p: argument.
 
 **Or:** To let repositories choose, make it a default in company/init.props of the SDK: `<Name Condition="'<value>'==''">value</Name>`
+
+It cannot be switched off.
+
+## Rules
+
+Background: [Analyzers and rule severities](../how-tos/analyzers.md).
+
+### DASDKRULE001
+
+**`DASDK_MicrosoftRules` names no set of rules**
+
+`DASDKRULE001` (error) — `DASDK_MicrosoftRules` is none of `off`, `recommended` and `all`.
+
+**Message:** DASDK_MicrosoftRules='&lt;value&gt;' is no set of Microsoft's rules; the sets: off, recommended, all.
+
+**Fix:** Name one of them in Directory.Build.props, above the Sdk.props import: `<DASDK_MicrosoftRules>recommended</DASDK_MicrosoftRules>`
 
 It cannot be switched off.
 

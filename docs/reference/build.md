@@ -17,6 +17,8 @@ What the `Core` module sets for every project, and the checks that keep a reposi
 
 `IsPackable` is `false` and `TreatWarningsAsErrors` is not set; what each layer changes: [Customizing](../how-tos/customizing.md#the-owner-layer).
 
+Microsoft's code-quality rules are off; `DASDK_MicrosoftRules` (the feature `Core.MicrosoftRules`) switches them on: [Analyzers](../how-tos/analyzers.md).
+
 ## Developer machine or CI
 
 `DASDK_IsDevEnv` is `True` unless the GitHub module sees `GITHUB_RUN_ID`, which GitHub Actions sets for every job, the GitLab module sees `CI_PIPELINE_ID`, or `DASDK_DeferredVersion=true` ([deferred versions](./versioning.md#deferred-versions)). It decides:

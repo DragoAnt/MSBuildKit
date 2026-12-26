@@ -56,7 +56,7 @@ internal static class GeneratedFolder
             ".props" or ".targets" or ".csproj" => $"<!-- {Statement} -->\n",
             // A blank line, or PowerShell does not find the script's help below.
             ".ps1" => $"# {Statement}\n\n",
-            ".sh" or ".yml" => $"# {Statement}\n",
+            ".sh" or ".yml" or ".globalconfig" => $"# {Statement}\n",
             // A link definition: no Markdown viewer shows it, and the readme goes into the package.
             ".md" => $"[//]: # ({Statement})\n\n",
             _ => null,

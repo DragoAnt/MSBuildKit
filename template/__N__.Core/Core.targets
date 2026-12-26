@@ -94,6 +94,33 @@
     <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage" />
   </ItemGroup>
 
+  <!--#if (Feature_Core_MicrosoftRules) -->
+  <!-- Microsoft's code-quality rules (CA...), which ship in the .NET SDK. The .NET SDK reads the two properties after this file, and
+       what the repository sets of them itself wins. No analysis level means no rules, and only .NET has one by default. -->
+  <PropertyGroup Condition="'$(__P__MicrosoftRules)'=='recommended' OR '$(__P__MicrosoftRules)'=='all'">
+    <___P__MicrosoftRulesOn>true</___P__MicrosoftRulesOn>
+    <AnalysisMode Condition="'$(AnalysisMode)'==''">$(__P__MicrosoftRules)</AnalysisMode>
+    <AnalysisLevel Condition="'$(AnalysisLevel)'=='' AND '$(TargetFrameworkIdentifier)'!='.NETCoreApp'">latest</AnalysisLevel>
+  </PropertyGroup>
+  <!-- The compiler's targets have copied GlobalAnalyzerConfigFiles to EditorConfigFiles by now. -->
+  <ItemGroup Condition="'$(___P__MicrosoftRulesOn)'=='true' AND ('$(IsTestsProject)'=='True' OR '$(IsTestsLibProject)'=='True')">
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory)res/microsoft-rules.tests.globalconfig" />
+  </ItemGroup>
+  <!-- The rules the set switches on, read from the .NET SDK's file of it, stay warnings. CodeAnalysisTreatWarningsAsErrors=false names every
+       rule instead: those that are warnings without a set would be errors no more, and the compiler reports some that no set has. -->
+  <Target Name="___P__MicrosoftRulesAreWarnings" AfterTargets="AddGlobalAnalyzerConfigForPackage_MicrosoftCodeAnalysisNetAnalyzers"
+          Condition="'$(___P__MicrosoftRulesOn)'=='true' AND '$(CodeAnalysisTreatWarningsAsErrors)'==''">
+    <ItemGroup>
+      <___P__MicrosoftRuleSet Include="@(EditorConfigFiles)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('analysislevel_', StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+    <PropertyGroup Condition="'@(___P__MicrosoftRuleSet)'!=''">
+      <___P__MicrosoftRuleSetFile>@(___P__MicrosoftRuleSet)</___P__MicrosoftRuleSetFile>
+      <___P__MicrosoftRuleSetText>$([System.IO.File]::ReadAllText('$(___P__MicrosoftRuleSetFile)'))</___P__MicrosoftRuleSetText>
+      <WarningsNotAsErrors>$(WarningsNotAsErrors);$([System.Text.RegularExpressions.Regex]::Replace($(___P__MicrosoftRuleSetText), '[\s\S]*?(CA\d+)\.severity = warning|[\s\S]+', '$1;'))</WarningsNotAsErrors>
+    </PropertyGroup>
+  </Target>
+  <!--#endif -->
+
   <!--#if (Feature_Core_BuildOnlyPackages) -->
   <!-- Build-time-only packages never flow to the consumers of a package. -->
   <ItemGroup>
@@ -152,6 +179,9 @@
     <ItemGroup>
       <!--#if (Feature_Core_LegacyLocalFolders) -->
       <___P__Error Include="__C__CORE003" Condition="'$(___P__LocalFilesFolderMoved)'=='true'" Text="__CHECK__" />
+      <!--#endif -->
+      <!--#if (Feature_Core_MicrosoftRules) -->
+      <___P__Error Include="__C__RULE001" Condition="'$(__P__MicrosoftRules)'!='' AND '$(__P__MicrosoftRules)'!='off' AND '$(___P__MicrosoftRulesOn)'!='true'" Text="__CHECK__" />
       <!--#endif -->
       <___P__Warning Include="__C__OVR001" Condition="'$(__P__VersionStrategy)'=='DevEnv' AND '$(___P__RepositoryVersionPrefix)'!=''" Text="__CHECK__" />
       <!--#if (Module_Testing) -->

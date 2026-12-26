@@ -9,7 +9,7 @@ migration.yml               what a repository changes when it moves to your SDK
 company/                    everything of the company, packed whole: MSBuild files, scripts, package.icon.png, folder-readme.md
   init.props, init.targets  its values, and what needs the csproj
   implicit-packages/        a file per package family
-  teams/, chapters/         a file per team, and per level above the teams
+  teams/, chapters/         a file per team, and per level above the teams; .globalconfig files have rule severities
 Sdk/                        written by da-sdk generate, committed, never edited by hand
   Sdk.props, Sdk.targets    the SDK's entry points: the load order, one flat list each
   Contoso.Build.Core/ ...   one folder per module the copy keeps

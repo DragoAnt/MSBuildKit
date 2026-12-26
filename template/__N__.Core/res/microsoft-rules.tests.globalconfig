@@ -1,0 +1,6 @@
+# Loaded with __P__MicrosoftRules on, for test projects and their helper libraries: above Microsoft's own files (-100), below every file of a company (0 to 99).
+is_global = true
+global_level = -1
+
+# The name of a test is a sentence, with underscores.
+dotnet_diagnostic.CA1707.severity = none

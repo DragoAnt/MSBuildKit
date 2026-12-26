@@ -24,6 +24,10 @@ intro = Background: [Versioning](./versioning.md).
 module = Core
 intro = A value the company fixed for every repository. Background: [Company and team files](../how-tos/customizing.md#company-and-team-files).
 
+[family Rules]
+module = Core
+intro = Background: [Analyzers and rule severities](../how-tos/analyzers.md).
+
 [family Implicit packages]
 module = ImplicitPackages
 intro = Background: [implicit package versions](./implicit-packages.md).
@@ -156,6 +160,15 @@ title = `__P__VersionStrategy` names no strategy
 when = `__P__VersionStrategy` is none of the [strategies](./versioning.md#other-strategies), on a developer machine too, whose version does not depend on it
 text = __P__VersionStrategy='$(___P__SetVersionStrategy)' is no version strategy; the strategies: @(___P__KnownStrategy, ', ').
 fix = name one of them in Directory.Build.props, above the Sdk.props import: <__P__VersionStrategy>SemVer</__P__VersionStrategy>
+silence = none
+
+[RULE001]
+severity = error
+family = Rules
+title = `__P__MicrosoftRules` names no set of rules
+when = `__P__MicrosoftRules` is none of `off`, `recommended` and `all`
+text = __P__MicrosoftRules='$(__P__MicrosoftRules)' is no set of Microsoft's rules; the sets: off, recommended, all.
+fix = name one of them in Directory.Build.props, above the Sdk.props import: <__P__MicrosoftRules>recommended</__P__MicrosoftRules>
 silence = none
 
 [DUP001]

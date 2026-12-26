@@ -73,6 +73,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `DASDK_IncludeCodeAnalysisGlobalUsings` | set | `True` | The kit's [global usings](./build.md#global-usings) |
+| `DASDK_MicrosoftRules` | set | `off` | Microsoft's code-quality rules: `off`, `recommended` or `all` ([Analyzers](../how-tos/analyzers.md#microsofts-rules)) |
 | `ExcludeFromCodeCoverage` | set | `True` for test projects | Adds `[ExcludeFromCodeCoverage]` to the assembly |
 | `DASDK_TreatWarningsAsErrors_Shared` | out | | `TreatWarningsAsErrors` before the csproj body |
 | `DASDK_SkipErrors` | set | empty | Codes of errors to skip, `;`-separated, as a property or on one `PackageReference`; only an error whose message says `Skip:` can be skipped (`DASDKRES001`) |

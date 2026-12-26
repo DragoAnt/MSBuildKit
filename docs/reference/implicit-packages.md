@@ -61,4 +61,6 @@ A company, in its [company folder](../how-tos/customizing.md#company-and-team-fi
 
 The item is always there, also while the property is empty; `VersionProperty` is the name the messages print. A family that follows another sets its property from the other's above the items. The file may also hold what belongs to this family alone, a reference every project gets for example. A team or a level above it writes the same item in its `.targets` file.
 
+An analyzer package is such a family, with its reference in the file and its version in the file of the level that wants it: [An analyzer package of your own](../how-tos/analyzers.md#an-analyzer-package-of-your-own).
+
 **No version in the SDK.** A company whose repositories set every version, and whose test suite package brings the test stack, switches the two features with versions off: `Testing.Stack` and `ImplicitPackages.MicrosoftVersions`.

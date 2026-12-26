@@ -37,6 +37,7 @@ nav:
       - how-tos/direct-use.md
       - how-tos/install-and-update.md
       - how-tos/customizing.md
+      - how-tos/analyzers.md
       - how-tos/roslyn.md
       - how-tos/ef.md
       - how-tos/company-sdk.md

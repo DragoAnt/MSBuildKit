@@ -21,6 +21,7 @@ ImplicitPackages required docs/reference/implicit-packages.md last
 # and its <!--#endif --> in the kit's files; a generated copy can leave it out, and then nothing of it is left.
 feature Core.TfmRoutine docs/reference/build.md
 feature Core.GlobalUsings docs/reference/build.md
+feature Core.MicrosoftRules docs/how-tos/analyzers.md res/microsoft-rules.tests.globalconfig
 feature Core.BuildOnlyPackages docs/reference/build.md
 feature Core.ReferenceAudits docs/reference/build.md
 feature Core.PrereleaseCheck docs/reference/build.md

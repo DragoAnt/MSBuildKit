@@ -80,6 +80,7 @@ When a .NET SDK ships (12, say), the next kit line supports it and the line befo
 2. The sample's `global.json` and `TargetFrameworks` (`net12.0`), a `tests/fixtures/TfmConstants/Net12.Tests` fixture, and `net12.0` in `TfmConstants` if it is not there yet.
 3. A `DASDK_MicrosoftPackagesVersion_Net<N>` property for the new framework (`Net12`) and its line in `template/__N__.ImplicitPackages/families/microsoft.targets` ([Implicit packages](./docs/reference/implicit-packages.md)), with every id checked on nuget.org at that version.
 4. The table under [Supported .NET SDKs](./docs/concepts/sdk.md#supported-net-sdks), the README line, and the `global.json` examples in the docs.
+5. The sets of `DASDK_MicrosoftRules`: `AnalyzerTests` fails when the .NET SDK names its file of a set (`analysislevel_*`) otherwise, or switches the code style on with it (`_IncludeStyleConfiguration` in its CodeStyle targets); the counts in [Analyzers](./docs/how-tos/analyzers.md#microsofts-rules).
 
 `sh tools/docs-check.sh` fails until the docs and the README agree with `tools/sdk-lines`; the self-test fails when an SDK of the list is not installed.
 
