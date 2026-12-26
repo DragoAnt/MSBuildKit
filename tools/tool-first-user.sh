@@ -20,7 +20,8 @@ printf '<configuration>\n  <packageSources>\n    <clear />\n    <add key="packag
 dotnet new tool-manifest > /dev/null
 dotnet tool install DragoAnt.Build.Sdk.Tool --version "$tool"
 
-{ echo "sdk: $sdk"; cat "$here/sdk.yml"; } > own/sdk.yml; cp "$here/README.md" own/; cp -R "$here/company" own/company
+{ echo "sdk: $sdk"; cat "$here/sdk.yml"; } > own/sdk.yml; mkdir -p own/docs/reference; cp -R "$here/README.md" "$here/LICENSE" "$here/migration.yml" "$here/company" "$here/template" own/
+cp "$here/docs/reference/properties.md" own/docs/reference/
 dotnet tool run da-sdk generate own/sdk.yml || fail "the packed tool does not generate the kit's configuration"
 # The package has the checkout's README with absolute links, so its own copy is what the tool tests.
 dotnet tool run da-sdk test own/sdk.yml --package "$feed/DragoAnt.Build.Sdk.$sdk.nupkg" || fail "the kit's own SDK package fails the tool's test"

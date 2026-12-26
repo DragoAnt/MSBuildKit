@@ -29,21 +29,27 @@ cs_off=$(cd "$cs_git" && sh "$here/tools/ci.sh" release-branch refs/remotes/orig
 rm -rf "${cs_git:?}"
 case "$cs_rc/$cs_off" in 0/1/*"is not on main"*) pass "release branch: a stable tag off the default branch stops" ;; *) bad "release branch: $cs_rc, '$cs_on' then '$cs_off'" ;; esac
 
-cs_cells() { GITHUB_OUTPUT='' sh "$here/tools/ci.sh" cells "$1" | grep -o '"os":"[a-z]*-latest","sdk":"[0-9]*","packages":[a-z]*' | sed 's/"os":"\([a-z]*\)-latest","sdk":"\([0-9]*\)","packages":/\1 \2 /'; }
-cs_lines=$(sh "$here/tools/sdk-lines.sh"); cs_new=$(sh "$here/tools/sdk-lines.sh" --newest)
+cs_cells() { GITHUB_OUTPUT='' sh "$here/tools/ci.sh" cells "$1" | grep -o '"os":"[a-z]*-latest","sdk":"[0-9]*","group":"[a-z]*"' | sed 's/"os":"\([a-z]*\)-latest","sdk":"\([0-9]*\)","group":"\([a-z]*\)"/\1 \2 \3/'; }
+cs_lines=$(sh "$here/tools/sdk-lines.sh"); cs_new=$(sh "$here/tools/sdk-lines.sh" --newest); cs_groups=$(sh "$here/tests/suite.sh" --groups)
 cs_want() {
   for cs_o in ubuntu windows; do
     for cs_l in $cs_lines; do
       if [ "$1" = few ] && [ "$cs_o" = windows ] && [ "$cs_l" != "$cs_new" ]; then continue; fi
-      cs_p=false; [ "$cs_l" != "$cs_new" ] || cs_p=true
-      echo "$cs_o $cs_l $cs_p"
+      for cs_g in $cs_groups; do echo "$cs_o $cs_l $cs_g"; done
     done
   done
 }
 if [ "$(cs_cells push)" = "$(cs_want few)" ] && [ "$(cs_cells pull_request)" = "$(cs_want few)" ] \
   && [ "$(cs_cells release)" = "$(cs_want all)" ] && [ "$(cs_cells workflow_dispatch)" = "$(cs_want all)" ]; then
-  pass "CI cells: a push and a pull request run every SDK line on Linux and the newest on Windows, a release every line on both"
+  pass "CI cells: a push and a pull request run every SDK line on Linux and the newest on Windows, a release every line on both, each in the groups of the suite"
 else bad "CI cells: push gives '$(cs_cells push)', release gives '$(cs_cells release)'"; fi
+
+cs_git=$(mktemp -d); cs_g init; cs_g commit --allow-empty -m one; cs_g update-ref refs/remotes/origin/main HEAD; cs_g commit --allow-empty -m two
+printf '#!/bin/sh\necho "$CS_RUNS"\n' > "$cs_git/gh"; chmod +x "$cs_git/gh"
+cs_tested() { (cd "$cs_git" && CS_RUNS=$1 GITHUB_OUTPUT='' GITHUB_REPOSITORY=o/r PATH="$cs_git:$PATH" sh "$here/tools/ci.sh" tested "$(git rev-parse "$2")" "$3") 2>&1 | sed -n 's/^tested=//p'; }
+cs_v="$(cs_tested 1 HEAD refs/remotes/origin/main)/$(cs_tested 0 HEAD refs/remotes/origin/main)/$(cs_tested 1 HEAD~1 HEAD)"
+rm -rf "${cs_git:?}"
+[ "$cs_v" = true/false/false ] && pass "release preflight: a commit CI has passed is not tested twice; one without a run, or behind the default branch, is" || bad "release preflight: tested gives $cs_v"
 
 # gh is a stub here: the release has no notes yet, and an edit prints the file it would send.
 cs_gh=$(mktemp -d)

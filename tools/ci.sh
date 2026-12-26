@@ -4,10 +4,10 @@
 # Usage: sh tools/ci.sh <step> [args...]
 #   cells <event>                   the self-test cells for a GitHub event, as a JSON array (cells): a push or pull
 #                                   request runs every SDK line on Linux and the newest on Windows, any other event
-#                                   (a release, a manual run) every line on both; "packages" marks the newest line
+#                                   (a release, a manual run) every line on both; each line once per group of tests/suite.sh
 #   sdk-install <major>             the SDK versions of a line, as a multi-line step output (versions)
 #   shell-syntax                    sh -n on every script of tools/ and tests/
-#   step-summary <major>            the self-test totals and the coverage summary into the step summary
+#   step-summary <major> <group>    the self-test totals and the coverage summary into the step summary
 #   versions <run>                  the versions a CI run packs at, as step outputs: sdk, and tool, whose first part is the project's
 #   pack <sdk> <tool> <dir>         pack both, the SDK at one version and the tool at the other
 #   check-packages <sdk> <tool> <dir>
@@ -21,6 +21,8 @@
 #                                   outputs id and version, and the two versions to pack at (sdk, tool); <pre> is the
 #                                   release's pre-release tick, true or false, which must agree with the tag's suffix
 #   release-branch <ref>            fail unless the commit checked out is on it; only a pre-release may be tagged elsewhere
+#   tested <commit> <default branch>
+#                                   step output tested=true when CI has passed on exactly this commit
 #   release-ready <id> <version> [<folder of packages>]
 #                                   before anything is packed: the changelog has the release's section, and a tool the content
 #                                   needs is on nuget.org
@@ -49,12 +51,11 @@ changelog_section() {
 step=${1:-}; [ $# -gt 0 ] && shift
 case "$step" in
   cells)
-    lines=$(sh "$here/tools/sdk-lines.sh"); newest=$(sh "$here/tools/sdk-lines.sh" --newest); json=""
+    lines=$(sh "$here/tools/sdk-lines.sh"); newest=$(sh "$here/tools/sdk-lines.sh" --newest); json=""; groups=$(sh "$here/tests/suite.sh" --groups)
     for os in ubuntu-latest windows-latest; do
       for l in $lines; do
         case "$1/$os" in push/windows-*|pull_request/windows-*) [ "$l" = "$newest" ] || continue ;; esac
-        packages=false; [ "$l" != "$newest" ] || packages=true
-        json="$json${json:+,}{\"os\":\"$os\",\"sdk\":\"$l\",\"packages\":$packages}"
+        for g in $groups; do json="$json${json:+,}{\"os\":\"$os\",\"sdk\":\"$l\",\"group\":\"$g\"}"; done
       done
     done
     out "cells=[$json]" ;;
@@ -65,7 +66,7 @@ case "$step" in
     for f in "$here"/tools/*.sh "$here"/tests/*.sh; do sh -n "$f"; done ;;
   step-summary)
     summary=${GITHUB_STEP_SUMMARY:-/dev/stdout}
-    { echo "### SDK $1"; cat "$here/dist/selftest/summary.txt" 2> /dev/null || true; } >> "$summary"
+    { echo "### SDK $1, $2"; cat "$here/dist/selftest/summary.txt" 2> /dev/null || true; } >> "$summary"
     if [ -f "$here/dist/coverage/SummaryGithub.md" ]; then cat "$here/dist/coverage/SummaryGithub.md" >> "$summary"; fi ;;
   versions) out "sdk=0.0.0-ci.$1"; out "tool=$(tool_version)-ci.$1" ;;
   pack) sh "$here/tools/pack-sdk.sh" "$1" "$3"; sh "$here/tools/pack-sdk.sh" "$2" "$3" --tool ;;
@@ -126,6 +127,13 @@ case "$step" in
     out "id=$id"; out "version=$version"; out "sdk=$sdk"; out "tool=$tool" ;;
   release-branch)
     git merge-base --is-ancestor HEAD "$1" || fail "the commit of the tag is not on ${1#refs/remotes/origin/}; only a pre-release may be tagged elsewhere." ;;
+  tested)
+    # A pull request's run tests its merge with the default branch: the same files only while that branch is behind the commit.
+    runs=0
+    if git merge-base --is-ancestor "$2" "$1"; then
+      runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$1&status=success&per_page=1" --jq .total_count)
+    fi
+    if [ "$runs" -gt 0 ]; then echo "CI passed on $1"; out "tested=true"; else echo "no finished CI run of $1: the self-test runs"; out "tested=false"; fi ;;
   release-ready)
     changelog_section "$1" "$2" > /dev/null
     case "$1" in *.Tool) ;; *) sh "$here/tools/compat.sh" needs "$2" ${3:+"$3"} || fail "no tool for this content" ;; esac ;;

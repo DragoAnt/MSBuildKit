@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: nuget
     permissions:
+      actions: read
       contents: read
       id-token: write
     outputs:
@@ -25,6 +26,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       sdk: ${{ steps.version.outputs.sdk }}
       tool: ${{ steps.version.outputs.tool }}
+      tested: ${{ steps.tested.outputs.tested }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,6 +52,14 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: sh tools/ci.sh release-ready "$ID" "$VERSION"
 
+      - name: A pre-release needs no second self-test of a commit CI has passed
+        id: tested
+        if: ${{ github.event.release.prerelease }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: sh tools/ci.sh tested "$(git rev-parse HEAD)" "refs/remotes/origin/$BRANCH"
+
       - name: Log in to nuget.org, so a missing policy fails before the tests
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
@@ -58,6 +68,7 @@ jobs:
   self-test:
     name: Self-test
     needs: preflight
+    if: ${{ needs.preflight.outputs.tested != 'true' }}
     permissions:
       contents: read
       checks: write
@@ -68,6 +79,7 @@ jobs:
     needs:
       - preflight
       - self-test
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && (needs.self-test.result == 'success' || needs.self-test.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment:
       name: nuget

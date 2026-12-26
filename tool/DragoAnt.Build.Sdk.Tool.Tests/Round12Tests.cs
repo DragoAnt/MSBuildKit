@@ -39,15 +39,16 @@ public sealed class Round12Tests : IDisposable
     {
         var c = Copy();
         var sdk = TestKit.Gen(c);
-        foreach (var f in TestKit.Files(sdk).ToList())
+        // The message names up to ten files, so ten are edited at once and each has to be in it.
+        foreach (var files in TestKit.Files(sdk).ToList().Chunk(10))
         {
-            var file = Path.Combine(sdk, f);
-            var bytes = File.ReadAllBytes(file);
-            File.WriteAllBytes(file, [.. bytes, (byte)'\n']);
+            var bytes = files.ToDictionary(f => f, f => File.ReadAllBytes(Path.Combine(sdk, f)));
+            foreach (var f in files) File.WriteAllBytes(Path.Combine(sdk, f), [.. bytes[f], (byte)'\n']);
             var r = TestKit.DaSdk("generate", c, "--check");
-            Assert.True(r.Code == 3, $"{f}: {r.All}");
-            Assert.Contains($"Sdk/ was changed by hand ({f})", r.Error);
-            File.WriteAllBytes(file, bytes);
+            Assert.True(r.Code == 3, r.All);
+            var named = System.Text.RegularExpressions.Regex.Match(r.Error, @"Sdk/ was changed by hand \(([^)]*)\)").Groups[1].Value;
+            Assert.Equal(files.Order(StringComparer.Ordinal), named.Split(", ").Order(StringComparer.Ordinal));
+            foreach (var f in files) File.WriteAllBytes(Path.Combine(sdk, f), bytes[f]);
         }
         File.WriteAllText(Path.Combine(sdk, "Extra.cs"), "// mine\n");
         Assert.Contains("did not write (Extra.cs)", TestKit.DaSdk("generate", c, "--check").Error);

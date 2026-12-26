@@ -78,3 +78,5 @@ sample_version() {
   sv_actual=$($sc_env $ci_env "$@" dotnet msbuild "$sc_lib" -nologo -getProperty:Version 2>&1 | tr -d '\r' | tail -n 1)
   if [ "$sv_actual" = "$sv_expected" ]; then pass "${sc_p}version $sv_name -> $sv_actual"; else bad "${sc_p}version $sv_name: expected '$sv_expected', got '$sv_actual'"; fi
 }
+
+sample_suite "$sample" ""

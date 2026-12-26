@@ -4,8 +4,10 @@
 # build/test/pack output, the module switches, the generated company copy and the rest against those copies.
 # Restores into folders of its own and shares third-party packages between runs (tests/nuget-isolation.sh).
 # Prints PASS, FAIL and N/A lines (a check that cannot apply on this line, with the reason).
-# Run it through tests/run.sh, which runs it once per supported line.
-# Usage: sh tests/suite.sh --sdk <major> [--skip-tests] [--no-nuget-fallback]
+# Run it through tests/run.sh, which runs it once per supported line. Each part belongs to one group (the first word of its
+# line below), and CI runs the groups on machines of their own; without --group all of them run, in this order.
+# Usage: sh tests/suite.sh --sdk <major> [--group <name>] [--skip-tests] [--no-nuget-fallback]
+#        sh tests/suite.sh --groups          prints the groups
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -17,10 +19,13 @@ apphost_fixture_src="$here/tests/fixtures/AppHost"
 run_tests=1
 nuget_fallback=fallback
 sdk_major=""
-usage="usage: sh tests/suite.sh --sdk <major> [--skip-tests] [--no-nuget-fallback]"
+group=""
+usage="usage: sh tests/suite.sh --sdk <major> [--group <name>] [--skip-tests] [--no-nuget-fallback]"
 while [ $# -gt 0 ]; do
   case "$1" in
     --sdk) [ $# -ge 2 ] || { echo "$usage" >&2; exit 1; }; sdk_major="$2"; shift ;;
+    --group) [ $# -ge 2 ] || { echo "$usage" >&2; exit 1; }; group="$2"; shift ;;
+    --groups) sed -n "s/^part \([a-z]*\) .*/\1/p" "$0" | awk "!seen[\$0]++"; exit ;;
     --skip-tests) run_tests=0 ;;
     --no-nuget-fallback) nuget_fallback=no-fallback ;;
     *) echo "$usage" >&2; exit 1 ;;
@@ -31,6 +36,8 @@ sl_self="$here/tools/sdk-lines.sh"; . "$sl_self"
 . "$here/template/kit-names"
 sdk_all=$(sdk_lines); sdk_oldest=${sdk_all%% *}; sdk_newest=${sdk_all##* }
 case " $sdk_all " in *" $sdk_major "*) ;; *) echo "suite: --sdk '$sdk_major' is not a supported line ($sdk_all, tools/sdk-lines)" >&2; exit 1 ;; esac
+groups=$(sh "$0" --groups | tr '\n' ' ')
+case " all $groups" in *" ${group:-all} "*) ;; *) echo "suite: --group '$group' is none of: $groups" >&2; exit 1 ;; esac
 out="$here/dist/selftest/sdk$sdk_major"
 rm -rf "$out"; mkdir -p "$out"
 # The SDK is chosen by the global.json of the working directory: every command runs from $out or below it.
@@ -56,33 +63,37 @@ secrets_root="$(if command -v cygpath > /dev/null 2>&1; then cygpath -m "$secret
 export DASDK_LocalSecretsBaseDirectory="$secrets_root" CTSDK_LocalSecretsBaseDirectory="$secrets_root"
 
 zip_reader > /dev/null || { echo "self-test: no zip reader: install unzip"; exit 1; }
-. "$here/tests/sdk.sh"
-. "$here/tests/direct-use.sh"
-. "$here/tests/release-by-hand.sh"
-. "$here/tests/sample.sh"
-sample_suite "$sample" ""
-. "$here/tests/zip-readers.sh"
-. "$here/tests/package-defaults.sh"
-
-. "$here/tests/modules.sh"
-. "$here/tests/sdk-modules.sh"
-. "$here/tests/parity.sh"
-. "$here/tests/local-files.sh"
-. "$here/tests/retired-names.sh"
-. "$here/tests/tool.sh"
-. "$here/tests/compat.sh"
-. "$here/tests/company-copy.sh"
-. "$here/tests/company-modes.sh"
-. "$here/tests/ef-init.sh"
-. "$here/tests/tfm-constants.sh"
-. "$here/tests/package-icon.sh"
-. "$here/tests/apphost.sh"
-. "$here/tests/sdk-line-checks.sh"
-. "$here/tests/codes.sh"
-. "$here/tests/ci-steps.sh"
-. "$here/tests/docs.sh"
-if sh "$here/tests/nuget-isolation.test.sh" > "$out/nuget-isolation-unit.log" 2>&1; then pass "nuget isolation: the unit checks pass"
-else bad "nuget isolation: the unit checks (see $out/nuget-isolation-unit.log)"; grep "^FAIL" "$out/nuget-isolation-unit.log" || tail -n 5 "$out/nuget-isolation-unit.log"; fi
+# part <group> <file>: runs tests/<file>.sh when its group is asked for, and prints how long it took.
+part() {
+  [ "$1" = "${group:-$1}" ] || return 0
+  part_t=$(date +%s); . "$here/tests/$2.sh"; echo "TIME  $1 $2 $(($(date +%s) - part_t))s"
+}
+# The groups of the tool need no packed SDK; every other one builds copies pinned to it.
+case "$group" in tool*) ;; *) . "$here/tests/sdk.sh" ;; esac
+part repository direct-use
+part repository release-by-hand
+part sample sample
+part sample zip-readers
+part sample package-defaults
+part content modules
+part content sdk-modules
+part repository parity
+part repository local-files
+part repository retired-names
+part tool tool
+part toolbuilds tool
+part content compat
+part content company-copy
+part content company-modes
+part content ef-init
+part repository tfm-constants
+part repository package-icon
+part repository apphost
+part repository sdk-line-checks
+part sample codes
+part tool ci-steps
+part tool docs
+part tool nuget-isolation-unit
 ni_verify "$out" "$out"
 
 echo
