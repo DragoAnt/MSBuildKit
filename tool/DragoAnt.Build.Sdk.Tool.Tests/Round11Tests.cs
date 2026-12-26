@@ -34,9 +34,19 @@ public sealed class Round11Tests : IDisposable
         Assert.Equal("1.0.0", Rendered(repo));
     }
 
+    [Theory]
+    [InlineData("VersionTag", "", "CoreCompile", "NWBVER004")]
+    [InlineData("VersionTag", "", "_GetProjectVersion", "NWBVER004")]
+    [InlineData("SemVer", "<NWB_VersionTemplate>{prefix}-{nope}</NWB_VersionTemplate>", "CoreCompile", "NWBVER002")]
+    public void A_template_that_gives_no_version_stops_the_build_and_the_version_a_pack_asks_for(string strategy, string csproj, string target, string code)
+    {
+        var repo = ConsumerWinsTests.Repo(Copy("c"), "repo", [("NWB_VersionStrategy", strategy), ("NWB_IsDevEnv", "False"), ("IsPackable", "true")], $"    {csproj}\n");
+        Assert.Contains($"error {code}", ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-restore", $"-t:{target}").Output);
+    }
+
     static string Rendered(string repo)
     {
-        var r = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:RenderVersionFromTemplate", "-getProperty:PackageVersion");
+        var r = ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-getProperty:PackageVersion");
         Assert.True(r.Code == 0, r.Output);
         return r.Output.Trim();
     }

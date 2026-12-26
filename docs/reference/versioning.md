@@ -62,6 +62,7 @@ An unknown placeholder fails the build with [`DASDKVER002`](./codes.md#dasdkver0
 - **`9999.x` is never published.** A pack with `CI=true` that would give it fails with [`DASDKVER009`](./codes.md#dasdkver009): a CI no module knows, a tag `v9999.0.0`, or `-p:Version=9999.0.0`. The check is the feature `Core.LocalVersionCheck`; a generated copy can leave it out.
 - **`<Version>` in a csproj** is that project's version, package and assembly, with no suffix on any branch; [`DASDKVER001`](./codes.md#dasdkver001) warns while a template strategy is active. Declare `VersionPrefix` in `Directory.Version.props` instead, or set `DASDK_VersionStrategy=Manual`.
 - **`<PackageVersion>` in a csproj or in `Directory.Build.props`** is the package's version, under every strategy; the assembly keeps the rendered `Version`. `$(Version)` there is the rendered version, with the csproj's own `VersionPrefix`.
+- **`VersionPrefix` or a template in `Directory.Build.targets`** counts only above the SDK import: the version is final when the import ends, so `-getProperty:Version` prints the one a build uses.
 
 ## CI variables
 

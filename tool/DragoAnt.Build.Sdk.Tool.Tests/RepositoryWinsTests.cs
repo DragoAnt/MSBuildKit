@@ -127,7 +127,7 @@ public sealed class RepositoryWinsTests : IDisposable
         {
             var dir = Repo(c, name, "App.csproj", shared, "", set);
             string[] args = [$"-p:NWB_IsDevEnv={dev}", "-p:NWB_IsStableBranch=true", "-p:NWB_CIPipelineId=7"];
-            var got = System.Text.Json.Nodes.JsonNode.Parse(ConsumerWinsTests.Run(dir, null, ["msbuild", "App.csproj", "-nologo", "-t:RenderVersionFromTemplate", "-getProperty:PackageVersion", "-getProperty:Version", .. args]).Output is { } o ? o[o.IndexOf('{')..(o.LastIndexOf('}') + 1)] : "")!["Properties"]!;
+            var got = System.Text.Json.Nodes.JsonNode.Parse(ConsumerWinsTests.Run(dir, null, ["msbuild", "App.csproj", "-nologo", "-getProperty:PackageVersion", "-getProperty:Version", .. args]).Output is { } o ? o[o.IndexOf('{')..(o.LastIndexOf('}') + 1)] : "")!["Properties"]!;
             Assert.Equal((name, want), (name, $"{got["PackageVersion"]} {got["Version"]}"));
             Assert.Equal((name, code), (name, Codes(dir, "App.csproj", "RestrictManualVersion", args)));
         }

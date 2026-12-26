@@ -99,45 +99,11 @@
     <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;PropertyGroup[^&gt;]*&gt;$(___P__VersionElement)[\s&gt;]')) AND ($(___P__CsprojCode.Contains('&gt;$(Version)&lt;/Version&gt;')) OR ('$(Version)'!='$(___P__PropsVersion)' AND '$(Version)'!='$(VersionPrefix)'))">True</___P__CsprojSetsVersion>
   </PropertyGroup>
 
-  <!-- A pack asks each referenced project for its version through this property, without building it: it gets the final one. -->
+  <!-- Again, with the VersionPrefix and the templates the csproj set. -->
+  <!-- generator:version -->
   <PropertyGroup>
-    <GetPackageVersionDependsOn>$(GetPackageVersionDependsOn);RenderVersionFromTemplate</GetPackageVersionDependsOn>
+    <PackageVersion Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__ExplicitVersion)'=='' AND '$(___P__ExplicitPackageVersion)'==''">$(Version)</PackageVersion>
   </PropertyGroup>
-
-  <!-- Core.props renders the version statically so -getProperty:Version works, but before the csproj
-       body. This target renders again once a csproj-level VersionPrefix or template is final, and sets
-       PackageVersion for pack. -->
-  <Target Name="RenderVersionFromTemplate"
-          Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__ExplicitVersion)'==''"
-          BeforeTargets="GenerateNuspec;CoreCompile;GetAssemblyVersion">
-
-    <PropertyGroup>
-      <___P__Ph_prefix>$(VersionPrefix)</___P__Ph_prefix>
-
-      <___P__EffectiveTemplate Condition="'$(__P__IsStableBranch)'=='true'">$(__P__StableVersionTemplate)</___P__EffectiveTemplate>
-      <___P__EffectiveTemplate Condition="'$(__P__IsStableBranch)'!='true'">$(__P__VersionTemplate)</___P__EffectiveTemplate>
-      <___P__EffectiveTemplate Condition="'$(__P__PullRequestNumber)'!='' AND '$(__P__PullRequestVersionTemplate)'!=''">$(__P__PullRequestVersionTemplate)</___P__EffectiveTemplate>
-      <___P__EffectiveTemplate Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseVersionTemplate)'!=''">$(__P__ReleaseVersionTemplate)</___P__EffectiveTemplate>
-
-      <___P__Rendered>$(___P__EffectiveTemplate)</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{prefix}', '$(___P__Ph_prefix)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{buildNumber}', '$(___P__Ph_buildNumber)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{pipelineId}', '$(___P__Ph_pipelineId)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{branchSlug}', '$(___P__Ph_branchSlug)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{branchTicket}', '$(___P__Ph_branchTicket)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{branchAspectSuffix}', '$(___P__Ph_branchAspectSuffix)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{buildDateUtcDash}', '$(___P__Ph_buildDateUtcDash)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{buildDateUtcDot}', '$(___P__Ph_buildDateUtcDot)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{versionTag}', '$(___P__Ph_versionTag)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{releaseTag}', '$(___P__Ph_releaseTag)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{prNumber}', '$(___P__Ph_prNumber)'))</___P__Rendered>
-      <___P__Rendered>$(___P__Rendered.Replace('{commitShaShort}', '$(___P__Ph_commitShaShort)'))</___P__Rendered>
-
-      <Version Condition="'$(___P__CsprojSetsVersion)'!='True'">$(___P__Rendered)</Version>
-      <PackageVersion Condition="'$(___P__ExplicitPackageVersion)'==''">$(Version)</PackageVersion>
-    </PropertyGroup>
-
-  </Target>
 
   <!--#if (Feature_Core_GlobalUsings) -->
   <!-- Analyzer and source-generator projects keep a clean netstandard2.0 surface. -->
@@ -393,7 +359,7 @@ Valid placeholders:
 
   <!-- __C__VER004: the VersionTag strategy rendered an empty version. -->
   <Target Name="ValidateRenderedVersionForVersionTag"
-          AfterTargets="RenderVersionFromTemplate"
+          BeforeTargets="GenerateNuspec;CoreCompile;GetAssemblyVersion;_GetProjectVersion"
           Condition="'$(__P__VersionStrategy)'=='VersionTag'">
     <Error Condition="'$(Version)'==''" Code="__C__VER004" HelpLink="$(__P__CodesHelpBaseUrl)#__c__ver004"
            File="$(MSBuildProjectFullPath)" Text="__CHECK__" />

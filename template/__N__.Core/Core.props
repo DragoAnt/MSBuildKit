@@ -279,7 +279,6 @@
   </Choose>
 
   <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual'">
-    <___P__Ph_prefix>$(VersionPrefix)</___P__Ph_prefix>
     <___P__Ph_versionTag>$(VersionTag)</___P__Ph_versionTag>
     <___P__Ph_releaseTag Condition="'$(__P__IsReleaseTagValid)'=='true'">$(__P__ReleaseTag)</___P__Ph_releaseTag>
     <!-- An invalid tag renders a valid placeholder so restore does not fail first with an opaque
@@ -318,33 +317,25 @@
   </PropertyGroup>
   <!--#endif -->
 
+  <!-- generator:part version -->
   <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__ExplicitVersion)'==''">
+    <___P__Ph_prefix>$(VersionPrefix)</___P__Ph_prefix>
     <___P__EffectiveTemplate Condition="'$(__P__IsStableBranch)'=='true'">$(__P__StableVersionTemplate)</___P__EffectiveTemplate>
     <___P__EffectiveTemplate Condition="'$(__P__IsStableBranch)'!='true'">$(__P__VersionTemplate)</___P__EffectiveTemplate>
     <___P__EffectiveTemplate Condition="'$(__P__PullRequestNumber)'!='' AND '$(__P__PullRequestVersionTemplate)'!=''">$(__P__PullRequestVersionTemplate)</___P__EffectiveTemplate>
     <___P__EffectiveTemplate Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseVersionTemplate)'!=''">$(__P__ReleaseVersionTemplate)</___P__EffectiveTemplate>
-
-    <___P__Rendered>$(___P__EffectiveTemplate)</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{prefix}', '$(___P__Ph_prefix)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{buildNumber}', '$(___P__Ph_buildNumber)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{pipelineId}', '$(___P__Ph_pipelineId)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{branchSlug}', '$(___P__Ph_branchSlug)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{branchTicket}', '$(___P__Ph_branchTicket)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{branchAspectSuffix}', '$(___P__Ph_branchAspectSuffix)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{buildDateUtcDash}', '$(___P__Ph_buildDateUtcDash)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{buildDateUtcDot}', '$(___P__Ph_buildDateUtcDot)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{versionTag}', '$(___P__Ph_versionTag)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{releaseTag}', '$(___P__Ph_releaseTag)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{prNumber}', '$(___P__Ph_prNumber)'))</___P__Rendered>
-    <___P__Rendered>$(___P__Rendered.Replace('{commitShaShort}', '$(___P__Ph_commitShaShort)'))</___P__Rendered>
-
-    <___P__RenderHasUnknown>false</___P__RenderHasUnknown>
-    <___P__RenderHasUnknown Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(___P__Rendered)', '\{[A-Za-z][A-Za-z0-9]*\}'))">true</___P__RenderHasUnknown>
-
-    <Version Condition="'$(___P__Rendered)'!='' AND '$(___P__RenderHasUnknown)'!='true'">$(___P__Rendered)</Version>
+    <___P__Rendered>$(___P__EffectiveTemplate
+      .Replace('{prefix}', '$(___P__Ph_prefix)').Replace('{buildNumber}', '$(___P__Ph_buildNumber)')
+      .Replace('{pipelineId}', '$(___P__Ph_pipelineId)').Replace('{branchSlug}', '$(___P__Ph_branchSlug)')
+      .Replace('{branchTicket}', '$(___P__Ph_branchTicket)').Replace('{branchAspectSuffix}', '$(___P__Ph_branchAspectSuffix)')
+      .Replace('{buildDateUtcDash}', '$(___P__Ph_buildDateUtcDash)').Replace('{buildDateUtcDot}', '$(___P__Ph_buildDateUtcDot)')
+      .Replace('{versionTag}', '$(___P__Ph_versionTag)').Replace('{releaseTag}', '$(___P__Ph_releaseTag)')
+      .Replace('{prNumber}', '$(___P__Ph_prNumber)').Replace('{commitShaShort}', '$(___P__Ph_commitShaShort)'))</___P__Rendered>
     <!-- Detectable by -getProperty callers; a real build stops earlier on ValidateVersionTemplate. -->
-    <Version Condition="'$(___P__RenderHasUnknown)'=='true'">unknown placeholder: $(___P__Rendered)</Version>
+    <___P__Rendered Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(___P__Rendered)', '\{[A-Za-z][A-Za-z0-9]*\}'))">unknown placeholder: $(___P__Rendered)</___P__Rendered>
+    <Version Condition="'$(___P__CsprojSetsVersion)'!='True'">$(___P__Rendered)</Version>
   </PropertyGroup>
+  <!-- generator:end -->
 
   <!-- The csproj may take PackageVersion from this first version, before its own VersionPrefix counts; Core.targets then
        renders it again. One set by now is the repository's own. -->

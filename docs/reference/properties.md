@@ -63,10 +63,10 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `IsNET7`, `IsNET8`, `IsNET9`, `IsNET10`, `IsNET11`, `IsNET12`, `IsNET13`, `IsNET14` | out | | `True` for that `TargetFramework` ([constants](./build.md#target-framework-constants)) |
-| `IsNET7_OR_GREATER`, `IsNET8_OR_GREATER`, `IsNET9_OR_GREATER`, `IsNET10_OR_GREATER`, `IsNET11_OR_GREATER`, `IsNET12_OR_GREATER`, `IsNET13_OR_GREATER`, `IsNET14_OR_GREATER` | out | | `True` for that version or later, up to `net14.0` |
+| `IsNET7_OR_GREATER`, `IsNET8_OR_GREATER`, `IsNET9_OR_GREATER`, `IsNET10_OR_GREATER`, `IsNET11_OR_GREATER`, `IsNET12_OR_GREATER`, `IsNET13_OR_GREATER`, `IsNET14_OR_GREATER` | out | | `True` for that version or later |
 | `IsNETSTANDARD20`, `IsNETSTANDARD21`, `IsNETSTANDARD` | out | | `netstandard2.0`, `netstandard2.1`, either |
 | `IsNETFRAMEWORK`, `IsNETFRAMEWORK_OR_STANDARD` | out | | `net48`; `net48` or .NET Standard |
-| `TargetFrameworkVersionMajor` | out | | `7` … `14` |
+| `TargetFrameworkVersionMajor` | out | | the major version, from `7` on |
 | `IsTfmConstantsImported` | out | | The constants file is loaded |
 | `DASDK_TargetFramework_Shared`, `DASDK_TargetFrameworks_Shared` | out | | The value declared in `Directory.Build.props` ([declared once](./build.md#target-frameworks-declared-once)) |
 | `DASDK_TargetFramework_Proj`, `DASDK_TargetFrameworks_Proj` | out | | The value declared in the csproj |
