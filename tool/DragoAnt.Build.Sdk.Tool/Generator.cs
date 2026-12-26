@@ -149,6 +149,12 @@ internal static class Generator
             ["module-targets"] = Imports("targets", m => m.ImportsTargets),
         });
 
+        // What both phases of Core need: MSBuild imports a file once, so the copy holds the text twice.
+        var parts = new Dictionary<string, string>();
+        var core = Path.Combine(stage, $"{config.Prefix}.Core", "Core.");
+        Rewrite(core + "props", text => Regex.Replace(text, @"^ *<!-- generator:part (\S+) -->\n(.*?)^ *<!-- generator:end -->\n", m => parts[m.Groups[1].Value] = m.Groups[2].Value, RegexOptions.Multiline | RegexOptions.Singleline));
+        Placeholders(core + "targets", parts);
+
         var files = MsBuildFilePaths(stage);
         foreach (var file in files) Rewrite(file, t => RenameWhole(t, config.Renames.Select(r => (pp + r.Name, r.NewName))));
         foreach (var r in config.Renames)

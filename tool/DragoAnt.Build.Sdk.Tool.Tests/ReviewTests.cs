@@ -11,13 +11,18 @@ public sealed class ReviewTests : IDisposable
 
     static readonly Dictionary<string, string> Tag = new(ConsumerWinsTests.Ci) { ["GITHUB_REF"] = "refs/tags/v1.4.0", ["GITHUB_REF_NAME"] = "v1.4.0", ["GITHUB_REF_TYPE"] = "tag" };
 
-    [Fact]
-    public void A_framework_with_a_platform_is_that_framework()
+    [Theory]
+    [InlineData("net10.0-windows", "True,True,,,10")]
+    [InlineData("net15.0", ",True,True,,15")]
+    [InlineData("netstandard2.0", ",,,True,")]
+    [InlineData("net472", ",,,,")]
+    public void The_framework_constants_follow_the_framework_of_the_project(string framework, string expected)
     {
         var dir = ConsumerWinsTests.Repo(TestKit.OwnCopy(scratch), "repo", []);
-        TestKit.Edit(Path.Combine(dir, "Probe.csproj"), "net10.0", "net10.0-windows");
-        var got = ConsumerWinsTests.Evaluate(dir, null, ["IsNET10", "IsNET8_OR_GREATER", "IsNET11_OR_GREATER", "TargetFrameworkVersionMajor"]);
-        Assert.Equal(("True", "True", "", "10"), (got["IsNET10"], got["IsNET8_OR_GREATER"], got["IsNET11_OR_GREATER"], got["TargetFrameworkVersionMajor"]));
+        TestKit.Edit(Path.Combine(dir, "Probe.csproj"), "net10.0", framework);
+        string[] names = ["IsNET10", "IsNET8_OR_GREATER", "IsNET11_OR_GREATER", "IsNETFRAMEWORK_OR_STANDARD", "TargetFrameworkVersionMajor"];
+        var got = ConsumerWinsTests.Evaluate(dir, null, names);
+        Assert.Equal(expected, string.Join(",", names.Select(n => got[n])));
     }
 
     [Fact]

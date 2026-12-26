@@ -64,12 +64,12 @@ Core sets these to `True` for conditions in items, targets and `Directory.Build.
 | Property | `True` when `TargetFramework` is |
 | --- | --- |
 | `IsNET7` … `IsNET14` | `net7.0` … `net14.0` |
-| `IsNET7_OR_GREATER` … `IsNET14_OR_GREATER` | that version or later, up to `net14.0` |
+| `IsNET7_OR_GREATER` … `IsNET14_OR_GREATER` | that version or later |
 | `IsNETSTANDARD20`, `IsNETSTANDARD21`, `IsNETSTANDARD` | `netstandard2.0`, `netstandard2.1`, either |
 | `IsNETFRAMEWORK` | `net48` (only that one) |
 | `IsNETFRAMEWORK_OR_STANDARD` | `IsNETFRAMEWORK` or `IsNETSTANDARD` |
 
-`TargetFrameworkVersionMajor` holds `7` … `14`. They are evaluated twice: in the props phase, where only a multi-targeted inner build knows its framework, and again in the targets phase, after the csproj body, where a single `TargetFramework` is known too. A `PropertyGroup` in the csproj itself runs between the two and cannot rely on them for a single-framework project.
+`TargetFrameworkVersionMajor` holds the major version from `7` on. They are evaluated twice: in the props phase, where only a multi-targeted inner build knows its framework, and again in the targets phase, after the csproj body, where a single `TargetFramework` is known too. A `PropertyGroup` in the csproj itself runs between the two and cannot rely on them for a single-framework project.
 
 ```xml
 <ItemGroup Condition="'$(IsNET8_OR_GREATER)'=='True'">

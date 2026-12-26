@@ -98,48 +98,35 @@
   </PropertyGroup>
   <!--#endif -->
 
-  <!-- Target framework constants. Core.targets sets them again after the csproj body, where a single
-       TargetFramework set there is final; keep the two definitions identical. -->
+  <!-- generator:part framework-constants -->
+  <!-- Target framework constants, True or empty: in both phases, as a TargetFramework the csproj sets is known only after
+       its body. The platform does not count: net10.0-windows is net10.0 too. -->
   <PropertyGroup>
-    <!-- Without its platform: net10.0-windows is net10.0 too. -->
-    <___P__BaseTfm>$(TargetFramework.Split('-')[0])</___P__BaseTfm>
-    <IsNETFRAMEWORK Condition="'$(TargetFramework)'=='net48'">True</IsNETFRAMEWORK>
-
-    <IsNETSTANDARD20 Condition="'$(TargetFramework)'=='netstandard2.0'">True</IsNETSTANDARD20>
-    <IsNETSTANDARD21 Condition="'$(TargetFramework)'=='netstandard2.1'">True</IsNETSTANDARD21>
-    <IsNETSTANDARD Condition="'$(IsNETSTANDARD20)'=='True' OR '$(IsNETSTANDARD21)'=='True'">True</IsNETSTANDARD>
-
-    <IsNETFRAMEWORK_OR_STANDARD Condition="'$(IsNETFRAMEWORK)'=='True' OR '$(IsNETSTANDARD)'=='True'">True</IsNETFRAMEWORK_OR_STANDARD>
-
-    <IsNET7 Condition="'$(___P__BaseTfm)'=='net7.0'">True</IsNET7>
-    <IsNET8 Condition="'$(___P__BaseTfm)'=='net8.0'">True</IsNET8>
-    <IsNET9 Condition="'$(___P__BaseTfm)'=='net9.0'">True</IsNET9>
-    <IsNET10 Condition="'$(___P__BaseTfm)'=='net10.0'">True</IsNET10>
-    <IsNET11 Condition="'$(___P__BaseTfm)'=='net11.0'">True</IsNET11>
-    <IsNET12 Condition="'$(___P__BaseTfm)'=='net12.0'">True</IsNET12>
-    <IsNET13 Condition="'$(___P__BaseTfm)'=='net13.0'">True</IsNET13>
-    <IsNET14 Condition="'$(___P__BaseTfm)'=='net14.0'">True</IsNET14>
-
-    <IsNET14_OR_GREATER Condition="'$(IsNET14)'=='True'">True</IsNET14_OR_GREATER>
-    <IsNET13_OR_GREATER Condition="'$(IsNET13)'=='True' OR '$(IsNET14_OR_GREATER)'=='True'">True</IsNET13_OR_GREATER>
-    <IsNET12_OR_GREATER Condition="'$(IsNET12)'=='True' OR '$(IsNET13_OR_GREATER)'=='True'">True</IsNET12_OR_GREATER>
-    <IsNET11_OR_GREATER Condition="'$(IsNET11)'=='True' OR '$(IsNET12_OR_GREATER)'=='True'">True</IsNET11_OR_GREATER>
-    <IsNET10_OR_GREATER Condition="'$(IsNET10)'=='True' OR '$(IsNET11_OR_GREATER)'=='True'">True</IsNET10_OR_GREATER>
-    <IsNET9_OR_GREATER Condition="'$(IsNET9)'=='True' OR '$(IsNET10_OR_GREATER)'=='True'">True</IsNET9_OR_GREATER>
-    <IsNET8_OR_GREATER Condition="'$(IsNET8)'=='True' OR '$(IsNET9_OR_GREATER)'=='True'">True</IsNET8_OR_GREATER>
-    <IsNET7_OR_GREATER Condition="'$(IsNET7)'=='True' OR '$(IsNET8_OR_GREATER)'=='True'">True</IsNET7_OR_GREATER>
+    <___P__Tfm>$(TargetFramework.ToLowerInvariant())</___P__Tfm>
+    <TargetFrameworkVersionMajor>$([System.Text.RegularExpressions.Regex]::Match('$(___P__Tfm)', '^net([7-9]|\d\d+)\.0(-|$)').Groups[1].Value)</TargetFrameworkVersionMajor>
+    <IsNETFRAMEWORK>$(___P__Tfm.Equals('net48').ToString().Replace('False', ''))</IsNETFRAMEWORK>
+    <IsNETSTANDARD20>$(___P__Tfm.Equals('netstandard2.0').ToString().Replace('False', ''))</IsNETSTANDARD20>
+    <IsNETSTANDARD21>$(___P__Tfm.Equals('netstandard2.1').ToString().Replace('False', ''))</IsNETSTANDARD21>
+    <IsNETSTANDARD>$(IsNETSTANDARD20)$(IsNETSTANDARD21)</IsNETSTANDARD>
+    <IsNETFRAMEWORK_OR_STANDARD>$(IsNETFRAMEWORK)$(IsNETSTANDARD)</IsNETFRAMEWORK_OR_STANDARD>
+    <IsNET7>$(TargetFrameworkVersionMajor.Equals('7').ToString().Replace('False', ''))</IsNET7>
+    <IsNET8>$(TargetFrameworkVersionMajor.Equals('8').ToString().Replace('False', ''))</IsNET8>
+    <IsNET9>$(TargetFrameworkVersionMajor.Equals('9').ToString().Replace('False', ''))</IsNET9>
+    <IsNET10>$(TargetFrameworkVersionMajor.Equals('10').ToString().Replace('False', ''))</IsNET10>
+    <IsNET11>$(TargetFrameworkVersionMajor.Equals('11').ToString().Replace('False', ''))</IsNET11>
+    <IsNET12>$(TargetFrameworkVersionMajor.Equals('12').ToString().Replace('False', ''))</IsNET12>
+    <IsNET13>$(TargetFrameworkVersionMajor.Equals('13').ToString().Replace('False', ''))</IsNET13>
+    <IsNET14>$(TargetFrameworkVersionMajor.Equals('14').ToString().Replace('False', ''))</IsNET14>
+    <IsNET7_OR_GREATER>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0').ToString().Replace('False', ''))</IsNET7_OR_GREATER>
+    <IsNET8_OR_GREATER>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0').ToString().Replace('False', ''))</IsNET8_OR_GREATER>
+    <IsNET9_OR_GREATER>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net9.0').ToString().Replace('False', ''))</IsNET9_OR_GREATER>
+    <IsNET10_OR_GREATER>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0').ToString().Replace('False', ''))</IsNET10_OR_GREATER>
+    <IsNET11_OR_GREATER>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0').ToString().Replace('False', ''))</IsNET11_OR_GREATER>
+    <IsNET12_OR_GREATER>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net12.0').ToString().Replace('False', ''))</IsNET12_OR_GREATER>
+    <IsNET13_OR_GREATER>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net13.0').ToString().Replace('False', ''))</IsNET13_OR_GREATER>
+    <IsNET14_OR_GREATER>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net14.0').ToString().Replace('False', ''))</IsNET14_OR_GREATER>
   </PropertyGroup>
-
-  <PropertyGroup>
-    <TargetFrameworkVersionMajor Condition="'$(IsNET7)'=='True'">7</TargetFrameworkVersionMajor>
-    <TargetFrameworkVersionMajor Condition="'$(IsNET8)'=='True'">8</TargetFrameworkVersionMajor>
-    <TargetFrameworkVersionMajor Condition="'$(IsNET9)'=='True'">9</TargetFrameworkVersionMajor>
-    <TargetFrameworkVersionMajor Condition="'$(IsNET10)'=='True'">10</TargetFrameworkVersionMajor>
-    <TargetFrameworkVersionMajor Condition="'$(IsNET11)'=='True'">11</TargetFrameworkVersionMajor>
-    <TargetFrameworkVersionMajor Condition="'$(IsNET12)'=='True'">12</TargetFrameworkVersionMajor>
-    <TargetFrameworkVersionMajor Condition="'$(IsNET13)'=='True'">13</TargetFrameworkVersionMajor>
-    <TargetFrameworkVersionMajor Condition="'$(IsNET14)'=='True'">14</TargetFrameworkVersionMajor>
-  </PropertyGroup>
+  <!-- generator:end -->
 
   <!-- The user-secrets root the Locals module writes under. -->
   <PropertyGroup>

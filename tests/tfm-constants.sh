@@ -20,16 +20,10 @@ tfm_validate() {
 }
 
 tfm_dir="$kit/DragoAnt.Build.Core"
-grep -E '^ *<(IsNET[A-Z0-9_]*|TargetFrameworkVersionMajor) Condition=' "$tfm_dir/Core.props" > "$out/tfm-props.defs"
-grep -E '^ *<(IsNET[A-Z0-9_]*|TargetFrameworkVersionMajor) Condition=' "$tfm_dir/Core.targets" > "$out/tfm-targets.defs"
+for tfm_f in props targets; do grep -E '^ *<(IsNET[A-Z0-9_]*|TargetFrameworkVersionMajor)>' "$tfm_dir/Core.$tfm_f" > "$out/tfm-$tfm_f.defs"; done
 cmp -s "$out/tfm-props.defs" "$out/tfm-targets.defs" && [ -s "$out/tfm-props.defs" ] \
   && pass "tfm Core.targets defines the same constants as Core.props" \
   || bad "tfm the constants of Core.targets and Core.props differ (diff $out/tfm-props.defs $out/tfm-targets.defs)"
-sed -n 's/.*<\([A-Za-z0-9_]*\) Condition=.*/\1/p' "$out/tfm-props.defs" | sort -u > "$out/tfm-defined.names"
-sed -n 's/^ *<\(IsNET[A-Z0-9_]*\|TargetFrameworkVersionMajor\)><\/\1>$/\1/p' "$tfm_dir/Core.targets" | sort -u > "$out/tfm-cleared.names"
-cmp -s "$out/tfm-defined.names" "$out/tfm-cleared.names" \
-  && pass "tfm Core.targets clears every constant before redefining it" \
-  || bad "tfm cleared and defined constants differ (diff $out/tfm-defined.names $out/tfm-cleared.names)"
 
 for v in 8 9 10 11; do
   tfm_expect "Net$v.Tests" IsNET8_OR_GREATER True
