@@ -49,7 +49,6 @@
 
   <PropertyGroup>
     <__P__Branch Condition="'$(__P__Branch)'==''">unknown-branch</__P__Branch>
-    <__P__CommitSha Condition="'$(__P__CommitSha)'==''"></__P__CommitSha>
     <!-- A pull request is never stable, whatever its source branch is called. -->
     <__P__IsStableBranchRegex Condition="'$(__P__IsStableBranchRegex)'==''">^main$</__P__IsStableBranchRegex>
     <__P__IsStableBranch Condition="'$(__P__IsStableBranch)'=='' AND '$(__P__PullRequestNumber)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Branch), $(__P__IsStableBranchRegex), RegexOptions.IgnoreCase))">true</__P__IsStableBranch>
@@ -152,9 +151,6 @@
     <!--#if (Feature_Core_GlobalUsings) -->
     <__P__IncludeCodeAnalysisGlobalUsings Condition="'$(__P__IncludeCodeAnalysisGlobalUsings)'==''">True</__P__IncludeCodeAnalysisGlobalUsings>
     <!--#endif -->
-  </PropertyGroup>
-
-  <PropertyGroup>
     <AssemblyTitle Condition="'$(AssemblyTitle)'==''">$(MSBuildProjectName)</AssemblyTitle>
     <Year Condition="'$(Year)'==''">$([System.DateTime]::UtcNow.Year)</Year>
     <LegalTrademarks Condition="'$(LegalTrademarks)'==''">$(ManufacturerName)</LegalTrademarks>
@@ -207,76 +203,52 @@
     <!-- Set __P__BuildDateTimeUtc once in CI (property or env var) so every project in one build
          renders the same date; otherwise each project reads UtcNow. -->
     <__P__BuildDateTimeUtc Condition="'$(__P__BuildDateTimeUtc)'==''">$([System.Environment]::GetEnvironmentVariable('__P__BuildDateTimeUtc'))</__P__BuildDateTimeUtc>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__BuildDateTimeUtc)'!=''">
-    <___P__Ph_buildDateUtcDash>$([System.DateTime]::Parse('$(__P__BuildDateTimeUtc)').ToUniversalTime().ToString(yyyyMMdd-HHmmss))</___P__Ph_buildDateUtcDash>
-    <___P__Ph_buildDateUtcDot>$([System.DateTime]::Parse('$(__P__BuildDateTimeUtc)').ToUniversalTime().ToString(yyyy.M.d))</___P__Ph_buildDateUtcDot>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual' AND '$(__P__BuildDateTimeUtc)'==''">
-    <___P__Ph_buildDateUtcDash>$([System.DateTime]::UtcNow.ToString(yyyyMMdd-HHmmss))</___P__Ph_buildDateUtcDash>
-    <___P__Ph_buildDateUtcDot>$([System.DateTime]::UtcNow.ToString(yyyy.M.d))</___P__Ph_buildDateUtcDot>
+    <___P__BuildDate>$(__P__BuildDateTimeUtc)</___P__BuildDate>
+    <___P__BuildDate Condition="'$(___P__BuildDate)'==''">$([System.DateTime]::UtcNow.ToString('O'))</___P__BuildDate>
+    <___P__Ph_buildDateUtcDash>$([System.DateTime]::Parse('$(___P__BuildDate)').ToUniversalTime().ToString(yyyyMMdd-HHmmss))</___P__Ph_buildDateUtcDash>
+    <___P__Ph_buildDateUtcDot>$([System.DateTime]::Parse('$(___P__BuildDate)').ToUniversalTime().ToString(yyyy.M.d))</___P__Ph_buildDateUtcDot>
   </PropertyGroup>
 
-  <Choose>
-    <When Condition="'$(__P__VersionStrategy)'=='ReleaseTag'">
-      <PropertyGroup>
-        <VersionPrefix Condition="'$(VersionPrefix)'==''">0.0.0</VersionPrefix>
-        <__P__ReleaseVersionTemplate Condition="'$(__P__ReleaseVersionTemplate)'==''">{releaseTag}</__P__ReleaseVersionTemplate>
-        <__P__PullRequestVersionTemplate Condition="'$(__P__PullRequestVersionTemplate)'==''">{prefix}-pr.{prNumber}.{buildNumber}</__P__PullRequestVersionTemplate>
-        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}-ci.{buildNumber}</__P__VersionTemplate>
-        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}-ci.{buildNumber}</__P__StableVersionTemplate>
-      </PropertyGroup>
-    </When>
-    <When Condition="'$(__P__VersionStrategy)'=='SemVer'">
-      <PropertyGroup>
-        <VersionPrefix Condition="'$(VersionPrefix)'==''">1.0.0</VersionPrefix>
-        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
-        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}</__P__StableVersionTemplate>
-      </PropertyGroup>
-    </When>
-    <When Condition="'$(__P__VersionStrategy)'=='SemVer4'">
-      <PropertyGroup>
-        <VersionPrefix Condition="'$(VersionPrefix)'==''">1.0.0</VersionPrefix>
-        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}.{buildNumber}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
-        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}.{buildNumber}</__P__StableVersionTemplate>
-      </PropertyGroup>
-    </When>
-    <When Condition="'$(__P__VersionStrategy)'=='DateBased'">
-      <PropertyGroup>
-        <VersionPrefix Condition="'$(___P__SetVersionPrefix)'==''">$(___P__Ph_buildDateUtcDot)</VersionPrefix>
-        <__P__BuildNumber Condition="'$(___P__SetBuildNumber)'==''">$([MSBuild]::Modulo($(__P__CIPipelineId), 65535))</__P__BuildNumber>
-        <__P__BuildNumber Condition="'$(___P__SetBuildNumber)'=='' AND $(__P__BuildNumber) == 0">1</__P__BuildNumber>
-        <!-- With a VersionPrefix somebody set the versions render from it, not from the date (the repository's: __C__OVR004). -->
-        <___P__DateToken>{buildDateUtcDot}</___P__DateToken>
-        <___P__DateToken Condition="'$(___P__SetVersionPrefix)'!=''">{prefix}</___P__DateToken>
-        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">$(___P__DateToken).{buildNumber}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
-        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">$(___P__DateToken).{buildNumber}</__P__StableVersionTemplate>
-      </PropertyGroup>
-    </When>
-    <When Condition="'$(__P__VersionStrategy)'=='VersionTag'">
-      <PropertyGroup>
-        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{versionTag}</__P__VersionTemplate>
-        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{versionTag}</__P__StableVersionTemplate>
-      </PropertyGroup>
-    </When>
-    <When Condition="'$(__P__VersionStrategy)'=='DevEnv'">
-      <PropertyGroup>
-        <!-- A VersionPrefix set above the import versions the build in place of 9999.0.0 (__C__OVR001). -->
-        <VersionPrefix>$(___P__RepositoryVersionPrefix)</VersionPrefix>
-        <VersionPrefix Condition="'$(VersionPrefix)'==''">9999.0.0</VersionPrefix>
-        <__P__ReleaseVersionTemplate></__P__ReleaseVersionTemplate>
-        <__P__PullRequestVersionTemplate></__P__PullRequestVersionTemplate>
-        <__P__VersionTemplate>$(VersionPrefix)</__P__VersionTemplate>
-        <__P__StableVersionTemplate>$(VersionPrefix)</__P__StableVersionTemplate>
-      </PropertyGroup>
-    </When>
-    <When Condition="'$(__P__VersionStrategy)'!='Manual'">
-      <PropertyGroup>
-        <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''"></__P__VersionTemplate>
-        <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''"></__P__StableVersionTemplate>
-      </PropertyGroup>
-    </When>
-  </Choose>
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'=='ReleaseTag'">
+    <VersionPrefix Condition="'$(VersionPrefix)'==''">0.0.0</VersionPrefix>
+    <__P__ReleaseVersionTemplate Condition="'$(__P__ReleaseVersionTemplate)'==''">{releaseTag}</__P__ReleaseVersionTemplate>
+    <__P__PullRequestVersionTemplate Condition="'$(__P__PullRequestVersionTemplate)'==''">{prefix}-pr.{prNumber}.{buildNumber}</__P__PullRequestVersionTemplate>
+    <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}-ci.{buildNumber}</__P__VersionTemplate>
+    <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}-ci.{buildNumber}</__P__StableVersionTemplate>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'=='SemVer'">
+    <VersionPrefix Condition="'$(VersionPrefix)'==''">1.0.0</VersionPrefix>
+    <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
+    <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}</__P__StableVersionTemplate>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'=='SemVer4'">
+    <VersionPrefix Condition="'$(VersionPrefix)'==''">1.0.0</VersionPrefix>
+    <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}.{buildNumber}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
+    <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}.{buildNumber}</__P__StableVersionTemplate>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'=='DateBased'">
+    <VersionPrefix Condition="'$(___P__SetVersionPrefix)'==''">$(___P__Ph_buildDateUtcDot)</VersionPrefix>
+    <__P__BuildNumber Condition="'$(___P__SetBuildNumber)'==''">$([MSBuild]::Modulo($(__P__CIPipelineId), 65535))</__P__BuildNumber>
+    <__P__BuildNumber Condition="'$(___P__SetBuildNumber)'=='' AND $(__P__BuildNumber) == 0">1</__P__BuildNumber>
+    <!-- With a VersionPrefix somebody set the versions render from it, not from the date (the repository's: __C__OVR004). -->
+    <___P__DateToken>{buildDateUtcDot}</___P__DateToken>
+    <___P__DateToken Condition="'$(___P__SetVersionPrefix)'!=''">{prefix}</___P__DateToken>
+    <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">$(___P__DateToken).{buildNumber}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
+    <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">$(___P__DateToken).{buildNumber}</__P__StableVersionTemplate>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'=='VersionTag'">
+    <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{versionTag}</__P__VersionTemplate>
+    <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{versionTag}</__P__StableVersionTemplate>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(__P__VersionStrategy)'=='DevEnv'">
+    <!-- A VersionPrefix set above the import versions the build in place of 9999.0.0 (__C__OVR001). -->
+    <VersionPrefix>$(___P__RepositoryVersionPrefix)</VersionPrefix>
+    <VersionPrefix Condition="'$(VersionPrefix)'==''">9999.0.0</VersionPrefix>
+    <__P__ReleaseVersionTemplate></__P__ReleaseVersionTemplate>
+    <__P__PullRequestVersionTemplate></__P__PullRequestVersionTemplate>
+    <__P__VersionTemplate>$(VersionPrefix)</__P__VersionTemplate>
+    <__P__StableVersionTemplate>$(VersionPrefix)</__P__StableVersionTemplate>
+  </PropertyGroup>
 
   <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual'">
     <___P__Ph_versionTag>$(VersionTag)</___P__Ph_versionTag>
@@ -292,9 +264,7 @@
     <___P__BranchTicketMatch>$([System.Text.RegularExpressions.Regex]::Match($(___P__Ph_branchSlug), '[A-Za-z]+-\d+').Value)</___P__BranchTicketMatch>
     <___P__Ph_branchTicket Condition="'$(___P__BranchTicketMatch)'!=''">$(___P__BranchTicketMatch)</___P__Ph_branchTicket>
     <___P__Ph_branchTicket Condition="'$(___P__BranchTicketMatch)'==''">$(___P__Ph_branchSlug)</___P__Ph_branchTicket>
-
-    <___P__BranchAspectIdx>$(___P__Ph_branchSlug.IndexOf('--'))</___P__BranchAspectIdx>
-    <___P__Ph_branchAspectSuffix Condition="'$(___P__BranchAspectIdx)'!='-1'">$(___P__Ph_branchSlug.Substring($(___P__BranchAspectIdx)))</___P__Ph_branchAspectSuffix>
+    <___P__Ph_branchAspectSuffix>$([System.Text.RegularExpressions.Regex]::Match($(___P__Ph_branchSlug), '--.*').Value)</___P__Ph_branchAspectSuffix>
 
     <___P__Ph_commitShaShort Condition="$(__P__CommitSha.Length) &gt;= 8">$(__P__CommitSha.Substring(0, 8))</___P__Ph_commitShaShort>
   </PropertyGroup>

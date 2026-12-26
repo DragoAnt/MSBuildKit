@@ -127,30 +127,9 @@
   <!--#if (Feature_Core_BuildOnlyPackages) -->
   <!-- Build-time-only packages never flow to the consumers of a package. -->
   <ItemGroup>
-    <PackageReference Update="ConfigureAwait.Fody">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>all</IncludeAssets>
-    </PackageReference>
-    <PackageReference Update="Fody">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>all</IncludeAssets>
-    </PackageReference>
-    <PackageReference Update="IgnoresAccessChecksToGenerator">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Update="Grpc.Tools">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Update="Microsoft.EntityFrameworkCore.Design">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Update="Microsoft.EntityFrameworkCore.Tools">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
+    <PackageReference Update="ConfigureAwait.Fody;Fody" PrivateAssets="all" IncludeAssets="all" />
+    <PackageReference Update="IgnoresAccessChecksToGenerator;Grpc.Tools;Microsoft.EntityFrameworkCore.Design;Microsoft.EntityFrameworkCore.Tools"
+                      PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
   </ItemGroup>
   <!--#endif -->
 
@@ -342,9 +321,7 @@ Valid placeholders:
   {commitShaShort}      - the first 8 characters of the commit SHA
       </___P__PlaceholderHelp>
       <___P__AllTemplates>$(__P__VersionTemplate)|$(__P__StableVersionTemplate)|$(__P__ReleaseVersionTemplate)|$(__P__PullRequestVersionTemplate)</___P__AllTemplates>
-      <___P__TplHasTokens>false</___P__TplHasTokens>
-      <___P__TplHasTokens Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(___P__AllTemplates)', '\{[A-Za-z][A-Za-z0-9]*\}'))">true</___P__TplHasTokens>
-      <___P__TplNames Condition="'$(___P__TplHasTokens)'=='true'">$([System.Text.RegularExpressions.Regex]::Replace('$(___P__AllTemplates)', '[^{}]*\{([A-Za-z][A-Za-z0-9]*)\}[^{}]*', '$1;').TrimEnd(';'))</___P__TplNames>
+      <___P__TplNames Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(___P__AllTemplates)', '\{[A-Za-z][A-Za-z0-9]*\}'))">$([System.Text.RegularExpressions.Regex]::Replace('$(___P__AllTemplates)', '[^{}]*\{([A-Za-z][A-Za-z0-9]*)\}[^{}]*', '$1;').TrimEnd(';'))</___P__TplNames>
     </PropertyGroup>
 
     <ItemGroup>
