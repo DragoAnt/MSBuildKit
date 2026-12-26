@@ -77,18 +77,20 @@ public sealed class PackageFamilyTests : IDisposable
     public void Each_framework_of_a_project_is_asked_for_and_a_package_without_an_11_release_names_the_property_it_needs()
     {
         var c = Copy();
+        // An older .NET SDK does not know net11.0; the references are asked for all the same.
+        const string Known = "-p:NETCoreAppMaximumVersion=11.0";
         const string Both = "<TargetFrameworks>net10.0;net11.0</TargetFrameworks>";
         const string Items = "<PackageReference Include=\"Microsoft.AspNetCore.ConcurrencyLimiter\" />";
         string[] Named(string name, string properties)
         {
             var repo = RepositoryWinsTests.Repo(c, name, "App.csproj", Both + properties, "", "", Items, " ");
-            return [.. new[] { "net10.0", "net11.0" }.Select(f => Regex.Match(ConsumerWinsTests.Run(repo, null, "msbuild", "App.csproj", "-nologo", "-t:CollectPackageReferences", "-p:TargetFramework=" + f).Output, @"NWBFAM001: No version for \S+ \((\w+)\):").Groups[1].Value)];
+            return [.. new[] { "net10.0", "net11.0" }.Select(f => Regex.Match(ConsumerWinsTests.Run(repo, null, "msbuild", "App.csproj", "-nologo", "-t:CollectPackageReferences", Known, "-p:TargetFramework=" + f).Output, @"NWBFAM001: No version for \S+ \((\w+)\):").Groups[1].Value)];
         }
         Assert.Equal(["NWB_MicrosoftPackagesVersion", "NWB_MicrosoftPackagesVersion_Net10"], Named("none", ""));
         Assert.Equal(["", "NWB_MicrosoftPackagesVersion_Net10"], Named("eleven", "<NWB_MicrosoftPackagesVersion>11.0.1</NWB_MicrosoftPackagesVersion>"));
         Assert.Equal(["", ""], Named("ten", "<NWB_MicrosoftPackagesVersion>10.0.16</NWB_MicrosoftPackagesVersion>"));
         // The outer build of a restore asks each framework.
-        Assert.Contains("error NWBFAM001", ConsumerWinsTests.Run(Path.Combine(Path.GetDirectoryName(c)!, "eleven"), null, "restore", "App.csproj", "-nologo").Output);
+        Assert.Contains("error NWBFAM001", ConsumerWinsTests.Run(Path.Combine(Path.GetDirectoryName(c)!, "eleven"), null, "restore", "App.csproj", "-nologo", Known).Output);
     }
 
     [Fact]
